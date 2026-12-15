@@ -1,0 +1,22 @@
+# syntax=docker/dockerfile:1.7
+
+# Keep the Node base image and dependency-install layer aligned with
+# frontend/Dockerfile so BuildKit can reuse the existing npm cache.
+FROM node:26-alpine
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
+
+# Used by docker-dev-entrypoint.sh to detect dependency changes in the
+# persistent node_modules volume without reinstalling on every start.
+RUN sha256sum package-lock.json | cut -d ' ' -f 1 > node_modules/.package-lock.sha256
+
+COPY . .
+
+EXPOSE 3000
+
+CMD ["/bin/sh", "/app/docker-dev-entrypoint.sh"]
