@@ -1,4 +1,5 @@
 #!/bin/sh
+# This file is bind-mounted into Linux; .gitattributes enforces LF endings.
 set -eu
 
 source_config="/etc/nginx/source/nginx.conf"

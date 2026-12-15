@@ -1,4 +1,5 @@
 #!/bin/sh
+# This file is bind-mounted into Linux; .gitattributes enforces LF endings.
 set -eu
 
 expected_lock_hash="$(sha256sum package-lock.json | cut -d ' ' -f 1)"
