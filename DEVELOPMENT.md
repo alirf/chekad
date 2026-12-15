@@ -46,12 +46,15 @@ the dependency/cache volumes.
   aligned with the production Dockerfile, allowing BuildKit to reuse cached
   layers when possible.
 - `frontend_dev_node_modules` persists installed dependencies across
-  container recreation.
+  container recreation. They are installed into this volume at first startup.
 - `frontend_dev_npm_cache` persists npm's download cache.
 - `frontend_dev_next` persists Next.js' development build cache.
 - The development entrypoint compares a hash of `package-lock.json` with the
-  hash stored beside the installed dependencies. It runs `npm ci` only when
-  the lockfile changes, and uses the persistent npm cache.
+  hash stored beside the installed dependencies. It runs `npm install` only
+  when the lockfile changes, using the persistent npm cache and preserving
+  already-installed packages where possible.
+- Vazirmatn is self-hosted through `@fontsource-variable/vazirmatn`; neither
+  Next.js compilation nor the browser needs to fetch the font from Google.
 
 For ordinary TSX, CSS, or other source edits, do not rebuild the image. Hot
 reload handles those changes automatically. If package manifests, the lockfile,

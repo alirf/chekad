@@ -8,12 +8,9 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci
-
-# Used by docker-dev-entrypoint.sh to detect dependency changes in the
-# persistent node_modules volume without reinstalling on every start.
-RUN sha256sum package-lock.json | cut -d ' ' -f 1 > node_modules/.package-lock.sha256
+# Dependencies are installed into a persistent named volume at container
+# startup. This avoids hiding image-installed node_modules behind that volume
+# and allows ordinary image rebuilds without reinstalling packages.
 
 COPY . .
 

@@ -11,7 +11,7 @@ fi
 
 if [ "$expected_lock_hash" != "$installed_lock_hash" ]; then
   echo "package-lock.json changed; synchronizing frontend dependencies..."
-  npm ci --prefer-offline --no-audit --no-fund
+  npm install --prefer-offline --no-audit --no-fund
   printf '%s\n' "$expected_lock_hash" > node_modules/.package-lock.sha256
 fi
 

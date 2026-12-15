@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { Vazirmatn } from "next/font/google";
+import "@fontsource-variable/vazirmatn";
 import "./globals.css";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
 import { StudentSessionProvider } from "../components/student-session-provider";
 
-const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: {
@@ -32,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fa" dir="rtl" className={vazirmatn.className}>
+    <html lang="fa" dir="rtl">
       <body>
         <StudentSessionProvider>
           <a className="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
