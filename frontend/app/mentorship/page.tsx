@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
-import { RemotePeople } from "../../components/remote-people";
+import { MentorDirectory } from "../../components/mentor-directory";
 import "./mentorship.css";
 
 export const metadata: Metadata = {
-  title: "مشاوره و منتورینگ المپیاد",
+  title: "مشاوران کنکور و المپیاد | چکاد",
   description:
-    "با همراهی منتوری باتجربه، مسیر المپیاد فیزیک یا کامپیوتر را روشن‌تر کن؛ از برنامه‌ریزی تا پیگیری پیشرفت.",
+    "مشاور مناسب مسیرت را پیدا کن؛ فهرست مشاوران کنکور، المپیاد فیزیک و المپیاد کامپیوتر چکاد را جست‌وجو و بررسی کن.",
   openGraph: {
-    title: "منتورینگ تخصصی المپیاد | چکاد",
-    description:
-      "همراهی فردی، برنامه‌ریزی متناسب و گفت‌وگوی منظم برای دانش‌آموزان المپیاد فیزیک و کامپیوتر.",
+    title: "مشاوران کنکور و المپیاد | چکاد",
+    description: "زمینه مشاوره را انتخاب کن، تخصص مشاوران را ببین و مسیر مناسب خودت را پیدا کن.",
     type: "website",
     locale: "fa_IR",
   },
@@ -20,75 +19,62 @@ export const metadata: Metadata = {
 const benefits = [
   {
     number: "۰۱",
-    icon: "⌖",
-    title: "شناخت مسیر",
-    description:
-      "برای هدف‌گذاری، شناخت اولویت‌ها و انتخاب قدم بعدی، با فردی باتجربه گفت‌وگو می‌کنی.",
+    icon: "⌕",
+    title: "جست‌وجوی هدفمند",
+    description: "بر اساس زمینه‌ای که دنبالش هستی، میان مشاوران کنکور، المپیاد فیزیک و المپیاد کامپیوتر جست‌وجو کن.",
   },
   {
     number: "۰۲",
-    icon: "◷",
-    title: "برنامه متناسب",
-    description:
-      "برنامه مطالعه با توجه به پایه، سطح فعلی، زمان در دسترس و هدف آموزشی تو شکل می‌گیرد.",
+    icon: "◈",
+    title: "آشنایی با تخصص‌ها",
+    description: "معرفی، زمینه‌های تخصصی، سوابق و اطلاعات منتشرشده هر مشاور را پیش از ثبت درخواست بررسی کن.",
   },
   {
     number: "۰۳",
     icon: "↗",
-    title: "پیگیری پیشرفت",
-    description:
-      "در گفت‌وگوهای منظم، روند اجرا بررسی می‌شود و در صورت نیاز برنامه دوباره تنظیم می‌شود.",
+    title: "انتخاب آگاهانه",
+    description: "درخواستت را ثبت کن؛ پس از بررسی نیازت، گزینه‌های متناسب معرفی می‌شوند و انتخاب نهایی با توست.",
   },
 ];
 
 const process = [
   {
     number: "۱",
-    title: "درخواستت را ثبت کن",
-    description: "رشته، پایه، سطح فعلی و انتظارت از منتورینگ را برای ما بفرست.",
+    title: "زمینه موردنظرت را پیدا کن",
+    description: "کنکور، المپیاد فیزیک یا المپیاد کامپیوتر را انتخاب کن و پروفایل‌ها را ببین.",
   },
   {
     number: "۲",
-    title: "درباره نیازت گفت‌وگو می‌کنیم",
-    description: "با شناخت بهتر شرایط و هدف تو، مسیر مناسب‌تری برای همراهی مشخص می‌کنیم.",
+    title: "درخواستت را ثبت کن",
+    description: "شرایط، هدف و انتظارت را در فرم درخواست توضیح بده تا مسیرت بهتر شناخته شود.",
   },
   {
     number: "۳",
-    title: "منتور پیشنهادی را انتخاب کن",
-    description: "اطلاعات و زمینه تخصصی گزینه‌های متناسب را می‌بینی و انتخاب نهایی با توست.",
-  },
-  {
-    number: "۴",
-    title: "همراهی را آغاز کن",
-    description: "پس از توافق درباره جزئیات، برنامه‌ریزی و پیگیری مسیر شروع می‌شود.",
+    title: "گزینه‌های متناسب را بررسی کن",
+    description: "تیم چکاد بر اساس نیازت مشاوران مناسب را پیشنهاد می‌دهد و انتخاب نهایی با توست.",
   },
 ];
 
 const faqs = [
   {
-    question: "منتورینگ با کلاس خصوصی چه تفاوتی دارد؟",
-    answer:
-      "منتورینگ به مسیر کلی المپیاد می‌پردازد: هدف‌گذاری، برنامه‌ریزی، اولویت‌بندی و پیگیری پیشرفت. کلاس خصوصی برای یادگیری یک مبحث علمی، حل مسئله و رفع اشکال تخصصی است.",
+    question: "برای پیدا کردن مشاور مناسب از کجا شروع کنم؟",
+    answer: "ابتدا زمینه موردنظرت را از فیلترهای فهرست انتخاب کن. سپس معرفی و تخصص‌های مشاوران همان حوزه را بخوان و برای شروع فرایند، درخواستت را ثبت کن.",
   },
   {
-    question: "برای شروع باید در چه سطحی باشم؟",
-    answer:
-      "برای شروع، لازم نیست از قبل به سطح مشخصی رسیده باشی. شناخت سطح فعلی بخشی از گفت‌وگوی ابتدایی است و برنامه بر اساس شرایط تو تنظیم می‌شود.",
+    question: "مشاوره کنکور با منتورینگ المپیاد چه تفاوتی دارد؟",
+    answer: "زمینه مشاوره کنکور و منتورینگ المپیاد دو مسیر متفاوت‌اند. هنگام ثبت درخواست، هدف و شرایطت را روشن بنویس تا بررسی بر اساس همان مسیر انجام شود.",
   },
   {
-    question: "ارتباط با منتور چگونه انجام می‌شود؟",
-    answer:
-      "برای هر دانش‌آموز یک گروه اختصاصی تلگرام با حضور دانش‌آموز و منتور تشکیل می‌شود تا هماهنگی‌ها، پرسش‌ها و پیگیری برنامه در یک مسیر مشخص انجام شود.",
+    question: "آیا با انتخاب یک زمینه، مشاور مستقیماً برایم تعیین می‌شود؟",
+    answer: "خیر. پس از ثبت درخواست، نیاز و شرایطت بررسی می‌شود و گزینه‌های متناسب معرفی می‌شوند. انتخاب نهایی مشاور با خودت است.",
   },
   {
-    question: "هزینه و جزئیات جلسات چه زمانی مشخص می‌شود؟",
-    answer:
-      "پیش از شروع همکاری، جزئیات خدمت، تعداد و زمان جلسات و هزینه به‌صورت روشن اعلام می‌شود. تصمیم‌گیری برای شروع همکاری پس از اطلاع از این جزئیات انجام می‌شود.",
+    question: "اطلاعات و سوابق مشاوران از کجا می‌آید؟",
+    answer: "اطلاعات کارت‌ها از پروفایل‌هایی نمایش داده می‌شود که در پنل مدیریت چکاد ثبت و برای نمایش عمومی منتشر شده‌اند. اگر بخشی از اطلاعات موجود نباشد، در صفحه نمایش داده نمی‌شود.",
   },
   {
-    question: "منتورینگ برای کدام المپیادها ارائه می‌شود؟",
-    answer:
-      "خدمات فعلی چکاد بر المپیاد فیزیک و المپیاد کامپیوتر متمرکز است.",
+    question: "چطور درباره هزینه و شیوه همکاری مطلع می‌شوم؟",
+    answer: "جزئیات خدمت، شیوه ارتباط، زمان‌بندی و هزینه پیش از شروع همکاری اعلام می‌شود تا بتوانی با آگاهی تصمیم بگیری.",
   },
 ];
 
@@ -96,45 +82,31 @@ function Arrow() {
   return <span aria-hidden="true">←</span>;
 }
 
-function MentorshipArtwork() {
+function MentorPathArtwork() {
   return (
-    <div className="mentorship-art" aria-label="تصویر مفهومی مسیر پیشرفت و قله" role="img">
-      <div className="mentorship-art-orbit mentorship-art-orbit-one" />
-      <div className="mentorship-art-orbit mentorship-art-orbit-two" />
-      <svg viewBox="0 0 620 470" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="mentorshipPeak" x1="140" y1="110" x2="470" y2="400" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#5E8ED5" />
-            <stop offset="1" stopColor="#213D62" />
-          </linearGradient>
-          <linearGradient id="mentorshipPath" x1="130" y1="390" x2="430" y2="93" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#20B6B5" />
-            <stop offset="1" stopColor="#F2B35A" />
-          </linearGradient>
-        </defs>
-        <path d="M66 389 193 208l66 87 108-175 184 269H66Z" fill="#1C3555" stroke="#6888AE" strokeOpacity=".44" strokeWidth="2" />
-        <path d="m193 208 66 87 108-175 184 269H256l-63-181Z" fill="url(#mentorshipPeak)" opacity=".8" />
-        <path d="m331 120 36 53-26-8-10-45Z" fill="#D6E4F3" opacity=".8" />
-        <path d="m193 208 34 44-27-4-7-40Z" fill="#B7CBE0" opacity=".7" />
-        <path d="M104 374c58-8 71-45 109-64 37-19 60 7 92-26 35-36 35-93 83-122 17-11 38-18 83-19" stroke="url(#mentorshipPath)" strokeWidth="5" strokeLinecap="round" strokeDasharray="1 13" />
-        <path d="m454 133 18 10-17 10" stroke="#F2B35A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="104" cy="374" r="8" fill="#20B6B5" stroke="#D8F6F1" strokeWidth="4" />
-        <circle cx="305" cy="284" r="9" fill="#F2B35A" stroke="#FFF0D7" strokeWidth="4" />
-        <circle cx="471" cy="143" r="10" fill="#F2B35A" stroke="#FFF0D7" strokeWidth="4" />
-        <path d="M75 414h470" stroke="#91A9C5" strokeOpacity=".25" strokeWidth="2" />
-        <path d="M115 428h116" stroke="#20B6B5" strokeOpacity=".65" strokeWidth="2" strokeLinecap="round" />
-        <path d="M245 428h52" stroke="#F2B35A" strokeOpacity=".65" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-      <div className="mentorship-art-label mentorship-art-label-top">
-        <span className="mentorship-art-label-icon">↗</span>
-        <span><b>قدم بعدی</b><small>روشن‌تر و هدفمندتر</small></span>
+    <div className="mentorship-route-visual" aria-label="سه مسیر مشاوره چکاد" role="img">
+      <div className="mentorship-route-orbit mentorship-route-orbit-one" />
+      <div className="mentorship-route-orbit mentorship-route-orbit-two" />
+      <div className="mentorship-route-visual-top">
+        <span className="mentorship-route-pulse" />
+        <span>CHEKAD · ADVISOR DIRECTORY</span>
       </div>
-      <div className="mentorship-art-label mentorship-art-label-bottom">
-        <span className="mentorship-art-label-icon">✓</span>
-        <span><b>برنامه متناسب</b><small>با شرایط هر دانش‌آموز</small></span>
+      <div className="mentorship-route-visual-core">
+        <span>چ</span>
+        <small>مسیر مناسب تو</small>
       </div>
-      <span className="mentorship-art-coordinate mentorship-art-coordinate-one">35°42&apos; N</span>
-      <span className="mentorship-art-coordinate mentorship-art-coordinate-two">THE NEXT SUMMIT</span>
+      <div className="mentorship-route-node mentorship-route-node-one">
+        <b>۰۱</b><span>مشاوره کنکور</span>
+      </div>
+      <div className="mentorship-route-node mentorship-route-node-two">
+        <b>۰۲</b><span>المپیاد فیزیک</span>
+      </div>
+      <div className="mentorship-route-node mentorship-route-node-three">
+        <b>۰۳</b><span>المپیاد کامپیوتر</span>
+      </div>
+      <div className="mentorship-route-visual-foot">
+        <span>شناخت نیاز</span><i /><span>بررسی تخصص</span><i /><span>انتخاب آگاهانه</span>
+      </div>
     </div>
   );
 }
@@ -147,47 +119,61 @@ export default function MentorshipPage() {
           <div className="mentorship-hero-grid" aria-hidden="true" />
           <div className="container">
             <nav className="mentorship-breadcrumb" aria-label="مسیر صفحه">
-              <Link href="/">خانه</Link><span>/</span><span aria-current="page">مشاوره و منتورینگ</span>
+              <Link href="/">خانه</Link><span>/</span><span aria-current="page">مشاوران</span>
             </nav>
             <div className="mentorship-hero-layout">
               <div className="mentorship-hero-copy">
-                <span className="mentorship-eyebrow"><i /> همراهی تخصصی مسیر المپیاد</span>
-                <h1>برای رسیدن به قله،<br /><em>مسیرت را بشناس.</em></h1>
+                <span className="mentorship-eyebrow"><i /> راهنمای انتخاب مشاور در چکاد</span>
+                <h1>مشاور مناسب مسیرت را <em>پیدا کن.</em></h1>
                 <p>
-                  منتورینگ چکاد، همراهی فردی و هدفمند برای دانش‌آموزان المپیاد فیزیک و کامپیوتر است؛
-                  از شناخت مسیر و برنامه‌ریزی تا بررسی پیشرفت و انتخاب قدم بعدی.
+                  چه برای کنکور آماده می‌شوی، چه مسیر المپیاد فیزیک یا کامپیوتر را دنبال می‌کنی؛
+                  زمینه‌ات را مشخص کن، تخصص مشاوران را ببین و با شناخت بهتر قدم بعدی را انتخاب کن.
                 </p>
                 <div className="mentorship-hero-actions">
-                  <Link href="/mentorship/apply" className="mentorship-button mentorship-button-primary">
-                    درخواست منتورینگ <Arrow />
+                  <Link href="#mentor-directory" className="mentorship-button mentorship-button-primary">
+                    پیدا کردن مشاور <Arrow />
                   </Link>
-                  <Link href="#mentorship-process" className="mentorship-button mentorship-button-ghost">
-                    آشنایی با مراحل همکاری
+                  <Link href="/mentorship/apply" className="mentorship-button mentorship-button-ghost">
+                    ثبت درخواست مشاوره
                   </Link>
                 </div>
                 <div className="mentorship-hero-points">
-                  <span><i>✓</i> ویژه فیزیک و کامپیوتر</span>
-                  <span><i>✓</i> برنامه‌ریزی متناسب</span>
-                  <span><i>✓</i> ارتباط مستقیم با منتور</span>
+                  <span><i>✓</i> سه زمینه مشخص مشاوره</span>
+                  <span><i>✓</i> اطلاعات ثبت‌شده مشاوران</span>
+                  <span><i>✓</i> انتخاب نهایی با تو</span>
                 </div>
               </div>
-              <MentorshipArtwork />
+              <MentorPathArtwork />
             </div>
           </div>
           <div className="mentorship-hero-baseline">
             <div className="container">
-              <span>CHEKAD · MENTORSHIP</span><i /><span>PHYSICS</span><i /><span>COMPUTER SCIENCE</span>
-              <b>یک مسیر روشن‌تر، قدم‌به‌قدم</b>
+              <span>CHEKAD · ADVISORS</span><i /><span>ENTRANCE EXAM</span><i /><span>OLYMPIADS</span>
+              <b>اول مسیرت را مشخص کن</b>
             </div>
+          </div>
+        </section>
+
+        <section className="mentorship-directory-section" id="mentor-directory">
+          <div className="container">
+            <div className="mentorship-directory-heading">
+              <div>
+                <span className="mentorship-section-kicker">FIND YOUR ADVISOR</span>
+                <h2>دنبال چه نوع مشاوری هستی؟</h2>
+                <p>زمینه موردنظرت را انتخاب کن یا نام و تخصص مشاور را جست‌وجو کن.</p>
+              </div>
+              <span className="mentorship-directory-aside">پروفایل‌های منتشرشده در چکاد</span>
+            </div>
+            <MentorDirectory />
           </div>
         </section>
 
         <section className="mentorship-benefits-section">
           <div className="container">
             <div className="mentorship-section-heading">
-              <span className="mentorship-section-kicker">WHY MENTORSHIP</span>
-              <h2>همراهی فقط برای درس‌خواندن نیست.</h2>
-              <p>گاهی یک گفت‌وگوی درست، اولویت روشن و برنامه قابل اجرا، مسیر را منظم‌تر می‌کند.</p>
+              <span className="mentorship-section-kicker">A BETTER WAY TO CHOOSE</span>
+              <h2>انتخاب مشاور، با شناخت شروع می‌شود.</h2>
+              <p>پروفایل‌ها را ببین و بر اساس نیاز واقعی خودت تصمیم بگیر.</p>
             </div>
             <div className="mentorship-benefit-grid">
               {benefits.map((benefit) => (
@@ -201,37 +187,17 @@ export default function MentorshipPage() {
           </div>
         </section>
 
-        <section className="mentorship-fit-section">
-          <div className="container mentorship-fit-layout">
-            <div className="mentorship-fit-copy">
-              <span className="mentorship-section-kicker">A CLEARER ROUTE</span>
-              <h2>از سردرگمی تا یک برنامه قابل اجرا.</h2>
-              <p>
-                مسیر المپیاد طولانی و پر از انتخاب است. منتور کمک می‌کند تصویر روشن‌تری از وضعیت فعلی،
-                هدف‌ها و اولویت‌ها داشته باشی؛ تا انرژی‌ات صرف قدم‌هایی شود که واقعاً به مسیرت کمک می‌کنند.
-              </p>
-              <Link href="/mentorship/apply" className="mentorship-text-link">شروع درخواست <Arrow /></Link>
-            </div>
-            <div className="mentorship-fit-list">
-              <article><span>۰۱</span><div><b>هدف‌ها را دقیق‌تر کن</b><p>بدانی برای چه چیزی تلاش می‌کنی و چه چیزی در اولویت است.</p></div></article>
-              <article><span>۰۲</span><div><b>برنامه‌ای قابل اجرا داشته باش</b><p>برنامه با زمان، سطح و شرایط واقعی تو هماهنگ باشد.</p></div></article>
-              <article><span>۰۳</span><div><b>پیشرفتت را مرور کن</b><p>نتیجه تلاش‌ها و چالش‌های مسیر را در گفت‌وگوهای منظم بررسی کن.</p></div></article>
-              <article><span>۰۴</span><div><b>در تصمیم‌های مهم تنها نباش</b><p>برای تغییر اولویت‌ها و انتخاب قدم بعدی، همراهی باتجربه داشته باش.</p></div></article>
-            </div>
-          </div>
-        </section>
-
         <section className="mentorship-process-section" id="mentorship-process">
           <div className="container">
             <div className="mentorship-section-heading mentorship-section-heading-light">
               <span className="mentorship-section-kicker">HOW IT WORKS</span>
-              <h2>شروع همکاری، ساده و شفاف.</h2>
-              <p>از ثبت درخواست تا آغاز همراهی، در هر مرحله می‌دانی قدم بعدی چیست.</p>
+              <h2>از جست‌وجو تا انتخاب مشاور.</h2>
+              <p>فرایند روشن است؛ درخواست می‌دهی، گزینه‌های متناسب را می‌بینی و خودت انتخاب می‌کنی.</p>
             </div>
             <div className="mentorship-process-grid">
-              {process.map((item, index) => (
+              {process.map((item) => (
                 <article className="mentorship-process-step" key={item.number}>
-                  <div className="mentorship-process-number">{item.number}<span>{index < process.length - 1 ? "· · ·" : "✓"}</span></div>
+                  <div className="mentorship-process-number">{item.number}<span>· · ·</span></div>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
                 </article>
@@ -240,29 +206,12 @@ export default function MentorshipPage() {
           </div>
         </section>
 
-        <section className="mentorship-people-section">
-          <div className="container">
-            <div className="mentorship-section-heading">
-              <span className="mentorship-section-kicker">MEET THE MENTORS</span>
-              <h2>همراهان مسیر چکاد</h2>
-              <p>با شناخت زمینه تخصصی و تجربه منتورها، انتخاب آگاهانه‌تری برای ادامه مسیر داشته باش.</p>
-            </div>
-            <RemotePeople
-              kind="mentors"
-              emptyTitle="آماده‌ای همراه مسیرت را پیدا کنی؟"
-              emptyDescription="درخواستت را ثبت کن تا درباره نیاز و هدفت گفت‌وگو کنیم."
-              failureTitle="برای آشنایی با منتورها با ما در ارتباط باش."
-              failureDescription="از طریق فرم درخواست، شروع مسیر را با تیم چکاد هماهنگ کن."
-            />
-          </div>
-        </section>
-
         <section className="mentorship-faq-section">
           <div className="container mentorship-faq-layout">
             <div className="mentorship-section-heading">
               <span className="mentorship-section-kicker">FAQ</span>
               <h2>پرسش‌های متداول</h2>
-              <p>پاسخ چند پرسش مهم درباره منتورینگ چکاد.</p>
+              <p>پاسخ چند پرسش پیش از انتخاب مشاور.</p>
               <Link href="/contact" className="mentorship-text-link">سؤال دیگری داری؟ با ما در ارتباط باش <Arrow /></Link>
             </div>
             <div className="mentorship-faq-list">
@@ -282,11 +231,11 @@ export default function MentorshipPage() {
               <div className="mentorship-cta-mark" aria-hidden="true">چ</div>
               <div className="mentorship-cta-copy">
                 <span className="mentorship-section-kicker">YOUR NEXT STEP</span>
-                <h2>قدم اول را بردار؛<br />بقیه مسیر را با هم روشن می‌کنیم.</h2>
-                <p>درخواستت را ثبت کن تا گفت‌وگو درباره هدف و مسیر مناسب شروع شود.</p>
+                <h2>هنوز مطمئن نیستی کدام مسیر مناسب توست؟</h2>
+                <p>درخواستت را ثبت کن تا درباره شرایط و هدف آموزشی‌ات گفت‌وگو کنیم.</p>
               </div>
               <div className="mentorship-cta-actions">
-                <Link href="/mentorship/apply" className="mentorship-button mentorship-button-light">ثبت درخواست <Arrow /></Link>
+                <Link href="/mentorship/apply" className="mentorship-button mentorship-button-light">شروع درخواست <Arrow /></Link>
                 <a className="mentorship-contact-link" href="tel:09918891553">تماس با چکاد: ۰۹۹۱ ۸۸۹ ۱۵۵۳</a>
                 <a className="mentorship-contact-link" href="https://t.me/alirf11" target="_blank" rel="noreferrer">تلگرام: @alirf11</a>
               </div>
