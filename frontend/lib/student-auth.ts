@@ -75,10 +75,13 @@ export class StudentAuthError extends Error {
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE || "/api").replace(/\/$/, "");
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10_000);
+
   try {
-    response = await fetch(API_BASE + path, {
+    const response = await fetch(API_BASE + path, {
       ...init,
+      signal: controller.signal,
       credentials: "include",
       headers: {
         Accept: "application/json",
@@ -87,49 +90,56 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       },
       cache: "no-store",
     });
-  } catch {
-    throw new StudentAuthError("ارتباط با سرور برقرار نشد. اتصال را بررسی و دوباره تلاش کنید.");
-  }
 
-  const result = await response.json().catch(() => ({} as Record<string, unknown>));
-  if (!response.ok) {
-    const detail = typeof result.detail === "string" ? result.detail : "";
-    if (response.status === 401) {
-      const credentialFlow = new Set([
-        "/auth/student/login",
-        "/auth/student/register",
-        "/auth/student/me",
-        "/auth/student/logout",
-      ]);
-      if (
-        typeof window !== "undefined" &&
-        !credentialFlow.has(path.split("?")[0])
-      ) {
-        window.dispatchEvent(new Event(STUDENT_SESSION_INVALID_EVENT));
+    const result = await response.json().catch(() => ({} as Record<string, unknown>));
+    if (!response.ok) {
+      const detail = typeof result.detail === "string" ? result.detail : "";
+      if (response.status === 401) {
+        const credentialFlow = new Set([
+          "/auth/student/login",
+          "/auth/student/register",
+          "/auth/student/me",
+          "/auth/student/logout",
+        ]);
+        if (
+          typeof window !== "undefined" &&
+          !credentialFlow.has(path.split("?")[0])
+        ) {
+          window.dispatchEvent(new Event(STUDENT_SESSION_INVALID_EVENT));
+        }
+        const isLoginRequest = path === "/auth/student/login";
+        throw new StudentAuthError(
+          isLoginRequest
+            ? "شماره همراه یا رمز عبور صحیح نیست."
+            : "نشست دانش‌آموزی معتبر نیست یا منقضی شده است. دوباره وارد حساب شوید.",
+          response.status,
+        );
       }
-      const isLoginRequest = path === "/auth/student/login";
-      throw new StudentAuthError(
-        isLoginRequest
-          ? "شماره همراه یا رمز عبور صحیح نیست."
-          : "نشست دانش‌آموزی معتبر نیست یا منقضی شده است. دوباره وارد حساب شوید.",
-        response.status,
-      );
+      if (response.status === 409) {
+        throw new StudentAuthError(detail || "این شماره همراه قبلاً ثبت شده است.", response.status);
+      }
+      if (response.status === 422) {
+        throw new StudentAuthError("اطلاعات واردشده معتبر نیست. فرم را بررسی کنید.", response.status);
+      }
+      if (response.status === 429) {
+        throw new StudentAuthError("تعداد تلاش‌ها زیاد بوده است. کمی بعد دوباره تلاش کنید.", response.status);
+      }
+      if (response.status === 503) {
+        throw new StudentAuthError(detail || "این خدمت در حال حاضر فعال نیست.", response.status);
+      }
+      throw new StudentAuthError(detail || "درخواست انجام نشد. دوباره تلاش کنید.", response.status);
     }
-    if (response.status === 409) {
-      throw new StudentAuthError(detail || "این شماره همراه قبلاً ثبت شده است.", response.status);
+
+    return result as T;
+  } catch (cause) {
+    if (cause instanceof StudentAuthError) throw cause;
+    if (controller.signal.aborted) {
+      throw new StudentAuthError("پاسخ سرویس در زمان مقرر دریافت نشد. می‌توانید دوباره تلاش کنید.");
     }
-    if (response.status === 422) {
-      throw new StudentAuthError("اطلاعات واردشده معتبر نیست. فرم را بررسی کنید.", response.status);
-    }
-    if (response.status === 429) {
-      throw new StudentAuthError("تعداد تلاش‌ها زیاد بوده است. کمی بعد دوباره تلاش کنید.", response.status);
-    }
-    if (response.status === 503) {
-      throw new StudentAuthError(detail || "این خدمت در حال حاضر فعال نیست.", response.status);
-    }
-    throw new StudentAuthError(detail || "درخواست انجام نشد. دوباره تلاش کنید.", response.status);
+    throw new StudentAuthError("ارتباط با سرور برقرار نشد. اتصال را بررسی و دوباره تلاش کنید.");
+  } finally {
+    clearTimeout(timeoutId);
   }
-  return result as T;
 }
 
 export async function registerStudent(payload: StudentRegisterPayload) {
