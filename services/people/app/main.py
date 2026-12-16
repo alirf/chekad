@@ -2,7 +2,7 @@ import httpx
 from urllib.parse import urlsplit
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -54,12 +54,40 @@ def health_ready():
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
+            schema = inspect(connection)
+            missing_tables = []
+            missing_columns = {}
+
+            for model in (models.Mentor, models.Tutor):
+                table_name = model.__tablename__
+                if not schema.has_table(table_name):
+                    missing_tables.append(table_name)
+                    continue
+
+                existing_columns = {column["name"] for column in schema.get_columns(table_name)}
+                required_columns = {column.name for column in model.__table__.columns}
+                missing = sorted(required_columns - existing_columns)
+                if missing:
+                    missing_columns[table_name] = missing
     except Exception as exc:
         raise HTTPException(
             status_code=503,
             detail={"status": "not_ready", "service": settings.service_name, "dependency": "database"},
         ) from exc
-    return {"status": "ok", "service": settings.service_name, "db": "ok"}
+
+    if missing_tables or missing_columns:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "not_ready",
+                "service": settings.service_name,
+                "dependency": "schema",
+                "missing_tables": missing_tables,
+                "missing_columns": missing_columns,
+            },
+        )
+
+    return {"status": "ok", "service": settings.service_name, "db": "ok", "schema": "ok"}
 
 
 def person_dict(p):

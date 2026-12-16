@@ -103,11 +103,20 @@ export async function fetchPublicPeople(
       cache: "no-store",
     });
   } catch {
-    throw new ApiError("ارتباط با سرویس اطلاعات افراد برقرار نشد.", "network");
+    throw new ApiError("ارتباط شبکه‌ای با درگاه اطلاعات افراد برقرار نشد یا درخواست بیش از حد طول کشید.", "network");
   }
 
   if (!response.ok) {
-    throw new ApiError("دریافت اطلاعات با خطا روبه‌رو شد.", "http", response.status);
+    if (response.status === 404) {
+      throw new ApiError("مسیر فهرست مشاوران در درگاه پیدا نشد؛ پیکربندی Gateway را بررسی کنید.", "http", 404);
+    }
+    if ([502, 503, 504].includes(response.status)) {
+      throw new ApiError("درگاه سایت به سرویس اطلاعات مشاوران دسترسی ندارد. وضعیت people-service و اجرای Migration آن باید بررسی شود.", "http", response.status);
+    }
+    if (response.status >= 500) {
+      throw new ApiError("سرویس اطلاعات مشاوران هنگام خواندن اطلاعات خطای داخلی داد. احتمالاً ساختار پایگاه داده با نسخه سرویس هماهنگ نیست.", "http", response.status);
+    }
+    throw new ApiError("درخواست فهرست مشاوران با کد HTTP " + response.status + " رد شد.", "http", response.status);
   }
 
   let payload: unknown;

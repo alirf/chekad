@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { fetchPublicPeople, type MentorTrack, type PublicPerson } from "../lib/api";
+import { ApiError, fetchPublicPeople, type MentorTrack, type PublicPerson } from "../lib/api";
 
 type TrackFilter = "all" | MentorTrack;
 
@@ -104,6 +104,7 @@ export function MentorDirectory() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<{ message: string; status?: number } | null>(null);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -111,10 +112,20 @@ export function MentorDirectory() {
 
     fetchPublicPeople("mentors")
       .then((result) => {
-        if (active) setPeople(result);
+        if (active) {
+          setPeople(result);
+          setFailure(null);
+          setFailed(false);
+        }
       })
-      .catch(() => {
-        if (active) setFailed(true);
+      .catch((error: unknown) => {
+        if (!active) return;
+        setFailed(true);
+        setFailure(
+          error instanceof ApiError
+            ? { message: error.message, status: error.status }
+            : { message: "خطای پیش‌بینی‌نشده هنگام دریافت فهرست مشاوران رخ داد." },
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -204,12 +215,14 @@ export function MentorDirectory() {
         <div className="mentor-directory-empty" role="alert">
           <span className="mentor-directory-empty-icon">!</span>
           <h3>دریافت فهرست مشاوران ممکن نشد.</h3>
-          <p>اتصال به سرویس اطلاعات مشاوران برقرار نشد. دوباره تلاش کن.</p>
+          <p>{failure?.message ?? "ارتباط با سرویس اطلاعات مشاوران برقرار نشد. وضعیت سرویس را بررسی کن و دوباره تلاش کن."}</p>
+          {failure?.status && <small>کد پاسخ درگاه: HTTP {failure.status}</small>}
           <button
             type="button"
             onClick={() => {
               setLoading(true);
               setFailed(false);
+              setFailure(null);
               setRetry((value) => value + 1);
             }}
           >

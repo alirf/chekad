@@ -51,6 +51,24 @@ def test_health_readiness_fails_when_database_is_unavailable(monkeypatch):
     assert c.get("/health").status_code == 503
 
 
+def test_health_readiness_passes_with_current_people_schema(monkeypatch):
+    monkeypatch.setattr("app.main.engine.connect", engine.connect)
+    response = client().get("/health/ready")
+    assert response.status_code == 200
+    assert response.json()["schema"] == "ok"
+
+
+def test_health_readiness_detects_missing_people_migration(monkeypatch):
+    monkeypatch.setattr("app.main.engine.connect", engine.connect)
+    with engine.begin() as connection:
+        connection.exec_driver_sql("ALTER TABLE mentors DROP COLUMN mentor_track")
+
+    response = client().get("/health/ready")
+    assert response.status_code == 503
+    assert response.json()["detail"]["dependency"] == "schema"
+    assert "mentor_track" in response.json()["detail"]["missing_columns"]["mentors"]
+
+
 def test_admin_profile_api_requires_authentication():
     assert client().get("/admin/mentors").status_code == 401
 
