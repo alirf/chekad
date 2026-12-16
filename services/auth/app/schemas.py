@@ -1,7 +1,7 @@
 import re
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 
 _DIGIT_TRANSLATION = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -94,6 +94,28 @@ class StudentRegisterRequest(BaseModel):
             raise ValueError("تأیید اطلاعیه حریم خصوصی لازم است")
         return value
 
+    @model_validator(mode="after")
+    def require_separate_guardian_phone(self):
+        if self.phone == self.guardian_phone:
+            raise ValueError("شماره دانش‌آموز و ولی یا سرپرست باید مستقل باشند")
+        return self
+
+
+class StudentVerificationConfirmRequest(BaseModel):
+    purpose: Literal["student_phone", "guardian_consent"]
+    code: str = Field(pattern=r"^\d{6}$")
+
+    @field_validator("code", mode="before")
+    @classmethod
+    def normalize_verification_code(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("کد تأیید معتبر نیست")
+        return value.translate(_DIGIT_TRANSLATION).strip()
+
+
+class StudentVerificationResendRequest(BaseModel):
+    purpose: Literal["student_phone", "guardian_consent"]
+
 
 class StudentLoginRequest(BaseModel):
     phone: str
@@ -119,9 +141,11 @@ class StudentPublic(BaseModel):
     first_name: str
     last_name: str
     phone: str
+    guardian_phone: str
     grade: str
     field: str
     phone_verified: bool
+    guardian_consent: bool
 
 
 class StudentAuthResponse(BaseModel):
@@ -138,3 +162,114 @@ class StudentServicePublic(BaseModel):
     action_label: str
     availability: Literal["available", "catalog"]
     note: str | None = None
+
+
+
+class MentorLoginRequest(BaseModel):
+    phone: str
+    password: str = Field(min_length=1, max_length=72)
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def normalize_phone(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("شماره همراه معتبر نیست")
+        return normalize_iranian_mobile(value)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("رمز عبور معتبر نیست")
+        return value
+
+
+class MentorAccountCreate(BaseModel):
+    mentor_profile_id: int = Field(ge=1)
+    phone: str
+    display_name: str = Field(min_length=2, max_length=180)
+    password: str = Field(min_length=10, max_length=72)
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def normalize_phone(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("شماره همراه معتبر نیست")
+        return normalize_iranian_mobile(value)
+
+    @field_validator("display_name")
+    @classmethod
+    def clean_display_name(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if len(value) < 2:
+            raise ValueError("نام نمایشی معتبر نیست")
+        return value
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("رمز عبور نباید بیش از ۷۲ بایت باشد")
+        if value.strip() != value:
+            raise ValueError("رمز عبور نباید با فاصله شروع یا تمام شود")
+        return value
+
+
+class MentorPublic(BaseModel):
+    id: int
+    mentor_profile_id: int
+    phone: str
+    display_name: str
+
+
+class MentorAuthResponse(BaseModel):
+    token_type: str = "cookie"
+    expires_in: int
+    mentor: MentorPublic
+
+
+
+class TeacherLoginRequest(MentorLoginRequest):
+    pass
+
+
+class TeacherAccountCreate(BaseModel):
+    tutor_profile_id: int = Field(ge=1)
+    phone: str
+    display_name: str = Field(min_length=2, max_length=180)
+    password: str = Field(min_length=10, max_length=72)
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def normalize_phone(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("شماره همراه معتبر نیست")
+        return normalize_iranian_mobile(value)
+
+    @field_validator("display_name")
+    @classmethod
+    def clean_display_name(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if len(value) < 2:
+            raise ValueError("نام نمایشی معتبر نیست")
+        return value
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72 or value.strip() != value:
+            raise ValueError("رمز عبور معتبر نیست")
+        return value
+
+
+class TeacherPublic(BaseModel):
+    id: int
+    tutor_profile_id: int
+    phone: str
+    display_name: str
+
+
+class TeacherAuthResponse(BaseModel):
+    token_type: str = "cookie"
+    expires_in: int
+    teacher: TeacherPublic

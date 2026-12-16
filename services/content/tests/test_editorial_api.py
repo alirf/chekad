@@ -1,13 +1,15 @@
 import os
 os.environ.setdefault("DB_URL", "sqlite://")
 
+from datetime import datetime, timedelta, timezone
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db import Base, get_db
-from app.main import app, require_admin
+from app.main import app, require_admin, require_student
 
 engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 TestingSession = sessionmaker(bind=engine, autoflush=False, autocommit=False)
@@ -38,6 +40,17 @@ def admin():
 def client():
     app.dependency_overrides[get_db] = override_db
     return TestClient(app)
+
+
+def test_health_readiness_fails_when_database_is_unavailable(monkeypatch):
+    def unavailable():
+        raise OSError("database unavailable")
+
+    monkeypatch.setattr("app.main.engine.connect", unavailable)
+    c = client()
+    assert c.get("/health/live").status_code == 200
+    assert c.get("/health/ready").status_code == 503
+    assert c.get("/health").status_code == 503
 
 
 def test_admin_endpoints_require_authentication():
@@ -150,3 +163,246 @@ def test_media_upload_rejects_non_image_files():
         files={"file": ("not-image.txt", b"plain text", "text/plain")},
     )
     assert response.status_code == 415
+
+
+
+def test_student_can_register_cancel_and_re_register_for_matching_exam():
+    app.dependency_overrides[require_admin] = admin
+    app.dependency_overrides[require_student] = lambda: {
+        "id": 41,
+        "field": "physics",
+        "first_name": "آرمان",
+        "last_name": "رضایی",
+    }
+    c = client()
+    created = c.post(
+        "/admin/exams",
+        json={
+            "slug": "physics-qualifier-2027",
+            "title": "آزمون انتخابی فیزیک",
+            "field": "physics",
+            "stage": "مرحله آزمایشی",
+            "starts_at": "2027-01-15T10:00:00+03:30",
+            "duration_minutes": 120,
+            "status": "upcoming",
+        },
+    )
+    assert created.status_code == 201
+    exam_id = created.json()["id"]
+
+    listing = c.get("/student/exams")
+    assert listing.status_code == 200
+    assert listing.json()["total"] == 1
+    assert listing.json()["items"][0]["can_register"] is True
+    assert listing.json()["items"][0]["is_registered"] is False
+
+    registered = c.post(
+        f"/student/exams/{exam_id}/register",
+        headers={"Origin": "http://testserver"},
+    )
+    assert registered.status_code == 201
+    assert registered.json()["status"] == "registered"
+
+    duplicate = c.post(
+        f"/student/exams/{exam_id}/register",
+        headers={"Origin": "http://testserver"},
+    )
+    assert duplicate.status_code == 200
+
+    assert c.get("/student/exams").json()["items"][0]["is_registered"] is True
+
+    cancelled = c.delete(
+        f"/student/exams/{exam_id}/register",
+        headers={"Origin": "http://testserver"},
+    )
+    assert cancelled.status_code == 200
+    assert cancelled.json()["status"] == "cancelled"
+
+    registered_again = c.post(
+        f"/student/exams/{exam_id}/register",
+        headers={"Origin": "http://testserver"},
+    )
+    assert registered_again.status_code == 201
+    assert c.get("/student/exams").json()["items"][0]["is_registered"] is True
+
+    admin_list = c.get("/admin/exam-registrations?status=registered")
+    assert admin_list.status_code == 200
+    assert admin_list.json()["total"] == 1
+    assert admin_list.json()["items"][0]["student_auth_id"] == 41
+
+
+def test_student_cannot_register_for_another_field_or_closed_exam():
+    app.dependency_overrides[require_admin] = admin
+    app.dependency_overrides[require_student] = lambda: {"id": 41, "field": "physics"}
+    c = client()
+
+    computer = c.post(
+        "/admin/exams",
+        json={"slug": "computer-contest", "title": "Computer Contest", "field": "computer", "status": "upcoming"},
+    ).json()
+    closed = c.post(
+        "/admin/exams",
+        json={"slug": "closed-physics", "title": "Closed Physics", "field": "physics", "status": "closed"},
+    ).json()
+
+    wrong_field = c.post(
+        f"/student/exams/{computer['id']}/register",
+        headers={"Origin": "http://testserver"},
+    )
+    assert wrong_field.status_code == 403
+
+    closed_response = c.post(
+        f"/student/exams/{closed['id']}/register",
+        headers={"Origin": "http://testserver"},
+    )
+    assert closed_response.status_code == 409
+
+
+def test_student_exam_registration_requires_authentication_and_same_origin():
+    c = client()
+    assert c.get("/student/exams").status_code == 401
+
+    app.dependency_overrides[require_student] = lambda: {"id": 41, "field": "physics"}
+    app.dependency_overrides[require_admin] = admin
+    exam = c.post(
+        "/admin/exams",
+        json={"slug": "origin-test", "title": "Origin test", "field": "physics", "status": "upcoming"},
+    ).json()
+    forbidden = c.post(f"/student/exams/{exam['id']}/register")
+    assert forbidden.status_code == 403
+
+
+
+def test_online_exam_auto_and_manual_grading_only_reveal_released_results():
+    app.dependency_overrides[require_admin] = admin
+    app.dependency_overrides[require_student] = lambda: {
+        "id": 41,
+        "field": "physics",
+        "first_name": "آرمان",
+        "last_name": "رضایی",
+    }
+    c = client()
+    start = datetime.now(timezone.utc) - timedelta(minutes=5)
+    created = c.post(
+        "/admin/exams",
+        json={
+            "slug": "online-physics-exam",
+            "title": "آزمون آنلاین فیزیک",
+            "field": "physics",
+            "stage": "آزمایشی",
+            "starts_at": start.isoformat(),
+            "duration_minutes": 60,
+            "status": "upcoming",
+        },
+    )
+    assert created.status_code == 201
+    exam_id = created.json()["id"]
+
+    choice = c.post(
+        f"/admin/exams/{exam_id}/questions",
+        headers={"Origin": "http://testserver"},
+        json={
+            "position": 1,
+            "question_type": "single_choice",
+            "prompt": "کدام گزینه قانون دوم نیوتن را بیان می‌کند؟",
+            "options": ["F=ma", "E=mc2", "V=IR"],
+            "correct_answer": "F=ma",
+            "points": 2,
+        },
+    )
+    assert choice.status_code == 201
+    written = c.post(
+        f"/admin/exams/{exam_id}/questions",
+        headers={"Origin": "http://testserver"},
+        json={
+            "position": 2,
+            "question_type": "written",
+            "prompt": "قانون دوم نیوتن را با بیان خود توضیح بده.",
+            "points": 3,
+        },
+    )
+    assert written.status_code == 201
+
+    registered = c.post(
+        f"/student/exams/{exam_id}/register",
+        headers={"Origin": "http://testserver"},
+    )
+    assert registered.status_code == 201
+
+    started = c.post(
+        f"/student/exams/{exam_id}/attempt/start",
+        headers={"Origin": "http://testserver"},
+    )
+    assert started.status_code == 201
+    attempt = c.get(f"/student/exams/{exam_id}/attempt")
+    assert attempt.status_code == 200
+    assert len(attempt.json()["questions"]) == 2
+    assert "correct_answer" not in attempt.json()["questions"][0]
+
+    saved = c.put(
+        f"/student/exams/{exam_id}/attempt/answers",
+        headers={"Origin": "http://testserver"},
+        json={"answers": [
+            {"question_id": choice.json()["id"], "answer_text": "F=ma"},
+            {"question_id": written.json()["id"], "answer_text": "شتاب با نیروی خالص نسبت مستقیم دارد."},
+        ]},
+    )
+    assert saved.status_code == 200
+
+    submitted = c.post(
+        f"/student/exams/{exam_id}/attempt/submit",
+        headers={"Origin": "http://testserver"},
+    )
+    assert submitted.status_code == 200
+    assert submitted.json()["status"] == "submitted"
+    hidden = c.get(f"/student/exams/{exam_id}/result")
+    assert hidden.status_code == 409
+
+    admin_attempts = c.get(f"/admin/exams/{exam_id}/attempts")
+    assert admin_attempts.status_code == 200
+    attempt_row = admin_attempts.json()["items"][0]
+    assert attempt_row["earned_score"] == 2
+    written_answer = next(row for row in attempt_row["answers"] if row["question_type"] == "written")
+    graded = c.patch(
+        f"/admin/exams/{exam_id}/attempts/{attempt_row['id']}/answers/{written_answer['id']}",
+        headers={"Origin": "http://testserver"},
+        json={"earned_points": 2, "grader_note": "توضیح درست بود؛ یک نکته تکمیلی لازم داشت."},
+    )
+    assert graded.status_code == 200
+    assert graded.json()["attempt_status"] == "graded"
+
+    published = c.patch(
+        f"/admin/exams/{exam_id}/results",
+        headers={"Origin": "http://testserver"},
+        json={"results_published": True},
+    )
+    assert published.status_code == 200
+    result = c.get(f"/student/exams/{exam_id}/result")
+    assert result.status_code == 200
+    assert result.json()["earned_score"] == 4
+    assert result.json()["max_score"] == 5
+    assert result.json()["percentage"] == 80
+    assert result.json()["answers"][0]["correct_answer"] == "F=ma"
+    assert result.json()["answers"][1]["grader_note"] == "توضیح درست بود؛ یک نکته تکمیلی لازم داشت."
+
+
+def test_online_exam_rejects_unregistered_students_and_wrong_field():
+    app.dependency_overrides[require_admin] = admin
+    app.dependency_overrides[require_student] = lambda: {"id": 41, "field": "physics"}
+    c = client()
+    start = datetime.now(timezone.utc) - timedelta(minutes=2)
+    exam = c.post(
+        "/admin/exams",
+        json={
+            "slug": "registered-only-online",
+            "title": "آزمون آنلاین",
+            "field": "physics",
+            "starts_at": start.isoformat(),
+            "duration_minutes": 30,
+            "status": "upcoming",
+        },
+    ).json()
+    assert c.post(
+        f"/student/exams/{exam['id']}/attempt/start",
+        headers={"Origin": "http://testserver"},
+    ).status_code == 403

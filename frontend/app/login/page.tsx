@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
-import { loginStudent, StudentAuthError } from "../../lib/student-auth";
+import { fetchStudentProfile, loginStudent, StudentAuthError } from "../../lib/student-auth";
+import { useStudentSession } from "../../components/student-session-provider";
 
 export default function StudentLoginPage() {
-  const router = useRouter();
+  const { setAuthenticated } = useStudentSession();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -17,9 +17,15 @@ export default function StudentLoginPage() {
     setError("");
     setLoading(true);
     try {
-      await loginStudent(phone, password);
-      router.replace("/dashboard");
-      router.refresh();
+      const result = await loginStudent(phone.trim(), password);
+      const session = await fetchStudentProfile();
+      if (session.id !== result.student.id) {
+        throw new StudentAuthError("ورود انجام شد، اما نشست مرورگر تأیید نشد. نشانی سایت و تنظیم کوکی محلی را بررسی کنید.");
+      }
+      setAuthenticated(session);
+      window.location.replace(
+        session.phone_verified && session.guardian_consent ? "/dashboard" : "/verify",
+      );
     } catch (cause) {
       setError(cause instanceof StudentAuthError ? cause.message : "ورود انجام نشد. دوباره تلاش کنید.");
     } finally {

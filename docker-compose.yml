@@ -116,8 +116,18 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-chekad-auth}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-chekad-admin}
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-http://localhost:8080}
       STUDENT_REGISTRATION_ENABLED: ${STUDENT_REGISTRATION_ENABLED:-false}
+      OTP_HASH_SECRET: ${OTP_HASH_SECRET:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-console}
+      SMS_GATEWAY_URL: ${SMS_GATEWAY_URL:-}
+      SMS_GATEWAY_TOKEN: ${SMS_GATEWAY_TOKEN:-}
+      SMS_SENDER_ID: ${SMS_SENDER_ID:-}
+      SMS_CODE_TTL_SECONDS: ${SMS_CODE_TTL_SECONDS:-300}
+      SMS_RESEND_COOLDOWN_SECONDS: ${SMS_RESEND_COOLDOWN_SECONDS:-60}
+      SMS_MAX_DAILY_SENDS: ${SMS_MAX_DAILY_SENDS:-5}
       APP_ENV: ${APP_ENV:-development}
+      PEOPLE_INTERNAL_URL: http://people-service:8000
     depends_on:
       migrate-auth:
         condition: service_completed_successfully
@@ -138,21 +148,28 @@ services:
     environment:
       SERVICE_NAME: application-service
       SERVICE_PORT: 8000
+      APP_ENV: ${APP_ENV:-development}
       AUTH_INTERNAL_URL: http://auth-service:8000
+      PEOPLE_INTERNAL_URL: http://people-service:8000
       DB_URL: postgresql+psycopg2://${APP_DB_USER:-chekad_application_app}:${APP_DB_PASSWORD}@postgres:5432/${APP_DB_NAME:-chekad_application}
-      PUBLIC_APPLICATIONS_ENABLED: ${PUBLIC_APPLICATIONS_ENABLED:-false}
-      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-}
+      PUBLIC_APPLICATIONS_ENABLED: ${PUBLIC_APPLICATIONS_ENABLED:-true}
+      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-http://localhost:8080}
       PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-}
+      PRIVACY_CONTACT_PHONE: ${PRIVACY_CONTACT_PHONE:-09918891553}
+      PRIVACY_CONTACT_TELEGRAM: ${PRIVACY_CONTACT_TELEGRAM:-alirf11}
+      TERMS_APPROVED: ${TERMS_APPROVED:-true}
       PURGE_APPLICATIONS_AFTER_DAYS: ${PURGE_APPLICATIONS_AFTER_DAYS:-365}
     depends_on:
       migrate-application:
         condition: service_completed_successfully
       auth-service:
         condition: service_healthy
+      people-service:
+        condition: service_healthy
     networks: [chekad]
     expose: ["8000"]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -188,7 +205,7 @@ services:
     networks: [chekad]
     expose: ["8000"]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -212,11 +229,45 @@ services:
     networks: [chekad]
     expose: ["8000"]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  backup:
+    image: postgres:16-alpine
+    container_name: chekad-backup
+    profiles: ["backup"]
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/scripts/backup-loop.sh"]
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_DB_NAME: ${AUTH_DB_NAME:-chekad_auth}
+      APP_DB_NAME: ${APP_DB_NAME:-chekad_application}
+      PEOPLE_DB_NAME: ${PEOPLE_DB_NAME:-chekad_people}
+      CONTENT_DB_NAME: ${CONTENT_DB_NAME:-chekad_content}
+      AUTH_DB_MIGRATOR: ${AUTH_DB_MIGRATOR:-chekad_auth_migrator}
+      APP_DB_MIGRATOR: ${APP_DB_MIGRATOR:-chekad_application_migrator}
+      PEOPLE_DB_MIGRATOR: ${PEOPLE_DB_MIGRATOR:-chekad_people_migrator}
+      CONTENT_DB_MIGRATOR: ${CONTENT_DB_MIGRATOR:-chekad_content_migrator}
+      AUTH_DB_USER: ${AUTH_DB_USER:-chekad_auth_app}
+      APP_DB_USER: ${APP_DB_USER:-chekad_application_app}
+      PEOPLE_DB_USER: ${PEOPLE_DB_USER:-chekad_people_app}
+      CONTENT_DB_USER: ${CONTENT_DB_USER:-chekad_content_app}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    volumes:
+      - ./backups:/backups
+      - ./infra/backup:/scripts:ro
+      - chekad_media:/data/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [chekad]
 
   frontend:
     build: ./frontend
@@ -225,9 +276,13 @@ services:
     environment:
       NEXT_PUBLIC_API_BASE: /api
       AUTH_INTERNAL_URL: http://auth-service:8000
-      PUBLIC_APPLICATIONS_ENABLED: ${PUBLIC_APPLICATIONS_ENABLED:-false}
-      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-}
+      APP_ENV: ${APP_ENV:-development}
+      PUBLIC_APPLICATIONS_ENABLED: ${PUBLIC_APPLICATIONS_ENABLED:-true}
+      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-http://localhost:8080}
       PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-}
+      PRIVACY_CONTACT_PHONE: ${PRIVACY_CONTACT_PHONE:-09918891553}
+      PRIVACY_CONTACT_TELEGRAM: ${PRIVACY_CONTACT_TELEGRAM:-alirf11}
+      TERMS_APPROVED: ${TERMS_APPROVED:-true}
     networks: [chekad]
     expose: ["3000"]
     healthcheck:
