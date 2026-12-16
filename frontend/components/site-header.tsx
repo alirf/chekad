@@ -66,9 +66,7 @@ export function SiteHeader() {
       </div>
     </details>
   ) : status === "unavailable" ? (
-    <button type="button" className="header-auth-placeholder header-auth-retry" onClick={handleRefreshSession}>
-      بررسی دوباره حساب
-    </button>
+    <Link className="header-auth-placeholder" href="/login">ورود / ثبت‌نام</Link>
   ) : (
     <Link className="header-auth-placeholder" href="/login">ورود / ثبت‌نام</Link>
   );
@@ -89,9 +87,7 @@ export function SiteHeader() {
       </button>
     </div>
   ) : status === "unavailable" ? (
-    <button type="button" className="mobile-auth-placeholder mobile-auth-retry" onClick={handleRefreshSession}>
-      بررسی دوباره وضعیت حساب
-    </button>
+    <Link className="mobile-auth-placeholder" href="/login">ورود / ثبت‌نام دانش‌آموزی</Link>
   ) : (
     <Link className="mobile-auth-placeholder" href="/login">ورود / ثبت‌نام دانش‌آموزی</Link>
   );
