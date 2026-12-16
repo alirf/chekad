@@ -84,29 +84,26 @@ function Arrow() {
 
 function MentorPathArtwork() {
   return (
-    <div className="mentorship-route-visual" aria-label="سه مسیر مشاوره چکاد" role="img">
-      <div className="mentorship-route-orbit mentorship-route-orbit-one" />
-      <div className="mentorship-route-orbit mentorship-route-orbit-two" />
-      <div className="mentorship-route-visual-top">
+    <div className="mentorship-route-visual" role="img" aria-label="دانش‌آموزان در حال مطالعه و گفت‌وگوی آموزشی در کتابخانه">
+      <div className="mentorship-route-photo-top">
         <span className="mentorship-route-pulse" />
-        <span>CHEKAD · ADVISOR DIRECTORY</span>
+        <span>CHEKAD · MENTORSHIP & GUIDANCE</span>
       </div>
-      <div className="mentorship-route-visual-core">
-        <span>چ</span>
-        <small>مسیر مناسب تو</small>
+      <div className="mentorship-route-photo-caption">
+        <span className="mentorship-route-caption-mark" aria-hidden="true">چ</span>
+        <span>
+          <b>مسیرت را با شناخت شروع کن</b>
+          <small>انتخاب آگاهانه، همراهی هدفمند</small>
+        </span>
       </div>
-      <div className="mentorship-route-node mentorship-route-node-one">
-        <b>۰۱</b><span>مشاوره کنکور</span>
-      </div>
-      <div className="mentorship-route-node mentorship-route-node-two">
-        <b>۰۲</b><span>المپیاد فیزیک</span>
-      </div>
-      <div className="mentorship-route-node mentorship-route-node-three">
-        <b>۰۳</b><span>المپیاد کامپیوتر</span>
-      </div>
-      <div className="mentorship-route-visual-foot">
-        <span>شناخت نیاز</span><i /><span>بررسی تخصص</span><i /><span>انتخاب آگاهانه</span>
-      </div>
+      <a
+        className="mentorship-route-photo-credit"
+        href="https://www.pexels.com/photo/students-studying-at-the-library-6281030/"
+        target="_blank"
+        rel="noreferrer"
+      >
+        تصویر: Yaroslav Shuraev / Pexels
+      </a>
     </div>
   );
 }

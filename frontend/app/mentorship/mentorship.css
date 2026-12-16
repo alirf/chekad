@@ -43,24 +43,106 @@
 .mentorship-hero-points { display:flex; flex-wrap:wrap; gap:9px 18px; margin-top:23px; color:#a7b9cd; font-size:10px; }
 .mentorship-hero-points span { display:inline-flex; align-items:center; gap:6px; }
 .mentorship-hero-points i { color:var(--ment-teal); font-style:normal; font-size:12px; }
-.mentorship-route-visual { position:relative; min-height:370px; display:grid; place-items:center; isolation:isolate; }
-.mentorship-route-orbit { position:absolute; border:1px solid rgba(183,205,229,.2); border-radius:50%; pointer-events:none; }
-.mentorship-route-orbit-one { width:310px; height:310px; transform:rotate(-22deg) scaleX(1.2); }
-.mentorship-route-orbit-two { width:225px; height:225px; border-style:dashed; opacity:.65; }
-.mentorship-route-visual-top { position:absolute; top:4px; right:3%; display:inline-flex; align-items:center; gap:9px; color:#8199b4; font:8px monospace; letter-spacing:1.5px; direction:ltr; }
-.mentorship-route-pulse { width:7px; height:7px; border-radius:50%; background:var(--ment-teal); box-shadow:0 0 0 5px rgba(32,182,181,.12); }
-.mentorship-route-visual-core { position:relative; z-index:2; width:154px; height:154px; display:flex; align-items:center; justify-content:center; flex-direction:column; border:1px solid rgba(255,255,255,.18); border-radius:42px 42px 42px 12px; color:#fff; background:linear-gradient(145deg,#294b70,#18304c); box-shadow:0 24px 55px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.14); }
-.mentorship-route-visual-core::before { content:""; position:absolute; inset:9px; border:1px solid rgba(139,217,209,.23); border-radius:34px 34px 34px 8px; }
-.mentorship-route-visual-core span { position:relative; color:#f2b66e; font-size:68px; line-height:1.2; font-weight:950; }
-.mentorship-route-visual-core small { position:relative; color:#c0cede; font-size:9px; }
-.mentorship-route-node { position:absolute; z-index:3; min-width:142px; display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid rgba(255,255,255,.16); border-radius:12px; color:#eaf1f8; background:rgba(24,49,76,.94); box-shadow:0 14px 28px rgba(0,0,0,.15); }
-.mentorship-route-node b { width:28px; height:28px; display:grid; place-items:center; flex:0 0 28px; border-radius:8px; color:#17314d; background:var(--ment-gold); font-size:9px; }
-.mentorship-route-node span { font-size:10px; font-weight:850; }
-.mentorship-route-node-one { top:18%; left:0; }
-.mentorship-route-node-two { top:48%; right:-2%; }
-.mentorship-route-node-three { bottom:14%; left:4%; }
-.mentorship-route-visual-foot { position:absolute; right:7%; bottom:-3px; display:flex; align-items:center; gap:9px; color:#8097b1; font:8px monospace; direction:rtl; }
-.mentorship-route-visual-foot i { width:4px; height:4px; border-radius:50%; background:var(--ment-teal); }
+.mentorship-route-visual {
+  position: relative;
+  min-height: 390px;
+  aspect-ratio: 1.12 / 1;
+  display: block;
+  isolation: isolate;
+}
+.mentorship-route-visual::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -5% -8%;
+  border-radius: 30px;
+  background-image:
+    linear-gradient(90deg, #14243a 0%, rgba(20,36,58,.62) 9%, transparent 39%, rgba(20,36,58,.08) 76%, #14243a 100%),
+    linear-gradient(0deg, #14243a 0%, rgba(20,36,58,.16) 18%, transparent 49%, rgba(20,36,58,.12) 79%, #14243a 100%),
+    url("https://images.pexels.com/photos/6281030/pexels-photo-6281030.jpeg");
+  background-repeat: no-repeat;
+  background-size: 100% 100%, 100% 100%, 128% auto;
+  background-position: center, center, center 68%;
+  filter: saturate(.82) contrast(1.06) brightness(.78);
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 43%, rgba(0,0,0,.96) 58%, rgba(0,0,0,.48) 82%, transparent 100%);
+  mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 43%, rgba(0,0,0,.96) 58%, rgba(0,0,0,.48) 82%, transparent 100%);
+}
+.mentorship-route-visual::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 3% 0 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 48% 50%, transparent 38%, rgba(8,24,43,.16) 78%, rgba(8,24,43,.3) 100%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 42%, transparent 100%);
+  mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 42%, transparent 100%);
+}
+.mentorship-route-photo-top {
+  position: absolute;
+  z-index: 2;
+  top: 8%;
+  left: 8%;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #b7c8db;
+  font: 8px monospace;
+  letter-spacing: 1.5px;
+  direction: ltr;
+  text-shadow: 0 2px 12px rgba(0,0,0,.38);
+}
+.mentorship-route-pulse {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: var(--ment-teal);
+  box-shadow: 0 0 0 5px rgba(32,182,181,.14);
+}
+.mentorship-route-photo-caption {
+  position: absolute;
+  z-index: 2;
+  right: 3%;
+  bottom: 10%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  max-width: 290px;
+  padding: 12px 15px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 13px;
+  color: #f0f5fa;
+  background: rgba(17,39,62,.91);
+  box-shadow: 0 18px 38px rgba(0,0,0,.28);
+  backdrop-filter: blur(12px);
+}
+.mentorship-route-caption-mark {
+  width: 37px;
+  height: 37px;
+  flex: 0 0 37px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px 11px 11px 4px;
+  color: #172f49;
+  background: var(--ment-gold);
+  font-size: 20px;
+  font-weight: 950;
+}
+.mentorship-route-photo-caption b,
+.mentorship-route-photo-caption small { display: block; }
+.mentorship-route-photo-caption b { color: #fff; font-size: 10px; font-weight: 900; }
+.mentorship-route-photo-caption small { margin-top: 3px; color: #b5c5d6; font-size: 8px; }
+.mentorship-route-photo-credit {
+  position: absolute;
+  z-index: 2;
+  left: 8%;
+  bottom: 5%;
+  color: rgba(224,235,246,.68);
+  font-size: 7px;
+  text-shadow: 0 1px 8px rgba(0,0,0,.5);
+  direction: ltr;
+}
+.mentorship-route-photo-credit:hover { color: #fff; }
 .mentorship-hero-baseline { position:absolute; right:0; bottom:0; left:0; border-top:1px solid rgba(255,255,255,.12); }
 .mentorship-hero-baseline .container { min-height:42px; display:flex; align-items:center; gap:13px; color:#879cb5; font:8px monospace; letter-spacing:1px; direction:ltr; }
 .mentorship-hero-baseline i { width:4px; height:4px; flex:0 0 4px; border-radius:50%; background:var(--ment-gold); }
@@ -181,15 +263,10 @@
   .mentorship-hero-layout { grid-template-columns:1fr; gap:20px; padding-block:31px 62px; }
   .mentorship-hero-copy { max-width:640px; }
   .mentorship-hero-copy h1 { font-size:clamp(38px,8.5vw,52px); }
-  .mentorship-route-visual { min-height:300px; max-width:530px; width:100%; margin-inline:auto; }
-  .mentorship-route-orbit-one { width:255px; height:255px; }
-  .mentorship-route-orbit-two { width:190px; height:190px; }
-  .mentorship-route-visual-core { width:126px; height:126px; border-radius:34px 34px 34px 10px; }
-  .mentorship-route-visual-core span { font-size:55px; }
-  .mentorship-route-node { min-width:130px; padding:8px 9px; }
-  .mentorship-route-node-one { top:14%; left:1%; }
-  .mentorship-route-node-two { top:45%; right:0; }
-  .mentorship-route-node-three { bottom:10%; left:1%; }
+  .mentorship-route-visual { min-height:330px; max-width:560px; width:100%; margin-inline:auto; }
+  .mentorship-route-visual::before { background-size:100% 100%,100% 100%,138% auto; background-position:center,center,center 68%; }
+  .mentorship-route-photo-caption { right:5%; bottom:8%; }
+  .mentorship-route-photo-top { top:7%; left:8%; }
   .mentorship-directory-section,.mentorship-benefits-section,.mentorship-faq-section,.mentorship-process-section { padding-block:58px; }
   .mentorship-directory-heading { align-items:flex-start; flex-direction:column; gap:10px; }
   .mentorship-directory-aside { white-space:normal; }
@@ -209,14 +286,14 @@
   .mentorship-hero-copy > p { font-size:12px; }
   .mentorship-hero-actions { display:grid; grid-template-columns:1fr; }
   .mentorship-hero-points { display:grid; gap:7px; }
-  .mentorship-route-visual { min-height:275px; }
-  .mentorship-route-node { min-width:120px; gap:7px; }
-  .mentorship-route-node span { font-size:9px; }
-  .mentorship-route-node-one { top:13%; }
-  .mentorship-route-node-two { top:43%; }
-  .mentorship-route-node-three { bottom:8%; }
-  .mentorship-route-visual-top { font-size:6px; }
-  .mentorship-route-visual-foot { font-size:6px; gap:6px; }
+  .mentorship-route-visual { min-height:285px; aspect-ratio:1.1 / 1; }
+  .mentorship-route-visual::before { inset:-3% -5%; background-size:100% 100%,100% 100%,150% auto; background-position:center,center,center 68%; }
+  .mentorship-route-photo-top { top:6%; left:7%; font-size:6px; letter-spacing:1px; }
+  .mentorship-route-photo-caption { right:3%; bottom:9%; gap:8px; padding:9px 10px; }
+  .mentorship-route-caption-mark { width:31px; height:31px; flex-basis:31px; font-size:17px; }
+  .mentorship-route-photo-caption b { font-size:9px; }
+  .mentorship-route-photo-caption small { font-size:7px; }
+  .mentorship-route-photo-credit { left:7%; bottom:4%; font-size:6px; }
   .mentorship-hero-baseline .container { min-height:39px; gap:8px; font-size:6px; letter-spacing:.5px; }
   .mentorship-hero-baseline b { display:none; }
   .mentor-directory-grid { grid-template-columns:1fr; }
