@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { MentorDirectory } from "../../components/mentor-directory";
+import { MentorshipPlans } from "../../components/mentorship-plans";
 import "./mentorship.css";
 
 export const metadata: Metadata = {
@@ -82,32 +83,6 @@ function Arrow() {
   return <span aria-hidden="true">←</span>;
 }
 
-function MentorPathArtwork() {
-  return (
-    <div className="mentorship-route-visual" role="img" aria-label="جلسه گفت‌وگوی آموزشی مشاور و دانش‌آموز هنگام بررسی کتاب و لپ‌تاپ">
-      <div className="mentorship-route-photo-top">
-        <span className="mentorship-route-pulse" />
-        <span>CHEKAD · MENTORSHIP & GUIDANCE</span>
-      </div>
-      <div className="mentorship-route-photo-caption">
-        <span className="mentorship-route-caption-mark" aria-hidden="true">چ</span>
-        <span>
-          <b>مسیرت را با شناخت شروع کن</b>
-          <small>انتخاب آگاهانه، همراهی هدفمند</small>
-        </span>
-      </div>
-      <a
-        className="mentorship-route-photo-credit"
-        href="https://www.pexels.com/photo/a-professor-and-a-student-sitting-at-a-desk-with-a-computer-and-a-book-9159066/"
-        target="_blank"
-        rel="noreferrer"
-      >
-        تصویر: Mikhail Nilov / Pexels
-      </a>
-    </div>
-  );
-}
-
 export default function MentorshipPage() {
   return (
     <CmsPageOverride slug="mentorship">
@@ -140,7 +115,7 @@ export default function MentorshipPage() {
                   <span><i>✓</i> انتخاب نهایی با تو</span>
                 </div>
               </div>
-              <MentorPathArtwork />
+              <MentorshipPlans />
             </div>
           </div>
           <div className="mentorship-hero-baseline">
