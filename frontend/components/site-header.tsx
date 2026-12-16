@@ -9,16 +9,10 @@ export function SiteHeader() {
   const {
     status,
     student,
-    refreshSession,
     logout,
   } = useStudentSession();
   const [loggingOut, setLoggingOut] = useState(false);
   const [feedback, setFeedback] = useState("");
-
-  async function handleRefreshSession() {
-    setFeedback("");
-    await refreshSession();
-  }
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -65,8 +59,6 @@ export function SiteHeader() {
         </button>
       </div>
     </details>
-  ) : status === "unavailable" ? (
-    <Link className="header-auth-placeholder" href="/login">ورود / ثبت‌نام</Link>
   ) : (
     <Link className="header-auth-placeholder" href="/login">ورود / ثبت‌نام</Link>
   );
@@ -86,8 +78,6 @@ export function SiteHeader() {
         {loggingOut ? "در حال خروج..." : "خروج از حساب"}
       </button>
     </div>
-  ) : status === "unavailable" ? (
-    <Link className="mobile-auth-placeholder" href="/login">ورود / ثبت‌نام دانش‌آموزی</Link>
   ) : (
     <Link className="mobile-auth-placeholder" href="/login">ورود / ثبت‌نام دانش‌آموزی</Link>
   );
