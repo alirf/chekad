@@ -63,13 +63,14 @@ def health_ready():
 
 
 def person_dict(p):
-    return {k: getattr(p, k, None) for k in ("id", "first_name", "last_name", "field", "bio", "achievements", "specialties", "experience", "image_url", "medals", "education", "capacity", "current_load", "status", "is_public")}
+    return {k: getattr(p, k, None) for k in ("id", "first_name", "last_name", "field", "bio", "achievements", "specialties", "experience", "image_url", "medals", "education", "mentor_track", "capacity", "current_load", "status", "is_public")}
 
 
 class PersonInput(BaseModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
     field: str = Field(pattern="^(physics|computer)$")
+    mentor_track: str | None = Field(default=None, pattern="^(entrance_exam|physics_olympiad|computer_olympiad)$")
     bio: str | None = None
     achievements: str | None = None
     specialties: str | None = None
@@ -91,15 +92,21 @@ def safe_image(value):
             raise HTTPException(422, "نشانی تصویر باید HTTPS معتبر یا رسانه بارگذاری‌شده چکاد باشد.")
 
 
-def list_people(db, model, field):
+def list_people(db, model, field, mentor_track=None):
     q = db.query(model).filter(model.is_public == True, model.status == "active")
     if field in ("physics", "computer"): q = q.filter(model.field == field)
+    if model is models.Mentor and mentor_track in ("entrance_exam", "physics_olympiad", "computer_olympiad"):
+        q = q.filter(model.mentor_track == mentor_track)
     return [person_dict(p) for p in q.order_by(model.id).all()]
 
 
 @app.get("/mentors")
-def list_mentors(field: str | None = None, db: Session = Depends(get_db)):
-    return list_people(db, models.Mentor, field)
+def list_mentors(
+    field: str | None = None,
+    mentor_track: str | None = None,
+    db: Session = Depends(get_db),
+):
+    return list_people(db, models.Mentor, field, mentor_track)
 
 
 @app.get("/mentors/{person_id}")
@@ -160,7 +167,7 @@ def admin_tutors(db: Session = Depends(get_db), _: dict = Depends(require_admin)
 @app.post("/admin/tutors", status_code=201)
 def create_tutor(payload: PersonInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     safe_image(payload.image_url)
-    row = models.Tutor(**payload.model_dump(exclude={"achievements"}))
+    row = models.Tutor(**payload.model_dump(exclude={"achievements", "mentor_track"}))
     db.add(row); db.commit(); db.refresh(row)
     return person_dict(row)
 
@@ -170,7 +177,7 @@ def update_tutor(person_id: int, payload: PersonInput, db: Session = Depends(get
     safe_image(payload.image_url)
     row = db.get(models.Tutor, person_id)
     if not row: raise HTTPException(404, "tutor not found")
-    for key, value in payload.model_dump(exclude={"achievements"}).items(): setattr(row, key, value)
+    for key, value in payload.model_dump(exclude={"achievements", "mentor_track"}).items(): setattr(row, key, value)
     db.commit(); db.refresh(row)
     return person_dict(row)
 

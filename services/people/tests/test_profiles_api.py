@@ -73,6 +73,39 @@ def test_create_and_publish_mentor_profile_with_image():
     assert public[0]["medals"] == "Gold"
 
 
+def test_mentor_advisory_track_is_stored_and_filterable():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    profiles = [
+        {"first_name": "Entrance", "last_name": "Advisor", "field": "physics", "mentor_track": "entrance_exam"},
+        {"first_name": "Physics", "last_name": "Advisor", "field": "physics", "mentor_track": "physics_olympiad"},
+        {"first_name": "Computer", "last_name": "Advisor", "field": "computer", "mentor_track": "computer_olympiad"},
+    ]
+
+    for payload in profiles:
+        response = c.post("/admin/mentors", json=payload)
+        assert response.status_code == 201
+        assert response.json()["mentor_track"] == payload["mentor_track"]
+
+    assert len(c.get("/mentors").json()) == 3
+    assert len(c.get("/mentors?mentor_track=entrance_exam").json()) == 1
+    assert c.get("/mentors?mentor_track=entrance_exam").json()[0]["first_name"] == "Entrance"
+    assert len(c.get("/mentors?mentor_track=physics_olympiad").json()) == 1
+    assert len(c.get("/mentors?mentor_track=computer_olympiad").json()) == 1
+
+
+def test_reject_unknown_mentor_advisory_track():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    payload = {
+        "first_name": "Test",
+        "last_name": "Mentor",
+        "field": "physics",
+        "mentor_track": "unclassified",
+    }
+    assert c.post("/admin/mentors", json=payload).status_code == 422
+
+
 def test_reject_insecure_profile_image_url():
     app.dependency_overrides[require_admin] = admin
     payload = {"first_name": "Test", "last_name": "Mentor", "field": "computer", "image_url": "http://example.com/a.jpg"}

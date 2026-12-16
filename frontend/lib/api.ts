@@ -1,6 +1,7 @@
 import { STUDENT_SESSION_INVALID_EVENT } from "./student-auth";
 
 export type OlympiadField = "physics" | "computer";
+export type MentorTrack = "entrance_exam" | "physics_olympiad" | "computer_olympiad";
 export type PeopleKind = "mentors" | "tutors";
 
 export interface PublicPerson {
@@ -8,6 +9,7 @@ export interface PublicPerson {
   first_name: string;
   last_name: string;
   field: OlympiadField;
+  mentor_track?: MentorTrack | null;
   bio?: string | null;
   achievements?: string | null;
   specialties?: string | null;

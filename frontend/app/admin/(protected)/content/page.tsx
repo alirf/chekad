@@ -21,7 +21,7 @@ const defaults: Record<Kind, Values> = {
   articles: { slug: "", title: "", excerpt: "", body: "", category: "عمومی", tags: "", cover_image_url: "", status: "draft" },
   exams: { slug: "", title: "", description: "", field: "physics", stage: "", starts_at: "", duration_minutes: "0", registration_url: "", cover_image_url: "", status: "draft" },
   pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", seo_title: "", seo_description: "", status: "draft" },
-  mentors: { first_name: "", last_name: "", field: "physics", bio: "", achievements: "", specialties: "", experience: "", image_url: "", medals: "", education: "", capacity: "3", status: "active", is_public: "true" },
+  mentors: { first_name: "", last_name: "", field: "physics", mentor_track: "", bio: "", achievements: "", specialties: "", experience: "", image_url: "", medals: "", education: "", capacity: "3", status: "active", is_public: "true" },
   tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", medals: "", education: "", capacity: "5", status: "active", is_public: "true" },
 };
 const endpoints: Record<Kind, string> = {
@@ -46,7 +46,8 @@ const fieldNames: Record<string, string> = {
   tags: "برچسب‌ها (با کاما جدا کنید)",
   cover_image_url: "تصویر شاخص",
   description: "توضیحات",
-  field: "رشته المپیاد",
+  field: "رشته علمی",
+  mentor_track: "زمینه مشاوره",
   stage: "مرحله",
   starts_at: "زمان برگزاری",
   duration_minutes: "مدت آزمون (دقیقه)",
@@ -167,7 +168,12 @@ export default function AdminPage() {
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setMessage("");
+    event.preventDefault();
+    if (kind === "mentors" && !values.mentor_track) {
+      setError("برای نمایش مشاور، ابتدا زمینه مشاوره او را انتخاب کنید.");
+      return;
+    }
+    setBusy(true); setError(""); setMessage("");
     const payload: Record<string, unknown> = { ...values };
     if (kind === "pages") {
       try { payload.sections = JSON.parse(values.sections || "[]"); }
@@ -249,13 +255,23 @@ export default function AdminPage() {
                 const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "seo_description"].includes(field);
                 const choices: Record<string, string[]> = {
                   status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : ["draft", "published"],
-                  field: ["physics", "computer"], is_public: ["true", "false"],
+                  field: ["physics", "computer"],
+                  mentor_track: kind === "mentors" ? ["", "entrance_exam", "physics_olympiad", "computer_olympiad"] : [],
+                  is_public: ["true", "false"],
                   layout: ["standard", "wide", "narrow", "split"],
+                };
+                const choiceLabels: Record<string, Record<string, string>> = {
+                  mentor_track: {
+                    "": "انتخاب زمینه مشاوره",
+                    entrance_exam: "مشاوره کنکور",
+                    physics_olympiad: "المپیاد فیزیک",
+                    computer_olympiad: "المپیاد کامپیوتر",
+                  },
                 };
                 const options = choices[field];
                 const imageField = ["cover_image_url", "image_url"].includes(field);
                 return <label key={field} className={"block text-sm font-semibold text-slate-700 " + (long || imageField ? "sm:col-span-2" : "")}><span className="mb-1 block">{fieldNames[field] || field}</span>
-                  {options ? <select value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">{options.map((option) => <option key={option} value={option}>{option}</option>)}</select> :
+                  {options ? <select value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">{options.map((option) => <option key={option || "none"} value={option}>{choiceLabels[field]?.[option] || option}</option>)}</select> :
                   long ? <>{field === "body" && <div className="mb-2 flex flex-wrap gap-1"><button type="button" onClick={() => formatArticle("**")} className="rounded-md border px-2 py-1 text-xs">Bold</button><button type="button" onClick={() => formatArticle("*")} className="rounded-md border px-2 py-1 text-xs">Italic</button><button type="button" onClick={() => formatArticle("\n## ")} className="rounded-md border px-2 py-1 text-xs">Heading</button><button type="button" onClick={() => formatArticle("\n- ")} className="rounded-md border px-2 py-1 text-xs">List</button></div>}<textarea ref={field === "body" ? articleBodyRef : undefined} rows={field === "body" || field === "content" ? 10 : 4} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" /></> :
                   <input type={field === "duration_minutes" || field === "capacity" ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
                   {field === "slug" && kind === "pages" && <p className="mt-1 text-xs leading-6 text-blue-700">شناسه‌های ویژه برای ویرایش مسیرهای فعلی: home، about، contact، mentorship، tutoring، exams، blog، privacy، terms، olympiad-physics، olympiad-computer. سایر شناسه‌ها در مسیر /pages/ نمایش داده می‌شوند.</p>}

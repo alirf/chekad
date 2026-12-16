@@ -15,6 +15,7 @@ class Mentor(Base):
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100), nullable=False)
     field = Column(String(20), nullable=False, index=True)
+    mentor_track = Column(String(30), nullable=True)
     bio = Column(Text)
     achievements = Column(Text)
     image_url = Column(String(1000))
