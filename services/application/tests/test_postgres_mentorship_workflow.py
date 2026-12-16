@@ -261,7 +261,7 @@ async def fake_mentor_with_capacity_one(kind: str, person_id: int):
 
 
 def test_postgres_advisory_lock_prevents_mentor_capacity_oversubscription(
-    api_dependencies, monkeypatch
+    api_dependencies, public_intake_settings, monkeypatch
 ):
     monkeypatch.setattr(application_module, "fetch_public_person", fake_mentor_with_capacity_one)
     # Both requests compete for the last slot of the same mentor.
