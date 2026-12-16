@@ -94,6 +94,7 @@ export function MentorshipPlans() {
 
       {activePlan && (
         <div
+          role="presentation"
           className="mentorship-plan-modal-backdrop"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setActivePlan(null);
