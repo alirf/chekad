@@ -46,7 +46,7 @@
 .mentorship-route-visual {
   position: relative;
   min-height: 390px;
-  aspect-ratio: 1.12 / 1;
+  aspect-ratio: 1.35 / 1;
   display: block;
   isolation: isolate;
 }
@@ -57,13 +57,13 @@
   inset: -5% -8%;
   border-radius: 30px;
   background-image:
-    linear-gradient(90deg, #14243a 0%, rgba(20,36,58,.62) 9%, transparent 39%, rgba(20,36,58,.08) 76%, #14243a 100%),
-    linear-gradient(0deg, #14243a 0%, rgba(20,36,58,.16) 18%, transparent 49%, rgba(20,36,58,.12) 79%, #14243a 100%),
-    url("https://images.pexels.com/photos/6281030/pexels-photo-6281030.jpeg");
+    linear-gradient(90deg, #14243a 0%, rgba(20,36,58,.48) 12%, transparent 42%, rgba(20,36,58,.04) 82%, #14243a 100%),
+    linear-gradient(0deg, #14243a 0%, rgba(20,36,58,.16) 15%, transparent 48%, rgba(20,36,58,.12) 82%, #14243a 100%),
+    url("https://images.pexels.com/photos/9159066/pexels-photo-9159066.jpeg?auto=compress&cs=tinysrgb&w=1800");
   background-repeat: no-repeat;
-  background-size: 100% 100%, 100% 100%, 128% auto;
-  background-position: center, center, center 68%;
-  filter: saturate(.82) contrast(1.06) brightness(.78);
+  background-size: 100% 100%, 100% 100%, 108% auto;
+  background-position: center, center, center 54%;
+  filter: saturate(.8) contrast(1.05) brightness(.76);
   -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 43%, rgba(0,0,0,.96) 58%, rgba(0,0,0,.48) 82%, transparent 100%);
   mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 43%, rgba(0,0,0,.96) 58%, rgba(0,0,0,.48) 82%, transparent 100%);
 }
@@ -73,7 +73,7 @@
   z-index: 1;
   inset: 3% 0 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 48% 50%, transparent 38%, rgba(8,24,43,.16) 78%, rgba(8,24,43,.3) 100%);
+  background: radial-gradient(ellipse at 48% 50%, transparent 37%, rgba(8,24,43,.17) 74%, rgba(8,24,43,.38) 100%);
   -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 42%, transparent 100%);
   mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 42%, transparent 100%);
 }
@@ -264,7 +264,7 @@
   .mentorship-hero-copy { max-width:640px; }
   .mentorship-hero-copy h1 { font-size:clamp(38px,8.5vw,52px); }
   .mentorship-route-visual { min-height:330px; max-width:560px; width:100%; margin-inline:auto; }
-  .mentorship-route-visual::before { background-size:100% 100%,100% 100%,138% auto; background-position:center,center,center 68%; }
+  .mentorship-route-visual::before { background-size:100% 100%,100% 100%,116% auto; background-position:center,center,center 54%; }
   .mentorship-route-photo-caption { right:5%; bottom:8%; }
   .mentorship-route-photo-top { top:7%; left:8%; }
   .mentorship-directory-section,.mentorship-benefits-section,.mentorship-faq-section,.mentorship-process-section { padding-block:58px; }
@@ -286,8 +286,8 @@
   .mentorship-hero-copy > p { font-size:12px; }
   .mentorship-hero-actions { display:grid; grid-template-columns:1fr; }
   .mentorship-hero-points { display:grid; gap:7px; }
-  .mentorship-route-visual { min-height:285px; aspect-ratio:1.1 / 1; }
-  .mentorship-route-visual::before { inset:-3% -5%; background-size:100% 100%,100% 100%,150% auto; background-position:center,center,center 68%; }
+  .mentorship-route-visual { min-height:285px; aspect-ratio:1.28 / 1; }
+  .mentorship-route-visual::before { inset:-3% -5%; background-size:100% 100%,100% 100%,126% auto; background-position:center,center,center 54%; }
   .mentorship-route-photo-top { top:6%; left:7%; font-size:6px; letter-spacing:1px; }
   .mentorship-route-photo-caption { right:3%; bottom:9%; gap:8px; padding:9px 10px; }
   .mentorship-route-caption-mark { width:31px; height:31px; flex-basis:31px; font-size:17px; }

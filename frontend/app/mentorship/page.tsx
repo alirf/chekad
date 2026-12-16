@@ -84,7 +84,7 @@ function Arrow() {
 
 function MentorPathArtwork() {
   return (
-    <div className="mentorship-route-visual" role="img" aria-label="دانش‌آموزان در حال مطالعه و گفت‌وگوی آموزشی در کتابخانه">
+    <div className="mentorship-route-visual" role="img" aria-label="جلسه گفت‌وگوی آموزشی مشاور و دانش‌آموز هنگام بررسی کتاب و لپ‌تاپ">
       <div className="mentorship-route-photo-top">
         <span className="mentorship-route-pulse" />
         <span>CHEKAD · MENTORSHIP & GUIDANCE</span>
@@ -98,11 +98,11 @@ function MentorPathArtwork() {
       </div>
       <a
         className="mentorship-route-photo-credit"
-        href="https://www.pexels.com/photo/students-studying-at-the-library-6281030/"
+        href="https://www.pexels.com/photo/a-professor-and-a-student-sitting-at-a-desk-with-a-computer-and-a-book-9159066/"
         target="_blank"
         rel="noreferrer"
       >
-        تصویر: Yaroslav Shuraev / Pexels
+        تصویر: Mikhail Nilov / Pexels
       </a>
     </div>
   );
