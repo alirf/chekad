@@ -108,8 +108,6 @@ export function MentorDirectory() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setFailed(false);
 
     fetchPublicPeople("mentors")
       .then((result) => {
@@ -207,7 +205,16 @@ export function MentorDirectory() {
           <span className="mentor-directory-empty-icon">!</span>
           <h3>دریافت فهرست مشاوران ممکن نشد.</h3>
           <p>اتصال به سرویس اطلاعات مشاوران برقرار نشد. دوباره تلاش کن.</p>
-          <button type="button" onClick={() => setRetry((value) => value + 1)}>تلاش دوباره</button>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setFailed(false);
+              setRetry((value) => value + 1);
+            }}
+          >
+            تلاش دوباره
+          </button>
         </div>
       ) : visiblePeople.length === 0 ? (
         <div className="mentor-directory-empty">
