@@ -17,6 +17,10 @@ export interface PublicPerson {
   image_url?: string | null;
   medals?: string | null;
   education?: string | null;
+  teaching_topics?: string | null;
+  teaching_method?: string | null;
+  sample_lesson_title?: string | null;
+  sample_lesson_url?: string | null;
 }
 export interface MentorSearchResult {
   items: PublicPerson[];
@@ -139,6 +143,40 @@ export async function fetchPublicPeople(
     throw new ApiError("ساختار پاسخ سرویس با قرارداد مورد انتظار سازگار نیست.", "invalid-response");
   }
   return payload.filter((item): item is PublicPerson => isPublicPerson(item, kind));
+}
+
+
+export async function fetchPublicTutor(id: number): Promise<PublicPerson> {
+  if (!Number.isSafeInteger(id) || id < 1) {
+    throw new ApiError("شناسه مدرس معتبر نیست.", "invalid-response");
+  }
+  let response: Response;
+  try {
+    response = await fetch(API_BASE + "/people/tutors/" + id, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("ارتباط با سرویس اطلاعات مدرس برقرار نشد.", "network");
+  }
+  if (response.status === 404) {
+    throw new ApiError("این پروفایل مدرس منتشر نشده یا در دسترس نیست.", "http", 404);
+  }
+  if (!response.ok) {
+    throw new ApiError("دریافت پروفایل مدرس با کد HTTP " + response.status + " ناموفق بود.", "http", response.status);
+  }
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError("پاسخ پروفایل مدرس قابل خواندن نیست.", "invalid-response", response.status);
+  }
+  if (!isPublicPerson(payload, "tutors")) {
+    throw new ApiError("ساختار پروفایل مدرس معتبر نیست.", "invalid-response");
+  }
+  return payload;
 }
 
 export async function searchPublicMentors(input: {
