@@ -1,262 +1,108 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RemotePeople } from "../../components/remote-people";
+import { TutorDirectory } from "../../components/tutor-directory";
 import { RequestForm } from "../../components/request-form";
 import { isPublicApplicationIntakeEnabled } from "../../lib/public-intake";
 import "./tutoring.css";
+import "./tutoring-redesign.css";
 
 export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
-  title: "کلاس خصوصی المپیاد فیزیک و کامپیوتر | چکاد",
-  description: "برای یادگیری عمیق‌تر مباحث المپیاد، حل مسئله و رفع اشکال، درخواست کلاس خصوصی تخصصی خود را در چکاد ثبت کنید.",
+  title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد",
+  description: "مدرسان تخصصی المپیاد فیزیک و کامپیوتر چکاد را بشناسید؛ سوابق، زمینه‌های تدریس و شیوه آموزش هر مدرس را بررسی و درخواست کلاس خصوصی ثبت کنید.",
+  openGraph: { title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد", description: "شناخت مدرس، بررسی تخصص و ثبت درخواست کلاس خصوصی برای المپیاد فیزیک و کامپیوتر.", type: "website", locale: "fa_IR" },
 };
 
-const benefits = [
-  {
-    number: "۰۱",
-    icon: "⌘",
-    title: "تمرکز روی نیاز تو",
-    description: "موضوعی را که در آن به آموزش، تمرین یا رفع اشکال نیاز داری مشخص می‌کنی؛ جلسه حول همان نیاز پیش می‌رود.",
-  },
-  {
-    number: "۰۲",
-    icon: "◈",
-    title: "مدرس متناسب با موضوع",
-    description: "درخواستت بر اساس رشته و موضوع آموزشی بررسی می‌شود تا درباره مدرس مناسب‌تر گفت‌وگو کنیم.",
-  },
-  {
-    number: "۰۳",
-    icon: "↗",
-    title: "توافق روشن پیش از شروع",
-    description: "زمان‌بندی، شیوه برگزاری و هزینه قبل از شروع کلاس اعلام می‌شود و تصمیم نهایی با تو و خانواده‌ات است.",
-  },
-];
-
-const process = [
-  { number: "۱", title: "نیاز آموزشی را مشخص کن", description: "رشته و مبحثی را که می‌خواهی بهتر یاد بگیری یا در آن رفع اشکال کنی بنویس." },
-  { number: "۲", title: "درخواست را ثبت کن", description: "از حساب دانش‌آموزی وارد فرم شو و اطلاعات تکمیلی را ارسال کن." },
-  { number: "۳", title: "بررسی و هماهنگی", description: "تیم چکاد درخواست را بررسی می‌کند و برای معرفی مدرس و جزئیات کلاس با شما هماهنگ می‌شود." },
-  { number: "۴", title: "با توافق دوطرفه شروع کن", description: "پس از اطلاع از مدرس، زمان‌بندی و هزینه و موافقت شما و سرپرست، کلاس آغاز می‌شود." },
-];
-
 const faqs = [
-  {
-    question: "کلاس خصوصی با منتورینگ چه تفاوتی دارد؟",
-    answer: "کلاس خصوصی روی یادگیری مباحث علمی، حل مسئله و رفع اشکال تمرکز دارد. منتورینگ به مسیر کلی المپیاد، هدف‌گذاری، برنامه‌ریزی و پیگیری پیشرفت می‌پردازد.",
-  },
-  {
-    question: "برای چه رشته‌هایی می‌توانم درخواست بدهم؟",
-    answer: "در حال حاضر درخواست کلاس خصوصی برای المپیاد فیزیک و المپیاد کامپیوتر پذیرفته می‌شود.",
-  },
-  {
-    question: "آیا قبل از ثبت درخواست باید مدرس را انتخاب کنم؟",
-    answer: "خیر. ابتدا موضوع و نیاز آموزشی را ثبت می‌کنی. پس از بررسی، درباره گزینه‌های متناسب و ادامه فرایند با تو و خانواده‌ات هماهنگ می‌کنیم.",
-  },
-  {
-    question: "هزینه کلاس چه زمانی مشخص می‌شود؟",
-    answer: "هزینه و جزئیات کلاس پیش از شروع اعلام می‌شود. ثبت درخواست به‌تنهایی تعهدی برای پرداخت یا شروع همکاری ایجاد نمی‌کند.",
-  },
-  {
-    question: "آیا می‌توانم فقط برای یک مبحث یا رفع اشکال درخواست بدهم؟",
-    answer: "بله. می‌توانی یک مبحث مشخص، مجموعه‌ای از تمرین‌ها یا موضوعی را که در آن به توضیح بیشتر نیاز داری معرفی کنی.",
-  },
-  {
-    question: "چطور درخواست را ثبت و پیگیری کنم؟",
-    answer: "پس از ورود به حساب دانش‌آموزی، فرم درخواست را تکمیل می‌کنی. درخواست به همان حساب متصل می‌شود و کد پیگیری و وضعیت آن در پنل دانش‌آموزی نمایش داده می‌شود.",
-  },
+  { question: "کلاس خصوصی چکاد برای چه کسانی مناسب است؟", answer: "برای دانش‌آموزانی که در مسیر المپیاد فیزیک یا کامپیوتر به یادگیری عمیق‌تر یک مبحث، حل مسئله یا رفع اشکال نیاز دارند. هنگام ثبت درخواست، سطح و موضوع موردنظرت را توضیح بده تا امکان بررسی دقیق‌تر وجود داشته باشد." },
+  { question: "کلاس خصوصی چه تفاوتی با منتورینگ دارد؟", answer: "کلاس خصوصی بر آموزش علمی یک یا چند مبحث، حل تمرین و رفع اشکال تمرکز دارد. منتورینگ به مسیر کلی المپیاد، هدف‌گذاری، برنامه‌ریزی و پیگیری پیشرفت می‌پردازد. برای آشنایی با منتورینگ، صفحه مشاوران را ببین." },
+  { question: "برای چه مباحثی می‌توانم درخواست کلاس بدهم؟", answer: "می‌توانی رشته، مبحث یا مهارتی را که در آن به آموزش یا رفع اشکال نیاز داری در فرم بنویسی. درخواست‌های فیزیک و کامپیوتر بر اساس موضوع و ظرفیت مدرس‌های موجود بررسی می‌شوند." },
+  { question: "آیا می‌توانم مدرس موردنظرم را انتخاب کنم؟", answer: "می‌توانی پروفایل مدرس‌ها را بررسی کنی و نام مدرس موردنظرت را در توضیحات درخواست بنویسی. تیم چکاد پس از بررسی موضوع، ظرفیت و شرایط، امکان هماهنگی را اعلام می‌کند؛ ثبت درخواست به معنی تخصیص قطعی مدرس نیست." },
+  { question: "هزینه و زمان کلاس چه زمانی مشخص می‌شود؟", answer: "پس از بررسی درخواست، جزئیات مربوط به مدرس، زمان‌بندی، شیوه برگزاری و هزینه پیش از شروع کلاس با دانش‌آموز و خانواده هماهنگ می‌شود. ثبت درخواست به‌تنهایی تعهدی برای پرداخت یا شروع همکاری ایجاد نمی‌کند." },
+  { question: "کلاس‌ها آنلاین هستند یا حضوری؟", answer: "شیوه برگزاری بر اساس امکان مدرس و شرایط دانش‌آموز در مرحله هماهنگی مشخص می‌شود. جزئیات شیوه برگزاری پیش از شروع کلاس اعلام خواهد شد." },
+  { question: "آیا برای ثبت درخواست به حساب دانش‌آموزی نیاز دارم؟", answer: "بله. درخواست از حساب دانش‌آموزی ثبت می‌شود تا به پرونده همان دانش‌آموز متصل باشد و بتوان وضعیت آن را در پنل پیگیری کرد. تأییدهای لازم دانش‌آموز و سرپرست نیز باید تکمیل شده باشد." },
 ];
-
-function TutoringArtwork() {
-  return (
-    <div className="tutoring-art" role="img" aria-label="تصویر مفهومی یادگیری و حل مسئله">
-      <div className="tutoring-art-ring tutoring-ring-one" />
-      <div className="tutoring-art-ring tutoring-ring-two" />
-      <div className="tutoring-art-core">
-        <span>چ</span>
-        <small>CHEKAD</small>
-      </div>
-      <div className="tutoring-art-card tutoring-art-physics">
-        <b>∑</b><span>PHYSICS</span><small>تحلیل و حل مسئله</small>
-      </div>
-      <div className="tutoring-art-card tutoring-art-code">
-        <b>{"{ }"}</b><span>COMPUTER</span><small>منطق و الگوریتم</small>
-      </div>
-      <div className="tutoring-art-coordinate">LEARN · PRACTICE · UNDERSTAND</div>
-      <i className="tutoring-art-dot tutoring-dot-a" />
-      <i className="tutoring-art-dot tutoring-dot-b" />
-      <i className="tutoring-art-dot tutoring-dot-c" />
-    </div>
-  );
-}
+const learningGoals = [
+  { number: "01", symbol: "∑", title: "فهم دقیق مفاهیم", description: "بازکردن گام‌به‌گام مفاهیم و پیش‌نیازهایی که برای ادامه مسیر لازم‌اند.", tag: "CONCEPTS" },
+  { number: "02", symbol: "⌁", title: "تحلیل و حل مسئله", description: "تمرین صورت‌بندی مسئله، انتخاب راهبرد و بررسی راه‌حل‌های مختلف.", tag: "PROBLEM SOLVING" },
+  { number: "03", symbol: "{ }", title: "تفکر الگوریتمی", description: "برای مباحث کامپیوتر، تمرکز بر منطق، طراحی الگوریتم و تحلیل راه‌حل.", tag: "ALGORITHMS" },
+  { number: "04", symbol: "↗", title: "رفع اشکال هدفمند", description: "بررسی سؤالات و موضوعاتی که در مطالعه مستقل برایت روشن نشده‌اند.", tag: "FEEDBACK" },
+];
+const steps = [
+  { number: "۱", title: "نیاز آموزشی‌ات را مشخص کن", description: "رشته، مبحث، سطح فعلی و هدفی را که از کلاس داری توضیح بده." },
+  { number: "۲", title: "مدرس‌ها و درخواستت بررسی می‌شوند", description: "تیم چکاد تناسب موضوع با تخصص و ظرفیت مدرس‌های فعال را بررسی می‌کند." },
+  { number: "۳", title: "جزئیات همکاری روشن می‌شود", description: "درباره مدرس، زمان‌بندی، شیوه برگزاری و هزینه با تو و خانواده‌ات هماهنگ می‌کنیم." },
+  { number: "۴", title: "پس از توافق، کلاس را شروع می‌کنی", description: "شروع کلاس پس از توافق دوطرفه بر سر جزئیات انجام می‌شود." },
+];
+function Arrow() { return <span aria-hidden="true">←</span>; }
 
 export default function TutoringPage() {
   const intakeEnabled = isPublicApplicationIntakeEnabled();
-
   return (
-    <main id="main-content" className="tutoring-page">
-      <section className="tutoring-hero">
-        <div className="tutoring-hero-grid" aria-hidden="true" />
+    <main id="main-content" className="tutors-page">
+      <section className="tutors-hero">
+        <div className="tutors-hero-orbit tutors-orbit-one" aria-hidden="true" />
+        <div className="tutors-hero-orbit tutors-orbit-two" aria-hidden="true" />
         <div className="container">
-          <nav className="tutoring-breadcrumb" aria-label="مسیر صفحه">
-            <Link href="/">خانه</Link><span>/</span><span aria-current="page">کلاس خصوصی</span>
-          </nav>
-          <div className="tutoring-hero-layout">
-            <div className="tutoring-hero-copy">
-              <span className="tutoring-eyebrow"><i /> آموزش تخصصی برای یک نیاز مشخص</span>
-              <h1>وقتی یک مبحث<br /><em>باید روشن‌تر شود.</em></h1>
-              <p>
-                کلاس خصوصی چکاد برای یادگیری عمیق‌تر، حل مسئله و رفع اشکال در مسیر المپیاد فیزیک و کامپیوتر است؛
-                با تمرکز بر موضوعی که واقعاً به آن نیاز داری.
-              </p>
-              <div className="tutoring-hero-actions">
-                <a className="tutoring-button tutoring-button-primary" href="#request">درخواست کلاس خصوصی <span aria-hidden="true">←</span></a>
-                <a className="tutoring-button tutoring-button-outline" href="#how-it-works">مراحل همکاری</a>
-              </div>
-              <div className="tutoring-hero-points">
-                <span><i>✓</i> ویژه فیزیک و کامپیوتر</span>
-                <span><i>✓</i> تمرکز بر نیاز آموزشی</span>
-                <span><i>✓</i> اعلام هزینه پیش از شروع</span>
-              </div>
+          <nav className="tutors-breadcrumb" aria-label="مسیر صفحه"><Link href="/">خانه</Link><span>/</span><span aria-current="page">مدرسان</span></nav>
+          <div className="tutors-hero-layout">
+            <div className="tutors-hero-copy">
+              <span className="tutors-eyebrow"><i /> آموزش تخصصی در مسیر المپیاد</span>
+              <h1>برای فهم عمیق‌تر،<br /><em>با مدرس درست کار کن.</em></h1>
+              <p>گاهی یک توضیح دقیق، یک راه‌حل متفاوت یا بررسی یک اشکال می‌تواند مسیر یادگیری را روشن‌تر کند. مدرسان تخصصی فیزیک و کامپیوتر چکاد را بشناس و متناسب با نیازت برای کلاس خصوصی درخواست بده.</p>
+              <div className="tutors-hero-actions"><Link href="#tutor-directory" className="tutors-button tutors-button-primary">مشاهده مدرسان <Arrow /></Link><Link href="#tutor-request" className="tutors-button tutors-button-ghost">درخواست کلاس خصوصی</Link></div>
+              <div className="tutors-hero-facts"><span><b>۰۱</b> المپیاد فیزیک</span><span><b>۰۲</b> المپیاد کامپیوتر</span><span><b>۰۳</b> کلاس متناسب با نیاز آموزشی</span></div>
             </div>
-            <TutoringArtwork />
-          </div>
-        </div>
-        <div className="tutoring-hero-baseline">
-          <div className="container">
-            <span>CHEKAD · PRIVATE TUTORING</span><i /><span>PHYSICS</span><i /><span>COMPUTER SCIENCE</span>
-            <b>یادگیری عمیق، قدم‌به‌قدم</b>
-          </div>
-        </div>
-      </section>
-
-      <section className="tutoring-benefits-section">
-        <div className="container">
-          <header className="tutoring-section-heading">
-            <span className="tutoring-section-kicker">FOCUSED LEARNING</span>
-            <h2>یک موضوع مشخص؛ یک جلسه هدفمند.</h2>
-            <p>کلاس خصوصی قرار نیست یک نسخه یکسان برای همه باشد. موضوع و نیاز آموزشی تو نقطه شروع هماهنگی است.</p>
-          </header>
-          <div className="tutoring-benefit-grid">
-            {benefits.map((benefit) => (
-              <article className="tutoring-benefit-card" key={benefit.number}>
-                <div className="tutoring-benefit-top"><span>{benefit.number}</span><b aria-hidden="true">{benefit.icon}</b></div>
-                <h3>{benefit.title}</h3>
-                <p>{benefit.description}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="tutoring-scope-section">
-        <div className="container tutoring-scope-layout">
-          <div className="tutoring-scope-copy">
-            <span className="tutoring-section-kicker">WHAT WE WORK ON</span>
-            <h2>از فهم مفهوم تا حل مسئله.</h2>
-            <p>در فرم درخواست، مبحث یا موضوعی را که برایت مهم است مشخص کن. می‌توانی نیازت را در حد یک عنوان کوتاه بنویسی و جزئیات بیشتر را در توضیحات اضافه کنی.</p>
-            <Link href="#request" className="tutoring-inline-link">ثبت نیاز آموزشی <span>←</span></Link>
-          </div>
-          <div className="tutoring-scope-list">
-            <article><span className="tutoring-scope-symbol">∑</span><div><b>المپیاد فیزیک</b><p>یادگیری مفاهیم، تحلیل مسئله، روش حل و رفع اشکال مباحث فیزیک.</p></div><i>PHYSICS</i></article>
-            <article><span className="tutoring-scope-symbol">{"{ }"}</span><div><b>المپیاد کامپیوتر</b><p>درک مفاهیم الگوریتمی، حل تمرین و بررسی راه‌حل‌های برنامه‌نویسی.</p></div><i>COMPUTER</i></article>
-            <div className="tutoring-scope-note"><span>نکته</span><p>کلاس خصوصی بر آموزش علمی تمرکز دارد؛ برای برنامه‌ریزی و پیگیری مسیر کلی المپیاد، صفحه منتورینگ را ببین.</p><Link href="/mentorship">آشنایی با منتورینگ <b>←</b></Link></div>
-          </div>
-        </div>
-      </section>
-
-      <section className="tutoring-process-section" id="how-it-works">
-        <div className="container">
-          <header className="tutoring-section-heading tutoring-section-heading-light">
-            <span className="tutoring-section-kicker">HOW IT WORKS</span>
-            <h2>از ثبت درخواست تا شروع کلاس.</h2>
-            <p>جزئیات همکاری پیش از شروع روشن می‌شود تا با آگاهی تصمیم بگیری.</p>
-          </header>
-          <div className="tutoring-process-grid">
-            {process.map((item, index) => (
-              <article className="tutoring-process-step" key={item.number}>
-                <div className="tutoring-process-number">{item.number}<span>{index < process.length - 1 ? "· · ·" : "✓"}</span></div>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="tutoring-people-section">
-        <div className="container">
-          <header className="tutoring-section-heading">
-            <span className="tutoring-section-kicker">MEET THE TUTORS</span>
-            <h2>مدرسان چکاد</h2>
-            <p>پس از بررسی نیاز آموزشی، درباره مدرس متناسب با موضوع و رشته‌ات با تو هماهنگ می‌کنیم.</p>
-          </header>
-          <RemotePeople
-            kind="tutors"
-            emptyTitle="فهرست مدرسان در حال تکمیل است."
-            emptyDescription="برای بررسی نیاز آموزشی و اطلاع از گزینه‌های موجود، درخواست کلاس خصوصی را ثبت کن."
-            failureTitle="در حال حاضر فهرست مدرسان در دسترس نیست."
-            failureDescription="می‌توانی درخواستت را ثبت کنی تا تیم چکاد موضوع را بررسی و برای ادامه مسیر با تو هماهنگ کند."
-          />
-        </div>
-      </section>
-
-      <section className="tutoring-request-section" id="request">
-        <div className="container tutoring-request-layout">
-          <aside className="tutoring-request-aside">
-            <span className="tutoring-section-kicker">YOUR LEARNING NEED</span>
-            <h2>از کدام مبحث می‌خواهی عبور کنی؟</h2>
-            <p>رشته و موضوع آموزشی موردنیازت را مشخص کن. درخواست به حساب دانش‌آموزی متصل می‌شود تا بتوانی وضعیت آن را در پنل پیگیری کنی.</p>
-            <div className="tutoring-request-checklist">
-              <span><i>✓</i> درخواست از حساب دانش‌آموزی</span>
-              <span><i>✓</i> رضایت ولی یا سرپرست</span>
-              <span><i>✓</i> اعلام جزئیات و هزینه پیش از شروع</span>
+            <div className="tutors-hero-visual" aria-hidden="true">
+              <div className="tutors-visual-grid" /><div className="tutors-visual-center"><span>چ</span><small>CHEKAD</small></div>
+              <div className="tutors-visual-card tutors-visual-physics"><b>∑</b><span>PHYSICS</span><small>تحلیل و حل مسئله</small></div>
+              <div className="tutors-visual-card tutors-visual-computer"><b>{ "{ }" }</b><span>COMPUTER</span><small>منطق و الگوریتم</small></div>
+              <div className="tutors-visual-caption">LEARN · THINK · SOLVE</div><i className="tutors-visual-point point-a" /><i className="tutors-visual-point point-b" />
             </div>
-            <div className="tutoring-contact-card">
-              <b>برای پرسش بیشتر</b>
-              <a href="tel:09918891553" dir="ltr">09918891553</a>
-              <a href="https://t.me/alirf11" target="_blank" rel="noreferrer">@alirf11 در تلگرام</a>
-            </div>
-          </aside>
-          <div className="tutoring-form-column">
-            <div className="tutoring-form-heading">
-              <span className="tutoring-section-kicker">PRIVATE CLASS REQUEST</span>
-              <h2>درخواست کلاس خصوصی</h2>
-              <p>ابتدا وارد حساب دانش‌آموزی شو. اطلاعات پایه از حسابت خوانده می‌شود و سپس می‌توانی موضوع آموزشی را ثبت کنی.</p>
-            </div>
-            <RequestForm kind="tutoring" enabled={intakeEnabled} />
           </div>
         </div>
+        <div className="tutors-hero-bottom"><div className="container"><span>CHEKAD · PRIVATE TUTORING</span><i /><span>PHYSICS</span><i /><span>COMPUTER SCIENCE</span><b>یادگیری با فهمیدن شروع می‌شود</b></div></div>
       </section>
 
-      <section className="tutoring-faq-section">
-        <div className="container tutoring-faq-layout">
-          <header className="tutoring-faq-heading">
-            <span className="tutoring-section-kicker">FAQ</span>
-            <h2>پرسش‌های متداول</h2>
-            <p>پاسخ چند پرسش درباره کلاس خصوصی و روند ثبت درخواست.</p>
-            <Link href="https://t.me/alirf11" target="_blank" rel="noreferrer">سؤال دیگری داری؟ با ما در ارتباط باش <span>←</span></Link>
-          </header>
-          <div className="tutoring-faq-list">
-            {faqs.map((item, index) => (
-              <details className="tutoring-faq-item" key={item.question}>
-                <summary><span>{String(index + 1).padStart(2, "0")}</span><b>{item.question}</b><i aria-hidden="true">+</i></summary>
-                <p>{item.answer}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+      <section className="tutors-learning-section"><div className="container">
+        <header className="tutors-section-heading"><span className="tutors-kicker">LEARNING, NOT JUST LECTURES</span><h2>برای کدام بخش از مسیرت به مدرس نیاز داری؟</h2><p>کلاس خصوصی باید حول مسئله آموزشی تو شکل بگیرد؛ نه یک برنامه یکسان برای همه.</p></header>
+        <div className="tutors-learning-grid">{learningGoals.map((item) => <article className="tutors-learning-card" key={item.number}><div className="tutors-learning-top"><span>{item.number}</span><b aria-hidden="true">{item.symbol}</b></div><h3>{item.title}</h3><p>{item.description}</p><small>{item.tag}</small></article>)}</div>
+      </div></section>
 
-      <section className="tutoring-bottom-cta">
-        <div className="container">
-          <div className="tutoring-bottom-panel">
-            <div><span>CHEKAD · NEXT STEP</span><h2>برای یادگیری متمرکز، از همین‌جا شروع کن.</h2><p>نیاز آموزشی‌ات را ثبت کن تا درباره قدم بعدی با تو هماهنگ کنیم.</p></div>
-            <a href="#request">ثبت درخواست کلاس <b>←</b></a>
-            <strong aria-hidden="true">چ</strong>
-          </div>
+      <section className="tutors-directory-section" id="tutor-directory"><div className="container">
+        <header className="tutors-section-heading tutors-directory-heading"><div><span className="tutors-kicker">MEET THE TUTORS</span><h2>مدرسان چکاد را بشناس</h2><p>تخصص، سوابق و شیوه تدریس هر مدرس را بررسی کن و بعد درباره کلاس تصمیم بگیر.</p></div><span className="tutors-directory-note">فقط پروفایل‌های عمومی و فعال نمایش داده می‌شوند.</span></header>
+        <TutorDirectory />
+      </div></section>
+
+      <section className="tutors-profile-guide"><div className="container tutors-profile-guide-layout">
+        <div><span className="tutors-kicker">KNOW BEFORE YOU CHOOSE</span><h2>قبل از انتخاب، چه چیزهایی را بررسی کنی؟</h2><p>رزومه فقط بخشی از شناخت یک مدرس است. در پروفایل‌های تکمیل‌شده، اطلاعات آموزشی و نمونه تدریس هم در دسترس قرار می‌گیرند.</p></div>
+        <div className="tutors-guide-list">
+          <article><span>۰۱</span><div><b>زمینه تخصصی</b><p>مبحث‌ها و موضوعاتی که مدرس برای آموزش معرفی کرده است.</p></div></article>
+          <article><span>۰۲</span><div><b>سوابق علمی و آموزشی</b><p>تحصیلات، تجربه تدریس و دستاوردهایی که در پروفایل ثبت شده‌اند.</p></div></article>
+          <article><span>۰۳</span><div><b>روش تدریس</b><p>توضیح مدرس درباره شیوه آموزش، حل مسئله و تعامل در کلاس.</p></div></article>
+          <article><span>۰۴</span><div><b>نمونه تدریس</b><p>در صورت ثبت نمونه عمومی، پیش از درخواست می‌توانی آن را مشاهده کنی.</p></div></article>
         </div>
-      </section>
+      </div></section>
+
+      <section className="tutors-process-section"><div className="container">
+        <header className="tutors-section-heading tutors-section-heading-light"><span className="tutors-kicker">FROM REQUEST TO CLASS</span><h2>از شناخت مدرس تا شروع کلاس</h2><p>مراحل همکاری روشن است و جزئیات پیش از شروع کلاس با تو و خانواده‌ات هماهنگ می‌شود.</p></header>
+        <div className="tutors-process-grid">{steps.map((step) => <article className="tutors-process-card" key={step.number}><span className="tutors-step-number">{step.number}</span><h3>{step.title}</h3><p>{step.description}</p></article>)}</div>
+      </div></section>
+
+      <section className="tutors-request-section" id="tutor-request"><div className="container tutors-request-layout">
+        <aside className="tutors-request-aside"><span className="tutors-kicker">YOUR LEARNING NEED</span><h2>مبحثی هست که می‌خواهی بهتر یاد بگیری؟</h2><p>رشته و موضوع آموزشی موردنیازت را بنویس. درخواستت در چکاد بررسی می‌شود و درباره گزینه‌های متناسب و جزئیات کلاس با تو و خانواده‌ات هماهنگ می‌کنیم.</p>
+          <div className="tutors-request-checklist"><span><i>✓</i> ویژه المپیاد فیزیک و کامپیوتر</span><span><i>✓</i> بررسی نیاز آموزشی پیش از معرفی مدرس</span><span><i>✓</i> اعلام هزینه و زمان‌بندی پیش از شروع</span></div>
+          <div className="tutors-contact-card"><b>برای پرسش بیشتر</b><a href="tel:09918891553" dir="ltr">09918891553</a><a href="https://t.me/alirf11" target="_blank" rel="noreferrer">@alirf11 در تلگرام</a></div>
+        </aside>
+        <div className="tutors-request-form"><div className="tutors-form-heading"><span className="tutors-kicker">PRIVATE CLASS REQUEST</span><h2>درخواست کلاس خصوصی</h2><p>برای اتصال درخواست به پرونده آموزشی، ابتدا وارد حساب دانش‌آموزی شو.</p></div><RequestForm kind="tutoring" enabled={intakeEnabled} /></div>
+      </div></section>
+
+      <section className="tutors-faq-section"><div className="container tutors-faq-layout">
+        <header className="tutors-faq-heading"><span className="tutors-kicker">FAQ</span><h2>پرسش‌های متداول</h2><p>پاسخ پرسش‌هایی که ممکن است پیش از ثبت درخواست داشته باشی.</p><Link href="/contact">سؤال دیگری داری؟ با چکاد در ارتباط باش <Arrow /></Link></header>
+        <div className="tutors-faq-list">{faqs.map((item, index) => <details className="tutors-faq-item" key={item.question}><summary><span>{String(index + 1).padStart(2, "0")}</span><b>{item.question}</b><i aria-hidden="true">+</i></summary><p>{item.answer}</p></details>)}</div>
+      </div></section>
+
+      <section className="tutors-final-cta"><div className="container"><div className="tutors-final-panel"><div><span>CHEKAD · YOUR NEXT STEP</span><h2>یادگیری را از یک سؤال روشن شروع کن.</h2><p>نیاز آموزشی‌ات را ثبت کن تا درباره قدم بعدی با تو هماهنگ کنیم.</p></div><Link href="#tutor-request">ثبت درخواست کلاس <Arrow /></Link><b aria-hidden="true">چ</b></div></div></section>
     </main>
   );
 }
