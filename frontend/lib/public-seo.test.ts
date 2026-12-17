@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { canonicalUrl, isPublicCanonicalPath, isTrackingParameter, removeTrackingParameters } from "./public-seo.ts";
+import { canonicalUrl, isPublicCanonicalPath, isTrackingParameter, normalizeCanonicalPath, removeTrackingParameters } from "./public-seo.ts";
+import { RESOURCE_ROUTE_PATTERNS, ROUTE_REGISTRY, isValidResourceTrack, isValidResourceTrackField, resourcePaths } from "./routes.ts";
 
 test("identifies UTM and common click-attribution parameters case-insensitively", () => {
   for (const key of ["utm_source", "UTM_CAMPAIGN", "utm_medium", "gclid", "fbclid", "msclkid", "_gl"]) {
@@ -22,6 +23,9 @@ test("removes tracking parameters and preserves functional query parameters", ()
 test("builds absolute canonical URLs without query strings or fragments", () => {
   assert.equal(canonicalUrl("/blog/sample", new URL("https://chekad.example")), "https://chekad.example/blog/sample");
   assert.equal(canonicalUrl("about", new URL("https://chekad.example")), "https://chekad.example/about");
+  assert.equal(canonicalUrl("/blog/sample/", new URL("https://chekad.example")), "https://chekad.example/blog/sample");
+  assert.equal(normalizeCanonicalPath("/"), "/");
+  assert.equal(normalizeCanonicalPath("/about///"), "/about");
 });
 
 test("recognizes public canonical routes and excludes private route families", () => {
@@ -30,5 +34,68 @@ test("recognizes public canonical routes and excludes private route families", (
   }
   for (const path of ["/dashboard", "/admin/content", "/api/content/articles", "/resources/physics"]) {
     assert.equal(isPublicCanonicalPath(path), false, path);
+  }
+});
+
+
+test("every active public Route Registry entry receives canonical coverage", () => {
+  const publicRoutes = ROUTE_REGISTRY.filter((route) => route.access === "public");
+  assert.ok(publicRoutes.length > 0);
+  for (const route of publicRoutes) {
+    const concretePath = route.path
+      .replace("[slug]", "sample-slug")
+      .replace("[id]", "12");
+    assert.equal(isPublicCanonicalPath(concretePath), true, route.path);
+  }
+});
+
+test("private Route Registry entries never receive public canonical coverage", () => {
+  for (const route of ROUTE_REGISTRY.filter((entry) => entry.access !== "public")) {
+    const concretePath = route.path
+      .replace("[slug]", "sample-slug")
+      .replace("[id]", "12")
+      .replace("[examId]", "12");
+    assert.equal(isPublicCanonicalPath(concretePath), false, route.path);
+  }
+});
+
+test("Resource Center route contract covers track, field, category hierarchy and item detail", () => {
+  assert.deepEqual(RESOURCE_ROUTE_PATTERNS.map((route) => route.path), [
+    "/resources",
+    "/resources/[track]",
+    "/resources/[track]/[field]",
+    "/resources/[track]/[field]/categories/[...categoryPath]",
+    "/resources/[track]/[field]/items/[slug]",
+  ]);
+  assert.equal(isValidResourceTrack("olympiad"), true);
+  assert.equal(isValidResourceTrack("konkur"), true);
+  assert.equal(isValidResourceTrack("physics"), false);
+  assert.equal(isValidResourceTrackField("olympiad", "physics"), true);
+  assert.equal(isValidResourceTrackField("olympiad", "computer"), true);
+  assert.equal(isValidResourceTrackField("konkur", "humanities"), true);
+  assert.equal(isValidResourceTrackField("konkur", "mathematics"), true);
+  assert.equal(isValidResourceTrackField("konkur", "experimental_sciences"), true);
+  assert.equal(isValidResourceTrackField("olympiad", "humanities"), false);
+  assert.equal(isValidResourceTrackField("konkur", "physics"), false);
+  assert.equal(resourcePaths.center(), "/resources");
+  assert.equal(resourcePaths.track("olympiad"), "/resources/olympiad");
+  assert.equal(resourcePaths.field("olympiad", "physics"), "/resources/olympiad/physics");
+  assert.equal(
+    resourcePaths.category("olympiad", "physics", ["mechanics", "classical"]),
+    "/resources/olympiad/physics/categories/mechanics/classical",
+  );
+  assert.equal(
+    resourcePaths.item("konkur", "mathematics", "calculus-book"),
+    "/resources/konkur/mathematics/items/calculus-book",
+  );
+  assert.throws(() => resourcePaths.field("olympiad", "humanities"));
+  assert.throws(() => resourcePaths.category("olympiad", "physics", []));
+  assert.throws(() => resourcePaths.item("olympiad", "physics", "../escape"));
+});
+
+test("legacy one-segment resource slugs are not valid track keys or active canonical routes", () => {
+  for (const path of ["/resources/physics", "/resources/computer"]) {
+    assert.equal(isPublicCanonicalPath(path), false);
+    assert.equal(isValidResourceTrack(path.split("/")[2]), false);
   }
 });
