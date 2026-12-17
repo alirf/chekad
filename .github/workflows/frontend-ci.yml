@@ -162,7 +162,7 @@ jobs:
           assert volumes["/etc/nginx/nginx.conf"].endswith("gateway/nginx.production.conf"), volumes
           assert volumes["/etc/nginx/tls"].endswith(".ci/tls"), volumes
           PY
-      - name: Verify dynamic Docker DNS for frontend
+      - name: Verify dynamic Docker DNS and development API proxy
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -173,6 +173,21 @@ jobs:
               assert "set $frontend_server frontend:3000;" in config, name
               assert "proxy_pass http://$frontend_server;" in config, name
               assert "upstream frontend_up" not in config, name
+              assert "set $auth_backend auth-service:8000;" in config, name
+              assert "upstream auth_up" not in config, name
+              assert "rewrite ^/api/auth/(.*)$ /$1 break;" in config, name
+              assert "proxy_pass http://$auth_backend;" in config, name
+
+          next_config = Path("frontend/next.config.js").read_text(encoding="utf-8")
+          assert 'source: "/api/auth/:path*"' in next_config
+          assert 'destination: authUrl + "/:path*"' in next_config
+          assert 'source: "/api/application/:path*"' in next_config
+          assert 'source: "/api/people/:path*"' in next_config
+          assert 'source: "/api/content/:path*"' in next_config
+
+          compose = Path("docker-compose.yml").read_text(encoding="utf-8")
+          for variable in ("AUTH_INTERNAL_URL", "APPLICATION_INTERNAL_URL", "PEOPLE_INTERNAL_URL", "CONTENT_INTERNAL_URL"):
+              assert variable + ":" in compose, variable
           PY
       - name: Validate Nginx development and TLS configurations
         run: |
