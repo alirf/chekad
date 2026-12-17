@@ -10,7 +10,9 @@ type RequestKind = "mentorship" | "tutoring";
 
 export function RequestForm({ kind, enabled }: { kind: RequestKind; enabled: boolean }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const { status: sessionStatus, student, refreshSession } = useStudentSession();
+  const { status: sessionStatus, student, refreshSession, ...sessionDetails } = useStudentSession();
+  const sessionReason = "reason" in sessionDetails ? sessionDetails.reason : "";
+  const sessionHttpStatus = "httpStatus" in sessionDetails ? sessionDetails.httpStatus : undefined;
   const [step, setStep] = useState<1 | 2>(1);
   const [level, setLevel] = useState("");
   const [goal, setGoal] = useState("");
@@ -93,11 +95,18 @@ export function RequestForm({ kind, enabled }: { kind: RequestKind; enabled: boo
   if (sessionStatus === "unavailable") {
     return (
       <section className="request-form request-disabled" aria-live="polite">
-        <h2>بررسی حساب در حال حاضر ممکن نیست.</h2>
-        <p>اتصال را بررسی کن و دوباره وضعیت حساب را بررسی کن.</p>
-        <button className="button button-secondary" type="button" onClick={() => void refreshSession()}>
-          بررسی دوباره حساب
-        </button>
+        <span className="eyebrow">STUDENT ACCOUNT CHECK</span>
+        <span className="disabled-icon" aria-hidden="true">!</span>
+        <h2>ارتباط با سامانه حساب برقرار نشد.</h2>
+        <p>{sessionReason || "در حال حاضر پاسخ معتبری از سرویس حساب دریافت نشده است."}</p>
+        {sessionHttpStatus ? <small className="request-session-status">کد پاسخ سرویس: HTTP {sessionHttpStatus}</small> : null}
+        <div className="request-auth-actions">
+          <button className="button button-primary" type="button" onClick={() => void refreshSession()}>
+            بررسی دوباره حساب
+          </button>
+          <Link className="button button-secondary" href="/login">ورود به حساب</Link>
+        </div>
+        <small className="request-session-help">اگر این صفحه را مستقیماً روی پورت فرانت‌اند باز کرده‌ای، آن را از آدرس اصلی سایت و Gateway باز کن.</small>
       </section>
     );
   }
