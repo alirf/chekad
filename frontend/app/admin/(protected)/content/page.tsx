@@ -29,7 +29,7 @@ const defaults: Record<Kind, Values> = {
   exams: { slug: "", title: "", description: "", field: "physics", stage: "", starts_at: "", duration_minutes: "0", registration_url: "", cover_image_url: "", status: "draft" },
   pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", seo_title: "", seo_description: "", status: "draft" },
   mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", medals: "", education: "", capacity: "3", status: "active", is_public: "true" },
-  tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", medals: "", education: "", capacity: "5", status: "active", is_public: "true" },
+  tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", medals: "", education: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", status: "active", is_public: "true" },
 };
 const endpoints: Record<Kind, string> = {
   articles: "/api/content/admin/articles",
@@ -72,6 +72,10 @@ const fieldNames: Record<string, string> = {
   experience: "سابقه و تجربه",
   medals: "مدال‌ها",
   education: "تحصیلات",
+  teaching_topics: "مباحث قابل تدریس (هر مورد در یک خط)",
+  teaching_method: "روش تدریس و رویکرد آموزشی",
+  sample_lesson_title: "عنوان نمونه تدریس",
+  sample_lesson_url: "پیوند نمونه تدریس (HTTPS)",
   capacity: "ظرفیت پذیرش",
   status: "وضعیت",
   is_public: "نمایش عمومی",
@@ -305,7 +309,7 @@ export default function AdminPage() {
                     </div>
                   </div>
                 );
-                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "seo_description"].includes(field);
+                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "seo_description", "teaching_topics", "teaching_method"].includes(field);
                 const choices: Record<string, string[]> = {
                   status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : ["draft", "published"],
                   field: kind === "mentors" ? ["", "physics", "computer"] : ["physics", "computer"],
