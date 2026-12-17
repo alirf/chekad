@@ -4,6 +4,7 @@ import { CmsPageOverride } from "../../components/cms-page-override";
 import { MentorDirectory } from "../../components/mentor-directory";
 import { MentorshipPlans } from "../../components/mentorship-plans";
 import "./mentorship.css";
+import "./mentor-directory-additions.css";
 
 export const metadata: Metadata = {
   title: "مشاوران کنکور و المپیاد | چکاد",
