@@ -45,6 +45,8 @@ jobs:
         run: npm run typecheck
       - name: Next.js production build
         run: npm run build
+      - name: Verify real SEO HTTP responses
+        run: npm run test:seo-http
 
   auth-service:
     name: Authentication API tests and migrations
