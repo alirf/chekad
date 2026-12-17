@@ -79,7 +79,7 @@ export function RemotePeople({
     <div className="people-grid">
       {people.map((person) => {
         const name = person.first_name + " " + person.last_name;
-        const fieldLabel = fieldLabels[person.field];
+        const fieldLabel = person.field ? fieldLabels[person.field] : "مشاوره";
         const description = person.bio || person.specialties || person.experience;
         const actionHref = kind === "mentors" ? "/mentorship/apply" : "/tutoring#request";
         const actionLabel = kind === "mentors" ? "درخواست همراهی" : "درخواست کلاس خصوصی";
