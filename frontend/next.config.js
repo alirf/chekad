@@ -1,5 +1,5 @@
 /** @type {import('next').NextConfig} */
-const internalService = (value, fallback) => (value || fallback).replace(/\\/$/, "");
+const internalService = (value, fallback) => (value || fallback).replace(/\/+$/, "");
 
 const authUrl = internalService(process.env.AUTH_INTERNAL_URL, "http://auth-service:8000");
 const applicationUrl = internalService(process.env.APPLICATION_INTERNAL_URL, "http://application-service:8000");
