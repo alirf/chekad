@@ -1,15 +1,22 @@
 import httpx
 from urllib.parse import urlsplit
-from fastapi import Depends, FastAPI, HTTPException, Request
-from pydantic import BaseModel, Field
-from sqlalchemy import inspect, text
-from sqlalchemy.orm import Session
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import func, inspect, or_, text
+from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
 from app.db import engine, get_db
 from app import models
 
-app = FastAPI(title=f"Chekad {settings.service_name}", version="0.3.0")
+app = FastAPI(title=f"Chekad {settings.service_name}", version="0.4.0")
+
+MENTOR_TRACK_LABELS = {
+    "entrance_exam": ("مشاوره کنکور", 1),
+    "physics_olympiad": ("المپیاد فیزیک", 2),
+    "computer_olympiad": ("المپیاد کامپیوتر", 3),
+}
 
 
 async def require_admin(request: Request) -> dict:
@@ -28,15 +35,19 @@ async def require_admin(request: Request) -> dict:
         if not matches:
             raise HTTPException(403, "مبدأ درخواست مدیریتی با وب‌سایت چکاد مطابقت ندارد.")
     headers = {}
-    if request.headers.get("cookie"): headers["Cookie"] = request.headers["cookie"]
-    if request.headers.get("authorization"): headers["Authorization"] = request.headers["authorization"]
-    if not headers: raise HTTPException(401, "احراز هویت مدیر لازم است.")
+    if request.headers.get("cookie"):
+        headers["Cookie"] = request.headers["cookie"]
+    if request.headers.get("authorization"):
+        headers["Authorization"] = request.headers["authorization"]
+    if not headers:
+        raise HTTPException(401, "احراز هویت مدیر لازم است.")
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
             response = await client.get(settings.auth_internal_url.rstrip("/") + "/me", headers=headers)
     except httpx.RequestError as exc:
         raise HTTPException(503, "سرویس احراز هویت در دسترس نیست.") from exc
-    if response.status_code != 200: raise HTTPException(401, "نشست مدیر معتبر نیست.")
+    if response.status_code != 200:
+        raise HTTPException(401, "نشست مدیر معتبر نیست.")
     admin = response.json()
     if not isinstance(admin, dict) or not isinstance(admin.get("id"), int):
         raise HTTPException(503, "پاسخ سرویس احراز هویت معتبر نیست.")
@@ -57,24 +68,23 @@ def health_ready():
             schema = inspect(connection)
             missing_tables = []
             missing_columns = {}
-
-            for model in (models.Mentor, models.Tutor):
+            for model in (models.Mentor, models.Tutor, models.MentorTrack):
                 table_name = model.__tablename__
                 if not schema.has_table(table_name):
                     missing_tables.append(table_name)
                     continue
-
                 existing_columns = {column["name"] for column in schema.get_columns(table_name)}
                 required_columns = {column.name for column in model.__table__.columns}
                 missing = sorted(required_columns - existing_columns)
                 if missing:
                     missing_columns[table_name] = missing
+            if not schema.has_table(models.mentor_track_assignments.name):
+                missing_tables.append(models.mentor_track_assignments.name)
     except Exception as exc:
         raise HTTPException(
             status_code=503,
             detail={"status": "not_ready", "service": settings.service_name, "dependency": "database"},
         ) from exc
-
     if missing_tables or missing_columns:
         raise HTTPException(
             status_code=503,
@@ -86,12 +96,21 @@ def health_ready():
                 "missing_columns": missing_columns,
             },
         )
-
     return {"status": "ok", "service": settings.service_name, "db": "ok", "schema": "ok"}
 
 
-def person_dict(p):
-    return {k: getattr(p, k, None) for k in ("id", "first_name", "last_name", "field", "bio", "achievements", "specialties", "experience", "image_url", "medals", "education", "mentor_track", "capacity", "current_load", "status", "is_public")}
+def person_dict(person):
+    data = {
+        key: getattr(person, key, None)
+        for key in (
+            "id", "first_name", "last_name", "field", "bio", "achievements",
+            "specialties", "experience", "image_url", "medals", "education",
+            "mentor_track", "capacity", "current_load", "status", "is_public",
+        )
+    }
+    tracks = getattr(person, "tracks", None)
+    data["mentor_tracks"] = [track.code for track in sorted(tracks, key=lambda item: item.sort_order)] if tracks else []
+    return data
 
 
 class PersonInput(BaseModel):
@@ -111,8 +130,24 @@ class PersonInput(BaseModel):
     is_public: bool = True
 
 
+class MentorInput(PersonInput):
+    # The subject is optional for advisory profiles such as general entrance-exam guidance.
+    field: str | None = Field(default=None, pattern="^(physics|computer)$")
+    mentor_tracks: list[str] = Field(default_factory=list, max_length=3)
+
+    @field_validator("mentor_tracks")
+    @classmethod
+    def validate_mentor_tracks(cls, values: list[str]) -> list[str]:
+        allowed = set(MENTOR_TRACK_LABELS)
+        if len(values) != len(set(values)):
+            raise ValueError("زمینه مشاوره تکراری است.")
+        unknown = sorted(set(values) - allowed)
+        if unknown:
+            raise ValueError("یکی از زمینه‌های مشاوره معتبر نیست.")
+        return values
+
+
 def safe_image(value):
-    from urllib.parse import urlsplit
     if value:
         parsed = urlsplit(value)
         internal_media = value.startswith("/api/content/media/") and ".." not in value
@@ -120,28 +155,160 @@ def safe_image(value):
             raise HTTPException(422, "نشانی تصویر باید HTTPS معتبر یا رسانه بارگذاری‌شده چکاد باشد.")
 
 
-def list_people(db, model, field, mentor_track=None):
-    q = db.query(model).filter(model.is_public == True, model.status == "active")
-    if field in ("physics", "computer"): q = q.filter(model.field == field)
-    if model is models.Mentor and mentor_track in ("entrance_exam", "physics_olympiad", "computer_olympiad"):
-        q = q.filter(model.mentor_track == mentor_track)
-    return [person_dict(p) for p in q.order_by(model.id).all()]
+def resolve_track_codes(payload: MentorInput) -> list[str]:
+    codes = list(payload.mentor_tracks)
+    # Backwards compatibility: older clients still submit the scalar mentor_track.
+    if not codes and payload.mentor_track:
+        codes = [payload.mentor_track]
+    if payload.is_public and not codes:
+        raise HTTPException(422, "برای انتشار مشاور، دست‌کم یک زمینه مشاوره انتخاب کنید.")
+    unknown = sorted(set(codes) - set(MENTOR_TRACK_LABELS))
+    if unknown:
+        raise HTTPException(422, "یکی از زمینه‌های مشاوره معتبر نیست.")
+    if len(codes) != len(set(codes)):
+        raise HTTPException(422, "زمینه مشاوره تکراری است.")
+    return codes
+
+
+def assign_mentor_tracks(db: Session, mentor: models.Mentor, codes: list[str]) -> None:
+    selected = []
+    for code in codes:
+        label, sort_order = MENTOR_TRACK_LABELS[code]
+        track = db.get(models.MentorTrack, code)
+        if track is None:
+            track = models.MentorTrack(code=code, label=label, sort_order=sort_order)
+            db.add(track)
+            db.flush()
+        selected.append(track)
+    mentor.tracks = selected
+    # Retain the first selected track in the old scalar column for legacy consumers.
+    mentor.mentor_track = codes[0] if codes else None
+
+
+def mentor_base_query(db: Session):
+    return (
+        db.query(models.Mentor)
+        .options(selectinload(models.Mentor.tracks))
+        .filter(models.Mentor.is_public.is_(True), models.Mentor.status == "active")
+    )
+
+
+def validate_track_filters(values: list[str]) -> list[str]:
+    selected = list(dict.fromkeys(values))
+    unknown = sorted(set(selected) - set(MENTOR_TRACK_LABELS))
+    if unknown:
+        raise HTTPException(422, "فیلتر زمینه مشاوره معتبر نیست.")
+    return selected
+
+
+def apply_mentor_filters(query, field: str | None, tracks: list[str], search: str | None):
+    if field:
+        if field not in {"physics", "computer"}:
+            raise HTTPException(422, "فیلتر رشته علمی معتبر نیست.")
+        corresponding_track = "physics_olympiad" if field == "physics" else "computer_olympiad"
+        query = query.filter(
+            or_(
+                models.Mentor.field == field,
+                models.Mentor.tracks.any(models.MentorTrack.code == corresponding_track),
+            )
+        )
+    if tracks:
+        query = query.filter(models.Mentor.tracks.any(models.MentorTrack.code.in_(tracks)))
+    term = (search or "").strip()
+    if len(term) > 100:
+        raise HTTPException(422, "عبارت جست‌وجو نباید بیشتر از ۱۰۰ نویسه باشد.")
+    if term:
+        normalized_term = term.replace("ي", "ی").replace("ك", "ک")
+        pattern = f"%{normalized_term}%"
+
+        def normalized_column(column):
+            return func.replace(func.replace(column, "ي", "ی"), "ك", "ک").ilike(pattern)
+
+        query = query.filter(
+            or_(
+                normalized_column(models.Mentor.first_name),
+                normalized_column(models.Mentor.last_name),
+                normalized_column(models.Mentor.bio),
+                normalized_column(models.Mentor.specialties),
+                normalized_column(models.Mentor.experience),
+                normalized_column(models.Mentor.achievements),
+                normalized_column(models.Mentor.medals),
+                normalized_column(models.Mentor.education),
+            )
+        )
+    return query
+
+
+def list_people(db, model, field):
+    query = db.query(model).filter(model.is_public.is_(True), model.status == "active")
+    if field:
+        if field not in {"physics", "computer"}:
+            raise HTTPException(422, "فیلتر رشته علمی معتبر نیست.")
+        query = query.filter(model.field == field)
+    return [person_dict(person) for person in query.order_by(model.id).all()]
+
+
+@app.get("/mentors/search")
+def search_mentors(
+    field: str | None = None,
+    mentor_tracks: list[str] = Query(default=[]),
+    q: str | None = None,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=24, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    tracks = validate_track_filters(mentor_tracks)
+    base = mentor_base_query(db)
+    filtered = apply_mentor_filters(base, field, tracks, q)
+    total = filtered.order_by(None).count()
+    items = (
+        filtered.order_by(models.Mentor.id)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    public_base = mentor_base_query(db)
+    facets = {
+        "all": public_base.count(),
+        "entrance_exam": public_base.filter(models.Mentor.tracks.any(models.MentorTrack.code == "entrance_exam")).count(),
+        "physics_olympiad": public_base.filter(models.Mentor.tracks.any(models.MentorTrack.code == "physics_olympiad")).count(),
+        "computer_olympiad": public_base.filter(models.Mentor.tracks.any(models.MentorTrack.code == "computer_olympiad")).count(),
+    }
+    return {
+        "items": [person_dict(person) for person in items],
+        "total": total,
+        "facets": facets,
+        "offset": offset,
+        "limit": limit,
+    }
 
 
 @app.get("/mentors")
 def list_mentors(
     field: str | None = None,
     mentor_track: str | None = None,
+    mentor_tracks: list[str] = Query(default=[]),
     db: Session = Depends(get_db),
 ):
-    return list_people(db, models.Mentor, field, mentor_track)
+    requested = list(mentor_tracks)
+    if mentor_track:
+        requested.append(mentor_track)
+    tracks = validate_track_filters(requested)
+    query = apply_mentor_filters(mentor_base_query(db), field, tracks, None)
+    return [person_dict(person) for person in query.order_by(models.Mentor.id).all()]
 
 
 @app.get("/mentors/{person_id}")
 def get_mentor(person_id: int, db: Session = Depends(get_db)):
-    p = db.query(models.Mentor).filter_by(id=person_id, is_public=True).first()
-    if not p: raise HTTPException(404, "mentor not found")
-    return person_dict(p)
+    person = (
+        mentor_base_query(db)
+        .filter(models.Mentor.id == person_id)
+        .first()
+    )
+    if not person:
+        raise HTTPException(404, "mentor not found")
+    return person_dict(person)
 
 
 @app.get("/tutors")
@@ -151,52 +318,72 @@ def list_tutors(field: str | None = None, db: Session = Depends(get_db)):
 
 @app.get("/tutors/{person_id}")
 def get_tutor(person_id: int, db: Session = Depends(get_db)):
-    p = db.query(models.Tutor).filter_by(id=person_id, is_public=True).first()
-    if not p: raise HTTPException(404, "tutor not found")
-    return person_dict(p)
+    person = db.query(models.Tutor).filter_by(id=person_id, is_public=True, status="active").first()
+    if not person:
+        raise HTTPException(404, "tutor not found")
+    return person_dict(person)
 
 
 @app.get("/admin/mentors")
 def admin_mentors(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-    return [person_dict(p) for p in db.query(models.Mentor).order_by(models.Mentor.id.desc()).all()]
+    rows = (
+        db.query(models.Mentor)
+        .options(selectinload(models.Mentor.tracks))
+        .order_by(models.Mentor.id.desc())
+        .all()
+    )
+    return [person_dict(person) for person in rows]
 
 
 @app.post("/admin/mentors", status_code=201)
-def create_mentor(payload: PersonInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+def create_mentor(payload: MentorInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     safe_image(payload.image_url)
-    row = models.Mentor(**payload.model_dump())
-    db.add(row); db.commit(); db.refresh(row)
+    codes = resolve_track_codes(payload)
+    row = models.Mentor(**payload.model_dump(exclude={"mentor_tracks"}))
+    db.add(row)
+    assign_mentor_tracks(db, row, codes)
+    db.commit()
+    db.refresh(row)
     return person_dict(row)
 
 
 @app.put("/admin/mentors/{person_id}")
-def update_mentor(person_id: int, payload: PersonInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+def update_mentor(person_id: int, payload: MentorInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     safe_image(payload.image_url)
+    codes = resolve_track_codes(payload)
     row = db.get(models.Mentor, person_id)
-    if not row: raise HTTPException(404, "mentor not found")
-    for key, value in payload.model_dump().items(): setattr(row, key, value)
-    db.commit(); db.refresh(row)
+    if not row:
+        raise HTTPException(404, "mentor not found")
+    for key, value in payload.model_dump(exclude={"mentor_tracks"}).items():
+        setattr(row, key, value)
+    assign_mentor_tracks(db, row, codes)
+    db.commit()
+    db.refresh(row)
     return person_dict(row)
 
 
 @app.delete("/admin/mentors/{person_id}")
 def delete_mentor(person_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     row = db.get(models.Mentor, person_id)
-    if not row: raise HTTPException(404, "mentor not found")
-    db.delete(row); db.commit()
+    if not row:
+        raise HTTPException(404, "mentor not found")
+    db.delete(row)
+    db.commit()
     return {"deleted": True}
 
 
 @app.get("/admin/tutors")
 def admin_tutors(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-    return [person_dict(p) for p in db.query(models.Tutor).order_by(models.Tutor.id.desc()).all()]
+    return [person_dict(person) for person in db.query(models.Tutor).order_by(models.Tutor.id.desc()).all()]
 
 
 @app.post("/admin/tutors", status_code=201)
 def create_tutor(payload: PersonInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     safe_image(payload.image_url)
     row = models.Tutor(**payload.model_dump(exclude={"achievements", "mentor_track"}))
-    db.add(row); db.commit(); db.refresh(row)
+    db.add(row)
+    db.commit()
+    db.refresh(row)
     return person_dict(row)
 
 
@@ -204,15 +391,20 @@ def create_tutor(payload: PersonInput, db: Session = Depends(get_db), _: dict = 
 def update_tutor(person_id: int, payload: PersonInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     safe_image(payload.image_url)
     row = db.get(models.Tutor, person_id)
-    if not row: raise HTTPException(404, "tutor not found")
-    for key, value in payload.model_dump(exclude={"achievements", "mentor_track"}).items(): setattr(row, key, value)
-    db.commit(); db.refresh(row)
+    if not row:
+        raise HTTPException(404, "tutor not found")
+    for key, value in payload.model_dump(exclude={"achievements", "mentor_track"}).items():
+        setattr(row, key, value)
+    db.commit()
+    db.refresh(row)
     return person_dict(row)
 
 
 @app.delete("/admin/tutors/{person_id}")
 def delete_tutor(person_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     row = db.get(models.Tutor, person_id)
-    if not row: raise HTTPException(404, "tutor not found")
-    db.delete(row); db.commit()
+    if not row:
+        raise HTTPException(404, "tutor not found")
+    db.delete(row)
+    db.commit()
     return {"deleted": True}
