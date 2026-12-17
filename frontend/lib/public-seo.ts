@@ -1,0 +1,33 @@
+import { getPublicSiteOrigin } from "./site-config.ts";
+
+const TRACKING_PARAMETER_PATTERN = /^utm_[a-z0-9_]+$/i;
+const TRACKING_PARAMETERS = new Set([
+  "gclid",
+  "dclid",
+  "fbclid",
+  "msclkid",
+  "mc_cid",
+  "mc_eid",
+  "_ga",
+  "_gl",
+]);
+
+export function isTrackingParameter(name: string): boolean {
+  return TRACKING_PARAMETER_PATTERN.test(name) || TRACKING_PARAMETERS.has(name.toLowerCase());
+}
+
+export function removeTrackingParameters(url: URL): boolean {
+  let changed = false;
+  for (const key of [...url.searchParams.keys()]) {
+    if (isTrackingParameter(key)) {
+      url.searchParams.delete(key);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+export function canonicalUrl(pathname: string, origin = getPublicSiteOrigin()): string {
+  const normalizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  return new URL(normalizedPath, origin.origin).toString();
+}
