@@ -162,8 +162,28 @@ jobs:
           assert volumes["/etc/nginx/nginx.conf"].endswith("gateway/nginx.production.conf"), volumes
           assert volumes["/etc/nginx/tls"].endswith(".ci/tls"), volumes
           PY
-      - name: Validate Nginx TLS configuration
+      - name: Verify dynamic Docker DNS for frontend
         run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          for name in ("gateway/nginx.conf", "gateway/nginx.production.conf"):
+              config = Path(name).read_text(encoding="utf-8")
+              assert "resolver 127.0.0.11 valid=10s ipv6=off;" in config, name
+              assert "set $frontend_server frontend:3000;" in config, name
+              assert "proxy_pass http://$frontend_server;" in config, name
+              assert "upstream frontend_up" not in config, name
+          PY
+      - name: Validate Nginx development and TLS configurations
+        run: |
+          docker run --rm \
+            --add-host auth-service:127.0.0.1 \
+            --add-host application-service:127.0.0.1 \
+            --add-host people-service:127.0.0.1 \
+            --add-host content-service:127.0.0.1 \
+            --add-host frontend:127.0.0.1 \
+            -v "$PWD/gateway/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            nginx:1.27-alpine nginx -t
           docker run --rm \
             --add-host auth-service:127.0.0.1 \
             --add-host application-service:127.0.0.1 \
