@@ -72,7 +72,7 @@ try {
 
   const trackingResponse = await fetch(base + "/about?utm_source=ci&utm_campaign=seo&keep=1", { redirect: "manual" });
   assert.equal(trackingResponse.status, 308);
-  const trackingLocation = new URL(trackingResponse.headers.get("location"));
+  const trackingLocation = new URL(trackingResponse.headers.get("location"), base);
   assert.equal(trackingLocation.pathname, "/about");
   assert.equal(trackingLocation.searchParams.has("utm_source"), false);
   assert.equal(trackingLocation.searchParams.has("utm_campaign"), false);
