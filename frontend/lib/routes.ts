@@ -67,3 +67,64 @@ export const sitePaths = {
   page: (slug: string) => `/pages/${slug}`,
   tutor: (id: number) => `/tutoring/${id}`,
 } as const;
+
+
+// Planned public URL families for the Resource Center (pages are implemented in Stage 09).
+export type ResourceTrack = "olympiad" | "konkur";
+export type ResourceField =
+  | "physics"
+  | "computer"
+  | "humanities"
+  | "mathematics"
+  | "experimental_sciences";
+
+export const RESOURCE_ROUTE_PATTERNS = [
+  { path: "/resources", access: "public", description: "مرکز منابع" },
+  { path: "/resources/[track]", access: "public", description: "مسیر آموزشی منابع" },
+  { path: "/resources/[track]/[field]", access: "public", description: "گروه یا رشته منابع" },
+  { path: "/resources/[track]/[field]/categories/[...categoryPath]", access: "public", description: "دسته و زیردسته منابع" },
+  { path: "/resources/[track]/[field]/items/[slug]", access: "public", description: "جزئیات منبع آموزشی" },
+] as const satisfies readonly RouteDefinition[];
+
+const RESOURCE_FIELDS_BY_TRACK: Record<ResourceTrack, readonly ResourceField[]> = {
+  olympiad: ["physics", "computer"],
+  konkur: ["humanities", "mathematics", "experimental_sciences"],
+};
+
+export function isValidResourceTrack(value: string): value is ResourceTrack {
+  return value === "olympiad" || value === "konkur";
+}
+
+export function isValidResourceTrackField(track: string, field: string): boolean {
+  return isValidResourceTrack(track) &&
+    RESOURCE_FIELDS_BY_TRACK[track].includes(field as ResourceField);
+}
+
+function assertResourceTrackField(track: ResourceTrack, field: ResourceField): void {
+  if (!isValidResourceTrackField(track, field)) {
+    throw new RangeError(`Invalid Resource Center track/field combination: ${track}/${field}`);
+  }
+}
+
+export const resourcePaths = {
+  center: () => "/resources",
+  track: (track: ResourceTrack) => `/resources/${track}`,
+  field: (track: ResourceTrack, field: ResourceField) => {
+    assertResourceTrackField(track, field);
+    return `/resources/${track}/${field}`;
+  },
+  category: (track: ResourceTrack, field: ResourceField, categoryPath: string[]) => {
+    assertResourceTrackField(track, field);
+    if (!categoryPath.length || categoryPath.some((slug) => !isValidContentSlug(slug, 120))) {
+      throw new RangeError("Resource category path must contain valid non-empty slugs");
+    }
+    return `/resources/${track}/${field}/categories/${categoryPath.join("/")}`;
+  },
+  item: (track: ResourceTrack, field: ResourceField, slug: string) => {
+    assertResourceTrackField(track, field);
+    if (!isValidContentSlug(slug, 160)) {
+      throw new RangeError("Resource item slug is invalid");
+    }
+    return `/resources/${track}/${field}/items/${slug}`;
+  },
+} as const;
