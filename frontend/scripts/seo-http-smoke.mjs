@@ -81,7 +81,7 @@ try {
   const canonicalResponse = await fetch(base + "/about");
   assert.equal(canonicalResponse.status, 200);
   const html = await canonicalResponse.text();
-  assert.match(html, /<link rel="canonical" href="https:\/\/chekad\.test-domain\.org\/about"\s*\/>/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/chekad-ci\.test-domain\.org\/about"\s*\/>/);
 
   process.stdout.write("SEO HTTP smoke tests passed: real 404s, tracking cleanup, and canonical metadata.\n");
 } finally {
