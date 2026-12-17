@@ -176,7 +176,7 @@ try {
   assert.equal(trailingSlashResponse.status, 308);
   const slashLocation = new URL(trailingSlashResponse.headers.get("location"), base);
   assert.equal(slashLocation.pathname, "/about");
-  assert.equal(slashLocation.searchParams.has("utm_source"), false);
+  assert.equal(slashLocation.searchParams.has("utm_source"), false, `Unexpected combined slash/tracking redirect: ${slashLocation.toString()}`);
   assert.equal(slashLocation.searchParams.get("keep"), "2");
 
   const canonicalResponse = await fetch(base + "/about", {
