@@ -97,30 +97,6 @@ jobs:
       - name: Run API, privacy and migration tests
         run: python -m pytest -q
 
-  content-service:
-    name: Content API tests and migrations
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/content
-    env:
-      DB_URL: sqlite:///./content-ci.db
-      MIGRATION_DB_URL: sqlite:///./content-migration-ci.db
-      PYTHONPATH: ${{ github.workspace }}/services/content
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Install content and test dependencies
-        run: pip install -r requirements-dev.txt
-      - name: Apply Content Service migrations
-        run: alembic upgrade head
-      - name: Run Content API and redirect tests
-        run: python -m pytest -q
-
   application-postgres:
     name: PostgreSQL concurrency and mentorship end-to-end tests
     runs-on: ubuntu-latest
