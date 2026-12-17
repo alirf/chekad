@@ -44,7 +44,6 @@ export function TutorDirectory() {
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    setLoading(true); setFailed(false);
     fetchPublicPeople("tutors").then((result) => { if (active) setTutors(result); })
       .catch((error: unknown) => {
         if (!active) return;
@@ -84,7 +83,7 @@ export function TutorDirectory() {
       {loading ? (
         <div className="tutors-directory-grid" aria-label="در حال بارگذاری مدرسان">{[1, 2, 3].map((item) => <div className="tutors-card-skeleton" key={item}><i /><b /><span /><span /></div>)}</div>
       ) : failed ? (
-        <div className="tutors-directory-state" role="alert"><span className="tutors-state-icon">!</span><h3>دریافت فهرست مدرسان ممکن نشد.</h3><p>{errorMessage}</p><button type="button" onClick={() => setRetry((value) => value + 1)}>تلاش دوباره</button></div>
+        <div className="tutors-directory-state" role="alert"><span className="tutors-state-icon">!</span><h3>دریافت فهرست مدرسان ممکن نشد.</h3><p>{errorMessage}</p><button type="button" onClick={() => { setLoading(true); setFailed(false); setRetry((value) => value + 1); }}>تلاش دوباره</button></div>
       ) : visibleTutors.length === 0 ? (
         <div className="tutors-directory-state"><span className="tutors-state-icon">⌕</span><h3>{tutors.length === 0 ? "پروفایل عمومی مدرسان هنوز منتشر نشده است." : "مدرسی با این مشخصات پیدا نشد."}</h3><p>{tutors.length === 0 ? "پس از ثبت و انتشار پروفایل مدرسان در پنل مدیریت، اطلاعات آن‌ها در همین بخش نمایش داده می‌شود." : "فیلتر دیگری را امتحان کن یا عبارت جست‌وجو را تغییر بده."}</p>{(query || filter !== "all") && <button type="button" onClick={() => { setQuery(""); setFilter("all"); }}>حذف فیلترها</button>}</div>
       ) : <div className="tutors-directory-grid">{visibleTutors.map((tutor) => <TutorCard key={tutor.id} tutor={tutor} />)}</div>}
