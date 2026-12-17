@@ -8,6 +8,8 @@ const contentUrl = internalService(process.env.CONTENT_INTERNAL_URL, "http://con
 
 module.exports = {
   reactStrictMode: true,
+  // Let the SEO proxy normalize trailing slashes together with tracking parameters.
+  skipTrailingSlashRedirect: true,
   async rewrites() {
     // In production all API traffic must go through Nginx for TLS, origin checks and rate limits.
     if (process.env.NODE_ENV === "production" || (process.env.APP_ENV || "development").toLowerCase() === "production") return [];
