@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import "@fontsource-variable/vazirmatn";
 import { Vazirmatn } from "next/font/google";
 import "./globals.css";
@@ -13,7 +14,7 @@ import {
 const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
 const publicSiteOrigin = getPublicSiteOrigin();
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: publicSiteOrigin,
   title: { default: SITE_DEFAULT_TITLE, template: SITE_TITLE_TEMPLATE },
   description: SITE_DEFAULT_DESCRIPTION,
@@ -27,6 +28,15 @@ export const metadata: Metadata = {
     description: SITE_DEFAULT_DESCRIPTION,
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const requestHeaders = await headers();
+  const canonical = requestHeaders.get("x-chekad-canonical-url");
+  return {
+    ...baseMetadata,
+    alternates: canonical ? { canonical } : undefined,
+  };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
