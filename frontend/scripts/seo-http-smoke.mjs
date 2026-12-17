@@ -179,9 +179,20 @@ try {
   assert.equal(slashLocation.searchParams.has("utm_source"), false);
   assert.equal(slashLocation.searchParams.get("keep"), "2");
 
-  const canonicalResponse = await fetch(base + "/about");
+  const canonicalResponse = await fetch(base + "/about", {
+    headers: { "x-chekad-canonical-url": "https://attacker.example/forged" },
+  });
   assert.equal(canonicalResponse.status, 200);
   assertCanonical(await canonicalResponse.text(), "/about");
+
+  const unregisteredResponse = await fetch(base + "/not-a-registered-public-route", {
+    headers: { "x-chekad-canonical-url": "https://attacker.example/forged" },
+    redirect: "manual",
+  });
+  assert.equal(unregisteredResponse.status, 404);
+  const unregisteredHtml = await unregisteredResponse.text();
+  assert.doesNotMatch(unregisteredHtml, /<link rel="canonical"/);
+  assert.doesNotMatch(unregisteredHtml, /attacker\\.example/);
 
   process.stdout.write("SEO HTTP smoke tests passed: SSR content, real 404s, service-error handling, tracking cleanup, canonical metadata, and unconfirmed legacy paths.\\n");
 } finally {
