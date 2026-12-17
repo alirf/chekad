@@ -8,6 +8,15 @@ test("uses a deterministic localhost origin outside production when unset", () =
 test("accepts localhost HTTP for test environments", () => {
   assert.equal(getPublicSiteOrigin({ APP_ENV: "test", PUBLIC_SITE_ORIGIN: "http://localhost:8080/" }).origin, "http://localhost:8080");
 });
+test("accepts localhost in production only with the explicit local-production opt-in", () => {
+  assert.equal(getPublicSiteOrigin({
+    APP_ENV: "production", PUBLIC_SITE_ORIGIN: "http://localhost:8080",
+    ALLOW_LOCAL_PRODUCTION_ORIGIN: "true",
+  }).origin, "http://localhost:8080");
+  assert.throws(() => getPublicSiteOrigin({
+    APP_ENV: "production", PUBLIC_SITE_ORIGIN: "http://localhost:8080",
+  }), /public HTTPS domain/);
+});
 test("accepts an explicitly configured HTTPS production domain", () => {
   assert.equal(getPublicSiteOrigin({ APP_ENV: "production", PUBLIC_SITE_ORIGIN: "https://chekad.test-domain.org" }).origin, "https://chekad.test-domain.org");
 });
