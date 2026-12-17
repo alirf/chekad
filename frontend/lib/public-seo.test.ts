@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { canonicalUrl, isPublicCanonicalPath, isTrackingParameter, normalizeCanonicalPath, removeTrackingParameters } from "./public-seo.ts";
+import { canonicalUrl, isPublicCanonicalPath, isRootCanonicalPath, isTrackingParameter, normalizeCanonicalPath, removeTrackingParameters } from "./public-seo.ts";
 import { RESOURCE_ROUTE_PATTERNS, ROUTE_REGISTRY, isValidResourceTrack, isValidResourceTrackField, resourcePaths } from "./routes.ts";
 
 test("identifies UTM and common click-attribution parameters case-insensitively", () => {
@@ -97,5 +97,15 @@ test("legacy one-segment resource slugs are not valid track keys or active canon
   for (const path of ["/resources/physics", "/resources/computer"]) {
     assert.equal(isPublicCanonicalPath(path), false);
     assert.equal(isValidResourceTrack(path.split("/")[2]), false);
+  }
+});
+
+
+test("root canonical fallback excludes editorial details that own content-aware metadata", () => {
+  for (const path of ["/", "/about", "/blog", "/exams", "/mentorship", "/tutoring/12"]) {
+    assert.equal(isRootCanonicalPath(path), true, path);
+  }
+  for (const path of ["/blog/unknown-article", "/pages/unknown-page", "/exams/unknown-exam", "/tutoring/not-a-number", "/dashboard"]) {
+    assert.equal(isRootCanonicalPath(path), false, path);
   }
 });
