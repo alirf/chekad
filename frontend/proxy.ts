@@ -1,25 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import { removeTrackingParameters } from "./lib/public-seo";
+import { canonicalUrl, isPublicCanonicalPath, removeTrackingParameters } from "./lib/public-seo";
 
 const redirectablePath = /^\/(?:blog|exams|pages)\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$|^\/resources\/(?:physics|computer)\/?$/;
+
+function continueRequest(request: NextRequest, url: URL, hadTrackingParameters: boolean) {
+  if (hadTrackingParameters) return NextResponse.redirect(url, 308);
+  if (!isPublicCanonicalPath(url.pathname)) return NextResponse.next();
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-chekad-canonical-url", canonicalUrl(url.pathname));
+  return NextResponse.next({ request: { headers: requestHeaders } });
+}
 
 export async function proxy(request: NextRequest) {
   const canonicalRequestUrl = request.nextUrl.clone();
   const hadTrackingParameters = removeTrackingParameters(canonicalRequestUrl);
-
   const pathname = canonicalRequestUrl.pathname;
+
   if (!redirectablePath.test(pathname)) {
-    return hadTrackingParameters
-      ? NextResponse.redirect(canonicalRequestUrl, 308)
-      : NextResponse.next();
+    return continueRequest(request, canonicalRequestUrl, hadTrackingParameters);
   }
 
   const contentOrigin = process.env.CONTENT_INTERNAL_URL;
-  if (!contentOrigin) {
-    return hadTrackingParameters
-      ? NextResponse.redirect(canonicalRequestUrl, 308)
-      : NextResponse.next();
-  }
+  if (!contentOrigin) return continueRequest(request, canonicalRequestUrl, hadTrackingParameters);
 
   const sourcePath = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   try {
@@ -43,9 +46,7 @@ export async function proxy(request: NextRequest) {
     // A redirect lookup outage must not take down the public page.
   }
 
-  return hadTrackingParameters
-    ? NextResponse.redirect(canonicalRequestUrl, 308)
-    : NextResponse.next();
+  return continueRequest(request, canonicalRequestUrl, hadTrackingParameters);
 }
 
 export const config = {
