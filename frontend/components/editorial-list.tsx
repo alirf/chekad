@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "./site-ui";
 
 type EditorialItem = {
@@ -21,8 +21,11 @@ type EditorialItem = {
   status: string;
 };
 
+type ExamFieldFilter = "all" | "physics" | "computer";
+type ExamStatusFilter = "all" | "registering" | "closed" | "completed";
+
 const examStatusLabels: Record<string, string> = {
-  published: "منتشرشده",
+  published: "ثبت‌نام فعال",
   upcoming: "پیش‌رو",
   closed: "ثبت‌نام بسته",
   completed: "برگزارشده",
@@ -45,11 +48,23 @@ function formatArticleDate(value?: string | null) {
   return new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(date);
 }
 
+function normalizeSearch(value: string) {
+  return value
+    .trim()
+    .toLocaleLowerCase("fa-IR")
+    .replace(/ي/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/\s+/g, " ");
+}
+
 export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
   const [items, setItems] = useState<EditorialItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("همه مطالب");
+  const [selectedField, setSelectedField] = useState<ExamFieldFilter>("all");
+  const [selectedStatus, setSelectedStatus] = useState<ExamStatusFilter>("all");
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -76,9 +91,42 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
     };
   }, [kind]);
 
+  const normalizedQuery = normalizeSearch(query);
+  const fieldItems = useMemo(
+    () => selectedField === "all" ? items : items.filter((item) => item.field === selectedField),
+    [items, selectedField],
+  );
+  const visibleExams = useMemo(() => fieldItems.filter((item) => {
+    const matchesStatus =
+      selectedStatus === "all" ||
+      (selectedStatus === "registering" && (item.status === "published" || item.status === "upcoming")) ||
+      (selectedStatus === "closed" && item.status === "closed") ||
+      (selectedStatus === "completed" && item.status === "completed");
+    const searchableText = normalizeSearch([
+      item.title,
+      item.description || "",
+      item.stage || "",
+      item.field === "physics" ? "فیزیک المپیاد فیزیک physics" : "کامپیوتر المپیاد کامپیوتر computer",
+    ].join(" "));
+    return matchesStatus && (!normalizedQuery || searchableText.includes(normalizedQuery));
+  }), [fieldItems, normalizedQuery, selectedStatus]);
+
+  const fieldFilters: { value: ExamFieldFilter; label: string; count: number }[] = [
+    { value: "all", label: "همه رشته‌ها", count: items.length },
+    { value: "physics", label: "المپیاد فیزیک", count: items.filter((item) => item.field === "physics").length },
+    { value: "computer", label: "المپیاد کامپیوتر", count: items.filter((item) => item.field === "computer").length },
+  ];
+
+  const statusFilters: { value: ExamStatusFilter; label: string; count: number }[] = [
+    { value: "all", label: "همه وضعیت‌ها", count: fieldItems.length },
+    { value: "registering", label: "قابل ثبت‌نام", count: fieldItems.filter((item) => item.status === "published" || item.status === "upcoming").length },
+    { value: "closed", label: "ثبت‌نام بسته", count: fieldItems.filter((item) => item.status === "closed").length },
+    { value: "completed", label: "برگزارشده", count: fieldItems.filter((item) => item.status === "completed").length },
+  ];
+
   if (loading) {
     return kind === "exams"
-      ? <div className="exam-list-loading" role="status">در حال دریافت فهرست آزمون‌ها...</div>
+      ? <div className="exam-list-loading" role="status"><span className="exam-loading-mark" /> در حال دریافت فهرست آزمون‌ها...</div>
       : <div className="blog-list-loading" role="status">در حال آماده‌کردن مجله چکاد...</div>;
   }
 
@@ -103,43 +151,134 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
   }
 
   if (kind === "exams") {
+    const hasActiveFilters = selectedField !== "all" || selectedStatus !== "all" || Boolean(query.trim());
     return (
-      <div className="editorial-grid exam-editorial-grid">
-        {items.map((item) => {
-          const fieldLabel = item.field === "physics" ? "المپیاد فیزیک" : "المپیاد کامپیوتر";
-          const statusLabel = examStatusLabels[item.status] || "اطلاعات آزمون";
-          const canCheckInPortal = item.status === "upcoming" || item.status === "published";
-          const canOpenRegistrationNotice = canCheckInPortal && Boolean(item.registration_url);
+      <div className="exam-catalog">
+        <div className="exam-catalog-toolbar">
+          <div className="exam-field-filters" role="group" aria-label="فیلتر بر اساس رشته">
+            {fieldFilters.map((filter) => (
+              <button
+                type="button"
+                key={filter.value}
+                className={"exam-field-filter" + (selectedField === filter.value ? " is-active" : "")}
+                aria-pressed={selectedField === filter.value}
+                onClick={() => setSelectedField(filter.value)}
+              >
+                <span>{filter.label}</span>
+                <small>{filter.count.toLocaleString("fa-IR")}</small>
+              </button>
+            ))}
+          </div>
+          <label className="exam-search">
+            <span className="exam-search-icon" aria-hidden="true">⌕</span>
+            <span className="sr-only">جست‌وجو در آزمون‌ها</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="جست‌وجوی عنوان، مرحله یا توضیحات..."
+            />
+            {query ? (
+              <button type="button" onClick={() => setQuery("")} aria-label="پاک کردن جست‌وجو">×</button>
+            ) : null}
+          </label>
+        </div>
 
-          return (
-            <article className="editorial-card exam-editorial-card" key={item.id}>
-              {item.cover_image_url
-                ? <img className="editorial-cover" src={item.cover_image_url} alt="" loading="lazy" />
-                : <div className="editorial-cover exam-editorial-cover" aria-hidden="true"><span>{item.field === "physics" ? "∑" : "{ }"}</span><small>CHEKAD · OLYMPIAD</small></div>}
-              <div className="editorial-card-body exam-editorial-body">
-                <div className="exam-card-topline">
-                  <span className="editorial-meta">{fieldLabel}</span>
-                  <span className={"exam-status-chip exam-status-" + item.status}>{statusLabel}</span>
-                </div>
-                <h2>{item.title}</h2>
-                <p>{item.description || "اطلاعات تکمیلی این آزمون در اطلاعیه رسمی اعلام می‌شود."}</p>
-                <div className="exam-card-meta">
-                  <span><b>مرحله</b>{item.stage || "اعلام نشده"}</span>
-                  <span><b>زمان</b>{formatExamDate(item.starts_at)}</span>
-                  <span><b>مدت</b>{item.duration_minutes ? item.duration_minutes.toLocaleString("fa-IR") + " دقیقه" : "اعلام نشده"}</span>
-                </div>
-                <div className="exam-card-actions">
-                  {canCheckInPortal
-                    ? <Link className="exam-card-primary" href="/dashboard/exams">بررسی در پنل دانش‌آموزی <span>←</span></Link>
-                    : <span className="exam-card-status-note">{item.status === "completed" ? "این آزمون برگزار شده است." : "ثبت‌نام این آزمون بسته شده است."}</span>}
-                  {canOpenRegistrationNotice && item.registration_url
-                    ? <a className="exam-card-secondary" href={item.registration_url} target="_blank" rel="noreferrer">اطلاعیه آزمون <span>↗</span></a>
-                    : null}
-                </div>
-              </div>
-            </article>
-          );
-        })}
+        <div className="exam-status-filters" role="group" aria-label="فیلتر بر اساس وضعیت">
+          {statusFilters.map((filter) => (
+            <button
+              type="button"
+              key={filter.value}
+              className={"exam-status-filter" + (selectedStatus === filter.value ? " is-active" : "")}
+              aria-pressed={selectedStatus === filter.value}
+              onClick={() => setSelectedStatus(filter.value)}
+            >
+              {filter.label}
+              <span>{filter.count.toLocaleString("fa-IR")}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="exam-results-line" aria-live="polite">
+          <p><strong>{visibleExams.length.toLocaleString("fa-IR")}</strong> آزمون از <span>{items.length.toLocaleString("fa-IR")}</span> آزمون منتشرشده</p>
+          {hasActiveFilters ? (
+            <button type="button" onClick={() => { setSelectedField("all"); setSelectedStatus("all"); setQuery(""); }}>
+              پاک کردن فیلترها <span aria-hidden="true">×</span>
+            </button>
+          ) : <span className="exam-results-hint">اطلاعات هر آزمون در کارت آن آمده است.</span>}
+        </div>
+
+        {visibleExams.length ? (
+          <div className="exam-card-grid">
+            {visibleExams.map((item) => {
+              const isPhysics = item.field === "physics";
+              const fieldLabel = isPhysics ? "المپیاد فیزیک" : "المپیاد کامپیوتر";
+              const statusLabel = examStatusLabels[item.status] || "اطلاعات آزمون";
+              const statusClass = ["published", "upcoming", "closed", "completed"].includes(item.status) ? item.status : "unknown";
+              const actionLabel = item.status === "completed"
+                ? "پیگیری وضعیت و کارنامه"
+                : item.status === "closed"
+                  ? "بررسی وضعیت در پنل"
+                  : "ثبت‌نام و ورود به پنل";
+
+              return (
+                <article className={"exam-catalog-card exam-catalog-card-" + (isPhysics ? "physics" : "computer")} key={item.id}>
+                  <div className="exam-card-visual">
+                    {item.cover_image_url ? (
+                      <img className="exam-cover-image" src={item.cover_image_url} alt="" loading="lazy" />
+                    ) : (
+                      <div className={"exam-cover-art exam-cover-art-" + (isPhysics ? "physics" : "computer")} aria-hidden="true">
+                        <span className="exam-cover-symbol">{isPhysics ? "∑" : "{ }"}</span>
+                        <span className="exam-cover-orbit exam-cover-orbit-one" />
+                        <span className="exam-cover-orbit exam-cover-orbit-two" />
+                        <span className="exam-cover-caption">CHEKAD · OLYMPIAD</span>
+                      </div>
+                    )}
+                    <div className="exam-card-visual-top">
+                      <span className="exam-field-tag">{fieldLabel}</span>
+                      <span className={"exam-status-chip exam-status-" + statusClass}>{statusLabel}</span>
+                    </div>
+                    <span className="exam-cover-index" aria-hidden="true">EXAM / {String(item.id).padStart(2, "0")}</span>
+                  </div>
+
+                  <div className="exam-card-content">
+                    <div className="exam-card-stage">
+                      <span>{item.stage || "مرحله اعلام نشده"}</span>
+                      <span className="exam-card-category">{isPhysics ? "PHYSICS" : "COMPUTER SCIENCE"}</span>
+                    </div>
+                    <h3>{item.title}</h3>
+                    <p className="exam-card-description">{item.description || "اطلاعات تکمیلی این آزمون در اطلاعیه رسمی اعلام می‌شود."}</p>
+
+                    <div className="exam-card-facts">
+                      <div><span className="exam-fact-icon" aria-hidden="true">◷</span><span><small>زمان برگزاری</small><b>{formatExamDate(item.starts_at)}</b></span></div>
+                      <div><span className="exam-fact-icon" aria-hidden="true">◫</span><span><small>مدت آزمون</small><b>{item.duration_minutes ? item.duration_minutes.toLocaleString("fa-IR") + " دقیقه" : "اعلام نشده"}</b></span></div>
+                    </div>
+
+                    <div className="exam-card-footer">
+                      <Link className="exam-card-primary" href="/dashboard/exams">
+                        {actionLabel}<span aria-hidden="true">←</span>
+                      </Link>
+                      {item.registration_url ? (
+                        <a className="exam-card-notice" href={item.registration_url} target="_blank" rel="noreferrer">
+                          اطلاعیه <span aria-hidden="true">↗</span>
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="exam-filter-empty">
+            <span aria-hidden="true">⌕</span>
+            <h3>آزمونی با این مشخصات پیدا نشد</h3>
+            <p>رشته، وضعیت یا عبارت جست‌وجو را تغییر بده تا آزمون‌های بیشتری ببینی.</p>
+            <button type="button" onClick={() => { setSelectedField("all"); setSelectedStatus("all"); setQuery(""); }}>
+              نمایش همه آزمون‌ها
+            </button>
+          </div>
+        )}
       </div>
     );
   }
