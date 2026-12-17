@@ -3,13 +3,13 @@ import { STUDENT_SESSION_INVALID_EVENT } from "./student-auth";
 export type OlympiadField = "physics" | "computer";
 export type MentorTrack = "entrance_exam" | "physics_olympiad" | "computer_olympiad";
 export type PeopleKind = "mentors" | "tutors";
-
 export interface PublicPerson {
   id: number;
   first_name: string;
   last_name: string;
-  field: OlympiadField;
+  field: OlympiadField | null;
   mentor_track?: MentorTrack | null;
+  mentor_tracks?: MentorTrack[];
   bio?: string | null;
   achievements?: string | null;
   specialties?: string | null;
@@ -18,7 +18,13 @@ export interface PublicPerson {
   medals?: string | null;
   education?: string | null;
 }
-
+export interface MentorSearchResult {
+  items: PublicPerson[];
+  total: number;
+  facets: Record<"all" | MentorTrack, number>;
+  offset: number;
+  limit: number;
+}
 export interface PublicApplicationPayload {
   first_name: string;
   last_name: string;
@@ -40,7 +46,6 @@ export interface PublicApplicationResult {
 }
 
 export type ApiFailureKind = "http" | "network" | "invalid-response";
-
 export class ApiError extends Error {
   readonly kind: ApiFailureKind;
   readonly status?: number;
@@ -56,7 +61,6 @@ export class ApiError extends Error {
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE || "/api").replace(/\/$/, "");
 
 const pendingApplicationKeys = new Map<string, string>();
-
 async function applicationIdempotencyKey(kind: "mentorship" | "tutoring", payload: PublicApplicationPayload) {
   const canonical = JSON.stringify({ kind, payload });
   let fingerprint: string;
@@ -83,6 +87,16 @@ async function applicationIdempotencyKey(kind: "mentorship" | "tutoring", payloa
   return { key, storageKey };
 }
 
+function isPublicPerson(item: unknown, kind: PeopleKind): item is PublicPerson {
+  if (typeof item !== "object" || item === null) return false;
+  const person = item as Partial<PublicPerson>;
+  const validField = person.field === "physics" || person.field === "computer";
+  const validMentorField = kind === "mentors" && (person.field === null || person.field === undefined);
+  return typeof person.id === "number"
+    && typeof person.first_name === "string"
+    && typeof person.last_name === "string"
+    && (validField || validMentorField);
+}
 
 export async function fetchPublicPeople(
   kind: PeopleKind,
@@ -90,10 +104,8 @@ export async function fetchPublicPeople(
 ): Promise<PublicPerson[]> {
   const params = new URLSearchParams();
   if (field) params.set("field", field);
-
   const query = params.toString();
   const url = API_BASE + "/people/" + kind + (query ? "?" + query : "");
-
   let response: Response;
   try {
     response = await fetch(url, {
@@ -105,7 +117,6 @@ export async function fetchPublicPeople(
   } catch {
     throw new ApiError("ارتباط شبکه‌ای با درگاه اطلاعات افراد برقرار نشد یا درخواست بیش از حد طول کشید.", "network");
   }
-
   if (!response.ok) {
     if (response.status === 404) {
       throw new ApiError("مسیر فهرست مشاوران در درگاه پیدا نشد؛ پیکربندی Gateway را بررسی کنید.", "http", 404);
@@ -118,28 +129,65 @@ export async function fetchPublicPeople(
     }
     throw new ApiError("درخواست فهرست مشاوران با کد HTTP " + response.status + " رد شد.", "http", response.status);
   }
-
   let payload: unknown;
   try {
     payload = await response.json();
   } catch {
     throw new ApiError("پاسخ سرویس قابل خواندن نیست.", "invalid-response", response.status);
   }
-
   if (!Array.isArray(payload)) {
     throw new ApiError("ساختار پاسخ سرویس با قرارداد مورد انتظار سازگار نیست.", "invalid-response");
   }
+  return payload.filter((item): item is PublicPerson => isPublicPerson(item, kind));
+}
 
-  return payload.filter((item): item is PublicPerson => {
-    return (
-      typeof item === "object" &&
-      item !== null &&
-      typeof (item as PublicPerson).id === "number" &&
-      typeof (item as PublicPerson).first_name === "string" &&
-      typeof (item as PublicPerson).last_name === "string" &&
-      ((item as PublicPerson).field === "physics" || (item as PublicPerson).field === "computer")
-    );
-  });
+export async function searchPublicMentors(input: {
+  track?: MentorTrack;
+  query?: string;
+  offset?: number;
+  limit?: number;
+} = {}): Promise<MentorSearchResult> {
+  const params = new URLSearchParams();
+  if (input.track) params.append("mentor_tracks", input.track);
+  if (input.query?.trim()) params.set("q", input.query.trim());
+  params.set("offset", String(input.offset ?? 0));
+  params.set("limit", String(input.limit ?? 12));
+
+  let response: Response;
+  try {
+    response = await fetch(API_BASE + "/people/mentors/search?" + params.toString(), {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("ارتباط شبکه‌ای با سرویس مشاوران برقرار نشد.", "network");
+  }
+  if (!response.ok) {
+    if ([502, 503, 504].includes(response.status)) {
+      throw new ApiError("سرویس مشاوران موقتاً در دسترس نیست؛ وضعیت people-service و Migrationها را بررسی کنید.", "http", response.status);
+    }
+    throw new ApiError("جست‌وجوی مشاوران با کد HTTP " + response.status + " ناموفق بود.", "http", response.status);
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError("پاسخ جست‌وجوی مشاوران قابل خواندن نیست.", "invalid-response", response.status);
+  }
+  if (typeof payload !== "object" || payload === null || !Array.isArray((payload as MentorSearchResult).items)) {
+    throw new ApiError("ساختار پاسخ جست‌وجوی مشاوران معتبر نیست.", "invalid-response");
+  }
+  const result = payload as MentorSearchResult;
+  if (typeof result.total !== "number" || typeof result.facets !== "object" || result.facets === null) {
+    throw new ApiError("اطلاعات صفحه‌بندی و شمارنده‌های مشاوران معتبر نیست.", "invalid-response");
+  }
+  return {
+    ...result,
+    items: result.items.filter((item) => isPublicPerson(item, "mentors")),
+  };
 }
 
 export async function submitPublicApplication(
@@ -151,7 +199,6 @@ export async function submitPublicApplication(
       ? "/application/mentorship-applications"
       : "/application/tutoring-applications";
   const idempotency = await applicationIdempotencyKey(kind, payload);
-
   let response: Response;
   try {
     response = await fetch(API_BASE + endpoint, {
@@ -167,7 +214,6 @@ export async function submitPublicApplication(
   } catch {
     throw new ApiError("پاسخ سرور دریافت نشد و وضعیت ثبت درخواست نامشخص است. پیش از ارسال دوباره، با چکاد پیگیری کنید.", "network");
   }
-
   if (!response.ok) {
     if (response.status === 401 && typeof window !== "undefined") {
       window.dispatchEvent(new Event(STUDENT_SESSION_INVALID_EVENT));
@@ -190,14 +236,12 @@ export async function submitPublicApplication(
     }
     throw new ApiError("ثبت درخواست انجام نشد. اطلاعات شما ثبت‌شده تلقی نمی‌شود.", "http", response.status);
   }
-
   let result: unknown;
   try {
     result = await response.json();
   } catch {
     throw new ApiError("پاسخ سرور قابل خواندن نیست؛ وضعیت ثبت درخواست را از چکاد پیگیری کنید.", "invalid-response");
   }
-
   if (
     typeof result !== "object" ||
     result === null ||
@@ -207,7 +251,6 @@ export async function submitPublicApplication(
   ) {
     throw new ApiError("ساختار پاسخ سرور معتبر نیست؛ وضعیت ثبت درخواست را پیگیری کنید.", "invalid-response");
   }
-
   pendingApplicationKeys.delete(idempotency.storageKey);
   try { window.sessionStorage.removeItem(idempotency.storageKey); } catch { /* storage disabled */ }
   return result as PublicApplicationResult;
@@ -223,16 +266,13 @@ export async function fetchPublicSiteContent(): Promise<Record<string, string>> 
   } catch {
     throw new ApiError("ارتباط با سرویس محتوا برقرار نشد.", "network");
   }
-
   if (!response.ok) {
     throw new ApiError("دریافت محتوای سایت با خطا روبه‌رو شد.", "http", response.status);
   }
-
   const payload: unknown = await response.json();
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
     throw new ApiError("ساختار محتوای دریافتی معتبر نیست.", "invalid-response");
   }
-
   return Object.fromEntries(
     Object.entries(payload).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
   );
