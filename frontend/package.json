@@ -11,7 +11,8 @@
     "test:site-config": "node --experimental-strip-types --test lib/site-config.test.ts",
     "validate:site-origin": "node --experimental-strip-types --input-type=module -e \"import('./lib/site-config.ts').then(({ getPublicSiteOrigin }) => getPublicSiteOrigin())\"",
     "prestart": "npm run validate:site-origin",
-    "test:routes": "node --experimental-strip-types --test lib/routes.test.ts"
+    "test:routes": "node --experimental-strip-types --test lib/routes.test.ts",
+    "test:public-seo": "node --experimental-strip-types --test lib/public-seo.test.ts"
   },
   "dependencies": {
     "next": "16.4.6",
