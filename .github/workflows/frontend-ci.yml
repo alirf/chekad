@@ -181,6 +181,7 @@ jobs:
           next_config = Path("frontend/next.config.js").read_text(encoding="utf-8")
           assert 'source: "/api/auth/:path*"' in next_config
           assert 'destination: authUrl + "/:path*"' in next_config
+          assert 'process.env.NODE_ENV === "production"' in next_config
           assert 'source: "/api/application/:path*"' in next_config
           assert 'source: "/api/people/:path*"' in next_config
           assert 'source: "/api/content/:path*"' in next_config
