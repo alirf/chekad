@@ -31,7 +31,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  if (!isValidContentSlug(slug, 160)) return { title: "آزمون پیدا نشد", robots: { index: false, follow: false } };
+  if (!isValidContentSlug(slug, 160)) return { title: "آزمون پیدا نشد", robots: { index: false, follow: false }, alternates: { canonical: undefined } };
   const exam = await getExam(slug);
   if (!exam) return { title: "آزمون پیدا نشد", robots: { index: false, follow: false } };
 
