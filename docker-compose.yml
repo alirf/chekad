@@ -276,6 +276,7 @@ services:
     environment:
       NEXT_PUBLIC_API_BASE: /api
       AUTH_INTERNAL_URL: http://auth-service:8000
+      PEOPLE_INTERNAL_URL: http://people-service:8000
       APP_ENV: ${APP_ENV:-development}
       PUBLIC_APPLICATIONS_ENABLED: ${PUBLIC_APPLICATIONS_ENABLED:-true}
       PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-http://localhost:8080}
