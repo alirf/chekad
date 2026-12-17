@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { canonicalUrl, isTrackingParameter, removeTrackingParameters } from "./public-seo.ts";
+import { canonicalUrl, isPublicCanonicalPath, isTrackingParameter, removeTrackingParameters } from "./public-seo.ts";
 
 test("identifies UTM and common click-attribution parameters case-insensitively", () => {
   for (const key of ["utm_source", "UTM_CAMPAIGN", "utm_medium", "gclid", "fbclid", "msclkid", "_gl"]) {
@@ -22,4 +22,13 @@ test("removes tracking parameters and preserves functional query parameters", ()
 test("builds absolute canonical URLs without query strings or fragments", () => {
   assert.equal(canonicalUrl("/blog/sample", new URL("https://chekad.example")), "https://chekad.example/blog/sample");
   assert.equal(canonicalUrl("about", new URL("https://chekad.example")), "https://chekad.example/about");
+});
+
+test("recognizes public canonical routes and excludes private route families", () => {
+  for (const path of ["/", "/about", "/blog/sample-article", "/pages/about-us", "/exams/sample-exam", "/tutoring/12"]) {
+    assert.equal(isPublicCanonicalPath(path), true, path);
+  }
+  for (const path of ["/dashboard", "/admin/content", "/api/content/articles", "/resources/physics"]) {
+    assert.equal(isPublicCanonicalPath(path), false, path);
+  }
 });
