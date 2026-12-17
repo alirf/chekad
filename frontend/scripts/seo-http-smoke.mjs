@@ -4,21 +4,74 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 
 const appPort = 3187;
+const article = {
+  slug: "known-article",
+  title: "Published fixture article",
+  excerpt: "An integration-test excerpt.",
+  body: "Server-rendered article body.",
+  category: "آموزشی",
+  cover_image_url: null,
+  published_at: "2026-01-02T00:00:00Z",
+};
+const page = {
+  slug: "known-page",
+  title: "Published fixture CMS page",
+  description: "An integration-test page description.",
+  content: "Server-rendered CMS page body.",
+  sections: [],
+  layout: "standard",
+  image_url: null,
+  seo_title: "CMS fixture SEO title",
+  seo_description: "CMS fixture SEO description.",
+};
+const exam = {
+  slug: "known-exam",
+  title: "Published fixture exam",
+  description: "An integration-test exam description.",
+  field: "physics",
+  stage: "آزمایشی",
+  starts_at: "2026-01-02T10:00:00Z",
+  duration_minutes: 90,
+  registration_url: null,
+  status: "upcoming",
+  cover_image_url: null,
+};
+
 const contentServer = createServer((request, response) => {
   const pathname = new URL(request.url || "/", "http://content.test").pathname;
   response.setHeader("content-type", "application/json; charset=utf-8");
-  if (pathname.startsWith("/articles/") || pathname.startsWith("/pages/")) {
-    response.writeHead(404).end(JSON.stringify({ detail: "not found" }));
+
+  if (pathname === "/articles/known-article") {
+    response.writeHead(200).end(JSON.stringify(article));
     return;
   }
+  if (pathname === "/articles/service-error") {
+    response.writeHead(503).end(JSON.stringify({ detail: "service unavailable" }));
+    return;
+  }
+  if (pathname.startsWith("/articles/")) {
+    response.writeHead(404).end(JSON.stringify({ detail: "article not found" }));
+    return;
+  }
+
+  if (pathname === "/pages/known-page") {
+    response.writeHead(200).end(JSON.stringify(page));
+    return;
+  }
+  if (pathname.startsWith("/pages/")) {
+    response.writeHead(404).end(JSON.stringify({ detail: "page not found" }));
+    return;
+  }
+
   if (pathname === "/exams") {
-    response.writeHead(200).end("[]");
+    response.writeHead(200).end(JSON.stringify([exam]));
     return;
   }
   if (pathname === "/redirects/resolve") {
     response.writeHead(404).end(JSON.stringify({ detail: "redirect not found" }));
     return;
   }
+
   response.writeHead(404).end(JSON.stringify({ detail: "not found" }));
 });
 
@@ -57,6 +110,15 @@ async function waitForNext() {
   throw new Error("Next.js production server did not become ready in 45 seconds");
 }
 
+function assertCanonical(html, pathname) {
+  const escapedPath = pathname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  assert.match(
+    html,
+    new RegExp(`<link rel="canonical" href="https://chekad-ci\\.test-domain\\.org${escapedPath}"\\s*/>`),
+    `Expected a single canonical href for ${pathname}`,
+  );
+}
+
 try {
   await waitForNext();
   const base = `http://127.0.0.1:${appPort}`;
@@ -70,6 +132,35 @@ try {
     assert.equal(response.status, 404, `${path} must return an actual HTTP 404`);
   }
 
+  const serviceError = await fetch(base + "/blog/service-error", { redirect: "manual" });
+  assert.equal(serviceError.status, 500, "Content Service failures must not be misreported as 404");
+
+  const articleResponse = await fetch(base + "/blog/known-article");
+  assert.equal(articleResponse.status, 200);
+  const articleHtml = await articleResponse.text();
+  assert.match(articleHtml, /Published fixture article/);
+  assert.match(articleHtml, /Server-rendered article body/);
+  assertCanonical(articleHtml, "/blog/known-article");
+
+  const pageResponse = await fetch(base + "/pages/known-page");
+  assert.equal(pageResponse.status, 200);
+  const pageHtml = await pageResponse.text();
+  assert.match(pageHtml, /Published fixture CMS page/);
+  assert.match(pageHtml, /Server-rendered CMS page body/);
+  assertCanonical(pageHtml, "/pages/known-page");
+
+  const examResponse = await fetch(base + "/exams/known-exam");
+  assert.equal(examResponse.status, 200);
+  const examHtml = await examResponse.text();
+  assert.match(examHtml, /Published fixture exam/);
+  assertCanonical(examHtml, "/exams/known-exam");
+
+  for (const path of ["/resources/physics", "/resources/computer"]) {
+    const response = await fetch(base + path, { redirect: "manual" });
+    assert.equal(response.status, 404, `${path} must remain a 404 while no verified destination exists`);
+    assert.equal(response.headers.get("location"), null, `${path} must not receive a guessed redirect`);
+  }
+
   const trackingResponse = await fetch(base + "/about?utm_source=ci&utm_campaign=seo&keep=1", { redirect: "manual" });
   assert.equal(trackingResponse.status, 308);
   const trackingLocation = new URL(trackingResponse.headers.get("location"), base);
@@ -78,12 +169,18 @@ try {
   assert.equal(trackingLocation.searchParams.has("utm_campaign"), false);
   assert.equal(trackingLocation.searchParams.get("keep"), "1");
 
+  const trailingSlashResponse = await fetch(base + "/about/?utm_source=ci&keep=2", { redirect: "manual" });
+  assert.equal(trailingSlashResponse.status, 308);
+  const slashLocation = new URL(trailingSlashResponse.headers.get("location"), base);
+  assert.equal(slashLocation.pathname, "/about");
+  assert.equal(slashLocation.searchParams.has("utm_source"), false);
+  assert.equal(slashLocation.searchParams.get("keep"), "2");
+
   const canonicalResponse = await fetch(base + "/about");
   assert.equal(canonicalResponse.status, 200);
-  const html = await canonicalResponse.text();
-  assert.match(html, /<link rel="canonical" href="https:\/\/chekad-ci\.test-domain\.org\/about"\s*\/>/);
+  assertCanonical(await canonicalResponse.text(), "/about");
 
-  process.stdout.write("SEO HTTP smoke tests passed: real 404s, tracking cleanup, and canonical metadata.\n");
+  process.stdout.write("SEO HTTP smoke tests passed: SSR content, real 404s, service-error handling, tracking cleanup, canonical metadata, and unconfirmed legacy paths.\\n");
 } finally {
   next.kill("SIGTERM");
   await new Promise((resolve) => {
