@@ -5,10 +5,17 @@ import { MarkdownContent } from "../../../../components/markdown-content";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 type Kind = "articles" | "exams" | "pages" | "mentors" | "tutors";
-type Row = { id: number; title?: string; slug?: string; status?: string; first_name?: string; last_name?: string } & Record<string, unknown>;
+type Row = { id: number; title?: string; slug?: string; status?: string; first_name?: string; last_name?: string; mentor_tracks?: unknown; mentor_track?: unknown } & Record<string, unknown>;
 type Values = Record<string, string>;
 type SectionType = "heading" | "text" | "image" | "features" | "cta";
 type PageSection = { type: SectionType; title?: string; body?: string; image_url?: string; items?: string[]; button_label?: string; url?: string };
+type MentorTrack = "entrance_exam" | "physics_olympiad" | "computer_olympiad";
+
+const mentorTrackOptions: Array<{ value: MentorTrack; label: string }> = [
+  { value: "entrance_exam", label: "مشاوره کنکور" },
+  { value: "physics_olympiad", label: "المپیاد فیزیک" },
+  { value: "computer_olympiad", label: "المپیاد کامپیوتر" },
+];
 
 const labels: Record<Kind, string> = {
   articles: "مقالات و بلاگ",
@@ -21,7 +28,7 @@ const defaults: Record<Kind, Values> = {
   articles: { slug: "", title: "", excerpt: "", body: "", category: "عمومی", tags: "", cover_image_url: "", status: "draft" },
   exams: { slug: "", title: "", description: "", field: "physics", stage: "", starts_at: "", duration_minutes: "0", registration_url: "", cover_image_url: "", status: "draft" },
   pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", seo_title: "", seo_description: "", status: "draft" },
-  mentors: { first_name: "", last_name: "", field: "physics", mentor_track: "", bio: "", achievements: "", specialties: "", experience: "", image_url: "", medals: "", education: "", capacity: "3", status: "active", is_public: "true" },
+  mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", medals: "", education: "", capacity: "3", status: "active", is_public: "true" },
   tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", medals: "", education: "", capacity: "5", status: "active", is_public: "true" },
 };
 const endpoints: Record<Kind, string> = {
@@ -47,7 +54,7 @@ const fieldNames: Record<string, string> = {
   cover_image_url: "تصویر شاخص",
   description: "توضیحات",
   field: "رشته علمی",
-  mentor_track: "زمینه مشاوره",
+  mentor_tracks: "زمینه‌های مشاوره",
   stage: "مرحله",
   starts_at: "زمان برگزاری",
   duration_minutes: "مدت آزمون (دقیقه)",
@@ -76,6 +83,15 @@ function parseSections(value: string): PageSection[] {
   } catch { return []; }
 }
 
+function parseMentorTracks(value: string): MentorTrack[] {
+  try {
+    const parsed: unknown = JSON.parse(value || "[]");
+    if (!Array.isArray(parsed)) return [];
+    const allowed = new Set(mentorTrackOptions.map((item) => item.value));
+    return [...new Set(parsed.filter((item): item is MentorTrack => typeof item === "string" && allowed.has(item as MentorTrack)))];
+  } catch { return []; }
+}
+
 export default function AdminPage() {
   const [kind, setKind] = useState<Kind>("articles");
   const [rows, setRows] = useState<Row[]>([]);
@@ -87,6 +103,7 @@ export default function AdminPage() {
   const articleBodyRef = useRef<HTMLTextAreaElement>(null);
   const fields = useMemo(() => Object.keys(defaults[kind]), [kind]);
   const sections = useMemo(() => parseSections(values.sections || "[]"), [values.sections]);
+  const selectedMentorTracks = useMemo(() => parseMentorTracks(values.mentor_tracks || "[]"), [values.mentor_tracks]);
 
   async function load(nextKind: Kind = kind) {
     setError("");
@@ -121,7 +138,14 @@ export default function AdminPage() {
     const next = { ...defaults[kind] };
     for (const key of fields) {
       const value = row[key];
-      next[key] = value == null ? "" : key === "sections" ? JSON.stringify(value, null, 2) : String(value);
+      if (kind === "mentors" && key === "mentor_tracks") {
+        const tracks = Array.isArray(row.mentor_tracks)
+          ? row.mentor_tracks
+          : typeof row.mentor_track === "string" ? [row.mentor_track] : [];
+        next[key] = JSON.stringify(tracks);
+      } else {
+        next[key] = value == null ? "" : key === "sections" ? JSON.stringify(value, null, 2) : String(value);
+      }
     }
     setValues(next); setMessage("");
   }
@@ -169,12 +193,17 @@ export default function AdminPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (kind === "mentors" && !values.mentor_track) {
-      setError("برای نمایش مشاور، ابتدا زمینه مشاوره او را انتخاب کنید.");
-      return;
+    const payload: Record<string, unknown> = { ...values };
+    if (kind === "mentors") {
+      const tracks = parseMentorTracks(values.mentor_tracks || "[]");
+      if (values.is_public === "true" && tracks.length === 0) {
+        setError("برای انتشار مشاور، دست‌کم یک زمینه مشاوره انتخاب کنید.");
+        return;
+      }
+      payload.mentor_tracks = tracks;
+      payload.field = values.field || null;
     }
     setBusy(true); setError(""); setMessage("");
-    const payload: Record<string, unknown> = { ...values };
     if (kind === "pages") {
       try { payload.sections = JSON.parse(values.sections || "[]"); }
       catch { setBusy(false); setError("ساختار بخش‌های صفحه معتبر نیست."); return; }
@@ -234,6 +263,30 @@ export default function AdminPage() {
             <h2 className="mb-4 text-lg font-extrabold">{selected ? "ویرایش مورد انتخاب‌شده" : "ایجاد مورد جدید"}</h2>
             <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
               {fields.map((field) => {
+                if (field === "mentor_tracks") return (
+                  <fieldset key={field} className="sm:col-span-2 rounded-xl border border-slate-200 p-4">
+                    <legend className="px-2 text-sm font-bold text-slate-700">زمینه‌های مشاوره</legend>
+                    <p className="mb-3 text-xs text-slate-500">یک مشاور می‌تواند در چند زمینه فعالیت کند.</p>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {mentorTrackOptions.map((track) => (
+                        <label key={track.value} className="flex items-center gap-2 rounded-lg border border-slate-200 p-3 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={selectedMentorTracks.includes(track.value)}
+                            onChange={(event) => {
+                              const next = event.target.checked
+                                ? [...selectedMentorTracks, track.value]
+                                : selectedMentorTracks.filter((item) => item !== track.value);
+                              setValues((current) => ({ ...current, mentor_tracks: JSON.stringify(next) }));
+                            }}
+                            className="h-4 w-4 accent-blue-700"
+                          />
+                          <span>{track.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                );
                 if (field === "sections") return (
                   <div key={field} className="sm:col-span-2 rounded-2xl border border-slate-200 p-4">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-extrabold text-slate-800">صفحه‌ساز بلوکی</h3><p className="text-xs text-slate-500">بخش‌ها را اضافه، حذف و جابه‌جا کنید؛ ترتیب آن‌ها در صفحه عمومی حفظ می‌شود.</p></div><button type="button" onClick={addSection} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">افزودن بخش +</button></div>
@@ -255,18 +308,12 @@ export default function AdminPage() {
                 const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "seo_description"].includes(field);
                 const choices: Record<string, string[]> = {
                   status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : ["draft", "published"],
-                  field: ["physics", "computer"],
-                  mentor_track: kind === "mentors" ? ["", "entrance_exam", "physics_olympiad", "computer_olympiad"] : [],
+                  field: kind === "mentors" ? ["", "physics", "computer"] : ["physics", "computer"],
                   is_public: ["true", "false"],
                   layout: ["standard", "wide", "narrow", "split"],
                 };
                 const choiceLabels: Record<string, Record<string, string>> = {
-                  mentor_track: {
-                    "": "انتخاب زمینه مشاوره",
-                    entrance_exam: "مشاوره کنکور",
-                    physics_olympiad: "المپیاد فیزیک",
-                    computer_olympiad: "المپیاد کامپیوتر",
-                  },
+                  field: { "": "بدون رشته علمی مستقل", physics: "فیزیک", computer: "کامپیوتر" },
                 };
                 const options = choices[field];
                 const imageField = ["cover_image_url", "image_url"].includes(field);
