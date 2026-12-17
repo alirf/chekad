@@ -5,10 +5,15 @@ const redirectablePath = /^\/(?:blog|exams|pages)\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$|
 
 function continueRequest(request: NextRequest, url: URL, mustNormalizeUrl: boolean) {
   if (mustNormalizeUrl) return NextResponse.redirect(url, 308);
-  if (!isPublicCanonicalPath(url.pathname)) return NextResponse.next();
 
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-chekad-canonical-url", canonicalUrl(url.pathname));
+  // Never trust a client-supplied internal metadata header.
+  requestHeaders.delete("x-chekad-canonical-url");
+
+  if (isPublicCanonicalPath(url.pathname)) {
+    requestHeaders.set("x-chekad-canonical-url", canonicalUrl(url.pathname));
+  }
+
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
