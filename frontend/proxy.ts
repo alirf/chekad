@@ -18,7 +18,8 @@ function continueRequest(request: NextRequest, url: URL, mustNormalizeUrl: boole
 }
 
 export async function proxy(request: NextRequest) {
-  const canonicalRequestUrl = request.nextUrl.clone();
+  // Use a standard WHATWG URL, not NextURL, so Next's slash policy cannot re-apply during serialization.
+  const canonicalRequestUrl = new URL(request.url);
   const originalPathname = canonicalRequestUrl.pathname;
   canonicalRequestUrl.pathname = normalizeCanonicalPath(originalPathname);
   const hadNonCanonicalPath = canonicalRequestUrl.pathname !== originalPathname;
