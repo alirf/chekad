@@ -133,8 +133,8 @@ try {
     const missingHtml = await response.text();
     assert.match(missingHtml, /name="robots" content="noindex"/);
     assert.match(missingHtml, /این صفحه پیدا نشد/);
-    assert.ok(missingHtml.includes('href="/"' ));
-    assert.ok(missingHtml.includes('href="/blog"' ));
+    assert.match(missingHtml, /بازگشت به صفحه اصلی/);
+    assert.match(missingHtml, /رفتن به مجله/);
     assert.doesNotMatch(missingHtml, /<link rel="canonical"/);
   }
 
