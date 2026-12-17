@@ -7,60 +7,82 @@ import "./exams.css";
 
 export const metadata: Metadata = {
   title: "آزمون‌های المپیاد | چکاد",
-  description: "فهرست آزمون‌های منتشرشده المپیاد فیزیک و کامپیوتر و راهنمای ثبت‌نام از پنل دانش‌آموزی چکاد.",
+  description: "آزمون‌های منتشرشده المپیاد فیزیک و کامپیوتر چکاد را جست‌وجو کن، وضعیت آن‌ها را ببین و از پنل دانش‌آموزی ثبت‌نام و نتیجه را پیگیری کن.",
 };
 
 const steps = [
   {
     number: "۰۱",
-    symbol: "⌕",
-    title: "آزمون مناسب را پیدا کن",
-    description: "رشته، مرحله و زمان آزمون را در فهرست بررسی کن. وضعیت هر آزمون پیش از ورود مشخص شده است.",
+    title: "آزمون را انتخاب کن",
+    description: "رشته، مرحله، زمان و مدت آزمون را در فهرست بررسی کن. وضعیت ثبت‌نام هر آزمون هم مشخص است.",
+    icon: "⌕",
   },
   {
     number: "۰۲",
-    symbol: "↗",
-    title: "از پنل دانش‌آموزی اقدام کن",
-    description: "پس از ورود به حساب، آزمون‌های قابل مشاهده برای رشته حساب خودت را می‌بینی و در صورت فعال بودن، ثبت‌نام می‌کنی.",
+    title: "از پنل ثبت‌نام کن",
+    description: "با حساب دانش‌آموزی وارد شو و آزمون‌های مرتبط با رشته حسابت را ثبت‌نام و مدیریت کن.",
+    icon: "↗",
   },
   {
     number: "۰۳",
-    symbol: "✓",
-    title: "وضعیت و نتیجه را پیگیری کن",
-    description: "سابقه ثبت‌نام و وضعیت آزمون در پنل نمایش داده می‌شود. کارنامه نیز پس از تصحیح و انتشار قابل مشاهده خواهد بود.",
+    title: "در آزمون شرکت کن و نتیجه را ببین",
+    description: "در بازه فعال از پنل وارد آزمون شو؛ کارنامه پس از تصحیح و انتشار نتیجه در همان پنل قابل مشاهده است.",
+    icon: "✓",
   },
 ];
 
 const faqs = [
   {
-    question: "چطور در آزمون ثبت‌نام کنم؟",
-    answer: "برای ثبت‌نام وارد حساب دانش‌آموزی شو و به بخش آزمون‌ها برو. امکان ثبت‌نام به وضعیت آزمون، زمان‌بندی و رشته المپیاد حساب بستگی دارد.",
+    question: "برای ثبت‌نام در آزمون از کجا باید شروع کنم؟",
+    answer: "ابتدا وارد حساب دانش‌آموزی شو و از بخش آزمون‌ها، آزمون موردنظرت را بررسی کن. ثبت‌نام فقط برای آزمون‌هایی فعال است که وضعیت آن‌ها اجازه ثبت‌نام می‌دهد.",
   },
   {
-    question: "چرا بعضی آزمون‌ها را در پنل نمی‌بینم؟",
-    answer: "آزمون‌ها بر اساس رشته المپیاد حساب نمایش داده می‌شوند. همچنین آزمون‌های پیش‌نویس در فهرست عمومی منتشر نمی‌شوند.",
+    question: "چرا آزمون‌های یک رشته را در پنلم نمی‌بینم؟",
+    answer: "فهرست پنل بر اساس رشته المپیاد ثبت‌شده در حساب نمایش داده می‌شود. اگر رشته حسابت اشتباه است، از راه ارتباطی رسمی چکاد برای اصلاح آن پیگیری کن.",
   },
   {
-    question: "کارنامه چه زمانی نمایش داده می‌شود؟",
-    answer: "پس از تحویل پاسخ‌ها، تصحیح پاسخ‌های تشریحی در صورت وجود و انتشار رسمی نتیجه، کارنامه از پنل دانش‌آموزی قابل مشاهده خواهد بود.",
+    question: "آیا بلافاصله بعد از آزمون کارنامه نمایش داده می‌شود؟",
+    answer: "خیر. کارنامه زمانی نمایش داده می‌شود که پاسخ‌ها تصحیح شده و نتیجه آن آزمون توسط چکاد منتشر شده باشد.",
   },
   {
-    question: "ثبت‌نام یعنی شرکت آنلاین در آزمون؟",
-    answer: "خیر. ثبت‌نام فقط جایگاه تو را برای آزمون ثبت می‌کند. شروع آزمون و پاسخ‌گویی در زمان مجاز از مسیر پنل انجام می‌شود.",
+    question: "اطلاعات زمان و مدت آزمون را کجا ببینم؟",
+    answer: "زمان برگزاری و مدت آزمون در کارت همان آزمون درج می‌شود. اگر اطلاعاتی هنوز اعلام نشده باشد، در فهرست با عبارت «اعلام نشده» مشخص است.",
   },
 ];
 
 function ExamArtwork() {
   return (
-    <div className="exams-art" aria-hidden="true">
-      <div className="exams-orbit exams-orbit-one" />
-      <div className="exams-orbit exams-orbit-two" />
-      <div className="exams-art-core"><b>?</b><span>TEST YOUR THINKING</span></div>
-      <div className="exams-art-node exams-art-physics"><b>∑</b><span>PHYSICS</span></div>
-      <div className="exams-art-node exams-art-computer"><b>{"{ }"}</b><span>COMPUTER</span></div>
-      <i className="exams-art-dot exams-dot-one" />
-      <i className="exams-art-dot exams-dot-two" />
-      <span className="exams-art-caption">PRACTICE · REVIEW · IMPROVE</span>
+    <div className="exam-hero-art" aria-hidden="true">
+      <div className="exam-art-orbit exam-art-orbit-one" />
+      <div className="exam-art-orbit exam-art-orbit-two" />
+      <div className="exam-art-grid" />
+      <div className="exam-art-paper">
+        <div className="exam-art-paper-head">
+          <span>CHEKAD · EXAM CENTER</span>
+          <b>۰۱</b>
+        </div>
+        <div className="exam-art-paper-title">
+          <span>OLYMPIAD PRACTICE</span>
+          <strong>یک مسئله؛ چند مسیر برای فکر کردن</strong>
+        </div>
+        <div className="exam-art-equation">
+          <span>F = ma</span>
+          <i>∑</i>
+        </div>
+        <div className="exam-art-paper-lines">
+          <i /><i /><i />
+        </div>
+        <div className="exam-art-paper-bottom">
+          <span>PHYSICS</span><span>COMPUTER SCIENCE</span>
+        </div>
+      </div>
+      <div className="exam-art-float exam-art-float-physics">
+        <span>PHYSICS</span><b>∑</b>
+      </div>
+      <div className="exam-art-float exam-art-float-code">
+        <span>COMPUTER</span><b>{"{ }"}</b>
+      </div>
+      <span className="exam-art-caption">THINK · SOLVE · REVIEW</span>
     </div>
   );
 }
@@ -70,66 +92,90 @@ export default function ExamsPage() {
     <CmsPageOverride slug="exams">
       <main id="main-content" className="exams-page">
         <section className="exams-hero">
-          <div className="exams-hero-grid" aria-hidden="true" />
+          <div className="exams-hero-pattern" aria-hidden="true" />
           <div className="container">
             <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "آزمون‌ها" }]} />
             <div className="exams-hero-layout">
               <div className="exams-hero-copy">
-                <span className="exams-kicker"><i /> سنجش برای شناخت بهتر مسیر</span>
-                <h1>فقط پاسخ نده؛<br /><em>شیوه‌ی فکرت را بسنج.</em></h1>
+                <span className="exams-kicker"><i /> مرکز آزمون‌های المپیاد چکاد</span>
+                <h1>آزمون بده؛<br /><em>دقیق‌تر پیش برو.</em></h1>
                 <p>
-                  آزمون فرصتی است برای دیدن نقاط قوت، شناخت بخش‌هایی که به تمرین بیشتری نیاز دارند
-                  و مرور روش حل مسئله. فهرست آزمون‌های منتشرشده فیزیک و کامپیوتر را اینجا دنبال کن.
+                  آزمون‌های منتشرشده‌ی المپیاد فیزیک و کامپیوتر را پیدا کن، جزئیات هر آزمون را ببین
+                  و ثبت‌نام و پیگیری نتیجه را از پنل دانش‌آموزی انجام بده.
                 </p>
                 <div className="exams-hero-actions">
-                  <Link href="#published-exams" className="exams-button exams-button-primary">دیدن فهرست آزمون‌ها <span>↓</span></Link>
-                  <Link href="/dashboard/exams" className="exams-button exams-button-outline">ورود به پنل آزمون‌ها</Link>
+                  <Link href="#exam-catalog" className="exams-button exams-button-primary">
+                    جست‌وجوی آزمون‌ها <span aria-hidden="true">↓</span>
+                  </Link>
+                  <Link href="/dashboard/exams" className="exams-button exams-button-secondary">
+                    ورود به پنل دانش‌آموزی <span aria-hidden="true">←</span>
+                  </Link>
                 </div>
-                <div className="exams-hero-points">
+                <div className="exams-hero-trustline">
                   <span><i>✓</i> المپیاد فیزیک</span>
                   <span><i>✓</i> المپیاد کامپیوتر</span>
-                  <span><i>✓</i> پیگیری از پنل دانش‌آموزی</span>
+                  <span><i>✓</i> ثبت‌نام و پیگیری در پنل</span>
                 </div>
               </div>
               <ExamArtwork />
             </div>
           </div>
-          <div className="exams-hero-baseline">
-            <div className="container"><span>CHEKAD · OLYMPIAD EXAMS</span><i /><span>PHYSICS</span><i /><span>COMPUTER SCIENCE</span><b>هر آزمون، فرصتی برای یادگیری</b></div>
-          </div>
-        </section>
-
-        <section className="exams-steps-section">
-          <div className="container">
-            <header className="exams-section-heading">
-              <span className="exams-eyebrow">HOW IT WORKS</span>
-              <h2>از انتخاب آزمون تا پیگیری نتیجه.</h2>
-              <p>مراحل شرکت در آزمون در پنل دانش‌آموزی انجام می‌شود.</p>
-            </header>
-            <div className="exams-steps-grid">
-              {steps.map((step) => (
-                <article className="exams-step-card" key={step.number}>
-                  <div className="exams-step-top"><span>{step.number}</span><b aria-hidden="true">{step.symbol}</b></div>
-                  <h3>{step.title}</h3>
-                  <p>{step.description}</p>
-                </article>
-              ))}
+          <div className="exams-hero-bottom">
+            <div className="container">
+              <span>CHEKAD / OLYMPIAD EXAMS</span>
+              <i />
+              <span>PHYSICS</span>
+              <i />
+              <span>COMPUTER SCIENCE</span>
+              <b>هر آزمون، فرصتی برای سنجش و یادگیری</b>
             </div>
           </div>
         </section>
 
-        <section className="exams-list-section" id="published-exams">
+        <section className="exams-catalog-section" id="exam-catalog">
           <div className="container">
-            <header className="exams-section-heading exams-list-heading">
-              <span className="exams-eyebrow">AVAILABLE EXAMS</span>
-              <h2>فهرست آزمون‌ها</h2>
-              <p>آزمون‌های منتشرشده و وضعیت آن‌ها در این بخش نمایش داده می‌شوند. جزئیات ثبت‌نام و امکان شرکت را از پنل دانش‌آموزی پیگیری کن.</p>
+            <header className="exams-section-heading exams-catalog-heading">
+              <div>
+                <span className="exams-eyebrow">EXAM LIBRARY</span>
+                <h2>آزمون مناسب مرحله‌ات را پیدا کن.</h2>
+                <p>رشته و وضعیت را انتخاب کن یا عنوان آزمون را جست‌وجو کن؛ فقط آزمون‌های منتشرشده در این فهرست نمایش داده می‌شوند.</p>
+              </div>
+              <Link href="/dashboard/exams" className="exams-catalog-link">آزمون‌های حساب من <span>←</span></Link>
             </header>
             <EditorialList kind="exams" />
-            <div className="exams-list-footnote">
-              <span>یادآوری</span>
-              <p>آزمون‌های پیش‌نویس عمومی نیستند. ثبت‌نام نیز فقط زمانی ممکن است که آزمون برای رشته حساب دانش‌آموز و در بازه مجاز فعال باشد.</p>
-              <Link href="/dashboard/exams">رفتن به پنل آزمون‌ها <b>←</b></Link>
+            <div className="exams-catalog-note">
+              <span className="exams-note-icon" aria-hidden="true">i</span>
+              <p>ثبت‌نام، شرکت در آزمون و مشاهده‌ی کارنامه از پنل دانش‌آموزی انجام می‌شود. برای ورود به آزمون، ابتدا باید ثبت‌نام کرده باشی و آزمون در وضعیت قابل شروع باشد.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="exams-process-section">
+          <div className="container">
+            <div className="exams-process-layout">
+              <header className="exams-section-heading exams-process-heading">
+                <span className="exams-eyebrow">HOW IT WORKS</span>
+                <h2>از انتخاب آزمون تا دیدن نتیجه.</h2>
+                <p>مسیر شرکت در آزمون در پنل دانش‌آموزی چکاد دنبال می‌شود.</p>
+                <Link href="/dashboard/exams" className="exams-process-link">رفتن به پنل آزمون‌ها <span>←</span></Link>
+              </header>
+              <div className="exams-steps-list">
+                {steps.map((step) => (
+                  <article className="exams-step" key={step.number}>
+                    <div className="exams-step-marker">
+                      <span>{step.number}</span>
+                      <i />
+                    </div>
+                    <div className="exams-step-content">
+                      <div className="exams-step-title">
+                        <h3>{step.title}</h3>
+                        <b aria-hidden="true">{step.icon}</b>
+                      </div>
+                      <p>{step.description}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -137,14 +183,18 @@ export default function ExamsPage() {
         <section className="exams-faq-section">
           <div className="container exams-faq-layout">
             <header className="exams-section-heading exams-faq-heading">
-              <span className="exams-eyebrow">FAQ</span>
+              <span className="exams-eyebrow">HELP CENTER</span>
               <h2>پرسش‌های متداول</h2>
-              <p>پاسخ کوتاه به چند پرسش درباره آزمون‌ها و ثبت‌نام.</p>
+              <p>اگر درباره‌ی ثبت‌نام، زمان آزمون یا کارنامه سؤالی داری، پاسخ را اینجا پیدا کن.</p>
             </header>
             <div className="exams-faq-list">
               {faqs.map((item, index) => (
                 <details className="exams-faq-item" key={item.question}>
-                  <summary><span>{String(index + 1).padStart(2, "0")}</span><b>{item.question}</b><i aria-hidden="true">+</i></summary>
+                  <summary>
+                    <span>{String(index + 1).padStart(2, "0")}</span>
+                    <b>{item.question}</b>
+                    <i aria-hidden="true">+</i>
+                  </summary>
                   <p>{item.answer}</p>
                 </details>
               ))}
@@ -153,10 +203,16 @@ export default function ExamsPage() {
         </section>
 
         <section className="exams-final-section">
-          <div className="container exams-final-panel">
-            <div><span>YOUR STUDENT PORTAL</span><h2>آماده‌ای آزمون‌های رشته‌ات را ببینی؟</h2><p>برای مشاهده آزمون‌های حساب خودت وارد پنل دانش‌آموزی شو.</p></div>
-            <Link href="/dashboard/exams">ورود به پنل دانش‌آموزی <b>←</b></Link>
-            <strong aria-hidden="true">∑</strong>
+          <div className="container">
+            <div className="exams-final-panel">
+              <div>
+                <span>YOUR STUDENT PORTAL</span>
+                <h2>نوبت توست که آزمون بعدی را انتخاب کنی.</h2>
+                <p>وارد پنل شو تا آزمون‌های منتشرشده برای رشته حسابت را ببینی.</p>
+              </div>
+              <Link href="/dashboard/exams">ورود به پنل آزمون‌ها <b>←</b></Link>
+              <strong aria-hidden="true">∑</strong>
+            </div>
           </div>
         </section>
       </main>
