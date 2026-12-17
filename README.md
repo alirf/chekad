@@ -98,3 +98,25 @@ certificates on the host and restart the gateway after renewal:
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.production.yml restart gateway
 ```
+
+## Local-only production build
+
+To run the optimized Next.js production build locally at `http://localhost:8080`
+without configuring a public domain or TLS certificate, use the dedicated
+loopback-only override:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.production-local.yml config
+docker compose -f docker-compose.yml -f docker-compose.production-local.yml up -d --build
+```
+
+This profile sets `APP_ENV=production` and explicitly permits only
+`http://localhost:8080` as the public origin. The gateway is bound to
+`127.0.0.1`, so it is not reachable from other machines. Secure auth cookies
+are disabled only for this local HTTP profile. Do not expose this profile to
+the internet or use it as the public deployment configuration.
+
+For an internet-facing deployment, continue using
+`docker-compose.production.yml`, a real domain controlled by the site owner,
+HTTPS, TLS certificates, and secure auth cookies. The local profile does not
+satisfy public-domain, canonical URL, or search-indexing requirements.
