@@ -1,0 +1,22 @@
+# Local-only production build. This profile is intentionally bound to loopback
+# and must never be used as an internet-facing deployment.
+services:
+  auth-service:
+    environment:
+      APP_ENV: production
+      AUTH_COOKIE_SECURE: "false"
+      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-http://localhost:8080}
+  application-service:
+    environment:
+      APP_ENV: production
+      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-http://localhost:8080}
+  frontend:
+    build:
+      args:
+        APP_ENV: production
+        PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-http://localhost:8080}
+        ALLOW_LOCAL_PRODUCTION_ORIGIN: "true"
+    environment:
+      APP_ENV: production
+      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-http://localhost:8080}
+      ALLOW_LOCAL_PRODUCTION_ORIGIN: "true"
