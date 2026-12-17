@@ -9,6 +9,16 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
+class UrlRedirect(Base):
+    __tablename__ = "url_redirects"
+
+    id = Column(Integer, primary_key=True)
+    source_path = Column(String(512), nullable=False, unique=True)
+    target_path = Column(String(512), nullable=False)
+    status_code = Column(Integer, nullable=False, default=301)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 class SiteContent(Base):
     __tablename__ = "site_content"
 

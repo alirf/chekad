@@ -76,7 +76,7 @@ def health_ready():
 
 
 class PageInput(BaseModel):
-    slug: str = Field(min_length=1, max_length=120, pattern=r"^[a-z0-9][a-z0-9-]*$")
+    slug: str = Field(min_length=1, max_length=120, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
     description: str = ""
     content: str = ""
@@ -102,7 +102,7 @@ class PageInput(BaseModel):
 
 
 class ArticleInput(BaseModel):
-    slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9][a-z0-9-]*$")
+    slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
     excerpt: str = ""
     body: str = ""
@@ -112,8 +112,82 @@ class ArticleInput(BaseModel):
     status: Literal["draft", "published"] = "draft"
 
 
+def is_allowed_public_route_path(value: str) -> bool:
+    static_paths = {
+        "/", "/about", "/contact", "/privacy", "/terms", "/olympiads/physics",
+        "/olympiads/computer", "/mentorship", "/mentorship/apply", "/tutoring",
+        "/exams", "/blog",
+    }
+    if value in static_paths:
+        return True
+    if re.fullmatch(r"/(?:blog|exams|pages)/[a-z0-9]+(?:-[a-z0-9]+)*", value):
+        return True
+    if value in {"/resources/physics", "/resources/computer"}:
+        return True
+    return bool(re.fullmatch(r"/tutoring/[1-9][0-9]*", value))
+
+
+class RedirectInput(BaseModel):
+    source_path: str = Field(min_length=2, max_length=512)
+    target_path: str = Field(min_length=2, max_length=512)
+
+    @field_validator("source_path", "target_path")
+    @classmethod
+    def validate_internal_path(cls, value):
+        if (
+            not value.startswith("/")
+            or value.startswith("//")
+            or "\\" in value
+            or "?" in value
+            or "#" in value
+            or any(segment in {".", ".."} for segment in value.split("/"))
+            or not re.fullmatch(r"/[A-Za-z0-9/_-]+", value)
+            or value.endswith("/")
+            or not is_allowed_public_route_path(value)
+        ):
+            raise ValueError("مسیر Redirect باید یک مسیر عمومی شناخته‌شده و Canonical باشد.")
+        return value
+
+
+def add_url_redirect(db: Session, source_path: str, target_path: str, *, flatten_existing: bool = False) -> models.UrlRedirect:
+    if source_path == target_path:
+        raise HTTPException(422, "مبدأ و مقصد Redirect نمی‌توانند یکسان باشند.")
+    if not is_allowed_public_route_path(source_path) or not is_allowed_public_route_path(target_path):
+        raise HTTPException(422, "Redirect فقط بین مسیرهای عمومی شناخته‌شده مجاز است.")
+    if db.query(models.UrlRedirect).filter_by(source_path=source_path).first():
+        raise HTTPException(409, "برای این مسیر قبلاً Redirect ثبت شده است.")
+    if db.query(models.UrlRedirect).filter_by(source_path=target_path).first():
+        raise HTTPException(422, "مقصد Redirect خودش مبدأ Redirect دیگری است؛ زنجیره مجاز نیست.")
+    incoming = db.query(models.UrlRedirect).filter_by(target_path=source_path).all()
+    if incoming and not flatten_existing:
+        raise HTTPException(422, "این مسیر مقصد Redirect دیگری است و ایجاد زنجیره مجاز نیست.")
+    if flatten_existing:
+        for redirect in incoming:
+            redirect.target_path = target_path
+    row = models.UrlRedirect(source_path=source_path, target_path=target_path, status_code=301)
+    db.add(row)
+    db.flush()
+    return row
+
+
+def redirect_dict(row: models.UrlRedirect):
+    return {"id": row.id, "source_path": row.source_path, "target_path": row.target_path, "status_code": 301, "created_at": row.created_at}
+
+
+class RedirectInput(BaseModel):
+    source_path: str = Field(min_length=2, max_length=512)
+    target_path: str = Field(min_length=2, max_length=512)
+
+    @field_validator("source_path", "target_path")
+    @classmethod
+    def validate_internal_path(cls, value):
+        if (not value.startswith("/") or value.startswith("//") or "\\\\" in value or "?" in value or "#" in value or any(segment in {".", ".."} for segment in value.split("/")) or not re.fullmatch(r"/[A-Za-z0-9/_-]+", value) or value.endswith("/") or not is_allowed_public_route_path(value)):
+            raise ValueError("مسیر Redirect باید یک مسیر عمومی شناخته‌شده و Canonical باشد.")
+        return value
+
+
 class ExamInput(BaseModel):
-    slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9][a-z0-9-]*$")
+    slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
     description: str = ""
     field: Literal["physics", "computer"]
@@ -199,6 +273,38 @@ def get_media(filename: str):
     return FileResponse(path, media_type=media_type, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=31536000, immutable"})
 
 
+@app.get("/redirects/resolve")
+def resolve_url_redirect(path: str = Query(..., min_length=2, max_length=512), db: Session = Depends(get_db)):
+    row = db.query(models.UrlRedirect).filter_by(source_path=path).first()
+    if row is None:
+        raise HTTPException(404, "redirect not found")
+    return {"target_path": row.target_path, "status_code": 301}
+
+
+@app.get("/admin/redirects")
+def admin_url_redirects(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    rows = db.query(models.UrlRedirect).order_by(models.UrlRedirect.id.desc()).all()
+    return [redirect_dict(row) for row in rows]
+
+
+@app.post("/admin/redirects", status_code=201)
+def create_url_redirect(payload: RedirectInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = add_url_redirect(db, payload.source_path, payload.target_path)
+    db.commit()
+    db.refresh(row)
+    return redirect_dict(row)
+
+
+@app.delete("/admin/redirects/{redirect_id}")
+def delete_url_redirect(redirect_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.UrlRedirect, redirect_id)
+    if row is None:
+        raise HTTPException(404, "redirect not found")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
+
+
 @app.get("/pages")
 def public_pages(db: Session = Depends(get_db)):
     return [page_dict(x) for x in db.query(models.SitePage).filter_by(status="published").order_by(models.SitePage.title).all()]
@@ -265,7 +371,11 @@ def update_page(page_id: int, payload: PageInput, db: Session = Depends(get_db),
     conflict = db.query(models.SitePage).filter(models.SitePage.slug == payload.slug, models.SitePage.id != page_id).first()
     if conflict:
         raise HTTPException(409, "این شناسه صفحه قبلاً استفاده شده است.")
+    old_slug = row.slug
+    was_public = row.status == "published" and payload.status == "published"
     for key, value in payload.model_dump().items(): setattr(row, key, value)
+    if was_public and old_slug != row.slug:
+        add_url_redirect(db, f"/pages/{old_slug}", f"/pages/{row.slug}", flatten_existing=True)
     db.commit(); db.refresh(row)
     return page_dict(row)
 
@@ -303,9 +413,13 @@ def update_article(article_id: int, payload: ArticleInput, db: Session = Depends
     if not row: raise HTTPException(404, "article not found")
     conflict = db.query(models.Article).filter(models.Article.slug == payload.slug, models.Article.id != article_id).first()
     if conflict: raise HTTPException(409, "این شناسه مقاله قبلاً استفاده شده است.")
+    old_slug = row.slug
+    was_public = row.status == "published" and payload.status == "published"
     data = payload.model_dump()
     if data["status"] == "published" and row.published_at is None: data["published_at"] = datetime.now(timezone.utc)
     for key, value in data.items(): setattr(row, key, value)
+    if was_public and old_slug != row.slug:
+        add_url_redirect(db, f"/blog/{old_slug}", f"/blog/{row.slug}", flatten_existing=True)
     db.commit(); db.refresh(row)
     return article_dict(row)
 
@@ -340,7 +454,11 @@ def update_exam(exam_id: int, payload: ExamInput, db: Session = Depends(get_db),
     if not row: raise HTTPException(404, "exam not found")
     conflict = db.query(models.Exam).filter(models.Exam.slug == payload.slug, models.Exam.id != exam_id).first()
     if conflict: raise HTTPException(409, "این شناسه آزمون قبلاً استفاده شده است.")
+    old_slug = row.slug
+    was_public = row.status != "draft" and payload.status != "draft"
     for key, value in payload.model_dump().items(): setattr(row, key, value)
+    if was_public and old_slug != row.slug:
+        add_url_redirect(db, f"/exams/{old_slug}", f"/exams/{row.slug}", flatten_existing=True)
     db.commit(); db.refresh(row)
     return exam_dict(row)
 

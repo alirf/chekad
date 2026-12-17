@@ -406,3 +406,55 @@ def test_online_exam_rejects_unregistered_students_and_wrong_field():
         f"/student/exams/{exam['id']}/attempt/start",
         headers={"Origin": "http://testserver"},
     ).status_code == 403
+
+
+
+def test_published_article_slug_change_creates_permanent_redirect_and_flattens_history():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    payload = {"slug": "route-old", "title": "Fixture article", "excerpt": "Fixture", "body": "Fixture body", "status": "published"}
+    created = c.post("/admin/articles", json=payload)
+    assert created.status_code == 201
+    article_id = created.json()["id"]
+
+    payload["slug"] = "route-middle"
+    assert c.put(f"/admin/articles/{article_id}", json=payload).status_code == 200
+    assert c.get("/redirects/resolve", params={"path": "/blog/route-old"}).json() == {
+        "target_path": "/blog/route-middle", "status_code": 301,
+    }
+
+    payload["slug"] = "route-final"
+    assert c.put(f"/admin/articles/{article_id}", json=payload).status_code == 200
+    assert c.get("/redirects/resolve", params={"path": "/blog/route-old"}).json()["target_path"] == "/blog/route-final"
+    assert c.get("/redirects/resolve", params={"path": "/blog/route-middle"}).json()["target_path"] == "/blog/route-final"
+
+
+def test_published_page_and_exam_slug_changes_create_redirects():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    page = c.post("/admin/pages", json={"slug": "page-before", "title": "Fixture page", "status": "published"})
+    assert page.status_code == 201
+    assert c.put(f"/admin/pages/{page.json()['id']}", json={"slug": "page-after", "title": "Fixture page", "status": "published"}).status_code == 200
+    assert c.get("/redirects/resolve", params={"path": "/pages/page-before"}).json()["target_path"] == "/pages/page-after"
+
+    exam = c.post("/admin/exams", json={"slug": "exam-before", "title": "Fixture exam", "field": "physics", "status": "upcoming"})
+    assert exam.status_code == 201
+    assert c.put(f"/admin/exams/{exam.json()['id']}", json={"slug": "exam-after", "title": "Fixture exam", "field": "physics", "status": "upcoming"}).status_code == 200
+    assert c.get("/redirects/resolve", params={"path": "/exams/exam-before"}).json()["target_path"] == "/exams/exam-after"
+
+
+def test_redirect_admin_rejects_external_paths_self_redirects_and_chains():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    assert c.post("/admin/redirects", json={"source_path": "/blog/old", "target_path": "https://evil.example"}).status_code == 422
+    assert c.post("/admin/redirects", json={"source_path": "/blog/same", "target_path": "/blog/same"}).status_code == 422
+    assert c.post("/admin/redirects", json={"source_path": "/blog/old", "target_path": "/blog/new"}).status_code == 201
+    assert c.post("/admin/redirects", json={"source_path": "/blog/new", "target_path": "/blog/newer"}).status_code == 422
+
+
+def test_content_slugs_reject_uppercase_and_empty_segments():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    for slug in ("Uppercase", "bad--slug", "-leading", "trailing-", "has space"):
+        response = c.post("/admin/articles", json={"slug": slug, "title": "Fixture"})
+        assert response.status_code == 422, (slug, response.text)

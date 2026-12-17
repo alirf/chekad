@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "./site-ui";
+import { sitePaths } from "../lib/routes";
 
 type EditorialItem = {
   id: number;
@@ -321,9 +322,9 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
               {formatArticleDate(featuredArticle.published_at) ? <time>{formatArticleDate(featuredArticle.published_at)}</time> : null}
             </div>
             <span className="blog-featured-label">پیشنهاد مجله</span>
-            <h2><Link href={"/blog/" + featuredArticle.slug}>{featuredArticle.title}</Link></h2>
+            <h2><Link href={sitePaths.article(featuredArticle.slug)}>{featuredArticle.title}</Link></h2>
             <p>{featuredArticle.excerpt || featuredArticle.description || "برای آشنایی با محتوای این مطلب، ادامه آن را بخوان."}</p>
-            <Link className="blog-read-link" href={"/blog/" + featuredArticle.slug}>مطالعه مقاله <b>←</b></Link>
+            <Link className="blog-read-link" href={sitePaths.article(featuredArticle.slug)}>مطالعه مقاله <b>←</b></Link>
           </div>
         </article>
       ) : null}
@@ -340,9 +341,9 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
                   <span className="blog-category-chip">{item.category?.trim() || "یادداشت"}</span>
                   {formatArticleDate(item.published_at) ? <time>{formatArticleDate(item.published_at)}</time> : null}
                 </div>
-                <h3><Link href={"/blog/" + item.slug}>{item.title}</Link></h3>
+                <h3><Link href={sitePaths.article(item.slug)}>{item.title}</Link></h3>
                 <p>{item.excerpt || item.description || "برای آشنایی با محتوای این مطلب، ادامه آن را بخوان."}</p>
-                <Link className="blog-read-link" href={"/blog/" + item.slug}>ادامه مطالعه <b>←</b></Link>
+                <Link className="blog-read-link" href={sitePaths.article(item.slug)}>ادامه مطالعه <b>←</b></Link>
               </div>
             </article>
           ))}

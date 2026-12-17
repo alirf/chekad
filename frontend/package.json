@@ -10,7 +10,8 @@
     "start": "next start -p 3000",
     "test:site-config": "node --experimental-strip-types --test lib/site-config.test.ts",
     "validate:site-origin": "node --experimental-strip-types --input-type=module -e \"import('./lib/site-config.ts').then(({ getPublicSiteOrigin }) => getPublicSiteOrigin())\"",
-    "prestart": "npm run validate:site-origin"
+    "prestart": "npm run validate:site-origin",
+    "test:routes": "node --experimental-strip-types --test lib/routes.test.ts"
   },
   "dependencies": {
     "next": "16.4.6",
