@@ -148,6 +148,25 @@ jobs:
             -keyout .ci/tls/privkey.pem \
             -out .ci/tls/fullchain.pem \
             -subj "/CN=example.test"
+      - name: Validate loopback-only local production profile
+        env:
+          APP_ENV: production
+          PUBLIC_SITE_ORIGIN: http://localhost:8080
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.production-local.yml config --format json > /tmp/chekad-local-production.json
+          python - <<'PY'
+          import json
+          with open("/tmp/chekad-local-production.json", encoding="utf-8") as file:
+              config = json.load(file)
+          gateway = config["services"]["gateway"]
+          assert any(port.get("host_ip") == "127.0.0.1" and int(port["published"]) == 8080 and int(port["target"]) == 80 for port in gateway["ports"]), gateway["ports"]
+          frontend = config["services"]["frontend"]
+          assert frontend["build"]["args"]["APP_ENV"] == "production"
+          assert frontend["build"]["args"]["PUBLIC_SITE_ORIGIN"] == "http://localhost:8080"
+          assert frontend["build"]["args"]["ALLOW_LOCAL_PRODUCTION_ORIGIN"] == "true"
+          assert frontend["environment"]["ALLOW_LOCAL_PRODUCTION_ORIGIN"] == "true"
+          assert config["services"]["auth-service"]["environment"]["AUTH_COOKIE_SECURE"] == "false"
+          PY
       - name: Validate production Compose override
         env:
           APP_ENV: production
