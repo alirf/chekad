@@ -103,7 +103,7 @@ docker compose -f docker-compose.yml -f docker-compose.production.yml restart ga
 
 To run the optimized Next.js production build locally at `http://localhost:8080`
 without configuring a public domain or TLS certificate, use the dedicated
-loopback-only override:
+loopback-only override (requires Docker Compose v2.24 or newer for the `!override` merge tag):
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.production-local.yml config
