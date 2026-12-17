@@ -132,6 +132,9 @@ try {
     assert.equal(response.status, 404, `${path} must return an actual HTTP 404`);
     const missingHtml = await response.text();
     assert.match(missingHtml, /name="robots" content="noindex"/);
+    assert.match(missingHtml, /این صفحه پیدا نشد/);
+    assert.match(missingHtml, /href="\\/"/);
+    assert.match(missingHtml, /href="\\/blog"/);
     assert.doesNotMatch(missingHtml, /<link rel="canonical"/);
   }
 
@@ -191,6 +194,8 @@ try {
   });
   assert.equal(unregisteredResponse.status, 404);
   const unregisteredHtml = await unregisteredResponse.text();
+  assert.match(unregisteredHtml, /این صفحه پیدا نشد/);
+  assert.match(unregisteredHtml, /name="robots" content="noindex"/);
   assert.doesNotMatch(unregisteredHtml, /<link rel="canonical"/);
   assert.doesNotMatch(unregisteredHtml, /attacker\\.example/);
 
