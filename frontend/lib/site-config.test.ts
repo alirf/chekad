@@ -17,6 +17,9 @@ test("ignores untrusted request host headers and uses only the configured origin
     HOST: "attacker.invalid", X_FORWARDED_HOST: "attacker.invalid",
   }).origin, "https://chekad.test-domain.org");
 });
+test("treats Node production mode as production when APP_ENV is unset", () => {
+  assert.throws(() => getPublicSiteOrigin({ NODE_ENV: "production" }), /must be explicitly configured/);
+});
 test("rejects a missing production origin", () => {
   assert.throws(() => getPublicSiteOrigin({ APP_ENV: "production" }), /must be explicitly configured/);
 });
