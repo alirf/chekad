@@ -31,7 +31,8 @@
     ],
     "allowJs": true,
     "skipLibCheck": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true
   },
   "include": [
     "next-env.d.ts",

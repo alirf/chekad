@@ -67,11 +67,11 @@ For production, provision a TLS certificate before starting the gateway. The
 certificate directory mounted into the container must contain the actual
 `fullchain.pem` and `privkey.pem` files (not broken symlinks).
 
-Set these values in the production `.env` file:
+Set these values in the production `.env` file. Set `PUBLIC_SITE_ORIGIN` to the HTTPS origin of the domain controlled by the site owner. The production Compose override rejects an unset value, and the frontend rejects HTTP, localhost, IP literals, and reserved example domains:
 
 ```dotenv
 APP_ENV=production
-PUBLIC_SITE_ORIGIN=https://your-domain.example
+PUBLIC_SITE_ORIGIN=
 AUTH_COOKIE_SECURE=true
 GATEWAY_PORT=80
 GATEWAY_HTTPS_PORT=443

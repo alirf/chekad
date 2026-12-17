@@ -1,4 +1,21 @@
 services:
+  auth-service:
+    environment:
+      APP_ENV: production
+      AUTH_COOKIE_SECURE: "true"
+      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:?Set PUBLIC_SITE_ORIGIN to the public HTTPS production origin}
+  application-service:
+    environment:
+      APP_ENV: production
+      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:?Set PUBLIC_SITE_ORIGIN to the public HTTPS production origin}
+  frontend:
+    build:
+      args:
+        APP_ENV: production
+        PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:?Set PUBLIC_SITE_ORIGIN to the public HTTPS production origin}
+    environment:
+      APP_ENV: production
+      PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:?Set PUBLIC_SITE_ORIGIN to the public HTTPS production origin}
   gateway:
     volumes:
       - ./gateway/nginx.production.conf:/etc/nginx/nginx.conf:ro

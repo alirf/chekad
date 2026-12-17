@@ -5,29 +5,26 @@ import "./globals.css";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
 import { StudentSessionProvider } from "../components/student-session-provider";
+import {
+  getPublicSiteOrigin, SITE_BRAND_NAME, SITE_DEFAULT_DESCRIPTION,
+  SITE_DEFAULT_TITLE, SITE_TITLE_TEMPLATE,
+} from "../lib/site-config";
 
 const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
+const publicSiteOrigin = getPublicSiteOrigin();
 
 export const metadata: Metadata = {
-  title: {
-    default: "چکاد | همراه تخصصی مسیر المپیاد",
-    template: "%s | چکاد",
-  },
-  description:
-    "چکاد همراه دانش‌آموزان المپیاد فیزیک و کامپیوتر است؛ از منتورینگ و تدریس خصوصی تا آزمون‌های تخصصی و محتوای هدفمند.",
+  metadataBase: publicSiteOrigin,
+  title: { default: SITE_DEFAULT_TITLE, template: SITE_TITLE_TEMPLATE },
+  description: SITE_DEFAULT_DESCRIPTION,
   applicationName: "CHEKAD",
   openGraph: {
-    type: "website",
-    locale: "fa_IR",
-    siteName: "چکاد",
-    title: "چکاد | همراه تخصصی مسیر المپیاد",
-    description:
-      "مسیر المپیاد فیزیک و کامپیوتر را با همراهی آگاهانه، مشاوره تخصصی و آزمون‌های هدفمند پیش ببرید.",
+    type: "website", locale: "fa_IR", siteName: SITE_BRAND_NAME,
+    title: SITE_DEFAULT_TITLE, description: SITE_DEFAULT_DESCRIPTION,
   },
   twitter: {
-    card: "summary_large_image",
-    title: "چکاد | همراه تخصصی مسیر المپیاد",
-    description: "منتورینگ، تدریس خصوصی و آزمون‌های تخصصی المپیاد فیزیک و کامپیوتر.",
+    card: "summary_large_image", title: SITE_DEFAULT_TITLE,
+    description: SITE_DEFAULT_DESCRIPTION,
   },
 };
 

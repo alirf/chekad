@@ -270,7 +270,11 @@ services:
     networks: [chekad]
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        APP_ENV: ${APP_ENV:-development}
+        PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-http://localhost:8080}
     container_name: chekad-frontend
     restart: unless-stopped
     environment:

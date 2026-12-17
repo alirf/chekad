@@ -16,6 +16,9 @@ jobs:
   frontend:
     name: Frontend lint, types and production build
     runs-on: ubuntu-latest
+    env:
+      APP_ENV: test
+      PUBLIC_SITE_ORIGIN: http://localhost:8080
     defaults:
       run:
         working-directory: frontend
@@ -28,6 +31,8 @@ jobs:
           node-version: 26
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Validate public site origin configuration
+        run: npm run test:site-config
       - name: ESLint
         run: npm run lint
       - name: TypeScript validation
@@ -144,7 +149,7 @@ jobs:
       - name: Validate production Compose override
         env:
           APP_ENV: production
-          PUBLIC_SITE_ORIGIN: https://example.test
+          PUBLIC_SITE_ORIGIN: https://chekad-ci.test-domain.org
           AUTH_COOKIE_SECURE: "true"
           GATEWAY_PORT: "80"
           GATEWAY_HTTPS_PORT: "443"
@@ -161,6 +166,13 @@ jobs:
           volumes = {volume["target"]: volume["source"] for volume in gateway["volumes"]}
           assert volumes["/etc/nginx/nginx.conf"].endswith("gateway/nginx.production.conf"), volumes
           assert volumes["/etc/nginx/tls"].endswith(".ci/tls"), volumes
+          frontend = config["services"]["frontend"]
+          assert frontend["build"]["args"]["APP_ENV"] == "production"
+          assert frontend["build"]["args"]["PUBLIC_SITE_ORIGIN"] == "https://chekad-ci.test-domain.org"
+          assert frontend["environment"]["APP_ENV"] == "production"
+          assert frontend["environment"]["PUBLIC_SITE_ORIGIN"] == "https://chekad-ci.test-domain.org"
+          for service in ("auth-service", "application-service"):
+              assert config["services"][service]["environment"]["PUBLIC_SITE_ORIGIN"] == "https://chekad-ci.test-domain.org"
           PY
       - name: Verify dynamic Docker DNS and development API proxy
         run: |
