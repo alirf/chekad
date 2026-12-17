@@ -31,3 +31,18 @@ export function canonicalUrl(pathname: string, origin = getPublicSiteOrigin()): 
   const normalizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
   return new URL(normalizedPath, origin.origin).toString();
 }
+
+const PUBLIC_STATIC_PATHS = new Set([
+  "/", "/about", "/contact", "/privacy", "/terms",
+  "/olympiads/physics", "/olympiads/computer",
+  "/mentorship", "/mentorship/apply", "/tutoring",
+  "/exams", "/blog", "/register", "/login", "/verify",
+  "/mentor/login", "/teacher/login", "/admin/login",
+]);
+
+export function isPublicCanonicalPath(pathname: string): boolean {
+  if (PUBLIC_STATIC_PATHS.has(pathname)) return true;
+  if (/^\/(?:blog|exams)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) return true;
+  if (/^\/pages\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) return true;
+  return /^\/tutoring\/[1-9][0-9]*$/.test(pathname);
+}
