@@ -53,3 +53,10 @@ export function isPublicCanonicalPath(pathname: string): boolean {
   if (/^\/pages\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) return true;
   return /^\/tutoring\/[1-9][0-9]*$/.test(pathname);
 }
+
+
+// Dynamic editorial pages own their Canonical in page-level generateMetadata.
+// Keeping them out of the root fallback lets a missing-content 404 omit Canonical.
+export function isRootCanonicalPath(pathname: string): boolean {
+  return PUBLIC_STATIC_PATHS.has(pathname) || /^\\/tutoring\\/[1-9][0-9]*$/.test(pathname);
+}
