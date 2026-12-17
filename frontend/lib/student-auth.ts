@@ -124,8 +124,23 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       if (response.status === 429) {
         throw new StudentAuthError("تعداد تلاش‌ها زیاد بوده است. کمی بعد دوباره تلاش کنید.", response.status);
       }
-      if (response.status === 503) {
-        throw new StudentAuthError(detail || "این خدمت در حال حاضر فعال نیست.", response.status);
+      if (response.status === 404 && path === "/auth/student/me") {
+        throw new StudentAuthError(
+          "مسیر بررسی حساب پیدا نشد. درخواست باید از Gateway چکاد یا پراکسی توسعه عبور کند؛ آدرس /api/auth/student/me را بررسی کنید.",
+          response.status,
+        );
+      }
+      if ([502, 503, 504].includes(response.status)) {
+        throw new StudentAuthError(
+          detail || "ارتباط Gateway با سرویس حساب برقرار نیست. وضعیت auth-service و اتصال آن به پایگاه داده را بررسی کنید.",
+          response.status,
+        );
+      }
+      if (response.status >= 500) {
+        throw new StudentAuthError(
+          detail || "سرویس حساب هنگام بررسی نشست خطای داخلی برگرداند. لاگ auth-service را بررسی کنید.",
+          response.status,
+        );
       }
       throw new StudentAuthError(detail || "درخواست انجام نشد. دوباره تلاش کنید.", response.status);
     }
