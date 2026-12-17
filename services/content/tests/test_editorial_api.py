@@ -443,11 +443,13 @@ def test_published_page_and_exam_slug_changes_create_redirects():
     assert c.get("/redirects/resolve", params={"path": "/exams/exam-before"}).json()["target_path"] == "/exams/exam-after"
 
 
-def test_redirect_admin_rejects_external_paths_self_redirects_and_chains():
+def test_redirect_admin_rejects_external_paths_self_redirects_chains_and_unconfirmed_legacy_targets():
     app.dependency_overrides[require_admin] = admin
     c = client()
     assert c.post("/admin/redirects", json={"source_path": "/blog/old", "target_path": "https://evil.example"}).status_code == 422
     assert c.post("/admin/redirects", json={"source_path": "/blog/same", "target_path": "/blog/same"}).status_code == 422
+    assert c.post("/admin/redirects", json={"source_path": "/resources/physics", "target_path": "/resources/computer"}).status_code == 422
+    assert c.post("/admin/redirects", json={"source_path": "/resources/computer", "target_path": "/blog/resources"}).status_code == 201
     assert c.post("/admin/redirects", json={"source_path": "/blog/old", "target_path": "/blog/new"}).status_code == 201
     assert c.post("/admin/redirects", json={"source_path": "/blog/new", "target_path": "/blog/newer"}).status_code == 422
 
