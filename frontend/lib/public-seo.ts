@@ -58,5 +58,9 @@ export function isPublicCanonicalPath(pathname: string): boolean {
 // Dynamic editorial pages own their Canonical in page-level generateMetadata.
 // Keeping them out of the root fallback lets a missing-content 404 omit Canonical.
 export function isRootCanonicalPath(pathname: string): boolean {
-  return PUBLIC_STATIC_PATHS.has(pathname) || /^\\/tutoring\\/[1-9][0-9]*$/.test(pathname);
+  const segments = pathname.split("/");
+  const isTutorDetail = segments.length === 3 &&
+    segments[1] === "tutoring" &&
+    /^[1-9][0-9]*$/.test(segments[2]);
+  return PUBLIC_STATIC_PATHS.has(pathname) || isTutorDetail;
 }
