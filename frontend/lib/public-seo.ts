@@ -27,9 +27,14 @@ export function removeTrackingParameters(url: URL): boolean {
   return changed;
 }
 
+export function normalizeCanonicalPath(pathname: string): string {
+  const absolutePath = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  if (absolutePath === "/") return absolutePath;
+  return absolutePath.replace(/\\/+$/, "") || "/";
+}
+
 export function canonicalUrl(pathname: string, origin = getPublicSiteOrigin()): string {
-  const normalizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
-  return new URL(normalizedPath, origin.origin).toString();
+  return new URL(normalizeCanonicalPath(pathname), origin.origin).toString();
 }
 
 const PUBLIC_STATIC_PATHS = new Set([
