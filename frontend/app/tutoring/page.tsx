@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { TutorDirectory } from "../../components/tutor-directory";
 import { RequestForm } from "../../components/request-form";
 import { isPublicApplicationIntakeEnabled } from "../../lib/public-intake";
@@ -23,11 +24,28 @@ const faqs = [
   { question: "آیا برای ثبت درخواست به حساب دانش‌آموزی نیاز دارم؟", answer: "بله. درخواست از حساب دانش‌آموزی ثبت می‌شود تا به پرونده همان دانش‌آموز متصل باشد و بتوان وضعیت آن را در پنل پیگیری کرد. تأییدهای لازم دانش‌آموز و سرپرست نیز باید تکمیل شده باشد." },
   { question: "اطلاعات هر مدرس از کجا می‌آید؟", answer: "اطلاعات پروفایل از طریق پنل مدیریت چکاد ثبت می‌شود و فقط پروفایل‌هایی که فعال و برای نمایش عمومی منتشر شده‌اند در فهرست قرار می‌گیرند. اطلاعاتی که ثبت نشده باشد، به‌صورت حدس یا امتیاز ساختگی نمایش داده نمی‌شود." },
 ];
-const learningGoals = [
-  { number: "01", symbol: "∑", title: "فهم دقیق مفاهیم", description: "بازکردن گام‌به‌گام مفاهیم و پیش‌نیازهایی که برای ادامه مسیر لازم‌اند.", tag: "CONCEPTS" },
-  { number: "02", symbol: "⌁", title: "تحلیل و حل مسئله", description: "تمرین صورت‌بندی مسئله، انتخاب راهبرد و بررسی راه‌حل‌های مختلف.", tag: "PROBLEM SOLVING" },
-  { number: "03", symbol: "{ }", title: "تفکر الگوریتمی", description: "برای مباحث کامپیوتر، تمرکز بر منطق، طراحی الگوریتم و تحلیل راه‌حل.", tag: "ALGORITHMS" },
-  { number: "04", symbol: "↗", title: "رفع اشکال هدفمند", description: "بررسی سؤالات و موضوعاتی که در مطالعه مستقل برایت روشن نشده‌اند.", tag: "FEEDBACK" },
+const tutoringServices = [
+  {
+    number: "01",
+    symbol: "∑",
+    title: "آموزش مفهومی و مبحث‌محور",
+    description: "وقتی در فهم یک مبحث یا پیش‌نیاز آن مشکل داری، درخواست کلاس را روی همان موضوع متمرکز می‌کنی؛ مدرس مفاهیم را مرحله‌به‌مرحله توضیح می‌دهد و ارتباط بخش‌های مختلف را روشن می‌کند.",
+    tag: "CONCEPTUAL LEARNING",
+  },
+  {
+    number: "02",
+    symbol: "⌁",
+    title: "حل مسئله و تحلیل راه‌حل",
+    description: "روی خواندن دقیق صورت سؤال، انتخاب راهبرد، ساختن استدلال و بررسی مسیرهای حل کار می‌کنی؛ هدف فقط دیدن جواب نهایی نیست، بلکه فهمیدن چرایی هر گام است.",
+    tag: "PROBLEM SOLVING",
+  },
+  {
+    number: "03",
+    symbol: "↗",
+    title: "رفع اشکال و بررسی تمرین",
+    description: "سؤال‌ها، تمرین‌ها یا بخش‌هایی را که هنگام مطالعه مستقل در آن‌ها متوقف شده‌ای مشخص می‌کنی تا در کلاس، اشکال‌ها و روش درست ادامه‌دادن بررسی شوند.",
+    tag: "TARGETED FEEDBACK",
+  },
 ];
 const steps = [
   { number: "۱", title: "نیاز آموزشی‌ات را مشخص کن", description: "رشته، مبحث، سطح فعلی و هدفی را که از کلاس داری توضیح بده." },
@@ -49,25 +67,66 @@ export default function TutoringPage() {
           <div className="tutors-hero-layout">
             <div className="tutors-hero-copy">
               <span className="tutors-eyebrow"><i /> آموزش تخصصی در مسیر المپیاد</span>
-              <h1>برای فهم عمیق‌تر،<br /><em>با مدرس درست کار کن.</em></h1>
-              <p>گاهی یک توضیح دقیق، یک راه‌حل متفاوت یا بررسی یک اشکال می‌تواند مسیر یادگیری را روشن‌تر کند. مدرسان تخصصی فیزیک و کامپیوتر چکاد را بشناس و متناسب با نیازت برای کلاس خصوصی درخواست بده.</p>
-              <div className="tutors-hero-actions"><Link href="#tutor-directory" className="tutors-button tutors-button-primary">مشاهده مدرسان <Arrow /></Link><Link href="#tutor-request" className="tutors-button tutors-button-ghost">درخواست کلاس خصوصی</Link></div>
-              <div className="tutors-hero-facts"><span><b>۰۱</b> المپیاد فیزیک</span><span><b>۰۲</b> المپیاد کامپیوتر</span><span><b>۰۳</b> کلاس متناسب با نیاز آموزشی</span></div>
+              <h1>کلاس خصوصی المپیاد؛<br /><em>روی همان چیزی که نیاز داری.</em></h1>
+              <p>
+                چکاد برای دانش‌آموزان المپیاد فیزیک و کامپیوتر، کلاس خصوصی آموزشی برگزار می‌کند؛
+                کلاسی که موضوع آن از نیاز واقعی تو شروع می‌شود: یادگیری یک مبحث، حل مسئله یا رفع اشکال.
+                به‌جای انتخاب یک دوره ثابت، نیازت را توضیح می‌دهی تا تناسب موضوع با تخصص و ظرفیت مدرس بررسی شود.
+              </p>
+              <div className="tutors-hero-service-list">
+                <span><i>✓</i> آموزش مفهومی یک مبحث</span>
+                <span><i>✓</i> حل مسئله و تحلیل راه‌حل</span>
+                <span><i>✓</i> رفع اشکال و بررسی تمرین</span>
+              </div>
+              <div className="tutors-hero-actions"><Link href="#tutor-directory" className="tutors-button tutors-button-primary">شناخت و بررسی مدرسان <Arrow /></Link><Link href="#tutor-request" className="tutors-button tutors-button-ghost">ثبت نیاز آموزشی</Link></div>
+              <p className="tutors-hero-boundary">
+                این خدمت برای آموزش علمی و حل سؤال است؛ برای برنامه‌ریزی کلی، هدف‌گذاری و پیگیری مسیر المپیاد، صفحه مشاوران را ببین.
+                <Link href="/mentorship">آشنایی با منتورینگ <Arrow /></Link>
+              </p>
             </div>
-            <div className="tutors-hero-visual" aria-hidden="true">
-              <div className="tutors-visual-grid" /><div className="tutors-visual-center"><span>چ</span><small>CHEKAD</small></div>
-              <div className="tutors-visual-card tutors-visual-physics"><b>∑</b><span>PHYSICS</span><small>تحلیل و حل مسئله</small></div>
-              <div className="tutors-visual-card tutors-visual-computer"><b>{ "{ }" }</b><span>COMPUTER</span><small>منطق و الگوریتم</small></div>
-              <div className="tutors-visual-caption">LEARN · THINK · SOLVE</div><i className="tutors-visual-point point-a" /><i className="tutors-visual-point point-b" />
+            <div className="tutors-hero-visual">
+              <div className="tutors-hero-image-wrap">
+                <Image
+                  src="/images/tutor-learning-hero.svg"
+                  alt="تصویر مفهومی کلاس خصوصی چکاد؛ آموزش فیزیک و کامپیوتر همراه با مدرس و دانش‌آموز"
+                  width={760}
+                  height={600}
+                  priority
+                />
+              </div>
+              <span className="tutors-image-tag tutors-image-tag-physics">المپیاد فیزیک</span>
+              <span className="tutors-image-tag tutors-image-tag-computer">المپیاد کامپیوتر</span>
             </div>
           </div>
         </div>
         <div className="tutors-hero-bottom"><div className="container"><span>CHEKAD · PRIVATE TUTORING</span><i /><span>PHYSICS</span><i /><span>COMPUTER SCIENCE</span><b>یادگیری با فهمیدن شروع می‌شود</b></div></div>
       </section>
 
-      <section className="tutors-learning-section"><div className="container">
-        <header className="tutors-section-heading"><span className="tutors-kicker">LEARNING, NOT JUST LECTURES</span><h2>برای کدام بخش از مسیرت به مدرس نیاز داری؟</h2><p>کلاس خصوصی باید حول مسئله آموزشی تو شکل بگیرد؛ نه یک برنامه یکسان برای همه.</p></header>
-        <div className="tutors-learning-grid">{learningGoals.map((item) => <article className="tutors-learning-card" key={item.number}><div className="tutors-learning-top"><span>{item.number}</span><b aria-hidden="true">{item.symbol}</b></div><h3>{item.title}</h3><p>{item.description}</p><small>{item.tag}</small></article>)}</div>
+      <section className="tutors-learning-section tutors-service-intro"><div className="container">
+        <header className="tutors-section-heading">
+          <span className="tutors-kicker">WHAT WE TEACH</span>
+          <h2>خدمات کلاس خصوصی چکاد دقیقاً چیست؟</h2>
+          <p>این خدمت برای آموزش تخصصی المپیاد است؛ موضوع کلاس با نیاز تو مشخص می‌شود و پیش از شروع، مدرس، شیوه برگزاری، زمان و هزینه هماهنگ خواهد شد.</p>
+        </header>
+        <div className="tutors-learning-grid tutors-service-grid">
+          {tutoringServices.map((item) => (
+            <article className="tutors-learning-card tutors-service-card" key={item.number}>
+              <div className="tutors-learning-top"><span>{item.number}</span><b aria-hidden="true">{item.symbol}</b></div>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+              <small>{item.tag}</small>
+              <div className="tutors-service-subjects"><span>فیزیک</span><span>کامپیوتر</span></div>
+            </article>
+          ))}
+        </div>
+        <div className="tutors-service-note">
+          <span className="tutors-service-note-mark">!</span>
+          <div>
+            <b>کلاس خصوصی با منتورینگ یکی نیست.</b>
+            <p>در کلاس خصوصی روی یک مبحث علمی، سؤال و روش حل کار می‌شود. اگر به برنامه‌ریزی، هدف‌گذاری، پیگیری هفتگی و همراهی در مسیر المپیاد نیاز داری، خدمت مناسب تو منتورینگ است.</p>
+          </div>
+          <Link href="/mentorship">مشاهده خدمات مشاوران <Arrow /></Link>
+        </div>
       </div></section>
 
       <section className="tutors-directory-section" id="tutor-directory"><div className="container">
