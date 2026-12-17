@@ -20,7 +20,8 @@ import {
 } from "../lib/student-auth";
 
 type SessionSnapshot =
-  | { status: "checking" | "guest" | "unavailable"; student: null }
+  | { status: "checking" | "guest"; student: null }
+  | { status: "unavailable"; student: null; reason: string; httpStatus?: number }
   | { status: "authenticated"; student: StudentProfile };
 
 type StudentSessionContextValue = SessionSnapshot & {
@@ -96,7 +97,14 @@ export function StudentSessionProvider({ children }: { children: ReactNode }) {
         // A temporary network or service failure must not look like a logout.
         commitSession(previous);
       } else {
-        commitSession({ status: "unavailable", student: null });
+        commitSession({
+          status: "unavailable",
+          student: null,
+          reason: cause instanceof StudentAuthError
+            ? cause.message
+            : "پاسخ سرویس حساب دانش‌آموزی دریافت نشد.",
+          httpStatus: cause instanceof StudentAuthError ? cause.status : undefined,
+        });
       }
 
       return null;
