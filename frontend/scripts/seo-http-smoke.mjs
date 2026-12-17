@@ -111,11 +111,11 @@ async function waitForNext() {
 }
 
 function assertCanonical(html, pathname) {
-  const escapedPath = pathname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  assert.match(
-    html,
-    new RegExp(`<link rel="canonical" href="https://chekad-ci\\.test-domain\\.org${escapedPath}"\\s*/>`),
-    `Expected a single canonical href for ${pathname}`,
+  const canonicalLinks = html.match(/<link rel="canonical"[^>]*>/g) || [];
+  assert.equal(canonicalLinks.length, 1, `Expected exactly one canonical link for ${pathname}`);
+  assert.equal(
+    canonicalLinks[0],
+    `<link rel="canonical" href="https://chekad-ci.test-domain.org${pathname}"/>`,
   );
 }
 
@@ -130,6 +130,9 @@ try {
   ]) {
     const response = await fetch(base + path, { redirect: "manual" });
     assert.equal(response.status, 404, `${path} must return an actual HTTP 404`);
+    const missingHtml = await response.text();
+    assert.match(missingHtml, /name="robots" content="noindex"/);
+    assert.doesNotMatch(missingHtml, /<link rel="canonical"/);
   }
 
   const serviceError = await fetch(base + "/blog/service-error", { redirect: "manual" });
