@@ -40,7 +40,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  if (!isValidContentSlug(slug, 120)) return { title: "صفحه پیدا نشد", robots: { index: false, follow: false } };
+  if (!isValidContentSlug(slug, 120)) return { title: "صفحه پیدا نشد", robots: { index: false, follow: false }, alternates: { canonical: undefined } };
   const page = await getCmsPage(slug);
   if (!page) return { title: "صفحه پیدا نشد", robots: { index: false, follow: false } };
 
