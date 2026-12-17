@@ -133,7 +133,9 @@ class RedirectInput(BaseModel):
 
     @field_validator("source_path", "target_path")
     @classmethod
-    def validate_internal_path(cls, value):
+    def validate_internal_path(cls, value, info):
+        if info.field_name == "target_path" and value in {"/resources/physics", "/resources/computer"}:
+            raise ValueError("مسیر قدیمی منابع تا زمان تعیین مقصد Canonical نمی‌تواند مقصد Redirect باشد.")
         if (
             not value.startswith("/")
             or value.startswith("//")
@@ -154,6 +156,8 @@ def add_url_redirect(db: Session, source_path: str, target_path: str, *, flatten
         raise HTTPException(422, "مبدأ و مقصد Redirect نمی‌توانند یکسان باشند.")
     if not is_allowed_public_route_path(source_path) or not is_allowed_public_route_path(target_path):
         raise HTTPException(422, "Redirect فقط بین مسیرهای عمومی شناخته‌شده مجاز است.")
+    if target_path in {"/resources/physics", "/resources/computer"}:
+        raise HTTPException(422, "مسیر قدیمی منابع تا زمان تعیین مقصد Canonical نمی‌تواند مقصد Redirect باشد.")
     if db.query(models.UrlRedirect).filter_by(source_path=source_path).first():
         raise HTTPException(409, "برای این مسیر قبلاً Redirect ثبت شده است.")
     if db.query(models.UrlRedirect).filter_by(source_path=target_path).first():
