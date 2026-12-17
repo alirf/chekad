@@ -174,18 +174,6 @@ def redirect_dict(row: models.UrlRedirect):
     return {"id": row.id, "source_path": row.source_path, "target_path": row.target_path, "status_code": 301, "created_at": row.created_at}
 
 
-class RedirectInput(BaseModel):
-    source_path: str = Field(min_length=2, max_length=512)
-    target_path: str = Field(min_length=2, max_length=512)
-
-    @field_validator("source_path", "target_path")
-    @classmethod
-    def validate_internal_path(cls, value):
-        if (not value.startswith("/") or value.startswith("//") or "\\\\" in value or "?" in value or "#" in value or any(segment in {".", ".."} for segment in value.split("/")) or not re.fullmatch(r"/[A-Za-z0-9/_-]+", value) or value.endswith("/") or not is_allowed_public_route_path(value)):
-            raise ValueError("مسیر Redirect باید یک مسیر عمومی شناخته‌شده و Canonical باشد.")
-        return value
-
-
 class ExamInput(BaseModel):
     slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
