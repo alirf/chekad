@@ -9,7 +9,7 @@ const RESERVED_HOST_SUFFIXES = [".localhost", ".local", ".invalid", ".example", 
 const RESERVED_EXAMPLE_HOSTS = new Set(["example.com", "example.net", "example.org"]);
 const IP_ADDRESS_PATTERN = /^(?:\d{1,3}\.){3}\d{1,3}$|^\[[0-9a-f:]+\]$/i;
 
-export function getPublicSiteOrigin(env: NodeJS.ProcessEnv = process.env): URL {
+export function getPublicSiteOrigin(env: Partial<NodeJS.ProcessEnv> = process.env): URL {
   const appEnv = (env.APP_ENV || (env.NODE_ENV === "production" ? "production" : "development")).trim().toLowerCase();
   const isProduction = appEnv === "production";
   const configuredOrigin = env.PUBLIC_SITE_ORIGIN?.trim();
