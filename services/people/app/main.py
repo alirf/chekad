@@ -105,6 +105,7 @@ def person_dict(person):
         for key in (
             "id", "first_name", "last_name", "field", "bio", "achievements",
             "specialties", "experience", "image_url", "medals", "education",
+            "teaching_topics", "teaching_method", "sample_lesson_title", "sample_lesson_url",
             "mentor_track", "capacity", "current_load", "status", "is_public",
         )
     }
@@ -130,6 +131,13 @@ class PersonInput(BaseModel):
     is_public: bool = True
 
 
+class TutorInput(PersonInput):
+    teaching_topics: str | None = Field(default=None, max_length=4000)
+    teaching_method: str | None = Field(default=None, max_length=5000)
+    sample_lesson_title: str | None = Field(default=None, max_length=200)
+    sample_lesson_url: str | None = Field(default=None, max_length=1000)
+
+
 class MentorInput(PersonInput):
     # The subject is optional for advisory profiles such as general entrance-exam guidance.
     field: str | None = Field(default=None, pattern="^(physics|computer)$")
@@ -153,6 +161,14 @@ def safe_image(value):
         internal_media = value.startswith("/api/content/media/") and ".." not in value
         if not internal_media and (parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password):
             raise HTTPException(422, "نشانی تصویر باید HTTPS معتبر یا رسانه بارگذاری‌شده چکاد باشد.")
+
+
+def safe_external_url(value: str | None):
+    if not value:
+        return
+    parsed = urlsplit(value.strip())
+    if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+        raise HTTPException(422, "نشانی نمونه تدریس باید یک پیوند HTTPS معتبر باشد.")
 
 
 def resolve_track_codes(payload: MentorInput) -> list[str]:
@@ -378,8 +394,9 @@ def admin_tutors(db: Session = Depends(get_db), _: dict = Depends(require_admin)
 
 
 @app.post("/admin/tutors", status_code=201)
-def create_tutor(payload: PersonInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+def create_tutor(payload: TutorInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     safe_image(payload.image_url)
+    safe_external_url(payload.sample_lesson_url)
     row = models.Tutor(**payload.model_dump(exclude={"achievements", "mentor_track"}))
     db.add(row)
     db.commit()
@@ -388,8 +405,9 @@ def create_tutor(payload: PersonInput, db: Session = Depends(get_db), _: dict = 
 
 
 @app.put("/admin/tutors/{person_id}")
-def update_tutor(person_id: int, payload: PersonInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+def update_tutor(person_id: int, payload: TutorInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     safe_image(payload.image_url)
+    safe_external_url(payload.sample_lesson_url)
     row = db.get(models.Tutor, person_id)
     if not row:
         raise HTTPException(404, "tutor not found")
