@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { canonicalUrl, isPublicCanonicalPath, normalizeCanonicalPath, removeTrackingParameters } from "./lib/public-seo";
+import { canonicalUrl, isRootCanonicalPath, normalizeCanonicalPath, removeTrackingParameters } from "./lib/public-seo";
 
 const redirectablePath = /^\/(?:blog|exams|pages)\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$|^\/resources\/(?:physics|computer)\/?$/;
 
@@ -10,7 +10,7 @@ function continueRequest(request: NextRequest, url: URL, mustNormalizeUrl: boole
   // Never trust a client-supplied internal metadata header.
   requestHeaders.delete("x-chekad-canonical-url");
 
-  if (isPublicCanonicalPath(url.pathname)) {
+  if (isRootCanonicalPath(url.pathname)) {
     requestHeaders.set("x-chekad-canonical-url", canonicalUrl(url.pathname));
   }
 
