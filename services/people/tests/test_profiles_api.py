@@ -210,3 +210,47 @@ def test_admin_can_manage_tutors_and_public_profile_status():
     assert updated.status_code == 200
     assert len(c.get("/tutors").json()) == 1
     assert c.delete("/admin/tutors/" + str(created.json()["id"])).status_code == 200
+
+
+
+def test_tutor_public_profile_includes_structured_teaching_details():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    payload = {
+        "first_name": "Sample", "last_name": "Tutor", "field": "physics",
+        "bio": "A concise teaching profile",
+        "specialties": "Mechanics and electromagnetism",
+        "teaching_topics": "Mechanics\nElectromagnetism\nThermodynamics",
+        "teaching_method": "Concept-first explanations followed by guided problem solving.",
+        "sample_lesson_title": "Introduction to mechanics",
+        "sample_lesson_url": "https://example.com/sample-lesson",
+        "is_public": True, "status": "active",
+    }
+    created = c.post("/admin/tutors", json=payload)
+    assert created.status_code == 201
+    profile = c.get("/tutors/" + str(created.json()["id"]))
+    assert profile.status_code == 200
+    assert profile.json()["teaching_topics"] == payload["teaching_topics"]
+    assert profile.json()["teaching_method"] == payload["teaching_method"]
+    assert profile.json()["sample_lesson_title"] == payload["sample_lesson_title"]
+    assert profile.json()["sample_lesson_url"] == payload["sample_lesson_url"]
+
+
+def test_tutor_sample_lesson_must_use_https():
+    app.dependency_overrides[require_admin] = admin
+    payload = {
+        "first_name": "Sample", "last_name": "Tutor", "field": "computer",
+        "sample_lesson_url": "http://example.com/lesson",
+    }
+    assert client().post("/admin/tutors", json=payload).status_code == 422
+
+
+def test_unpublished_tutor_profile_is_not_publicly_accessible():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    created = c.post("/admin/tutors", json={
+        "first_name": "Hidden", "last_name": "Tutor", "field": "computer",
+        "is_public": False, "status": "active",
+    })
+    assert created.status_code == 201
+    assert c.get("/tutors/" + str(created.json()["id"])).status_code == 404
