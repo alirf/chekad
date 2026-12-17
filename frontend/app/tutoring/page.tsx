@@ -21,6 +21,7 @@ const faqs = [
   { question: "هزینه و زمان کلاس چه زمانی مشخص می‌شود؟", answer: "پس از بررسی درخواست، جزئیات مربوط به مدرس، زمان‌بندی، شیوه برگزاری و هزینه پیش از شروع کلاس با دانش‌آموز و خانواده هماهنگ می‌شود. ثبت درخواست به‌تنهایی تعهدی برای پرداخت یا شروع همکاری ایجاد نمی‌کند." },
   { question: "کلاس‌ها آنلاین هستند یا حضوری؟", answer: "شیوه برگزاری بر اساس امکان مدرس و شرایط دانش‌آموز در مرحله هماهنگی مشخص می‌شود. جزئیات شیوه برگزاری پیش از شروع کلاس اعلام خواهد شد." },
   { question: "آیا برای ثبت درخواست به حساب دانش‌آموزی نیاز دارم؟", answer: "بله. درخواست از حساب دانش‌آموزی ثبت می‌شود تا به پرونده همان دانش‌آموز متصل باشد و بتوان وضعیت آن را در پنل پیگیری کرد. تأییدهای لازم دانش‌آموز و سرپرست نیز باید تکمیل شده باشد." },
+  { question: "اطلاعات هر مدرس از کجا می‌آید؟", answer: "اطلاعات پروفایل از طریق پنل مدیریت چکاد ثبت می‌شود و فقط پروفایل‌هایی که فعال و برای نمایش عمومی منتشر شده‌اند در فهرست قرار می‌گیرند. اطلاعاتی که ثبت نشده باشد، به‌صورت حدس یا امتیاز ساختگی نمایش داده نمی‌شود." },
 ];
 const learningGoals = [
   { number: "01", symbol: "∑", title: "فهم دقیق مفاهیم", description: "بازکردن گام‌به‌گام مفاهیم و پیش‌نیازهایی که برای ادامه مسیر لازم‌اند.", tag: "CONCEPTS" },
@@ -96,6 +97,8 @@ export default function TutoringPage() {
         </aside>
         <div className="tutors-request-form"><div className="tutors-form-heading"><span className="tutors-kicker">PRIVATE CLASS REQUEST</span><h2>درخواست کلاس خصوصی</h2><p>برای اتصال درخواست به پرونده آموزشی، ابتدا وارد حساب دانش‌آموزی شو.</p></div><RequestForm kind="tutoring" enabled={intakeEnabled} /></div>
       </div></section>
+
+      <section className="tutors-teacher-invite"><div className="container tutors-teacher-invite-panel"><div><span className="tutors-kicker">FOR EDUCATORS</span><h2>مدرس المپیاد هستی؟</h2><p>برای معرفی سوابق علمی و آموزشی و بررسی امکان همکاری در حوزه فیزیک یا کامپیوتر، با تیم چکاد در ارتباط باش.</p></div><Link href="/contact">معرفی برای همکاری <Arrow /></Link></div></section>
 
       <section className="tutors-faq-section"><div className="container tutors-faq-layout">
         <header className="tutors-faq-heading"><span className="tutors-kicker">FAQ</span><h2>پرسش‌های متداول</h2><p>پاسخ پرسش‌هایی که ممکن است پیش از ثبت درخواست داشته باشی.</p><Link href="/contact">سؤال دیگری داری؟ با چکاد در ارتباط باش <Arrow /></Link></header>
