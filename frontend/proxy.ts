@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { canonicalUrl, isPublicCanonicalPath, removeTrackingParameters } from "./lib/public-seo";
+import { canonicalUrl, isPublicCanonicalPath, normalizeCanonicalPath, removeTrackingParameters } from "./lib/public-seo";
 
 const redirectablePath = /^\/(?:blog|exams|pages)\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$|^\/resources\/(?:physics|computer)\/?$/;
 
-function continueRequest(request: NextRequest, url: URL, hadTrackingParameters: boolean) {
-  if (hadTrackingParameters) return NextResponse.redirect(url, 308);
+function continueRequest(request: NextRequest, url: URL, mustNormalizeUrl: boolean) {
+  if (mustNormalizeUrl) return NextResponse.redirect(url, 308);
   if (!isPublicCanonicalPath(url.pathname)) return NextResponse.next();
 
   const requestHeaders = new Headers(request.headers);
@@ -14,15 +14,19 @@ function continueRequest(request: NextRequest, url: URL, hadTrackingParameters: 
 
 export async function proxy(request: NextRequest) {
   const canonicalRequestUrl = request.nextUrl.clone();
+  const originalPathname = canonicalRequestUrl.pathname;
+  canonicalRequestUrl.pathname = normalizeCanonicalPath(originalPathname);
+  const hadNonCanonicalPath = canonicalRequestUrl.pathname !== originalPathname;
   const hadTrackingParameters = removeTrackingParameters(canonicalRequestUrl);
+  const mustNormalizeUrl = hadNonCanonicalPath || hadTrackingParameters;
   const pathname = canonicalRequestUrl.pathname;
 
   if (!redirectablePath.test(pathname)) {
-    return continueRequest(request, canonicalRequestUrl, hadTrackingParameters);
+    return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl);
   }
 
   const contentOrigin = process.env.CONTENT_INTERNAL_URL;
-  if (!contentOrigin) return continueRequest(request, canonicalRequestUrl, hadTrackingParameters);
+  if (!contentOrigin) return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl);
 
   const sourcePath = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   try {
@@ -46,7 +50,7 @@ export async function proxy(request: NextRequest) {
     // A redirect lookup outage must not take down the public page.
   }
 
-  return continueRequest(request, canonicalRequestUrl, hadTrackingParameters);
+  return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl);
 }
 
 export const config = {
