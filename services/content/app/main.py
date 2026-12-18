@@ -2939,6 +2939,13 @@ def update_resource_category(category_id: int, payload: ResourceCategoryInput, d
         raise HTTPException(404, "دسته‌بندی پیدا نشد.")
     _validate_category_parent(db, payload, current_id=category_id)
     children = db.query(models.ResourceCategory).filter_by(parent_id=category_id).all()
+    if payload.status == "inactive":
+        active_children = [child for child in children if child.status == "active"]
+        published_resources = db.query(models.LearningResource.id).filter_by(
+            category_id=category_id, status="published", publication_permission_status="approved"
+        ).first()
+        if active_children or published_resources:
+            raise HTTPException(409, "برای غیرفعال‌کردن دسته، ابتدا زیر‌دسته‌های فعال و منابع منتشرشده را تعیین تکلیف کنید.")
     for child in children:
         if payload.track_scope and child.track_scope != payload.track_scope:
             raise HTTPException(409, "تغییر Scope دسته باعث ناسازگاری زیر‌دسته‌ها می‌شود.")

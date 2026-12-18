@@ -629,6 +629,11 @@ def test_resource_categories_are_scoped_hierarchical_and_protect_references():
         json={"parent_id": physics.json()["id"], "slug": "past-exams", "title": "آزمون‌های سال‌های قبل", "track_scope": "olympiad", "field_scope": "physics"},
     )
     assert child.status_code == 201, child.text
+    deactivate_parent = c.put(
+        f"/admin/resource-categories/{root.json()['id']}",
+        json={"slug": "olympiad-library", "title": "منابع المپیاد", "track_scope": "olympiad", "field_scope": None, "status": "inactive"},
+    )
+    assert deactivate_parent.status_code == 409
     cycle = c.put(
         f"/admin/resource-categories/{physics.json()['id']}",
         json={"parent_id": child.json()["id"], "slug": "physics", "title": "فیزیک", "track_scope": "olympiad", "field_scope": "physics"},
