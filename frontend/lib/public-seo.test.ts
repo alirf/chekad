@@ -69,6 +69,7 @@ test("Resource Center route contract covers track, field, category hierarchy and
     "/resources",
     "/resources/[track]",
     "/resources/[track]/[field]",
+    "/resources/[track]/[field]/past-exams",
     "/resources/[track]/[field]/categories/[...categoryPath]",
     "/resources/[track]/[field]/items/[slug]",
   ]);
