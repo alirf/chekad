@@ -741,7 +741,9 @@ try {
   assert.match(sitemapXml, /<lastmod>2026-12-17T10:00:00(?:\.000)?Z<\/lastmod>/);
   assert.match(sitemapXml, /<lastmod>2026-12-17T11:00:00(?:\.000)?Z<\/lastmod>/);
   assert.doesNotMatch(sitemapXml, /\/mentorship\/46|\/tutoring\/46/, "public but explicitly noindex profiles must stay out of the sitemap");
-  assert.doesNotMatch(sitemapXml, /\/admin|\/dashboard|\?/);
+  const sitemapLocations = [...sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
+  assert.equal(sitemapLocations.length, 2, "the people-only sitemap must contain exactly the eligible public profiles");
+  assert.ok(sitemapLocations.every((url) => !/\/admin|\/dashboard|\?/.test(url)), "sitemap URLs must not contain private paths or query parameters");
 
   peopleServiceUnavailable = true;
   const unavailableSitemap = await fetch(base + "/sitemap.xml", { redirect: "manual" });
