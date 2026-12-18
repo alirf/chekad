@@ -564,6 +564,25 @@ class ResourceCategoryInput(SEOInput):
         return self
 
 
+class ResourceTopicInput(BaseModel):
+    parent_topic_id: int | None = Field(default=None, ge=1)
+    track_scope: Literal["olympiad", "konkur"] | None = None
+    field_scope: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"] | None = None
+    slug: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    title: str = Field(min_length=1, max_length=160)
+    description: str = Field(default="", max_length=5000)
+    status: Literal["active", "inactive"] = "active"
+    sort_order: int = Field(default=0, ge=0, le=100000)
+
+    @model_validator(mode="after")
+    def validate_topic_scope(self):
+        if self.field_scope is not None and self.track_scope is None:
+            raise ValueError("تعیین گروه/رشته بدون مسیر آموزشی مجاز نیست.")
+        if self.track_scope and self.field_scope:
+            validate_resource_taxonomy(self.track_scope, self.field_scope)
+        return self
+
+
 class LearningResourceInput(SEOInput):
     slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
@@ -572,6 +591,14 @@ class LearningResourceInput(SEOInput):
     field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"]
     topic: str | None = Field(default=None, max_length=160)
     category_id: int | None = Field(default=None, ge=1)
+    category_ids: list[int] | None = Field(default=None, max_length=20)
+    topic_ids: list[int] | None = Field(default=None, max_length=30)
+    level: str | None = Field(default=None, max_length=40)
+    audience: str | None = Field(default=None, max_length=80)
+    round: str | None = Field(default=None, max_length=80)
+    access_level: Literal["public", "restricted"] = "public"
+    source_reference: str | None = Field(default=None, max_length=1000)
+    license_name: str | None = Field(default=None, max_length=160)
     resource_kind: Literal["book", "pdf", "handout", "sample_question", "problem_set", "past_exam", "past_exam_answer", "solution"] = "book"
     year: int | None = Field(default=None, ge=1300, le=2200)
     stage: str | None = Field(default=None, max_length=80)
@@ -592,7 +619,7 @@ class LearningResourceInput(SEOInput):
     permission_note: str | None = Field(default=None, max_length=3000)
     status: Literal["draft", "published"] = "draft"
 
-    @field_validator("permission_reference")
+    @field_validator("permission_reference", "source_reference")
     @classmethod
     def validate_permission_reference(cls, value):
         if value:
@@ -608,6 +635,12 @@ class LearningResourceInput(SEOInput):
             raise ValueError("Canonical منبع باید مسیر همین منبع باشد.")
         if self.status == "draft" and self.robots_index:
             raise ValueError("منبع پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        if self.access_level == "restricted" and self.robots_index:
+            raise ValueError("منبع محدود نمی‌تواند قابل ایندکس باشد.")
+        if self.category_ids is not None and len(set(self.category_ids)) != len(self.category_ids):
+            raise ValueError("دسته‌بندی تکراری مجاز نیست.")
+        if self.topic_ids is not None and len(set(self.topic_ids)) != len(self.topic_ids):
+            raise ValueError("مبحث تکراری مجاز نیست.")
         if self.status == "published" and self.publication_permission_status != "approved":
             raise ValueError("انتشار کتاب/PDF بدون تأیید صریح مجوز مجاز نیست.")
         if self.publication_permission_status == "approved" and not (
@@ -629,6 +662,11 @@ class ResourceAttachmentInput(BaseModel):
     publication_permission_status: Literal["unknown", "under_review", "approved", "rejected", "revoked"] = "unknown"
     permission_reference: str | None = Field(default=None, max_length=1000)
     permission_note: str | None = Field(default=None, max_length=3000)
+    pdf_title: str | None = Field(default=None, max_length=240)
+    pdf_author: str | None = Field(default=None, max_length=200)
+    pdf_subject: str | None = Field(default=None, max_length=320)
+    pdf_keywords: list[str] = Field(default_factory=list, max_length=40)
+    pdf_language: str | None = Field(default=None, max_length=40)
 
     @field_validator("permission_reference")
     @classmethod
@@ -2184,6 +2222,7 @@ def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = F
     keys = (
         "id", "slug", "title", "description", "track", "field", "topic", "category_id", "resource_kind",
         "year", "stage", "exam_organization", "translator", "edition", "page_count",
+        "level", "audience", "round", "access_level", "source_reference", "license_name",
         "cover_image_url", "cover_image_alt", "resource_type", "author", "publisher",
         "publication_year", "isbn", "language", "status",
     )
@@ -2210,6 +2249,11 @@ def resource_attachment_dict(row: models.ResourceAttachment, *, public: bool = F
         "media_type": row.media_type,
         "size_bytes": row.size_bytes,
         "sort_order": row.sort_order,
+        "pdf_title": row.pdf_title,
+        "pdf_author": row.pdf_author,
+        "pdf_subject": row.pdf_subject,
+        "pdf_keywords": row.pdf_keywords or [],
+        "pdf_language": row.pdf_language,
     }
     if public:
         data["download_url"] = f"/resources/{track}/{field}/items/{slug}/attachments/{row.id}/download"
@@ -2798,7 +2842,7 @@ def delete_question_set(set_id: int, db: Session = Depends(get_db), _: dict = De
 
 
 def _public_resource_query(db: Session):
-    return db.query(models.LearningResource).filter_by(status="published", publication_permission_status="approved")
+    return db.query(models.LearningResource).filter_by(status="published", publication_permission_status="approved", access_level="public")
 
 
 def _category_dict(row, *, include_focus_terms: bool = False):
@@ -2809,6 +2853,36 @@ def _category_dict(row, *, include_focus_terms: bool = False):
     }
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
     return data
+
+
+def _validate_resource_categories(db: Session, category_ids: list[int], track: str, field: str):
+    for category_id in category_ids:
+        _validate_resource_category(db, category_id, track, field)
+
+
+def _validate_resource_topics(db: Session, topic_ids: list[int], track: str, field: str):
+    for topic_id in topic_ids:
+        topic = db.get(models.ResourceTopic, topic_id)
+        if topic is None or topic.status != "active":
+            raise HTTPException(422, "مبحث منبع معتبر یا فعال نیست.")
+        if topic.track_scope and topic.track_scope != track:
+            raise HTTPException(422, "مبحث به مسیر آموزشی دیگری تعلق دارد.")
+        if topic.field_scope and topic.field_scope != field:
+            raise HTTPException(422, "مبحث به گروه/رشته دیگری تعلق دارد.")
+        if topic.parent_topic_id:
+            parent = db.get(models.ResourceTopic, topic.parent_topic_id)
+            if parent is None or parent.status != "active":
+                raise HTTPException(422, "مبحث والد فعال نیست.")
+
+
+def _sync_resource_relations(db: Session, row: models.LearningResource, category_ids: list[int], topic_ids: list[int]):
+    db.query(models.LearningResourceCategory).filter_by(resource_id=row.id).delete(synchronize_session=False)
+    db.query(models.LearningResourceTopic).filter_by(resource_id=row.id).delete(synchronize_session=False)
+    for category_id in dict.fromkeys(category_ids):
+        db.add(models.LearningResourceCategory(resource_id=row.id, category_id=category_id))
+    for topic_id in dict.fromkeys(topic_ids):
+        db.add(models.LearningResourceTopic(resource_id=row.id, topic_id=topic_id))
+    row.category_id = category_ids[0] if category_ids else None
 
 
 def _validate_resource_category(db: Session, category_id: int | None, track: str, field: str):
@@ -3220,16 +3294,22 @@ def delete_resource_attachment(resource_id: int, attachment_id: int, db: Session
 def create_resource(payload: LearningResourceInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     if payload.resource_type == "pdf" and payload.status == "published":
         raise HTTPException(422, "ابتدا PDF را روی رکورد پیش‌نویس بارگذاری کنید و سپس آن را منتشر کنید.")
-    _validate_resource_category(db, payload.category_id, payload.track, payload.field)
-    row = models.LearningResource(**payload.model_dump())
+    category_ids = payload.category_ids if payload.category_ids is not None else ([payload.category_id] if payload.category_id else [])
+    topic_ids = payload.topic_ids or []
+    _validate_resource_categories(db, category_ids, payload.track, payload.field)
+    _validate_resource_topics(db, topic_ids, payload.track, payload.field)
+    row = models.LearningResource(**payload.model_dump(exclude={"category_ids", "topic_ids"}))
+    row.category_id = category_ids[0] if category_ids else None
     db.add(row)
+    db.flush()
+    _sync_resource_relations(db, row, category_ids, topic_ids)
     try:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(409, "این Slug منبع قبلاً ثبت شده است.") from exc
     db.refresh(row)
-    return resource_dict(row, include_focus_terms=True)
+    return resource_dict(row, include_focus_terms=True, db=db)
 
 
 @app.put("/admin/resources/{resource_id}")
@@ -3237,20 +3317,24 @@ def update_resource(resource_id: int, payload: LearningResourceInput, db: Sessio
     row = db.get(models.LearningResource, resource_id)
     if not row:
         raise HTTPException(404, "resource not found")
-    _validate_resource_category(db, payload.category_id, payload.track, payload.field)
+    category_ids = payload.category_ids if payload.category_ids is not None else ([payload.category_id] if payload.category_id else [])
+    topic_ids = payload.topic_ids or []
+    _validate_resource_categories(db, category_ids, payload.track, payload.field)
+    _validate_resource_topics(db, topic_ids, payload.track, payload.field)
     if payload.status == "published" and payload.resource_type == "pdf":
         stored = _stored_pdf_path(row.pdf_storage_key)
         if stored is None or not stored.is_file():
             raise HTTPException(422, "برای انتشار PDF ابتدا فایل معتبر آن را بارگذاری کنید.")
-    for key, value in payload.model_dump().items():
+    for key, value in payload.model_dump(exclude={"category_ids", "topic_ids"}).items():
         setattr(row, key, value)
+    _sync_resource_relations(db, row, category_ids, topic_ids)
     try:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(409, "این Slug منبع قبلاً ثبت شده است.") from exc
     db.refresh(row)
-    return resource_dict(row, include_focus_terms=True)
+    return resource_dict(row, include_focus_terms=True, db=db)
 
 
 @app.put("/admin/resources/{resource_id}/pdf", status_code=200)
