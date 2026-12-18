@@ -26,6 +26,7 @@ type PublicResource = {
   topic?: string | null;
   category_id?: number | null;
   category_ids?: number[];
+  categories?: Array<{ id: number; slug: string; title: string }>;
   topic_ids?: number[];
   topics?: Array<{ id: number; slug: string; title: string }>;
   level?: string | null;
@@ -94,6 +95,16 @@ export default async function ResourceDetailPage({
     const parentId = category.parent_id;
     category = parentId ? categories.find((item) => item.id === parentId) : undefined;
   }
+  const linkedCategories = categories.filter((item) => (resource.category_ids || (resource.category_id ? [resource.category_id] : [])).includes(item.id));
+  const categoryPathFor = (categoryId: number) => {
+    const chain: ResourceCategory[] = [];
+    let cursor = categories.find((item) => item.id === categoryId);
+    while (cursor) {
+      chain.unshift(cursor);
+      cursor = cursor.parent_id ? categories.find((item) => item.id === cursor?.parent_id) : undefined;
+    }
+    return chain.map((item) => item.slug).join("/");
+  };
   const kindLabels: Record<string, string> = {
     book: "کتاب", pdf: "فایل PDF", handout: "جزوه و درس‌نامه",
     sample_question: "نمونه سؤال", problem_set: "مجموعه مسئله",
@@ -121,7 +132,7 @@ export default async function ResourceDetailPage({
           {resource.description ? <p className="whitespace-pre-line leading-8 text-slate-700">{resource.description}</p> : null}
           {resource.topic ? <p className="mt-4 text-sm text-slate-600">مبحث: <span className="font-bold text-slate-800">{resource.topic}</span></p> : null}
           {resource.topics?.length ? <div className="mt-4 flex flex-wrap gap-2">{resource.topics.map((topic) => <span key={topic.id} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">{topic.title}</span>)}</div> : null}
-          {resource.category_ids?.length ? <p className="mt-3 text-xs text-slate-500">این منبع در {resource.category_ids.length} دسته‌بندی ثبت شده است.</p> : null}
+          {linkedCategories.length ? <div className="mt-4 flex flex-wrap items-center gap-2"><span className="text-xs text-slate-500">دسته‌بندی‌ها:</span>{linkedCategories.map((item) => <Link key={item.id} href={`/resources/${track}/${field}/categories/${categoryPathFor(item.id)}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700">{item.title}</Link>)}</div> : null}
           <dl className="mt-7 grid gap-3 sm:grid-cols-2">
             {resource.author ? <div><dt className="text-xs text-slate-500">نویسنده</dt><dd className="mt-1 font-bold">{resource.author}</dd></div> : null}
             {resource.translator ? <div><dt className="text-xs text-slate-500">مترجم</dt><dd className="mt-1 font-bold">{resource.translator}</dd></div> : null}
