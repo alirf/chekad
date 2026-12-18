@@ -9,7 +9,7 @@ type Kind = "articles" | "exams" | "pages" | "mentors" | "tutors" | "questions" 
 type Row = { id: number; title?: string; slug?: string; status?: string; first_name?: string; last_name?: string; mentor_tracks?: unknown; mentor_track?: unknown } & Record<string, unknown>;
 type Values = Record<string, string>;
 type SectionType = "heading" | "text" | "image" | "features" | "cta";
-type PageSection = { type: SectionType; title?: string; body?: string; image_url?: string; items?: string[]; button_label?: string; url?: string };
+type PageSection = { type: SectionType; title?: string; body?: string; image_url?: string; image_alt?: string; items?: string[]; button_label?: string; url?: string };
 type MentorTrack = "entrance_exam" | "physics_olympiad" | "computer_olympiad";
 
 const mentorTrackOptions: Array<{ value: MentorTrack; label: string }> = [
@@ -163,6 +163,7 @@ export default function AdminPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [values, setValues] = useState<Values>(defaults.articles);
   const [selected, setSelected] = useState<number | null>(null);
+  const [savedPageSlug, setSavedPageSlug] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -235,6 +236,7 @@ export default function AdminPage() {
   function choose(row: Row) {
     setPdfFile(null);
     setSelected(row.id);
+    setSavedPageSlug(kind === "pages" && typeof row.slug === "string" ? row.slug : null);
     const next = { ...defaults[kind] };
     for (const key of fields) {
       const value = row[key];
@@ -334,8 +336,20 @@ export default function AdminPage() {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(payload),
       });
-      const result = await response.json().catch(() => ({})) as { detail?: string };
+      const result = await response.json().catch(() => ({})) as { detail?: string; id?: number; slug?: string };
       if (!response.ok) throw new Error(result.detail || "ذخیره اطلاعات انجام نشد.");
+      if (kind === "pages") {
+        const savedId = selected ?? Number(result.id);
+        const savedSlug = typeof result.slug === "string" ? result.slug : values.slug;
+        if (!Number.isSafeInteger(savedId) || savedId < 1 || !savedSlug) {
+          throw new Error("شناسه یا شناسهٔ مسیر صفحهٔ ذخیره‌شده معتبر نیست.");
+        }
+        setSelected(savedId);
+        setSavedPageSlug(savedSlug);
+        setMessage("صفحه ذخیره شد. اکنون می‌توانید نسخهٔ ذخیره‌شده را در پیش‌نمایش امن بررسی کنید.");
+        await load(kind);
+        return;
+      }
       if (kind === "resources") {
         const savedId = selected ?? Number((result as { id?: number }).id);
         if (!Number.isSafeInteger(savedId) || savedId < 1) throw new Error("شناسه منبع ذخیره‌شده معتبر نیست.");
@@ -356,7 +370,7 @@ export default function AdminPage() {
     try {
       const response = await fetch(endpoints[kind] + "/" + selected, { method: "DELETE", credentials: "same-origin" });
       if (!response.ok) throw new Error("حذف مورد انجام نشد.");
-      setPdfFile(null); setSelected(null); setValues(defaults[kind]); setMessage("مورد حذف شد."); await load(kind);
+      setPdfFile(null); setSelected(null); setSavedPageSlug(null); setValues(defaults[kind]); setMessage("مورد حذف شد."); await load(kind);
     } catch (e) { setError(e instanceof Error ? e.message : "خطای ارتباط"); }
     finally { setBusy(false); }
   }
@@ -369,13 +383,13 @@ export default function AdminPage() {
           <Link href="/admin/login" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold">ورود مدیر</Link>
         </header>
         <nav className="mb-6 flex flex-wrap gap-2">
-          {(Object.keys(labels) as Kind[]).map((item) => <button type="button" key={item} onClick={() => { setPdfFile(null); setValues(defaults[item]); setSelected(null); setMessage(""); setKind(item); }} className={"rounded-xl px-4 py-3 text-sm font-bold " + (kind === item ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700")}>{labels[item]}</button>)}
+          {(Object.keys(labels) as Kind[]).map((item) => <button type="button" key={item} onClick={() => { setPdfFile(null); setValues(defaults[item]); setSelected(null); setSavedPageSlug(null); setMessage(""); setKind(item); }} className={"rounded-xl px-4 py-3 text-sm font-bold " + (kind === item ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700")}>{labels[item]}</button>)}
         </nav>
         {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         {message && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}</p>}
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,1.3fr)]">
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-extrabold">محتوای ثبت‌شده</h2><button type="button" onClick={() => { setPdfFile(null); setSelected(null); setValues(defaults[kind]); setMessage(""); }} className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700">مورد جدید</button></div>
+            <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-extrabold">محتوای ثبت‌شده</h2><button type="button" onClick={() => { setPdfFile(null); setSelected(null); setSavedPageSlug(null); setValues(defaults[kind]); setMessage(""); }} className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700">مورد جدید</button></div>
             <div className="space-y-2">
               {rows.map((row) => <button type="button" key={row.id} onClick={() => choose(row)} className={"block w-full rounded-xl border p-3 text-right transition hover:border-blue-400 " + (selected === row.id ? "border-blue-500 bg-blue-50" : "border-slate-200")}>
                 <span className="block font-bold text-slate-900">{String(row.title || [row.first_name, row.last_name].filter(Boolean).join(" "))}</span><span className="mt-1 block text-xs text-slate-500">شناسه: {String(row.slug || row.id)} · {String(row.status || "ثبت‌شده")}</span>
@@ -489,10 +503,10 @@ export default function AdminPage() {
                       {sections.map((section, index) => <div key={index} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">بخش {index + 1}</strong><div className="flex gap-1"><button type="button" onClick={() => moveSection(index, -1)} className="rounded-md border bg-white px-2 py-1 text-xs" aria-label="انتقال به بالا">↑</button><button type="button" onClick={() => moveSection(index, 1)} className="rounded-md border bg-white px-2 py-1 text-xs" aria-label="انتقال به پایین">↓</button><button type="button" onClick={() => removeSection(index)} className="rounded-md border border-red-200 bg-white px-2 py-1 text-xs text-red-700">حذف</button></div></div>
                         <label className="mb-2 block text-xs font-semibold">نوع بخش<select value={section.type} onChange={(e) => updateSection(index, { type: e.target.value as SectionType })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2"><option value="heading">تیتر / معرفی</option><option value="text">متن</option><option value="image">تصویر</option><option value="features">فهرست ویژگی‌ها</option><option value="cta">دعوت به اقدام</option></select></label>
-                        {section.type !== "image" && <label className="mb-2 block text-xs font-semibold">عنوان<input value={section.title || ""} onChange={(e) => updateSection(index, { title: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label>}
+                        <label className="mb-2 block text-xs font-semibold">{section.type === "image" ? "زیرنویس تصویر (اختیاری)" : "عنوان"}<input value={section.title || ""} onChange={(e) => updateSection(index, { title: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label>
                         {["heading", "text", "cta"].includes(section.type) && <label className="mb-2 block text-xs font-semibold">متن<textarea rows={3} value={section.body || ""} onChange={(e) => updateSection(index, { body: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label>}
                         {section.type === "features" && <label className="mb-2 block text-xs font-semibold">موارد فهرست (هر مورد در یک خط)<textarea rows={3} value={(section.items || []).join("\n")} onChange={(e) => updateSection(index, { items: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label>}
-                        {["image", "cta"].includes(section.type) && <div className="mb-2"><label className="block text-xs font-semibold">نشانی تصویر یا مقصد</label><input value={section.image_url || section.url || ""} onChange={(e) => updateSection(index, section.type === "image" ? { image_url: e.target.value } : { url: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" />{section.type === "image" && <input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, (url) => updateSection(index, { image_url: url })); }} />}</div>}
+                        {["image", "cta"].includes(section.type) && <div className="mb-2"><label className="block text-xs font-semibold">نشانی تصویر یا مقصد</label><input value={section.image_url || section.url || ""} onChange={(e) => updateSection(index, section.type === "image" ? { image_url: e.target.value } : { url: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" />{section.type === "image" && <><input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, (url) => updateSection(index, { image_url: url })); }} /><label className="mt-3 block text-xs font-semibold">متن جایگزین تصویر (اگر تزئینی است، خالی بماند)<input value={section.image_alt || ""} onChange={(e) => updateSection(index, { image_alt: e.target.value })} maxLength={250} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label></>}</div>}
                         {section.type === "cta" && <label className="block text-xs font-semibold">متن دکمه<input value={section.button_label || ""} onChange={(e) => updateSection(index, { button_label: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label>}
                         {section.image_url && <img src={section.image_url} alt="" className="mt-2 max-h-36 rounded-lg object-contain" />}
                       </div>)}
@@ -615,9 +629,10 @@ export default function AdminPage() {
               {kind === "articles" && <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="mb-2 text-sm font-bold text-slate-700">پیش‌نمایش نوشتار</p><div className="mb-2 text-lg font-extrabold text-slate-900">{values.title || "عنوان مقاله"}</div>{values.body ? <MarkdownContent source={values.body} /> : <p className="text-sm leading-8 text-slate-600">متن مقاله پس از نوشتن در این بخش پیش‌نمایش داده می‌شود.</p>}</div>}
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <button disabled={busy} className="rounded-xl bg-blue-700 px-5 py-3 font-bold text-white disabled:opacity-50">{busy ? "در حال انجام..." : selected ? "ذخیره تغییرات" : "ایجاد و ذخیره"}</button>
+                {kind === "pages" && selected && savedPageSlug && <Link href={"/admin/content/preview/" + savedPageSlug} target="_blank" rel="noreferrer" title="نسخهٔ ذخیره‌شده را نمایش می‌دهد؛ برای دیدن آخرین تغییرات ابتدا ذخیره کنید." className="rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 font-bold text-amber-900">پیش‌نمایش نسخهٔ ذخیره‌شده</Link>}
                 {(kind === "pages" && values.slug || (kind === "mentors" || kind === "tutors") && selected || kind === "questions" && values.slug || kind === "question-sets" && values.slug || kind === "resources" && selected) && <Link href={kind === "pages" ? pagePaths[values.slug] || "/pages/" + values.slug : kind === "mentors" ? "/mentorship/" + selected : kind === "tutors" ? "/tutoring/" + selected : kind === "questions" ? "/questions/" + values.slug : kind === "question-sets" ? "/question-sets/" + values.slug : "/resources/" + values.track + "/" + values.field + "/items/" + values.slug} target="_blank" rel="noreferrer" className="rounded-xl border border-slate-300 px-5 py-3 font-bold">مشاهده صفحه عمومی</Link>}
                 {selected && <button type="button" disabled={busy} onClick={() => void removeSelected()} className="rounded-xl border border-red-200 px-5 py-3 font-bold text-red-700 disabled:opacity-50">حذف مورد</button>}
-                <button type="button" onClick={() => { setPdfFile(null); setSelected(null); setValues(defaults[kind]); }} className="rounded-xl border border-slate-300 px-5 py-3 font-bold">پاک‌کردن فرم</button>
+                <button type="button" onClick={() => { setPdfFile(null); setSelected(null); setSavedPageSlug(null); setValues(defaults[kind]); }} className="rounded-xl border border-slate-300 px-5 py-3 font-bold">پاک‌کردن فرم</button>
               </div>
             </form>
             <p className="mt-4 text-xs leading-6 text-slate-500">تصویرها در فضای ذخیره‌سازی ماندگار چکاد نگهداری می‌شوند. پیش از انتشار، محتوا و لینک‌ها را بازبینی کنید. فقط مدیر احراز هویت‌شده به عملیات ایجاد، ویرایش، حذف و بارگذاری دسترسی دارد.</p>
