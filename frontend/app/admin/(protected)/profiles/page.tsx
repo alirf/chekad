@@ -236,8 +236,8 @@ export default function AdminProfilesPage() {
       setError("رشته مدرس را انتخاب کنید.");
       return;
     }
-    if (kind === "mentors" && canPublish && draft.mentor_tracks.length === 0) {
-      setError("برای انتشار پروفایل مشاور دست‌کم یک زمینه مشاوره انتخاب کنید.");
+    if (kind === "mentors" && draft.is_public && draft.mentor_tracks.length === 0) {
+      setError("برای پروفایل عمومی مشاور دست‌کم یک زمینه مشاوره انتخاب کنید.");
       return;
     }
     if (draft.robots_index && !canPublish) {

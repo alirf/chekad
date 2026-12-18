@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { getCmsPageMetadata } from "../../lib/cms-pages";
+import { getCmsPage, getCmsPageMetadata } from "../../lib/cms-pages";
 import Link from "next/link";
 import { CmsPageRenderer } from "../../components/cms-page-renderer";
-import { getCmsPage } from "../../lib/cms-pages";
 import type { MentorSearchResult } from "../../lib/api";
 import { fetchPublicMentorSearch } from "../../lib/server-people";
 import { MentorDirectory } from "../../components/mentor-directory";

@@ -13,7 +13,7 @@ function publicImageUrl(value?: string | null): string | undefined {
   const image = value?.trim();
   if (!image) return undefined;
 
-  if (/^\/api\/content\/media\/[a-f0-9]{32}\.(?:jpg|png|webp)$/i.test(image)) {
+  if (image.startsWith("/api/content/media/") && !image.includes("..")) {
     return canonicalUrl(image);
   }
   try {
