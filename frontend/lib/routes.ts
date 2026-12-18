@@ -97,6 +97,7 @@ export const RESOURCE_ROUTE_PATTERNS = [
   { path: "/resources", access: "public", description: "مرکز منابع" },
   { path: "/resources/[track]", access: "public", description: "مسیر آموزشی منابع" },
   { path: "/resources/[track]/[field]", access: "public", description: "گروه یا رشته منابع" },
+  { path: "/resources/[track]/[field]/past-exams", access: "public", description: "آرشیو آزمون‌های سال‌های قبل" },
   { path: "/resources/[track]/[field]/categories/[...categoryPath]", access: "public", description: "دسته و زیردسته منابع" },
   { path: "/resources/[track]/[field]/items/[slug]", access: "public", description: "جزئیات منبع آموزشی" },
 ] as const satisfies readonly RouteDefinition[];
