@@ -830,3 +830,87 @@ def test_resource_supports_multiple_permission_gated_attachments(tmp_path, monke
     resource_deleted = c.delete(f"/admin/resources/{resource_id}")
     assert resource_deleted.status_code == 200
     assert list((tmp_path / "resources" / "attachments").glob("*.pdf")) == []
+
+
+
+def test_resource_topics_multi_category_access_level_and_advanced_filters():
+    c = client()
+    root_category = c.post(
+        "/admin/resource-categories",
+        json={"slug": "physics-library", "title": "منابع فیزیک", "track_scope": "olympiad", "field_scope": None},
+    )
+    assert root_category.status_code == 201, root_category.text
+    leaf_category = c.post(
+        "/admin/resource-categories",
+        json={"slug": "mechanics", "title": "مکانیک", "track_scope": "olympiad", "field_scope": "physics", "parent_id": root_category.json()["id"]},
+    )
+    assert leaf_category.status_code == 201, leaf_category.text
+
+    root_topic = c.post(
+        "/admin/resource-topics",
+        json={"slug": "physics", "title": "فیزیک", "track_scope": "olympiad", "field_scope": None},
+    )
+    assert root_topic.status_code == 201, root_topic.text
+    mechanics_topic = c.post(
+        "/admin/resource-topics",
+        json={"slug": "classical-mechanics", "title": "مکانیک کلاسیک", "track_scope": "olympiad", "field_scope": "physics", "parent_topic_id": root_topic.json()["id"]},
+    )
+    assert mechanics_topic.status_code == 201, mechanics_topic.text
+
+    public_resource = c.post(
+        "/admin/resources",
+        json={
+            "slug": "classical-mechanics-book", "title": "کتاب مکانیک کلاسیک",
+            "description": "منبع پیشرفته برای مکانیک", "track": "olympiad", "field": "physics",
+            "category_ids": [root_category.json()["id"], leaf_category.json()["id"]],
+            "topic_ids": [mechanics_topic.json()["id"]],
+            "resource_kind": "book", "level": "advanced", "audience": "high_school",
+            "round": "first", "access_level": "public", "source_reference": "https://publisher.example.org/book",
+            "license_name": "مجوز ناشر", "author": "نویسنده نمونه", "publisher": "ناشر نمونه",
+            "language": "fa", "publication_permission_status": "approved",
+            "permission_note": "مجوز انتشار مستند شده است.", "status": "published", "robots_index": True,
+        },
+    )
+    assert public_resource.status_code == 201, public_resource.text
+    assert public_resource.json()["category_ids"] == [root_category.json()["id"], leaf_category.json()["id"]]
+    assert public_resource.json()["topic_ids"] == [mechanics_topic.json()["id"]]
+
+    restricted = c.post(
+        "/admin/resources",
+        json={
+            "slug": "restricted-mechanics-notes", "title": "جزوه محدود مکانیک",
+            "track": "olympiad", "field": "physics", "resource_kind": "handout",
+            "access_level": "restricted", "publication_permission_status": "approved",
+            "permission_note": "دسترسی محدود طبق قرارداد.", "status": "published", "robots_index": False,
+        },
+    )
+    assert restricted.status_code == 201, restricted.text
+
+    topics = c.get("/resource-topics?track=olympiad&field=physics")
+    assert topics.status_code == 200
+    assert {item["id"] for item in topics.json()} == {root_topic.json()["id"], mechanics_topic.json()["id"]}
+    assert next(item for item in topics.json() if item["id"] == root_topic.json()["id"])["resource_count"] == 1
+
+    filtered = c.get(
+        "/resources",
+        params={
+            "track": "olympiad", "field": "physics", "topic_id": mechanics_topic.json()["id"],
+            "level": "advanced", "audience": "high_school", "round": "first",
+            "language": "fa", "author": "نویسنده", "publisher": "ناشر",
+            "page": 1, "page_size": 10,
+        },
+    )
+    assert filtered.status_code == 200, filtered.text
+    assert [item["slug"] for item in filtered.json()["items"]] == ["classical-mechanics-book"]
+    assert c.get("/resources/olympiad/physics/items/restricted-mechanics-notes").status_code == 404
+
+    category_items = c.get("/resource-categories?track=olympiad&field=physics")
+    assert category_items.status_code == 200
+    assert next(item for item in category_items.json() if item["id"] == root_category.json()["id"])["resource_count"] == 1
+
+    topic_in_use = c.put(
+        f"/admin/resource-topics/{mechanics_topic.json()['id']}",
+        json={"slug": "classical-mechanics", "title": "مکانیک کلاسیک", "track_scope": "olympiad", "field_scope": "physics", "parent_topic_id": root_topic.json()["id"], "status": "inactive"},
+    )
+    assert topic_in_use.status_code == 409
+    assert c.delete(f"/admin/resource-topics/{mechanics_topic.json()['id']}").status_code == 409
