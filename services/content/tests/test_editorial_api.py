@@ -2,7 +2,9 @@ import os
 os.environ.setdefault("DB_URL", "sqlite://")
 
 from datetime import datetime, timedelta, timezone
+from io import BytesIO
 
+from PIL import Image
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -340,8 +342,9 @@ def test_authenticated_png_upload_is_saved_and_publicly_readable(tmp_path, monke
     monkeypatch.setattr(content_main, "MEDIA_DIR", tmp_path)
     app.dependency_overrides[require_admin] = admin
     c = client()
-    # A PNG signature is sufficient for the upload's content-type gate.
-    png = bytes.fromhex("89504e470d0a1a0a") + b"test-image-payload"
+    image_buffer = BytesIO()
+    Image.new("RGB", (640, 360), (30, 90, 160)).save(image_buffer, format="PNG")
+    png = image_buffer.getvalue()
     response = c.post(
         "/admin/media",
         files={"file": ("cover.png", png, "image/png")},
@@ -352,7 +355,9 @@ def test_authenticated_png_upload_is_saved_and_publicly_readable(tmp_path, monke
     filename = url.rsplit("/", 1)[-1]
     stored = c.get("/media/" + filename)
     assert stored.status_code == 200
-    assert stored.content == png
+    with Image.open(BytesIO(stored.content)) as normalized:
+        assert normalized.format == "PNG"
+        assert normalized.size == (640, 360)
 
 
 def test_media_upload_rejects_non_image_files():

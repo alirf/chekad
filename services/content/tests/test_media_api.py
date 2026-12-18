@@ -48,6 +48,10 @@ def client():
     return TestClient(app)
 
 
+def service_path(url):
+    return url.removeprefix("/api/content")
+
+
 def image_bytes(fmt="PNG", size=(1800, 900), color=(30, 90, 160)):
     buffer = BytesIO()
     Image.new("RGB", size, color).save(buffer, format=fmt)
@@ -85,9 +89,9 @@ def test_media_upload_generates_server_dimensions_variants_and_private_preview(t
     assert [item["width"] for item in asset["variants"]] == [320, 640, 960, 1280, 1600]
     assert all(item["mime_type"] == "image/webp" for item in asset["variants"])
 
-    assert c.get(asset["preview_url"]).status_code == 200
-    assert c.get(asset["url"]).status_code == 404
-    assert c.get(asset["variants"][0]["url"]).status_code == 404
+    assert c.get(service_path(asset["preview_url"])).status_code == 200
+    assert c.get(service_path(asset["url"])).status_code == 404
+    assert c.get(service_path(asset["variants"][0]["url"])).status_code == 404
 
 
 def test_media_association_requires_descriptive_alt_or_explicit_decorative_and_controls_public_access(tmp_path, monkeypatch):
@@ -106,7 +110,7 @@ def test_media_association_requires_descriptive_alt_or_explicit_decorative_and_c
         },
     )
     assert invalid.status_code == 422
-    assert c.get(asset["url"]).status_code == 404
+    assert c.get(service_path(asset["url"])).status_code == 404
 
     associated = c.post(
         "/admin/media/associate",
@@ -121,13 +125,13 @@ def test_media_association_requires_descriptive_alt_or_explicit_decorative_and_c
     assert associated.status_code == 200, associated.text
     assert associated.json()["linked"] == 1
 
-    original = c.get(asset["url"])
+    original = c.get(service_path(asset["url"]))
     assert original.status_code == 200
     assert original.headers["content-type"] == "image/png"
     assert original.headers["x-content-type-options"] == "nosniff"
     assert original.headers["cache-control"] == "public, max-age=31536000, immutable"
 
-    variant = c.get(asset["variants"][0]["url"])
+    variant = c.get(service_path(asset["variants"][0]["url"]))
     assert variant.status_code == 200
     assert variant.headers["content-type"] == "image/webp"
 
@@ -163,8 +167,8 @@ def test_media_association_requires_descriptive_alt_or_explicit_decorative_and_c
     )
     assert removed.status_code == 200
     assert removed.json()["linked"] == 0
-    assert c.get(asset["url"]).status_code == 404
-    assert c.get(asset["preview_url"]).status_code == 404
+    assert c.get(service_path(asset["url"])).status_code == 404
+    assert c.get(service_path(asset["preview_url"])).status_code == 404
     assert list(tmp_path.iterdir()) == []
 
 
