@@ -3397,6 +3397,11 @@ async def upload_resource_attachment(
     publication_permission_status: Literal["unknown", "under_review", "approved", "rejected", "revoked"] = Form("unknown"),
     permission_reference: str | None = Form(None),
     permission_note: str | None = Form(None),
+    pdf_title: str | None = Form(None),
+    pdf_author: str | None = Form(None),
+    pdf_subject: str | None = Form(None),
+    pdf_keywords: str = Form(""),
+    pdf_language: str | None = Form(None),
     db: Session = Depends(get_db),
     _: dict = Depends(require_admin),
 ):
@@ -3434,6 +3439,11 @@ async def upload_resource_attachment(
         sort_order=sort_order, status=status,
         publication_permission_status=publication_permission_status,
         permission_reference=permission_reference, permission_note=permission_note,
+        pdf_title=(pdf_title or "").strip() or None,
+        pdf_author=(pdf_author or "").strip() or None,
+        pdf_subject=(pdf_subject or "").strip() or None,
+        pdf_keywords=[item.strip()[:80] for item in pdf_keywords.split(",") if item.strip()][:40],
+        pdf_language=(pdf_language or "").strip() or None,
     )
     db.add(row)
     try:
