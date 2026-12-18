@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
+import { getCmsPageMetadata } from "../../../lib/cms-pages";
 import Link from "next/link";
 import { CmsPageOverride } from "../../../components/cms-page-override";
 import { Breadcrumbs } from "../../../components/site-ui";
 import { RemotePeople } from "../../../components/remote-people";
 import "./computer.css";
 
-export const metadata: Metadata = {
+const fallbackMetadata: Metadata = {
   title: "المپیاد کامپیوتر | چکاد",
   description: "با خدمات منتورینگ و کلاس خصوصی چکاد، مسیر المپیاد کامپیوتر را هدفمندتر دنبال کن.",
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getCmsPageMetadata({ slug: "olympiad-computer", pathname: "/olympiads/computer", fallback: fallbackMetadata });
+}
 
 const abilities = [
   {
