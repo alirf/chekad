@@ -3022,7 +3022,7 @@ def public_resource(track: str, field: str, slug: str, db: Session = Depends(get
 
 
 def _stored_attachment_path(storage_key: str | None) -> Path | None:
-    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\\.pdf", storage_key):
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\.pdf", storage_key):
         return None
     return MEDIA_DIR / "resources" / "attachments" / storage_key
 
@@ -3127,8 +3127,8 @@ async def upload_resource_attachment(
         raise HTTPException(413, "حجم PDF نباید بیشتر از ۲۵ مگابایت باشد.")
     if not content.startswith(b"%PDF-") or b"%%EOF" not in content[-2048:]:
         raise HTTPException(415, "ساختار فایل PDF معتبر نیست.")
-    original = re.split(r"[\\\\/]", file.filename or "attachment.pdf")[-1]
-    original = re.sub(r"[\\x00-\\x1f\\x7f]", "", original).strip()[:255] or "attachment.pdf"
+    original = re.split(r"[\\/]", file.filename or "attachment.pdf")[-1]
+    original = re.sub(r"[\x00-\x1f\x7f]", "", original).strip()[:255] or "attachment.pdf"
     storage_key = f"{uuid4().hex}.pdf"
     directory = MEDIA_DIR / "resources" / "attachments"
     directory.mkdir(parents=True, exist_ok=True)
