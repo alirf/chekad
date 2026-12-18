@@ -3,7 +3,7 @@ import { ResourceDraftPreview } from "../../../../../../../components/resource-d
 
 export const metadata: Metadata = {
   title: "پیش‌نمایش خصوصی منبع | پنل چکاد",
-  robots: { index: false, follow: false, nocache: true },
+  robots: { index: false, follow: false },
 };
 
 export default async function ResourcePreviewPage({ params }: { params: Promise<{ resourceId: string }> }) {

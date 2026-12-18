@@ -61,10 +61,7 @@ export function ResourceAttachmentManager({ resourceId }: Props) {
 
   useEffect(() => {
     let active = true;
-    if (!resourceId) {
-      setAttachments([]);
-      return;
-    }
+    if (!resourceId) return;
     fetch(`/api/content/admin/resources/${resourceId}/attachments`, { credentials: "same-origin", cache: "no-store" })
       .then(async (response) => {
         const data = await response.json().catch(() => []);
