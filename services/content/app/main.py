@@ -598,6 +598,7 @@ class LearningResourceInput(SEOInput):
     round: str | None = Field(default=None, max_length=80)
     access_level: Literal["public", "restricted"] = "public"
     source_reference: str | None = Field(default=None, max_length=1000)
+    source_owner: str | None = Field(default=None, max_length=200)
     license_name: str | None = Field(default=None, max_length=160)
     resource_kind: Literal["book", "pdf", "handout", "sample_question", "problem_set", "past_exam", "past_exam_answer", "solution"] = "book"
     year: int | None = Field(default=None, ge=1300, le=2200)
@@ -2222,7 +2223,7 @@ def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = F
     keys = (
         "id", "slug", "title", "description", "track", "field", "topic", "category_id", "resource_kind",
         "year", "stage", "exam_organization", "translator", "edition", "page_count",
-        "level", "audience", "round", "access_level", "source_reference", "license_name",
+        "level", "audience", "round", "access_level", "source_reference", "source_owner", "license_name",
         "cover_image_url", "cover_image_alt", "resource_type", "author", "publisher",
         "publication_year", "isbn", "language", "status",
     )

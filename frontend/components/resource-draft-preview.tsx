@@ -8,7 +8,7 @@ type PreviewResource = {
   stage?: string | null; author?: string | null; publisher?: string | null; publication_year?: number | null;
   translator?: string | null; edition?: string | null; page_count?: number | null;
   level?: string | null; audience?: string | null; round?: string | null;
-  access_level?: "public" | "restricted"; source_reference?: string | null; license_name?: string | null;
+  access_level?: "public" | "restricted"; source_reference?: string | null; source_owner?: string | null; license_name?: string | null;
   category_ids?: number[]; topic_ids?: number[]; topics?: Array<{ id: number; slug: string; title: string }>;
   cover_image_url?: string | null; cover_image_alt?: string | null; status: string;
   publication_permission_status?: string; permission_note?: string | null; seo_title?: string | null;
@@ -62,6 +62,7 @@ export function ResourceDraftPreview({ resourceId }: { resourceId: number }) {
           {resource.level && <div><dt className="text-xs text-slate-500">سطح</dt><dd className="mt-1 font-bold">{resource.level}</dd></div>}
           {resource.audience && <div><dt className="text-xs text-slate-500">مخاطب</dt><dd className="mt-1 font-bold">{resource.audience}</dd></div>}
           {resource.round && <div><dt className="text-xs text-slate-500">دور / نوبت</dt><dd className="mt-1 font-bold">{resource.round}</dd></div>}
+          {resource.source_owner && <div><dt className="text-xs text-slate-500">مالک / صاحب اثر</dt><dd className="mt-1 font-bold">{resource.source_owner}</dd></div>}
           {resource.license_name && <div><dt className="text-xs text-slate-500">مجوز</dt><dd className="mt-1 font-bold">{resource.license_name}</dd></div>}
           {resource.source_reference && <div><dt className="text-xs text-slate-500">منبع</dt><dd className="mt-1 break-all font-bold" dir="ltr">{resource.source_reference}</dd></div>}
           {resource.topics?.length ? <div className="sm:col-span-2"><dt className="text-xs text-slate-500">مباحث متصل</dt><dd className="mt-1 font-bold">{resource.topics.map((topic) => topic.title).join("، ")}</dd></div> : null}

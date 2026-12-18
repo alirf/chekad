@@ -352,6 +352,7 @@ class LearningResource(SeoMetadataMixin, Base):
     round = Column(String(80), nullable=True)
     access_level = Column(String(16), nullable=False, default="public", server_default="public", index=True)
     source_reference = Column(String(1000), nullable=True)
+    source_owner = Column(String(200), nullable=True)
     license_name = Column(String(160), nullable=True)
     resource_kind = Column(String(32), nullable=False, default="book", server_default="book")
     year = Column(Integer, nullable=True)

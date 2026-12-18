@@ -34,6 +34,7 @@ type PublicResource = {
   round?: string | null;
   access_level?: "public" | "restricted";
   source_reference?: string | null;
+  source_owner?: string | null;
   license_name?: string | null;
   cover_image_url?: string | null;
   cover_image_alt?: string | null;
@@ -149,6 +150,7 @@ export default async function ResourceDetailPage({
             {resource.level ? <div><dt className="text-xs text-slate-500">سطح</dt><dd className="mt-1 font-bold">{resource.level}</dd></div> : null}
             {resource.audience ? <div><dt className="text-xs text-slate-500">مخاطب</dt><dd className="mt-1 font-bold">{resource.audience}</dd></div> : null}
             {resource.round ? <div><dt className="text-xs text-slate-500">دور / نوبت</dt><dd className="mt-1 font-bold">{resource.round}</dd></div> : null}
+            {resource.source_owner ? <div><dt className="text-xs text-slate-500">مالک / صاحب اثر</dt><dd className="mt-1 font-bold">{resource.source_owner}</dd></div> : null}
             {resource.license_name ? <div><dt className="text-xs text-slate-500">مجوز</dt><dd className="mt-1 font-bold">{resource.license_name}</dd></div> : null}
             {resource.source_reference ? <div><dt className="text-xs text-slate-500">منبع</dt><dd className="mt-1 break-all font-bold" dir="ltr">{resource.source_reference}</dd></div> : null}
           </dl>

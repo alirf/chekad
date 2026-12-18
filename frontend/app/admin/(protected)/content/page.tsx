@@ -48,7 +48,7 @@ const defaults: Record<Kind, Values> = {
   tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", ...seoDefaults, status: "active", is_public: "true" },
   questions: { slug: "", title: "", prompt: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_type: "short_answer", options: "", image_url: "", image_alt: "", image_caption: "", image_width: "", image_height: "", attachment_url: "", attachment_name: "", attachment_size_bytes: "", year: "", stage: "", source_owner: "", source_reference: "", permission_status: "unknown", permission_note: "", solution_explanation: "", solution_status: "draft", ...seoDefaults, status: "draft" },
   "question-sets": { slug: "", title: "", description: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_ids: "", permission_status: "unknown", permission_note: "", ...seoDefaults, status: "draft" },
-  resources: { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", category_id: "", category_ids: "", topic_ids: "", level: "", audience: "", round: "", access_level: "public", source_reference: "", license_name: "", resource_kind: "book", year: "", stage: "", exam_organization: "", translator: "", edition: "", page_count: "", cover_image_url: "", cover_image_alt: "", resource_type: "book", author: "", publisher: "", publication_year: "", isbn: "", language: "fa", publication_permission_status: "unknown", permission_reference: "", permission_note: "", ...seoDefaults, status: "draft" },
+  resources: { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", category_id: "", category_ids: "", topic_ids: "", level: "", audience: "", round: "", access_level: "public", source_reference: "", source_owner: "", license_name: "", resource_kind: "book", year: "", stage: "", exam_organization: "", translator: "", edition: "", page_count: "", cover_image_url: "", cover_image_alt: "", resource_type: "book", author: "", publisher: "", publication_year: "", isbn: "", language: "fa", publication_permission_status: "unknown", permission_reference: "", permission_note: "", ...seoDefaults, status: "draft" },
 };
 const endpoints: Record<Kind, string> = {
   articles: "/api/content/admin/articles",
@@ -87,6 +87,7 @@ const fieldNames: Record<string, string> = {
   round: "نوبت / دور",
   access_level: "سطح دسترسی",
 
+  source_owner: "مالک / صاحب اثر",
   license_name: "نام مجوز / License",
   tags: "برچسب‌ها (با کاما جدا کنید)",
   author_name: "نام نویسنده",
