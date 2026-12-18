@@ -111,7 +111,8 @@ export default async function QuestionDetailPage({
               <ResponsiveMediaImage
                 src={question.image_url}
                 media={question.media_assets}
-                alt={question.image_alt || ("تصویر مرتبط با سؤال " + question.title)}
+                alt={question.image_alt || undefined}
+                fallbackAlt={"تصویر مرتبط با سؤال " + question.title}
                 width={question.image_width || undefined}
                 height={question.image_height || undefined}
                 className="mx-auto h-auto max-h-[34rem] w-auto max-w-full rounded-xl object-contain"

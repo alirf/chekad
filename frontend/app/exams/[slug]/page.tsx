@@ -90,7 +90,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
           </div>
           <h1 className="section-heading mt-5">{exam.title}</h1>
           {exam.description ? <p className="mt-4 whitespace-pre-wrap text-base leading-9 text-slate-700">{exam.description}</p> : null}
-          {exam.cover_image_url ? <ResponsiveMediaImage src={exam.cover_image_url} media={exam.media_assets} alt={exam.cover_image_alt || exam.title}
+          {exam.cover_image_url ? <ResponsiveMediaImage src={exam.cover_image_url} media={exam.media_assets} alt={exam.cover_image_alt || undefined} fallbackAlt={exam.title}
             width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority
             className="my-7 w-full rounded-2xl object-cover" /> : null}
           <dl className="mt-7 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:grid-cols-2">

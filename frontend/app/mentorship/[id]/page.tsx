@@ -116,7 +116,8 @@ export default async function MentorProfilePage({
             <ResponsiveMediaImage
               src={mentor.image_url}
               media={mentor.media_assets}
-              alt={mentor.image_alt?.trim() || ("تصویر " + name)}
+              alt={mentor.image_alt?.trim() || undefined}
+              fallbackAlt={"تصویر " + name}
               width={352}
               height={352}
               sizes="176px"

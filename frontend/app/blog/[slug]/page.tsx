@@ -106,7 +106,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
           <h1>{article.title}</h1>
           {article.author_name ? <p className="blog-article-byline">نویسنده: <span>{article.author_name}</span></p> : null}
           {description ? <p className="blog-article-lead">{description}</p> : null}
-          {article.cover_image_url ? <ResponsiveMediaImage src={article.cover_image_url} media={article.media_assets} alt={article.cover_image_alt || article.title}
+          {article.cover_image_url ? <ResponsiveMediaImage src={article.cover_image_url} media={article.media_assets} alt={article.cover_image_alt || undefined} fallbackAlt={article.title}
             width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority className="blog-detail-cover" /> : null}
           <MarkdownContent source={article.body} />
           <footer className="blog-article-footer"><Link href="/blog">بازگشت به مجله چکاد</Link><Link href="/about">درباره چکاد</Link></footer>
@@ -117,7 +117,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
           <div className="container">
             <header><span className="blog-eyebrow">RELATED ARTICLES</span><h2>مطالب مرتبط</h2><p>این مقاله‌ها بر اساس مسیر آموزشی و رشته یا دسته‌بندی مشترک انتخاب شده‌اند.</p></header>
             <div className="blog-related-grid">{related.map((item) => <article className="blog-related-card" key={item.slug}>
-              {item.cover_image_url ? <ResponsiveMediaImage src={item.cover_image_url} media={item.media_assets} alt={item.cover_image_alt || item.title} width={480} height={270} sizes="(max-width: 780px) 100vw, 480px" loading="lazy" className="h-auto w-full" /> : null}
+              {item.cover_image_url ? <ResponsiveMediaImage src={item.cover_image_url} media={item.media_assets} alt={item.cover_image_alt || undefined} fallbackAlt={item.title} width={480} height={270} sizes="(max-width: 780px) 100vw, 480px" loading="lazy" className="h-auto w-full" /> : null}
               <div><span>{item.category}</span><h3><Link href={"/blog/" + item.slug}>{item.title}</Link></h3><p>{item.excerpt}</p>
                 <Link href={"/blog/" + item.slug}>مطالعه مقاله <b aria-hidden="true">←</b></Link></div>
             </article>)}</div>
