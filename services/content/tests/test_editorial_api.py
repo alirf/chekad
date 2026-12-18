@@ -579,6 +579,7 @@ def test_seo_create_update_and_read_are_admin_only():
         "status": "published",
         "seo_title": "Must not be stored",
     }
-    assert c.post("/admin/articles", json=payload).status_code == 401
-    assert c.put("/admin/articles/1", json=payload).status_code == 401
+    same_origin = {"Origin": "http://testserver"}
+    assert c.post("/admin/articles", json=payload, headers=same_origin).status_code == 401
+    assert c.put("/admin/articles/1", json=payload, headers=same_origin).status_code == 401
     assert c.get("/admin/articles").status_code == 401

@@ -70,7 +70,7 @@ export default async function CmsPage({
         <header className="mb-10">
           <h1 className="text-3xl font-black leading-relaxed text-slate-900">{page.title}</h1>
           {page.description && <p className="mt-3 text-base leading-8 text-slate-600">{page.description}</p>}
-          {page.image_url && <img src={page.image_url} alt={page.image_alt || ""} className="mt-7 max-h-[440px] w-full rounded-2xl object-cover" />
+          {page.image_url && <img src={page.image_url} alt={page.image_alt || ""} className="mt-7 max-h-[440px] w-full rounded-2xl object-cover" />}
         </header>
         <div className={page.layout === "split" ? "grid gap-8 md:grid-cols-2" : "space-y-9"}>
           {(page.sections || []).map((section, index) => (

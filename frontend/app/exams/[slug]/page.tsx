@@ -76,7 +76,7 @@ export default async function ExamDetailPage({
           <span className="eyebrow">{fieldLabel}</span>
           <h1 className="section-heading">{exam.title}</h1>
           <p className="text-sm text-slate-500">{statusLabel}{exam.stage ? ` · ${exam.stage}` : ""}</p>
-          {exam.cover_image_url && <img src={exam.cover_image_url} alt={exam.cover_image_alt || ""} className="my-7 w-full rounded-2xl object-cover" />
+          {exam.cover_image_url && <img src={exam.cover_image_url} alt={exam.cover_image_alt || ""} className="my-7 w-full rounded-2xl object-cover" />}}}}
           {exam.description && <p className="whitespace-pre-wrap leading-9 text-slate-700">{exam.description}</p>}
           {exam.starts_at && <p className="mt-4 text-sm text-slate-600">زمان برگزاری: {exam.starts_at}</p>}
           {exam.duration_minutes > 0 && <p className="mt-2 text-sm text-slate-600">مدت آزمون: {exam.duration_minutes} دقیقه</p>}

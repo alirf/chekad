@@ -348,6 +348,7 @@ def test_profile_seo_create_and_update_require_admin():
         "field": "physics",
         "seo_title": "Must not be stored",
     }
-    assert c.post("/admin/tutors", json=payload).status_code == 401
-    assert c.put("/admin/tutors/1", json=payload).status_code == 401
+    same_origin = {"Origin": "http://testserver"}
+    assert c.post("/admin/tutors", json=payload, headers=same_origin).status_code == 401
+    assert c.put("/admin/tutors/1", json=payload, headers=same_origin).status_code == 401
     assert c.get("/admin/tutors").status_code == 401
