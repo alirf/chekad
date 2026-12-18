@@ -104,6 +104,12 @@ def test_page_sections_and_layout_round_trip():
         "sections": [
             {"type": "heading", "title": "Our mission", "body": "Make olympiad learning accessible"},
             {"type": "features", "title": "What we do", "items": ["Physics", "Computer"]},
+            {
+                "type": "image",
+                "image_url": "https://cdn.example.org/cms-section.webp",
+                "image_alt": "CMS section image alternative",
+                "title": "CMS section image caption",
+            },
         ],
         "status": "published",
     }
@@ -113,6 +119,8 @@ def test_page_sections_and_layout_round_trip():
     assert public.status_code == 200
     assert public.json()["layout"] == "wide"
     assert public.json()["sections"][1]["items"] == ["Physics", "Computer"]
+    assert public.json()["sections"][2]["image_alt"] == "CMS section image alternative"
+    assert public.json()["sections"][2]["title"] == "CMS section image caption"
     assert "id" not in public.json()
     assert "status" not in public.json()
     assert "id" not in c.get("/pages").json()[0]
@@ -236,6 +244,20 @@ def test_page_rejects_unsafe_section_image():
     payload = {
         "slug": "unsafe-image", "title": "Unsafe",
         "sections": [{"type": "image", "image_url": "javascript:alert(1)"}],
+    }
+    assert client().post("/admin/pages", json=payload).status_code == 422
+
+
+def test_page_section_alt_text_has_accessible_length_limit():
+    app.dependency_overrides[require_admin] = admin
+    payload = {
+        "slug": "long-image-alt",
+        "title": "Long image alt",
+        "sections": [{
+            "type": "image",
+            "image_url": "https://cdn.example.org/long-alt.webp",
+            "image_alt": "x" * 251,
+        }],
     }
     assert client().post("/admin/pages", json=payload).status_code == 422
 
