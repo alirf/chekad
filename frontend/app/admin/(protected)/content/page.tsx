@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { MarkdownContent } from "../../../../components/markdown-content";
 import { QuestionTaxonomyManager } from "../../../../components/question-taxonomy-manager";
+import { ResourceCategoryManager } from "../../../../components/resource-category-manager";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 type Kind = "articles" | "exams" | "pages" | "mentors" | "tutors" | "questions" | "question-sets" | "resources";
@@ -45,7 +46,7 @@ const defaults: Record<Kind, Values> = {
   tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", ...seoDefaults, status: "active", is_public: "true" },
   questions: { slug: "", title: "", prompt: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_type: "short_answer", options: "", image_url: "", image_alt: "", image_caption: "", image_width: "", image_height: "", attachment_url: "", attachment_name: "", attachment_size_bytes: "", year: "", stage: "", source_owner: "", source_reference: "", permission_status: "unknown", permission_note: "", solution_explanation: "", solution_status: "draft", ...seoDefaults, status: "draft" },
   "question-sets": { slug: "", title: "", description: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_ids: "", permission_status: "unknown", permission_note: "", ...seoDefaults, status: "draft" },
-  resources: { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", resource_type: "book", author: "", publisher: "", publication_year: "", isbn: "", language: "fa", publication_permission_status: "unknown", permission_reference: "", permission_note: "", ...seoDefaults, status: "draft" },
+  resources: { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", category_id: "", resource_kind: "book", year: "", stage: "", exam_organization: "", translator: "", edition: "", page_count: "", cover_image_url: "", cover_image_alt: "", resource_type: "book", author: "", publisher: "", publication_year: "", isbn: "", language: "fa", publication_permission_status: "unknown", permission_reference: "", permission_note: "", ...seoDefaults, status: "draft" },
 };
 const endpoints: Record<Kind, string> = {
   articles: "/api/content/admin/articles",
@@ -130,7 +131,17 @@ const fieldNames: Record<string, string> = {
   solution_status: "وضعیت انتشار راه‌حل",
   question_ids: "شناسه سؤال‌ها (با کاما جدا کنید)",
   track: "مسیر آموزشی",
-  resource_type: "نوع منبع",
+  resource_type: "نوع فایل اصلی",
+  resource_kind: "دسته محتوایی منبع",
+  category_id: "دسته‌بندی مرکز منابع",
+  year: "سال آزمون / انتشار آرشیوی",
+  stage: "مرحله / نوبت آزمون",
+  exam_organization: "برگزارکننده آزمون",
+  translator: "مترجم",
+  edition: "ویرایش",
+  page_count: "تعداد صفحه",
+  cover_image_url: "تصویر جلد",
+  cover_image_alt: "متن جایگزین تصویر جلد",
   author: "نویسنده",
   publisher: "ناشر",
   publication_year: "سال انتشار",
@@ -467,6 +478,12 @@ export default function AdminPage() {
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-lg font-extrabold">{selected ? "ویرایش مورد انتخاب‌شده" : "ایجاد مورد جدید"}</h2>
             {(kind === "questions" || kind === "question-sets") && <QuestionTaxonomyManager />}
+            {kind === "resources" && (
+              <ResourceCategoryManager
+                selectedCategoryId={values.category_id || ""}
+                onSelectCategory={(categoryId) => setValues((current) => ({ ...current, category_id: categoryId }))}
+              />
+            )}
             <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2"><h3 className="border-b border-slate-100 pb-2 text-sm font-extrabold text-slate-800">اطلاعات اصلی</h3></div>
               {fields.map((field) => {
@@ -528,6 +545,7 @@ export default function AdminPage() {
                   </fieldset>
                 );
                 if (seoFields.includes(field)) return null;
+                if (field === "category_id") return null;
                 if (field === "subject_id") {
                   const scopedSubjects = questionSubjects.filter((item) =>
                     item.status === "active" && item.track === values.track && item.field === values.field
@@ -620,6 +638,7 @@ export default function AdminPage() {
                   question_type: ["short_answer", "multiple_choice", "calculation", "proof", "other"],
                   solution_status: ["draft", "published"],
                   resource_type: ["book", "pdf"],
+                  resource_kind: ["book", "pdf", "handout", "sample_question", "problem_set", "past_exam", "past_exam_answer", "solution"],
                   permission_status: ["unknown", "under_review", "approved", "rejected", "revoked"],
                   publication_permission_status: ["unknown", "under_review", "approved", "rejected", "revoked"],
                   is_public: ["true", "false"],
