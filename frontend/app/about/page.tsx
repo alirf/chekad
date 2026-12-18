@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { getCmsPageMetadata } from "../../lib/cms-pages";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
-import { buildContentMetadata } from "../../lib/content-seo";
-import { getCmsPage } from "../../lib/cms-pages";
+import { getCmsPageMetadata } from "../../lib/cms-pages";
 import { Breadcrumbs } from "../../components/site-ui";
 import "./about.css";
 
@@ -12,16 +12,7 @@ const fallbackMetadata: Metadata = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getCmsPage("about").catch(() => null);
-  if (!page) return fallbackMetadata;
-  return buildContentMetadata({
-    record: page,
-    title: page.title,
-    description: page.description,
-    pathname: "/about",
-    featureImageUrl: page.image_url,
-    featureImageAlt: page.image_alt,
-  });
+  return getCmsPageMetadata({ slug: "about", pathname: "/about", fallback: fallbackMetadata });
 }
 
 const principles = [
