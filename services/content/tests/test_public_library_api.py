@@ -876,7 +876,7 @@ def test_resource_topics_multi_category_access_level_and_advanced_filters():
             "category_ids": [root_category.json()["id"], leaf_category.json()["id"]],
             "topic_ids": [mechanics_topic.json()["id"]],
             "resource_kind": "book", "level": "advanced", "audience": "high_school",
-            "round": "first", "access_level": "public", "source_reference": "https://publisher.example.org/book",
+            "round": "first", "exam_organization": "کمیته ملی المپیاد", "access_level": "public", "source_reference": "https://publisher.example.org/book",
             "license_name": "مجوز ناشر", "source_owner": "مالک اثر نمونه", "author": "نویسنده نمونه", "publisher": "ناشر نمونه",
             "language": "fa", "publication_permission_status": "approved",
             "permission_note": "مجوز انتشار مستند شده است.", "status": "published", "robots_index": True,
