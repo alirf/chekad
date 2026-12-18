@@ -598,6 +598,29 @@ def admin_pages(db: Session = Depends(get_db), _: dict = Depends(require_admin))
     return [page_dict(x, include_focus_terms=True) for x in db.query(models.SitePage).order_by(models.SitePage.id.desc()).all()]
 
 
+@app.get("/admin/pages/by-slug/{slug}/preview")
+def preview_admin_page(
+    slug: str,
+    response: Response,
+    db: Session = Depends(get_db),
+    _: dict = Depends(require_admin),
+):
+    """Return a CMS page for an authenticated, non-cacheable editorial preview."""
+    if len(slug) > 120 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+        raise HTTPException(404, "page not found")
+
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Vary"] = "Cookie"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+    response.headers["Referrer-Policy"] = "no-referrer"
+
+    row = db.query(models.SitePage).filter_by(slug=slug).first()
+    if not row:
+        raise HTTPException(404, "page not found")
+    return page_dict(row)
+
+
 @app.post("/admin/pages", status_code=201)
 def create_page(payload: PageInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     image_url_is_safe(payload.image_url)
