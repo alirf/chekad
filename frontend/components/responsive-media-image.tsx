@@ -41,7 +41,7 @@ export function ResponsiveMediaImage({
   const imageWidth = width || metadata?.width;
   const imageHeight = height || metadata?.height;
   const decorative = isDecorative ?? metadata?.is_decorative === true;
-  const resolvedAlt = decorative ? "" : (alt?.trim() || metadata?.alt_text?.trim() || "");
+  const resolvedAlt = decorative ? "" : (metadata?.alt_text?.trim() || alt?.trim() || "");
   const style: CSSProperties = {
     ...(aspectRatio ? { aspectRatio } : {}),
     ...(metadata && Number.isFinite(metadata.focal_x) && Number.isFinite(metadata.focal_y)
