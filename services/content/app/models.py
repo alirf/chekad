@@ -158,7 +158,16 @@ class QuestionTopic(Base):
     )
     id = Column(Integer, primary_key=True)
     subject_id = Column(Integer, ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=False, index=True)
-    parent_topic_id = Column(Integer, ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True, index=True)
+    parent_topic_id = Column(
+        Integer,
+        ForeignKey(
+            "question_topics.id",
+            ondelete="RESTRICT",
+            name="fk_question_topics_parent_topic_id_question_topics",
+        ),
+        nullable=True,
+        index=True,
+    )
     slug = Column(String(100), nullable=False)
     title = Column(String(160), nullable=False)
     status = Column(String(16), nullable=False, default="active", server_default="active", index=True)
@@ -178,8 +187,26 @@ class SampleQuestion(SeoMetadataMixin, Base):
     prompt = Column(Text, nullable=False)
     track = Column(String(20), nullable=False)
     field = Column(String(32), nullable=False)
-    subject_id = Column(Integer, ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=True, index=True)
-    topic_id = Column(Integer, ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True, index=True)
+    subject_id = Column(
+        Integer,
+        ForeignKey(
+            "question_subjects.id",
+            ondelete="RESTRICT",
+            name="fk_sample_questions_subject_id_question_subjects",
+        ),
+        nullable=True,
+        index=True,
+    )
+    topic_id = Column(
+        Integer,
+        ForeignKey(
+            "question_topics.id",
+            ondelete="RESTRICT",
+            name="fk_sample_questions_topic_id_question_topics",
+        ),
+        nullable=True,
+        index=True,
+    )
     topic = Column(String(160), nullable=False, default="")
     difficulty = Column(String(24), nullable=False, default="intermediate")
     question_type = Column(String(24), nullable=False, default="short_answer")
@@ -213,8 +240,26 @@ class QuestionSet(SeoMetadataMixin, Base):
     description = Column(Text, nullable=False, default="")
     track = Column(String(20), nullable=False)
     field = Column(String(32), nullable=False)
-    subject_id = Column(Integer, ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=True, index=True)
-    topic_id = Column(Integer, ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True, index=True)
+    subject_id = Column(
+        Integer,
+        ForeignKey(
+            "question_subjects.id",
+            ondelete="RESTRICT",
+            name="fk_question_sets_subject_id_question_subjects",
+        ),
+        nullable=True,
+        index=True,
+    )
+    topic_id = Column(
+        Integer,
+        ForeignKey(
+            "question_topics.id",
+            ondelete="RESTRICT",
+            name="fk_question_sets_topic_id_question_topics",
+        ),
+        nullable=True,
+        index=True,
+    )
     topic = Column(String(160), nullable=True)
     difficulty = Column(String(24), nullable=True)
     permission_status = Column(String(20), nullable=False, default="unknown")

@@ -44,7 +44,16 @@ def upgrade() -> None:
         "question_topics",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("subject_id", sa.Integer(), sa.ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("parent_topic_id", sa.Integer(), sa.ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True),
+        sa.Column(
+            "parent_topic_id",
+            sa.Integer(),
+            sa.ForeignKey(
+                "question_topics.id",
+                ondelete="RESTRICT",
+                name="fk_question_topics_parent_topic_id_question_topics",
+            ),
+            nullable=True,
+        ),
         sa.Column("slug", sa.String(100), nullable=False),
         sa.Column("title", sa.String(160), nullable=False),
         sa.Column("status", sa.String(16), nullable=False, server_default="active"),
@@ -63,11 +72,21 @@ def upgrade() -> None:
     )
 
     with op.batch_alter_table("sample_questions") as batch:
-        batch.add_column(
-            sa.Column("subject_id", sa.Integer(), sa.ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=True)
+        batch.add_column(sa.Column("subject_id", sa.Integer(), nullable=True))
+        batch.add_column(sa.Column("topic_id", sa.Integer(), nullable=True))
+        batch.create_foreign_key(
+            "fk_sample_questions_subject_id_question_subjects",
+            "question_subjects",
+            ["subject_id"],
+            ["id"],
+            ondelete="RESTRICT",
         )
-        batch.add_column(
-            sa.Column("topic_id", sa.Integer(), sa.ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True)
+        batch.create_foreign_key(
+            "fk_sample_questions_topic_id_question_topics",
+            "question_topics",
+            ["topic_id"],
+            ["id"],
+            ondelete="RESTRICT",
         )
         batch.add_column(sa.Column("options", sa.JSON(), nullable=True))
         batch.add_column(sa.Column("image_url", sa.String(1000), nullable=True))
@@ -83,11 +102,21 @@ def upgrade() -> None:
     op.create_index("ix_sample_questions_subject_topic", "sample_questions", ["subject_id", "topic_id"])
 
     with op.batch_alter_table("question_sets") as batch:
-        batch.add_column(
-            sa.Column("subject_id", sa.Integer(), sa.ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=True)
+        batch.add_column(sa.Column("subject_id", sa.Integer(), nullable=True))
+        batch.add_column(sa.Column("topic_id", sa.Integer(), nullable=True))
+        batch.create_foreign_key(
+            "fk_question_sets_subject_id_question_subjects",
+            "question_subjects",
+            ["subject_id"],
+            ["id"],
+            ondelete="RESTRICT",
         )
-        batch.add_column(
-            sa.Column("topic_id", sa.Integer(), sa.ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True)
+        batch.create_foreign_key(
+            "fk_question_sets_topic_id_question_topics",
+            "question_topics",
+            ["topic_id"],
+            ["id"],
+            ondelete="RESTRICT",
         )
         batch.add_column(sa.Column("difficulty", sa.String(24), nullable=True))
     op.create_index("ix_question_sets_subject_id", "question_sets", ["subject_id"])
@@ -100,6 +129,8 @@ def downgrade() -> None:
     op.drop_index("ix_question_sets_topic_id", table_name="question_sets")
     op.drop_index("ix_question_sets_subject_id", table_name="question_sets")
     with op.batch_alter_table("question_sets") as batch:
+        batch.drop_constraint("fk_question_sets_topic_id_question_topics", type_="foreignkey")
+        batch.drop_constraint("fk_question_sets_subject_id_question_subjects", type_="foreignkey")
         batch.drop_column("difficulty")
         batch.drop_column("topic_id")
         batch.drop_column("subject_id")
@@ -108,6 +139,8 @@ def downgrade() -> None:
     op.drop_index("ix_sample_questions_topic_id", table_name="sample_questions")
     op.drop_index("ix_sample_questions_subject_id", table_name="sample_questions")
     with op.batch_alter_table("sample_questions") as batch:
+        batch.drop_constraint("fk_sample_questions_topic_id_question_topics", type_="foreignkey")
+        batch.drop_constraint("fk_sample_questions_subject_id_question_subjects", type_="foreignkey")
         batch.drop_column("attachment_size_bytes")
         batch.drop_column("attachment_name")
         batch.drop_column("attachment_storage_key")
