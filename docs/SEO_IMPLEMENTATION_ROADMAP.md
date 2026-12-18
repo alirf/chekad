@@ -12,7 +12,7 @@
 - فناوری‌های مشاهده‌شده در مخزن: Next.js App Router 16، TypeScript، React، FastAPI، SQLAlchemy، PostgreSQL، Nginx و Docker Compose.
 - زبان اصلی وب‌سایت: فارسی؛ ویژگی‌های سند و صفحات عمومی باید با `lang="fa"`، `dir="rtl"` و تنظیمات محلی فارسی سازگار باشند.
 - تاریخ تدوین: 2026-12-18
-- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08 و 09 تکمیل شده‌اند؛ مرحله 01 بنا به دستور مالک SKIPPED است.**
+- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08 و 09 تکمیل شده‌اند؛ مرحله 01 بنا به دستور مالک SKIPPED است؛ مرحله 10 در حال اجرا است.**
 
 ---
 
@@ -1046,6 +1046,28 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س�
 ### معیار پذیرش
 
 مدیر برای استفاده از تصویر جدید فقط فایل و اطلاعات آن را از پنل ثبت کند؛ تمام نسخه‌ها، Alt، ابعاد، URL و Cache به‌طور خودکار مدیریت شوند.
+
+### گزارش اجرای فعلی — IN_PROGRESS — 2026-12-19
+
+کارهای پیاده‌سازی‌شده و آزمون‌شده:
+
+- Registry رسانه و پردازش تصویر سمت سرور در مدل‌های `MediaAsset`، `MediaAssetVariant` و `MediaAssetReference` پیاده‌سازی شده‌اند. Migrationهای موجود این بخش `0016_media_assets` و `0017_media_focal_point` هستند.
+- آپلود تصویر با سقف حجم، MIME و Signature، محدودیت Pixel، استخراج ابعاد واقعی، نرمال‌سازی جهت تصویر، تولید WebP در اندازه‌های Responsive، Preview خصوصی و ذخیره در Volume رسانه پیاده‌سازی شده است.
+- پنل کتابخانه رسانه، Preview و تنظیم Crop/نقطه کانونی، انتخاب Media Asset از فرم محتوا، Progress آپلود، حذف کنترل‌شده و اتصال نقش‌دار به محتوا در دسترس است.
+- رندر مشترک `ResponsiveMediaImage` از `picture/srcSet/sizes`، ابعاد واقعی ثبت‌شده، Alt و Caption، وضعیت تزئینی، Lazy/Eager و Priority، نقطه کانونی و Fallback برند استفاده می‌کند. در خطای منبع Responsive، Sourceهای خراب پیش از فعال‌شدن Fallback غیرفعال می‌شوند.
+- اعتبارسنجی URL تصویر در Content و People فقط رسانه داخلی یا HTTPS روی Host دقیقاً مجاز را می‌پذیرد. متغیر `MEDIA_ALLOWED_EXTERNAL_HOSTS` به Compose و `.env.example` اضافه شده و مقدار نمونه آن خالی است.
+- Alt، Caption و وضعیت تزئینی اختصاصی هر اتصال در `MediaAssetReference` حفظ می‌شود و تغییر پیش‌فرض‌های خود Asset دیگر Metadata محتوای دیگر را بازنویسی نمی‌کند.
+- API مالک‌محور `GET /media/metadata/owners` اضافه شده است تا تصاویر Mentor و Tutor، Metadata همان پروفایل را دریافت کنند؛ Metadata یک مالک به پروفایل دیگر نشت نمی‌کند.
+- PDF و فایل‌های غیرتصویری از این Pipeline جدا مانده‌اند؛ Migration تازه‌ای برای این ادامه لازم نبود و هیچ داده یا Volumeای حذف، بازسازی یا جابه‌جا نشد.
+- تست‌های Content و People روی Commit `919328109ec83487cb682cb4235af547dcada73a` موفق بودند: Content با ۴۹ تست و People با ۲۴ تست. اجرای API: https://github.com/alirf/chekad/actions/runs/50400043493
+- روی Commit نهایی کد `5ed125277bb11ca7624be859ddf4d3eb5a4a2dfd`، همه Jobهای `CHEKAD quality checks` موفق شدند؛ از جمله Media Contract، ESLint، TypeScript، Next.js Production Build، SEO HTTP smoke، API/Migrationهای Application و Authentication، PostgreSQL E2E و TLS Gateway: https://github.com/alirf/chekad/actions/runs/50400186616
+
+موارد باقی‌مانده پیش از DONE:
+
+- Workflow فعلی تست مستقل Browser/Viewport با Playwright یا Cypress ندارد و بازبینی واقعی در Viewport موبایل برای تأیید نبود Overflow انجام نشده است. قرارداد Media، HTML/SSR، Build و HTTP smoke موفق‌اند، اما این‌ها جای آزمون واقعی Layout در مرورگر موبایل را نمی‌گیرند.
+- در محیط Production باید مقدار `MEDIA_ALLOWED_EXTERNAL_HOSTS` با Hostهای دقیق و مورداعتماد CDN پر شود؛ مقدار خالی در نمونه عمداً سیاست پیش‌فرض منع تصاویر خارجی را حفظ می‌کند.
+
+**به دلیل تأیید‌نشدن آزمون Viewport موبایل، وضعیت مرحله عمداً IN_PROGRESS باقی می‌ماند و معیار پذیرش کامل اعلام نمی‌شود.**
 
 ---
 
