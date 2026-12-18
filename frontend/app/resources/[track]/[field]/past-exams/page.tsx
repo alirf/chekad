@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumbs } from "../../../../../../components/site-ui";
-import { buildContentMetadata } from "../../../../../../lib/content-seo";
-import { getResourcePage, RESOURCE_TRACKS } from "../../../../../../lib/resource-center";
-import { isValidResourceTrackField } from "../../../../../../lib/routes";
+import { Breadcrumbs } from "../../../../../components/site-ui";
+import { buildContentMetadata } from "../../../../../lib/content-seo";
+import { getResourcePage, RESOURCE_TRACKS } from "../../../../../lib/resource-center";
+import { isValidResourceTrackField } from "../../../../../lib/routes";
 
 export const dynamic = "force-dynamic";
 
