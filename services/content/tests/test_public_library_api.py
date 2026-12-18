@@ -702,3 +702,98 @@ def test_resource_listing_supports_track_level_filters_search_and_server_paginat
 
     invalid_track = c.get("/resources", params={"track": "physics"})
     assert invalid_track.status_code == 422
+
+
+
+def test_resource_supports_multiple_permission_gated_attachments(tmp_path, monkeypatch):
+    import app.main as content_main
+
+    monkeypatch.setattr(content_main, "MEDIA_DIR", tmp_path)
+    c = client()
+    resource = c.post(
+        "/admin/resources",
+        json={
+            "slug": "archive-exam-1404", "title": "آزمون آرشیوی فیزیک",
+            "track": "olympiad", "field": "physics", "resource_kind": "past_exam",
+            "year": 1404, "stage": "مرحله اول", "status": "draft", "robots_index": False,
+        },
+    )
+    assert resource.status_code == 201, resource.text
+    resource_id = resource.json()["id"]
+
+    booklet = c.post(
+        f"/admin/resources/{resource_id}/attachments",
+        data={
+            "display_title": "دفترچه سؤال", "attachment_kind": "booklet",
+            "status": "published", "publication_permission_status": "approved",
+            "permission_note": "مجوز دفترچه در پرونده آزمون ثبت شده است.",
+        },
+        files={"file": ("booklet.pdf", b"%PDF-1.4\\nbooklet\\n%%EOF\\n", "application/pdf")},
+    )
+    assert booklet.status_code == 201, booklet.text
+    answer = c.post(
+        f"/admin/resources/{resource_id}/attachments",
+        data={
+            "display_title": "پاسخ‌نامه کلیدی", "attachment_kind": "answer_key",
+            "status": "published", "publication_permission_status": "approved",
+            "permission_reference": "https://rights.example.org/archive/answer-key",
+        },
+        files={"file": ("answer.pdf", b"%PDF-1.4\\nanswer\\n%%EOF\\n", "application/pdf")},
+    )
+    assert answer.status_code == 201, answer.text
+
+    draft = c.post(
+        f"/admin/resources/{resource_id}/attachments",
+        data={"display_title": "ضمیمه پیش‌نویس", "attachment_kind": "solution"},
+        files={"file": ("draft.pdf", b"%PDF-1.4\\ndraft\\n%%EOF\\n", "application/pdf")},
+    )
+    assert draft.status_code == 201, draft.text
+    assert len(c.get(f"/admin/resources/{resource_id}/attachments").json()) == 3
+
+    invalid_publish = c.put(
+        f"/admin/resources/{resource_id}/attachments/{draft.json()['id']}",
+        json={
+            "display_title": "ضمیمه پیش‌نویس", "description": "", "attachment_kind": "solution",
+            "sort_order": 0, "status": "published", "publication_permission_status": "unknown",
+        },
+    )
+    assert invalid_publish.status_code == 422
+
+    published = c.put(
+        f"/admin/resources/{resource_id}",
+        json={
+            "slug": "archive-exam-1404", "title": "آزمون آرشیوی فیزیک",
+            "track": "olympiad", "field": "physics", "resource_kind": "past_exam",
+            "year": 1404, "stage": "مرحله اول", "status": "published",
+            "publication_permission_status": "approved",
+            "permission_note": "مجوز انتشار مجموعه آزمون در پرونده ثبت شده است.",
+            "robots_index": True,
+            "canonical_path": "/resources/olympiad/physics/items/archive-exam-1404",
+        },
+    )
+    assert published.status_code == 200, published.text
+    public = c.get("/resources/olympiad/physics/items/archive-exam-1404")
+    assert public.status_code == 200
+    assert [item["attachment_kind"] for item in public.json()["attachments"]] == ["booklet", "answer_key"]
+    assert "storage_key" not in public.json()["attachments"][0]
+
+    for item in public.json()["attachments"]:
+        download = c.get(item["download_url"])
+        assert download.status_code == 200
+        assert download.headers["x-robots-tag"] == "noindex, nofollow"
+        assert download.headers["x-content-type-options"] == "nosniff"
+    assert c.get(f"/resources/olympiad/physics/items/archive-exam-1404/attachments/{draft.json()['id']}/download").status_code == 404
+
+    revoked = {
+        "slug": "archive-exam-1404", "title": "آزمون آرشیوی فیزیک",
+        "track": "olympiad", "field": "physics", "resource_kind": "past_exam",
+        "year": 1404, "stage": "مرحله اول", "status": "draft",
+        "publication_permission_status": "revoked", "permission_note": "مجوز لغو شد.",
+        "robots_index": False,
+    }
+    assert c.put(f"/admin/resources/{resource_id}", json=revoked).status_code == 200
+    assert c.get(public.json()["attachments"][0]["download_url"]).status_code == 404
+
+    deleted = c.delete(f"/admin/resources/{resource_id}/attachments/{answer.json()['id']}")
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": True}

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 import httpx
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func, or_, text
@@ -617,6 +617,37 @@ class LearningResourceInput(SEOInput):
             raise ValueError("برای تأیید مجوز منبع باید مرجع یا یادداشت مستند ثبت شود.")
         if self.robots_index and self.publication_permission_status != "approved":
             raise ValueError("منبع بدون تأیید مجوز نمی‌تواند ایندکس شود.")
+        return self
+
+
+class ResourceAttachmentInput(BaseModel):
+    display_title: str = Field(min_length=1, max_length=240)
+    description: str = Field(default="", max_length=5000)
+    attachment_kind: Literal["booklet", "answer_key", "solution", "supplement"] = "supplement"
+    sort_order: int = Field(default=0, ge=0, le=100000)
+    status: Literal["draft", "published"] = "draft"
+    publication_permission_status: Literal["unknown", "under_review", "approved", "rejected", "revoked"] = "unknown"
+    permission_reference: str | None = Field(default=None, max_length=1000)
+    permission_note: str | None = Field(default=None, max_length=3000)
+
+    @field_validator("permission_reference")
+    @classmethod
+    def validate_attachment_permission_reference(cls, value):
+        if value:
+            parsed = urlsplit(value)
+            if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+                raise ValueError("مرجع مجوز باید یک نشانی HTTPS معتبر باشد.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_attachment_publication(self):
+        if self.status == "published" and self.publication_permission_status != "approved":
+            raise ValueError("انتشار ضمیمه بدون تأیید صریح مجوز مجاز نیست.")
+        if self.publication_permission_status == "approved" and not (
+            (self.permission_reference and self.permission_reference.strip())
+            or (self.permission_note and self.permission_note.strip())
+        ):
+            raise ValueError("برای تأیید مجوز ضمیمه باید مرجع یا یادداشت مستند ثبت شود.")
         return self
 
 
@@ -2170,6 +2201,30 @@ def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = F
     return data
 
 
+def resource_attachment_dict(row: models.ResourceAttachment, *, public: bool = False, track: str | None = None, field: str | None = None, slug: str | None = None):
+    data = {
+        "id": row.id,
+        "display_title": row.display_title,
+        "description": row.description,
+        "attachment_kind": row.attachment_kind,
+        "media_type": row.media_type,
+        "size_bytes": row.size_bytes,
+        "sort_order": row.sort_order,
+    }
+    if public:
+        data["download_url"] = f"/resources/{track}/{field}/items/{slug}/attachments/{row.id}/download"
+    else:
+        data.update({
+            "resource_id": row.resource_id,
+            "original_filename": row.original_filename,
+            "status": row.status,
+            "publication_permission_status": row.publication_permission_status,
+            "permission_reference": row.permission_reference,
+            "permission_note": row.permission_note,
+        })
+    return data
+
+
 def require_published_questions(db: Session, ids: list[int]) -> list[models.SampleQuestion]:
     if not ids:
         return []
@@ -2955,7 +3010,44 @@ def public_resource(track: str, field: str, slug: str, db: Session = Depends(get
     row = _public_resource_query(db).filter_by(slug=slug, track=track, field=field).first()
     if not row:
         raise HTTPException(404, "resource not found")
-    return resource_dict(row, public=True)
+    data = resource_dict(row, public=True)
+    attachments = db.query(models.ResourceAttachment).filter_by(
+        resource_id=row.id, status="published", publication_permission_status="approved"
+    ).order_by(models.ResourceAttachment.sort_order, models.ResourceAttachment.id).all()
+    data["attachments"] = [
+        resource_attachment_dict(item, public=True, track=track, field=field, slug=slug)
+        for item in attachments
+    ]
+    return data
+
+
+def _stored_attachment_path(storage_key: str | None) -> Path | None:
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\\.pdf", storage_key):
+        return None
+    return MEDIA_DIR / "resources" / "attachments" / storage_key
+
+
+@app.get("/resources/{track}/{field}/items/{slug}/attachments/{attachment_id}/download")
+def download_resource_attachment(track: str, field: str, slug: str, attachment_id: int, db: Session = Depends(get_db)):
+    try:
+        validate_resource_taxonomy(track, field)
+    except ValueError as exc:
+        raise HTTPException(404, "resource not found") from exc
+    resource = _public_resource_query(db).filter_by(slug=slug, track=track, field=field).first()
+    if resource is None:
+        raise HTTPException(404, "resource not found")
+    attachment = db.query(models.ResourceAttachment).filter_by(
+        id=attachment_id, resource_id=resource.id, status="published", publication_permission_status="approved"
+    ).first()
+    if attachment is None:
+        raise HTTPException(404, "resource attachment not found")
+    path = _stored_attachment_path(attachment.storage_key)
+    if path is None or not path.is_file():
+        raise HTTPException(404, "resource attachment file not found")
+    return FileResponse(
+        path, media_type="application/pdf", filename=attachment.original_filename,
+        headers={"X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400"},
+    )
 
 
 def _stored_pdf_path(storage_key: str | None) -> Path | None:
@@ -2980,7 +3072,113 @@ def download_resource_pdf(slug: str, db: Session = Depends(get_db)):
 
 @app.get("/admin/resources")
 def admin_resources(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-    return [resource_dict(row, include_focus_terms=True) for row in db.query(models.LearningResource).order_by(models.LearningResource.id.desc()).all()]
+    resources = db.query(models.LearningResource).order_by(models.LearningResource.id.desc()).all()
+    result = []
+    for row in resources:
+        data = resource_dict(row, include_focus_terms=True)
+        data["attachments"] = [
+            resource_attachment_dict(item)
+            for item in db.query(models.ResourceAttachment).filter_by(resource_id=row.id).order_by(models.ResourceAttachment.sort_order, models.ResourceAttachment.id).all()
+        ]
+        result.append(data)
+    return result
+
+
+@app.get("/admin/resources/{resource_id}/attachments")
+def admin_resource_attachments(resource_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    if db.get(models.LearningResource, resource_id) is None:
+        raise HTTPException(404, "resource not found")
+    rows = db.query(models.ResourceAttachment).filter_by(resource_id=resource_id).order_by(models.ResourceAttachment.sort_order, models.ResourceAttachment.id).all()
+    return [resource_attachment_dict(row) for row in rows]
+
+
+@app.post("/admin/resources/{resource_id}/attachments", status_code=201)
+async def upload_resource_attachment(
+    resource_id: int,
+    file: UploadFile = File(...),
+    display_title: str = Form(...),
+    description: str = Form(""),
+    attachment_kind: Literal["booklet", "answer_key", "solution", "supplement"] = Form("supplement"),
+    sort_order: int = Form(0),
+    status: Literal["draft", "published"] = Form("draft"),
+    publication_permission_status: Literal["unknown", "under_review", "approved", "rejected", "revoked"] = Form("unknown"),
+    permission_reference: str | None = Form(None),
+    permission_note: str | None = Form(None),
+    db: Session = Depends(get_db),
+    _: dict = Depends(require_admin),
+):
+    resource = db.get(models.LearningResource, resource_id)
+    if resource is None:
+        raise HTTPException(404, "resource not found")
+    if file.content_type != "application/pdf":
+        raise HTTPException(415, "فقط فایل PDF پذیرفته می‌شود.")
+    if status == "published" and publication_permission_status != "approved":
+        raise HTTPException(422, "انتشار ضمیمه بدون تأیید صریح مجوز مجاز نیست.")
+    if publication_permission_status == "approved" and not ((permission_reference or "").strip() or (permission_note or "").strip()):
+        raise HTTPException(422, "برای تأیید مجوز ضمیمه باید مرجع یا یادداشت مستند ثبت شود.")
+    if permission_reference:
+        parsed = urlsplit(permission_reference)
+        if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+            raise HTTPException(422, "مرجع مجوز باید یک نشانی HTTPS معتبر باشد.")
+    if not display_title.strip() or len(display_title) > 240 or len(description) > 5000 or sort_order < 0 or sort_order > 100000:
+        raise HTTPException(422, "مشخصات ضمیمه معتبر نیست.")
+    content = await file.read(MAX_PDF_BYTES + 1)
+    if len(content) > MAX_PDF_BYTES:
+        raise HTTPException(413, "حجم PDF نباید بیشتر از ۲۵ مگابایت باشد.")
+    if not content.startswith(b"%PDF-") or b"%%EOF" not in content[-2048:]:
+        raise HTTPException(415, "ساختار فایل PDF معتبر نیست.")
+    original = re.split(r"[\\\\/]", file.filename or "attachment.pdf")[-1]
+    original = re.sub(r"[\\x00-\\x1f\\x7f]", "", original).strip()[:255] or "attachment.pdf"
+    storage_key = f"{uuid4().hex}.pdf"
+    directory = MEDIA_DIR / "resources" / "attachments"
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / storage_key
+    target.write_bytes(content)
+    row = models.ResourceAttachment(
+        resource_id=resource_id, storage_key=storage_key, original_filename=original,
+        display_title=display_title.strip(), description=description.strip(),
+        attachment_kind=attachment_kind, media_type="application/pdf", size_bytes=len(content),
+        sort_order=sort_order, status=status,
+        publication_permission_status=publication_permission_status,
+        permission_reference=permission_reference, permission_note=permission_note,
+    )
+    db.add(row)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        target.unlink(missing_ok=True)
+        raise
+    db.refresh(row)
+    return resource_attachment_dict(row)
+
+
+@app.put("/admin/resources/{resource_id}/attachments/{attachment_id}")
+def update_resource_attachment(
+    resource_id: int, attachment_id: int, payload: ResourceAttachmentInput,
+    db: Session = Depends(get_db), _: dict = Depends(require_admin),
+):
+    row = db.query(models.ResourceAttachment).filter_by(id=attachment_id, resource_id=resource_id).first()
+    if row is None:
+        raise HTTPException(404, "resource attachment not found")
+    for key, value in payload.model_dump().items():
+        setattr(row, key, value)
+    db.commit()
+    db.refresh(row)
+    return resource_attachment_dict(row)
+
+
+@app.delete("/admin/resources/{resource_id}/attachments/{attachment_id}")
+def delete_resource_attachment(resource_id: int, attachment_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.query(models.ResourceAttachment).filter_by(id=attachment_id, resource_id=resource_id).first()
+    if row is None:
+        raise HTTPException(404, "resource attachment not found")
+    path = _stored_attachment_path(row.storage_key)
+    db.delete(row)
+    db.commit()
+    if path:
+        path.unlink(missing_ok=True)
+    return {"deleted": True}
 
 
 @app.post("/admin/resources", status_code=201)
@@ -3064,8 +3262,15 @@ def delete_resource(resource_id: int, db: Session = Depends(get_db), _: dict = D
     if not row:
         raise HTTPException(404, "resource not found")
     old_path = _stored_pdf_path(row.pdf_storage_key)
+    attachment_paths = [
+        _stored_attachment_path(item.storage_key)
+        for item in db.query(models.ResourceAttachment).filter_by(resource_id=resource_id).all()
+    ]
     db.delete(row)
     db.commit()
     if old_path:
         old_path.unlink(missing_ok=True)
+    for attachment_path in attachment_paths:
+        if attachment_path:
+            attachment_path.unlink(missing_ok=True)
     return {"deleted": True}

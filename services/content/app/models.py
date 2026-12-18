@@ -343,6 +343,31 @@ class LearningResource(SeoMetadataMixin, Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class ResourceAttachment(Base):
+    """Individually permission-gated file attached to a public library resource."""
+
+    __tablename__ = "resource_attachments"
+    __table_args__ = (
+        Index("ix_resource_attachments_resource_status_order", "resource_id", "status", "sort_order"),
+    )
+    id = Column(Integer, primary_key=True)
+    resource_id = Column(Integer, ForeignKey("learning_resources.id", ondelete="CASCADE"), nullable=False, index=True)
+    storage_key = Column(String(64), nullable=False, unique=True)
+    original_filename = Column(String(255), nullable=False)
+    display_title = Column(String(240), nullable=False)
+    description = Column(Text, nullable=False, default="")
+    attachment_kind = Column(String(24), nullable=False, default="supplement", server_default="supplement")
+    media_type = Column(String(80), nullable=False, default="application/pdf", server_default="application/pdf")
+    size_bytes = Column(Integer, nullable=False)
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    status = Column(String(16), nullable=False, default="draft", server_default="draft", index=True)
+    publication_permission_status = Column(String(20), nullable=False, default="unknown", server_default="unknown")
+    permission_reference = Column(String(1000), nullable=True)
+    permission_note = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class ExamRegistration(Base):
     __tablename__ = "exam_registrations"
     __table_args__ = (
