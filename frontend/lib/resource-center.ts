@@ -110,8 +110,8 @@ export async function getResourceSitemapEntries(): Promise<ResourceSitemapEntry[
       let cursor: ResourceCategory | undefined = category;
       while (cursor) {
         chain.unshift(cursor);
-        const parentId = cursor.parent_id;
-        cursor = parentId ? categories.find((item) => item.id === parentId) : undefined;
+        const parentId: number | null = cursor.parent_id;
+        cursor = parentId !== null ? categories.find((item) => item.id === parentId) : undefined;
       }
       entries.push({
         url: `/resources/${track}/${field}/categories/${chain.map((item) => item.slug).join("/")}`,
