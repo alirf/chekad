@@ -9,10 +9,10 @@ assert.match(image, /<picture\b/, "responsive images must use a picture element"
 assert.match(image, /<source\s+type="image\/webp"\s+srcSet=/, "WebP variants must be exposed as a picture source");
 assert.match(image, /variant\.width\}w/, "srcSet candidates must carry intrinsic width descriptors");
 assert.match(image, /sizes=\{sizes\}/, "the responsive source must receive a sizes contract");
-assert.match(image, /width=\{imageWidth\}/, "the original intrinsic width must be emitted");
-assert.match(image, /height=\{imageHeight\}/, "the original intrinsic height must be emitted");
+assert.match(image, /width: imageWidth/, "the original intrinsic width must be emitted");
+assert.match(image, /height: imageHeight/, "the original intrinsic height must be emitted");
 assert.match(image, /loading=\{priority \? "eager" : loading \|\| "lazy"\}/, "non-critical images must lazy-load and priority images must load eagerly");
-assert.match(image, /fetchPriority=\{\s*"high"/, "priority images must receive high fetch priority");
+assert.match(image, /fetchPriority:\s*"high"/, "priority images must receive high fetch priority");
 assert.match(image, /metadata\?\.focal_x[\s\S]*metadata\?\.focal_y/, "the focal point must affect the crop position");
 assert.match(image, /decorative \? ""/, "decorative images must have an empty alternative");
 assert.match(image, /metadata\?\.alt_text/, "registered descriptive alternative text must be consumed");
