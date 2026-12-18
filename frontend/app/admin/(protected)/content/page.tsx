@@ -495,11 +495,17 @@ export default function AdminPage() {
       payload.mentor_tracks = tracks;
       payload.field = values.field || null;
     }
-    setBusy(true); setError(""); setMessage("");
     if (kind === "pages") {
       try { payload.sections = JSON.parse(values.sections || "[]"); }
-      catch { setBusy(false); setError("ساختار بخش‌های صفحه معتبر نیست."); return; }
+      catch { setError("ساختار بخش‌های صفحه معتبر نیست."); return; }
     }
+    try {
+      if (mediaOwnerType()) buildMediaReferences();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "مشخصات دسترس‌پذیری تصویر معتبر نیست.");
+      return;
+    }
+    setBusy(true); setError(""); setMessage("");
     if (kind === "questions" || kind === "question-sets") {
       payload.subject_id = values.subject_id.trim() ? Number(values.subject_id) : null;
       payload.topic_id = values.topic_id.trim() ? Number(values.topic_id) : null;
@@ -604,6 +610,7 @@ export default function AdminPage() {
         </nav>
         {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         {message && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}</p>}
+        {mediaProgress !== null && <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800"><div className="mb-2 flex items-center justify-between"><span>بارگذاری و پردازش تصویر</span><strong>{mediaProgress.toLocaleString("fa-IR")}%</strong></div><div className="h-2 overflow-hidden rounded-full bg-blue-100"><div className="h-full rounded-full bg-blue-700 transition-[width]" style={{ width: `${mediaProgress}%` }} /></div></div>}
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,1.3fr)]">
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-extrabold">محتوای ثبت‌شده</h2><button type="button" onClick={() => { setPdfFile(null); setSelected(null); setSavedPageSlug(null); setValues(defaults[kind]); setMessage(""); }} className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700">مورد جدید</button></div>

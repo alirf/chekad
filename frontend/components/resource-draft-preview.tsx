@@ -20,9 +20,23 @@ export function ResourceDraftPreview({ resourceId }: { resourceId: number }) {
   const [resource, setResource] = useState<PreviewResource | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [mediaPreviewUrls, setMediaPreviewUrls] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let active = true;
+    fetch("/api/content/admin/media", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return [];
+        const data = await response.json().catch(() => []);
+        return Array.isArray(data) ? data as Array<{ url: string; preview_url: string }> : [];
+      })
+      .then((items) => {
+        if (!active) return;
+        const map: Record<string, string> = {};
+        for (const item of items) map[item.url] = item.preview_url;
+        setMediaPreviewUrls(map);
+      })
+      .catch(() => undefined);
     fetch("/api/content/admin/resources", { credentials: "same-origin", cache: "no-store" })
       .then(async (response) => {
         const data = await response.json().catch(() => []);
@@ -48,7 +62,7 @@ export function ResourceDraftPreview({ resourceId }: { resourceId: number }) {
       <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">این صفحه فقط برای بازبینی مدیر است؛ وضعیت Draft و اطلاعات مجوز در آن نمایش داده می‌شود و به‌عنوان صفحه عمومی یا قابل ایندکس ارائه نمی‌شود.</p>
       <article className="rounded-2xl border border-slate-200 bg-white p-6">
         <div className="mb-4 flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-slate-100 px-3 py-1">{resource.status}</span><span className="rounded-full bg-slate-100 px-3 py-1">مجوز: {resource.publication_permission_status || "نامشخص"}</span><span className="rounded-full bg-slate-100 px-3 py-1">Noindex: {resource.robots_index ? "خیر" : "بله"}</span><span className="rounded-full bg-slate-100 px-3 py-1">دسترسی: {resource.access_level === "restricted" ? "محدود" : "عمومی"}</span></div>
-        {resource.cover_image_url && <img src={resource.cover_image_url} alt={resource.cover_image_alt || ""} className="mb-5 max-h-72 w-full rounded-xl object-contain" />}
+        {resource.cover_image_url && <img src={mediaPreviewUrls[resource.cover_image_url] || resource.cover_image_url} alt={resource.cover_image_alt || ""} width={1200} height={675} className="mb-5 max-h-72 w-full rounded-xl object-contain" />}
         <p className="text-xs text-slate-500">{resource.track} · {resource.field} · {resource.resource_kind || resource.resource_type}</p>
         <h2 className="mt-2 text-2xl font-black text-slate-900">{resource.title}</h2>
         {resource.description && <p className="mt-4 whitespace-pre-line leading-8 text-slate-700">{resource.description}</p>}
