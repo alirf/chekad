@@ -42,6 +42,16 @@ const page = {
   og_image_url: null,
   og_image_alt: null,
 };
+const cmsOverrideFixtures = {
+  about: { pathname: "/about", title: "CMS-managed About title" },
+  home: { pathname: "/", title: "CMS-managed Home title" },
+  contact: { pathname: "/contact", title: "CMS-managed Contact title" },
+  privacy: { pathname: "/privacy", title: "CMS-managed Privacy title" },
+  mentorship: { pathname: "/mentorship", title: "CMS-managed Mentorship title" },
+  "olympiad-physics": { pathname: "/olympiads/physics", title: "CMS-managed Physics title" },
+  "olympiad-computer": { pathname: "/olympiads/computer", title: "CMS-managed Computer title" },
+};
+
 const exam = {
   slug: "known-exam",
   title: "Published fixture exam",
@@ -125,18 +135,24 @@ const contentServer = createServer((request, response) => {
     response.writeHead(200).end(JSON.stringify(page));
     return;
   }
-  if (pathname === "/pages/about") {
-    response.writeHead(200).end(JSON.stringify({
-      ...page,
-      slug: "about",
-      title: "CMS-managed About title",
-      description: "CMS-managed About description.",
-      content: "Server-rendered CMS about override body.",
-      seo_title: "CMS About SEO title",
-      seo_description: "CMS About SEO description.",
-      canonical_path: "/about",
-    }));
-    return;
+  if (pathname.startsWith("/pages/")) {
+    const slug = decodeURIComponent(pathname.slice("/pages/".length));
+    const fixture = cmsOverrideFixtures[slug];
+    if (fixture) {
+      response.writeHead(200).end(JSON.stringify({
+        ...page,
+        slug,
+        title: fixture.title,
+        description: `CMS-managed description for ${slug}.`,
+        content: `Server-rendered CMS override body for ${slug}.`,
+        seo_title: `CMS ${slug} SEO title`,
+        seo_description: `CMS ${slug} SEO description.`,
+        canonical_path: fixture.pathname,
+        robots_index: true,
+        robots_follow: true,
+      }));
+      return;
+    }
   }
   if (pathname.startsWith("/pages/")) {
     response.writeHead(404).end(JSON.stringify({ detail: "page not found" }));
@@ -315,15 +331,17 @@ try {
   assert.ok(pageHtml.includes("chekad-logo.svg"));
   assertCanonical(pageHtml, "/pages/known-page");
 
-  const aboutResponse = await fetch(base + "/about");
-  assert.equal(aboutResponse.status, 200);
-  const aboutHtml = await aboutResponse.text();
-  assert.match(aboutHtml, /CMS-managed About title/);
-  assert.match(aboutHtml, /Server-rendered CMS about override body/);
-  assert.match(aboutHtml, /CMS About SEO title/);
-  assert.match(aboutHtml, /name="description" content="CMS About SEO description\."/);
-  assert.doesNotMatch(aboutHtml, /هر مسیر جدی/);
-  assertCanonical(aboutHtml, "/about");
+  for (const [slug, fixture] of Object.entries(cmsOverrideFixtures)) {
+    const response = await fetch(base + fixture.pathname);
+    assert.equal(response.status, 200, `CMS override route ${fixture.pathname} must be available`);
+    const html = await response.text();
+    assert.ok(html.includes(fixture.title), `CMS title must be server-rendered for ${fixture.pathname}`);
+    assert.ok(html.includes(`Server-rendered CMS override body for ${slug}.`));
+    assert.ok(html.includes(`CMS ${slug} SEO title`));
+    assert.ok(html.includes(`name="description" content="CMS ${slug} SEO description."`));
+    assert.ok(html.includes('content="index, follow"'));
+    assertCanonical(html, fixture.pathname);
+  }
 
   const tutorResponse = await fetch(base + "/tutoring/42");
   assert.equal(tutorResponse.status, 200);
