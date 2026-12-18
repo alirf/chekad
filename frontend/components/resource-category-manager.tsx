@@ -12,6 +12,15 @@ type Category = {
   description: string;
   status: "active" | "inactive";
   sort_order: number;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  robots_index?: boolean;
+  robots_follow?: boolean;
+  og_title?: string | null;
+  og_description?: string | null;
+  og_image_url?: string | null;
+  og_image_alt?: string | null;
+  focus_terms?: string[];
 };
 
 type Props = {
@@ -38,6 +47,15 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
   const [description, setDescription] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
   const [status, setStatus] = useState<"active" | "inactive">("active");
+  const [seoTitle, setSeoTitle] = useState("");
+  const [seoDescription, setSeoDescription] = useState("");
+  const [robotsIndex, setRobotsIndex] = useState(false);
+  const [robotsFollow, setRobotsFollow] = useState(true);
+  const [ogTitle, setOgTitle] = useState("");
+  const [ogDescription, setOgDescription] = useState("");
+  const [ogImageUrl, setOgImageUrl] = useState("");
+  const [ogImageAlt, setOgImageAlt] = useState("");
+  const [focusTerms, setFocusTerms] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -77,6 +95,15 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
     setDescription("");
     setSortOrder("0");
     setStatus("active");
+    setSeoTitle("");
+    setSeoDescription("");
+    setRobotsIndex(false);
+    setRobotsFollow(true);
+    setOgTitle("");
+    setOgDescription("");
+    setOgImageUrl("");
+    setOgImageAlt("");
+    setFocusTerms("");
     setError("");
   }
 
@@ -90,6 +117,15 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
     setDescription(category.description || "");
     setSortOrder(String(category.sort_order));
     setStatus(category.status);
+    setSeoTitle(category.seo_title || "");
+    setSeoDescription(category.seo_description || "");
+    setRobotsIndex(Boolean(category.robots_index));
+    setRobotsFollow(category.robots_follow !== false);
+    setOgTitle(category.og_title || "");
+    setOgDescription(category.og_description || "");
+    setOgImageUrl(category.og_image_url || "");
+    setOgImageAlt(category.og_image_alt || "");
+    setFocusTerms((category.focus_terms || []).join("\\n"));
     setError("");
   }
 
@@ -107,8 +143,15 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
         description,
         sort_order: Number(sortOrder || 0),
         status,
-        robots_index: false,
-        robots_follow: true,
+        seo_title: seoTitle.trim() || null,
+        seo_description: seoDescription.trim() || null,
+        robots_index: robotsIndex,
+        robots_follow: robotsFollow,
+        og_title: ogTitle.trim() || null,
+        og_description: ogDescription.trim() || null,
+        og_image_url: ogImageUrl.trim() || null,
+        og_image_alt: ogImageAlt.trim() || null,
+        focus_terms: focusTerms.split("\\n").map((term) => term.trim()).filter(Boolean),
       };
       const response = await fetch(
         editingId ? `/api/content/admin/resource-categories/${editingId}` : "/api/content/admin/resource-categories",
@@ -215,6 +258,22 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
         <label className="sm:col-span-2 text-xs font-semibold text-slate-700">توضیحات
           <textarea rows={2} value={description} onChange={(event) => setDescription(event.target.value)} maxLength={5000} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" />
         </label>
+        <div className="sm:col-span-2 mt-2 border-t border-slate-200 pt-3">
+          <h4 className="mb-3 text-sm font-extrabold text-slate-800">تنظیمات سئوی دسته</h4>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-slate-700">عنوان سئو<input value={seoTitle} onChange={(event) => setSeoTitle(event.target.value)} maxLength={240} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" /></label>
+            <label className="text-xs font-semibold text-slate-700">توضیحات متا<input value={seoDescription} onChange={(event) => setSeoDescription(event.target.value)} maxLength={320} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" /></label>
+            <label className="text-xs font-semibold text-slate-700">عنوان Open Graph<input value={ogTitle} onChange={(event) => setOgTitle(event.target.value)} maxLength={240} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" /></label>
+            <label className="text-xs font-semibold text-slate-700">توضیح Open Graph<input value={ogDescription} onChange={(event) => setOgDescription(event.target.value)} maxLength={320} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" /></label>
+            <label className="text-xs font-semibold text-slate-700">تصویر Open Graph (HTTPS یا رسانه داخلی)<input value={ogImageUrl} onChange={(event) => setOgImageUrl(event.target.value)} maxLength={1000} dir="ltr" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" /></label>
+            <label className="text-xs font-semibold text-slate-700">متن جایگزین تصویر<input value={ogImageAlt} onChange={(event) => setOgImageAlt(event.target.value)} maxLength={250} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" /></label>
+            <label className="sm:col-span-2 text-xs font-semibold text-slate-700">عبارت‌های هدف (هر مورد در یک خط)<textarea rows={2} value={focusTerms} onChange={(event) => setFocusTerms(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" /></label>
+            <div className="sm:col-span-2 flex flex-wrap gap-5 text-xs font-semibold text-slate-700">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={robotsIndex} onChange={(event) => setRobotsIndex(event.target.checked)} /> اجازه ایندکس (فقط با محتوای کافی)</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={robotsFollow} onChange={(event) => setRobotsFollow(event.target.checked)} /> دنبال‌کردن لینک‌ها</label>
+            </div>
+          </div>
+        </div>
         <div className="sm:col-span-2 flex flex-wrap gap-2">
           <button type="button" disabled={busy || !slug.trim() || !title.trim()} onClick={() => void save()} className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "در حال ذخیره..." : editingId ? "ذخیره دسته" : "ایجاد دسته"}</button>
           {editingId && <button type="button" disabled={busy} onClick={reset} className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold">انصراف از ویرایش</button>}
