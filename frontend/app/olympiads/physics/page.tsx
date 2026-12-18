@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
+import { getCmsPageMetadata } from "../../../lib/cms-pages";
 import Link from "next/link";
 import { CmsPageOverride } from "../../../components/cms-page-override";
 import { Breadcrumbs } from "../../../components/site-ui";
 import { RemotePeople } from "../../../components/remote-people";
 import "./physics.css";
 
-export const metadata: Metadata = {
+const fallbackMetadata: Metadata = {
   title: "المپیاد فیزیک | چکاد",
   description: "با خدمات منتورینگ و کلاس خصوصی چکاد، مسیر المپیاد فیزیک را هدفمندتر دنبال کن.",
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getCmsPageMetadata({ slug: "olympiad-physics", pathname: "/olympiads/physics", fallback: fallbackMetadata });
+}
 
 const abilities = [
   {
