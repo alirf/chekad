@@ -50,6 +50,12 @@ const draftPage = {
   content: "Server-rendered draft preview content.",
   sections: [
     { type: "heading", title: "Draft preview section", body: "Rendered draft section body." },
+    {
+      type: "image",
+      image_url: "https://cdn.example.org/draft-preview.webp",
+      image_alt: "Draft preview image alternative",
+      title: "Draft preview image caption",
+    },
   ],
   layout: "standard",
   image_url: null,
@@ -58,6 +64,7 @@ const draftPage = {
   robots_index: false,
   robots_follow: true,
 };
+let aboutOverrideMode = "published";
 const cmsOverrideFixtures = {
   about: { pathname: "/about", title: "CMS-managed About title" },
   home: { pathname: "/", title: "CMS-managed Home title" },
@@ -66,6 +73,25 @@ const cmsOverrideFixtures = {
   mentorship: { pathname: "/mentorship", title: "CMS-managed Mentorship title" },
   "olympiad-physics": { pathname: "/olympiads/physics", title: "CMS-managed Physics title" },
   "olympiad-computer": { pathname: "/olympiads/computer", title: "CMS-managed Computer title" },
+};
+
+let lifecycleStatus = "published";
+let lifecycleTitle = "CMS lifecycle initial title";
+let lifecycleSeoTitle = "CMS lifecycle initial SEO title";
+const lifecyclePage = {
+  slug: "lifecycle-page",
+  title: lifecycleTitle,
+  description: "CMS lifecycle fixture description.",
+  content: "CMS lifecycle initial body.",
+  sections: [],
+  layout: "standard",
+  image_url: null,
+  image_alt: null,
+  seo_title: lifecycleSeoTitle,
+  seo_description: "CMS lifecycle fixture SEO description.",
+  canonical_path: "/pages/lifecycle-page",
+  robots_index: true,
+  robots_follow: true,
 };
 
 const exam = {
@@ -159,6 +185,22 @@ const contentServer = createServer((request, response) => {
     return;
   }
 
+  if (pathname === "/pages/lifecycle-page") {
+    if (lifecycleStatus !== "published") {
+      response.writeHead(404).end(JSON.stringify({ detail: "page not found" }));
+    } else {
+      response.writeHead(200).end(JSON.stringify({
+        ...lifecyclePage,
+        title: lifecycleTitle,
+        seo_title: lifecycleSeoTitle,
+        content: lifecycleTitle === "CMS lifecycle initial title"
+          ? "CMS lifecycle initial body."
+          : "CMS lifecycle updated body.",
+      }));
+    }
+    return;
+  }
+
   if (pathname === "/pages/known-page") {
     response.writeHead(200).end(JSON.stringify(page));
     return;
@@ -167,6 +209,14 @@ const contentServer = createServer((request, response) => {
     const slug = decodeURIComponent(pathname.slice("/pages/".length));
     const fixture = cmsOverrideFixtures[slug];
     if (fixture) {
+      if (slug === "about" && aboutOverrideMode === "missing") {
+        response.writeHead(404).end(JSON.stringify({ detail: "page not found" }));
+        return;
+      }
+      if (slug === "about" && aboutOverrideMode === "error") {
+        response.writeHead(503).end(JSON.stringify({ detail: "service unavailable" }));
+        return;
+      }
       response.writeHead(200).end(JSON.stringify({
         ...page,
         slug,
@@ -373,11 +423,55 @@ try {
   const previewHtml = await authorizedPreview.text();
   assert.match(previewHtml, /Draft-only CMS fixture/);
   assert.match(previewHtml, /Rendered draft section body/);
+  assert.match(previewHtml, /alt="Draft preview image alternative"/);
   assert.match(previewHtml, /پیش‌نمایش مدیریتی/);
   assert.match(previewHtml, /name="robots" content="noindex, nofollow"/);
+  assert.equal(authorizedPreview.headers.get("x-robots-tag"), "noindex, nofollow, noarchive");
+  assert.equal(authorizedPreview.headers.get("cache-control"), "private, no-store, max-age=0");
+  assert.equal(authorizedPreview.headers.get("referrer-policy"), "no-referrer");
+  assert.equal((previewHtml.match(/<h1(?:\s|>)/g) || []).length, 1);
+  assert.match(previewHtml, /id="main-content"/);
   assert.doesNotMatch(previewHtml, /<link rel="canonical"/);
   assert.doesNotMatch(previewHtml, /preview-admin-token/);
   assert.equal(authorizedPreview.headers.get("cache-control")?.includes("no-store"), true);
+
+  const lifecycleFirst = await fetch(base + "/pages/lifecycle-page");
+  assert.equal(lifecycleFirst.status, 200);
+  const lifecycleFirstHtml = await lifecycleFirst.text();
+  assert.match(lifecycleFirstHtml, /CMS lifecycle initial title/);
+  assert.match(lifecycleFirstHtml, /CMS lifecycle initial SEO title/);
+  assertCanonical(lifecycleFirstHtml, "/pages/lifecycle-page");
+
+  lifecycleTitle = "CMS lifecycle updated title";
+  lifecycleSeoTitle = "CMS lifecycle updated SEO title";
+  const lifecycleUpdated = await fetch(base + "/pages/lifecycle-page");
+  assert.equal(lifecycleUpdated.status, 200);
+  const lifecycleUpdatedHtml = await lifecycleUpdated.text();
+  assert.match(lifecycleUpdatedHtml, /CMS lifecycle updated title/);
+  assert.match(lifecycleUpdatedHtml, /CMS lifecycle updated SEO title/);
+  assert.doesNotMatch(lifecycleUpdatedHtml, /CMS lifecycle initial title/);
+
+  lifecycleStatus = "draft";
+  const lifecycleUnpublished = await fetch(base + "/pages/lifecycle-page", { redirect: "manual" });
+  assert.equal(lifecycleUnpublished.status, 404);
+  const lifecycleUnpublishedHtml = await lifecycleUnpublished.text();
+  assert.doesNotMatch(lifecycleUnpublishedHtml, /CMS lifecycle updated title/);
+  assert.match(lifecycleUnpublishedHtml, /name="robots" content="noindex"/);
+
+  lifecycleStatus = "published";
+  lifecycleTitle = "CMS lifecycle republished title";
+  lifecycleSeoTitle = "CMS lifecycle republished SEO title";
+  const lifecycleRepublished = await fetch(base + "/pages/lifecycle-page");
+  assert.equal(lifecycleRepublished.status, 200);
+  const lifecycleRepublishedHtml = await lifecycleRepublished.text();
+  assert.match(lifecycleRepublishedHtml, /CMS lifecycle republished title/);
+  assert.match(lifecycleRepublishedHtml, /CMS lifecycle republished SEO title/);
+
+  lifecycleStatus = "deleted";
+  assert.equal((await fetch(base + "/pages/lifecycle-page", { redirect: "manual" })).status, 404);
+  lifecycleStatus = "published";
+  lifecycleTitle = "CMS lifecycle initial title";
+  lifecycleSeoTitle = "CMS lifecycle initial SEO title";
 
   const pageResponse = await fetch(base + "/pages/known-page");
   assert.equal(pageResponse.status, 200);
@@ -391,6 +485,8 @@ try {
   assert.match(pageHtml, /content="noindex, follow"/);
   assert.ok(pageHtml.includes("chekad-logo.svg"));
   assertCanonical(pageHtml, "/pages/known-page");
+  assert.equal((pageHtml.match(/<h1(?:\s|>)/g) || []).length, 1);
+  assert.match(pageHtml, /id="main-content"/);
 
   for (const [slug, fixture] of Object.entries(cmsOverrideFixtures)) {
     const response = await fetch(base + fixture.pathname);
@@ -401,8 +497,24 @@ try {
     assert.ok(html.includes(`CMS ${slug} SEO title`));
     assert.ok(html.includes(`name="description" content="CMS ${slug} SEO description."`));
     assert.ok(html.includes('content="index, follow"'));
+    assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, `CMS route ${fixture.pathname} must have exactly one H1`);
+    assert.match(html, /id="main-content"/);
     assertCanonical(html, fixture.pathname);
   }
+
+  aboutOverrideMode = "missing";
+  const missingOverride = await fetch(base + "/about");
+  assert.equal(missingOverride.status, 200, "a missing static override must retain its route-owned fallback");
+  const missingOverrideHtml = await missingOverride.text();
+  assert.doesNotMatch(missingOverrideHtml, /CMS-managed About title|CMS about SEO title/);
+  assert.equal((missingOverrideHtml.match(/<h1(?:\s|>)/g) || []).length, 1);
+
+  aboutOverrideMode = "error";
+  const failedOverride = await fetch(base + "/about");
+  assert.equal(failedOverride.status, 200, "a CMS outage must retain the static route fallback");
+  const failedOverrideHtml = await failedOverride.text();
+  assert.doesNotMatch(failedOverrideHtml, /CMS-managed About title|CMS about SEO title/);
+  aboutOverrideMode = "published";
 
   const tutorResponse = await fetch(base + "/tutoring/42");
   assert.equal(tutorResponse.status, 200);
