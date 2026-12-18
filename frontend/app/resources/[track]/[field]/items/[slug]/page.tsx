@@ -101,7 +101,8 @@ export default async function ResourceDetailPage({
     let cursor = categories.find((item) => item.id === categoryId);
     while (cursor) {
       chain.unshift(cursor);
-      cursor = cursor.parent_id ? categories.find((item) => item.id === cursor?.parent_id) : undefined;
+      const parentId: number | null = cursor.parent_id;
+      cursor = parentId !== null ? categories.find((item) => item.id === parentId) : undefined;
     }
     return chain.map((item) => item.slug).join("/");
   };
