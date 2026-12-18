@@ -2891,8 +2891,14 @@ def public_resource_categories(
         .group_by(models.LearningResource.category_id)
         .all()
     )
+    descendant_counts = dict(counts)
+    for category_id, count in counts.items():
+        cursor = by_id.get(category_id)
+        while cursor and cursor.parent_id:
+            descendant_counts[cursor.parent_id] = descendant_counts.get(cursor.parent_id, 0) + count
+            cursor = by_id.get(cursor.parent_id)
     return [
-        {**_category_dict(row), "resource_count": counts.get(row.id, 0)}
+        {**_category_dict(row), "resource_count": descendant_counts.get(row.id, 0)}
         for row in rows if row.id in keep
     ]
 

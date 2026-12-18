@@ -669,6 +669,7 @@ def test_resource_categories_are_scoped_hierarchical_and_protect_references():
     public_categories = c.get("/resource-categories?track=olympiad&field=computer")
     assert public_categories.status_code == 200
     assert [item["id"] for item in public_categories.json()] == [root.json()["id"]]
+    assert public_categories.json()[0]["resource_count"] == 1
     assert c.get("/admin/resource-categories").status_code == 200
 
 
