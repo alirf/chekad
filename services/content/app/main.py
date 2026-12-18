@@ -846,7 +846,7 @@ def public_exam_detail(slug: str, db: Session = Depends(get_db)):
     if len(slug) > 160 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
         raise HTTPException(404, "exam not found")
     row = db.query(models.Exam).filter_by(slug=slug).first()
-    if row is None or row.status == "draft":
+    if row is None or row.status not in {"published", "upcoming", "closed", "completed"}:
         raise HTTPException(404, "exam not found")
     return public_exam_dict(row)
 
@@ -1824,6 +1824,7 @@ def student_exam_calendar(
         .filter(
             models.ExamRegistration.student_auth_id == student["id"],
             models.ExamRegistration.status == "registered",
+            models.Exam.track == "olympiad",
             models.Exam.field == student["field"],
             models.Exam.status.in_(("published", "upcoming")),
             models.Exam.starts_at != "",
