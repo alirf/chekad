@@ -2,36 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MarkdownContent } from "../../../components/markdown-content";
 import { EmptyState } from "../../../components/site-ui";
-import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
+import { buildContentMetadata } from "../../../lib/content-seo";
+import { getCmsPage, type CmsPageData } from "../../../lib/cms-pages";
 import { isValidContentSlug } from "../../../lib/routes";
-
-type Section = {
-  type: "heading" | "text" | "image" | "features" | "cta";
-  title?: string;
-  body?: string;
-  image_url?: string;
-  items?: string[];
-  button_label?: string;
-  url?: string;
-};
-type CmsPageData = {
-  slug: string;
-  title: string;
-  description?: string;
-  content?: string;
-  sections?: Section[];
-  layout?: string;
-  image_url?: string | null;
-  image_alt?: string | null;
-} & SEORecord;
-
-async function getCmsPage(slug: string): Promise<CmsPageData | null> {
-  const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
-  const response = await fetch(new URL("/pages/" + encodeURIComponent(slug), origin), { cache: "no-store" });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} for CMS page ${slug}`);
-  return await response.json() as CmsPageData;
-}
 
 export async function generateMetadata({
   params,
