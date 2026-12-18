@@ -27,6 +27,7 @@ type PublicResource = {
   category_id?: number | null;
   cover_image_url?: string | null;
   cover_image_alt?: string | null;
+  attachments?: Array<{ id: number; display_title: string; description: string; attachment_kind: "booklet" | "answer_key" | "solution" | "supplement"; size_bytes: number; download_url: string }>;
   author?: string | null;
   publisher?: string | null;
   publication_year?: number | null;
@@ -122,6 +123,21 @@ export default async function ResourceDetailPage({
           </dl>
           {resource.download_url ? (
             <a href={resource.download_url} rel="noreferrer" className="mt-8 inline-flex rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">دریافت فایل PDF</a>
+          ) : null}
+          {resource.attachments?.length ? (
+            <section className="mt-8 border-t border-slate-200 pt-6">
+              <h2 className="mb-3 text-lg font-extrabold text-slate-900">فایل‌های مرتبط</h2>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {resource.attachments.map((attachment) => (
+                  <li key={attachment.id} className="rounded-xl border border-slate-200 p-4">
+                    <p className="font-bold text-slate-800">{attachment.display_title}</p>
+                    {attachment.description ? <p className="mt-1 text-sm leading-6 text-slate-600">{attachment.description}</p> : null}
+                    <p className="mt-2 text-xs text-slate-500">{attachment.attachment_kind === "booklet" ? "دفترچه" : attachment.attachment_kind === "answer_key" ? "پاسخ‌نامه" : attachment.attachment_kind === "solution" ? "راه‌حل تشریحی" : "ضمیمه"} · {(attachment.size_bytes / 1024 / 1024).toFixed(2)} MB</p>
+                    <a href={attachment.download_url} rel="noreferrer" className="mt-3 inline-flex text-sm font-bold text-blue-700">دریافت فایل</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
         </article>
         <Link href="/resources" className="mt-6 inline-flex text-sm font-bold text-blue-700">بازگشت به مرکز منابع</Link>
