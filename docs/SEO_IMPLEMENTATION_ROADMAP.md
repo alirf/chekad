@@ -12,7 +12,7 @@
 - فناوری‌های مشاهده‌شده در مخزن: Next.js App Router 16، TypeScript، React، FastAPI، SQLAlchemy، PostgreSQL، Nginx و Docker Compose.
 - زبان اصلی وب‌سایت: فارسی؛ ویژگی‌های سند و صفحات عمومی باید با `lang="fa"`، `dir="rtl"` و تنظیمات محلی فارسی سازگار باشند.
 - تاریخ تدوین: 2026-12-18
-- وضعیت کلی: **مراحل 00، 02، 03، 04 و 05 تکمیل شده‌اند؛ مرحله 01 بنا به دستور مالک SKIPPED است.**
+- وضعیت کلی: **مراحل 00، 02، 03، 04، 05 و 06 تکمیل شده‌اند؛ مرحله 01 بنا به دستور مالک SKIPPED است.**
 
 ---
 
@@ -107,7 +107,7 @@
 | 03 | قرارداد مرکزی SEO و فرم‌های سئو در پنل مدیریت | DONE |
 | 04 | SSR صفحات CMS و صفحات محتوایی عمومی | DONE |
 | 05 | SSR و SEO کامل مجله و مقالات | DONE |
-| 06 | SSR و SEO کامل آزمون‌ها و جزئیات آزمون | PENDING |
+| 06 | SSR و SEO کامل آزمون‌ها و جزئیات آزمون | DONE |
 | 07 | SSR و SEO پروفایل مشاوران و مدرسان | PENDING |
 | 08 | طراحی و پیاده‌سازی بانک سؤال و مجموعه سؤال عمومی | PENDING |
 | 09 | مرکز منابع دسته‌بندی‌شده، آرشیو آزمون‌های سال‌های قبل، کتاب‌ها و PDFها | PENDING |
@@ -564,14 +564,56 @@
 - Slug ناموجود HTTP 404 واقعی دهد.
 - Draft و پاسخ صحیح سؤال‌های آزمون افشا نشوند.
 - صفحه‌ی Completed معتبر و صفحه‌ی حذف‌شده رفتار متفاوت داشته باشند.
-- Metadata و Sitemap با وضعیت آزمون هماهنگ باشند.
+- Metadata، Canonical و Robots با وضعیت آزمون هماهنگ باشند. همگام‌سازی Sitemap آزمون‌ها به مرحله 12 موکول می‌شود؛ Route مرکزی Sitemap در همان مرحله ایجاد خواهد شد.
 
 ### معیار پذیرش
 
 انتشار یک آزمون از پنل، صفحه‌ی جزئیات واقعی و اطلاعات سئوی آن را به‌صورت خودکار ایجاد کند؛ هیچ Question یا Answer خصوصی در مسیر عمومی نمایان نشود.
 
----
+### نتیجه اجرای مرحله ۰۶ — 2026-12-18
 
+**وضعیت نهایی: DONE**
+
+#### پیاده‌سازی
+
+- مدل Exam با track، field، exam_type، year، session و published_at توسعه یافت؛ طول ستون رشته برای مقدار experimental_sciences افزایش پیدا کرد و قید سازگاری مسیر/رشته و ایندکس ترکیبی اضافه شد.
+- Migration content_0010_exam_publication ایجاد شد. رکوردهای قدیمی با track=olympiad حفظ شدند؛ چون زمان انتشار تاریخی ثبت نشده بود، published_at آن‌ها عمداً خالی باقی ماند و تاریخ ساختگی تولید نشد.
+- API عمومی GET /exams و GET /exams/{slug} ایجاد/تکمیل شد. DTO عمومی فاقد شناسه داخلی، registration_url، results_published، سؤال، پاسخ، Attempt، اطلاعات ثبت‌نام و کارنامه است.
+- فهرست /exams اطلاعات را از Content Service در Server Component دریافت می‌کند و در HTML اولیه رندر می‌کند؛ صفحه جزئیات /exams/[slug] نیز SSR و دارای Metadata اختصاصی، Canonical، Open Graph، تاریخ و وضعیت واقعی است.
+- Draft و وضعیت‌های نامعتبر از API عمومی پنهان‌اند؛ وضعیت‌های Published، Upcoming، Closed و Completed صفحه عمومی دارند؛ آزمون حذف‌شده پاسخ 404 می‌دهد.
+- پنل مدیریت امکان انتخاب مسیر المپیاد/کنکور، گروه‌های کنکور، سال/نوبت/نوع آزمون و ویرایش SEO، Canonical، Open Graph، وضعیت انتشار و Robots Index را دارد.
+- مسیرهای دانش‌آموزی موجود همچنان فقط آزمون‌های المپیادی را می‌پذیرند. برای آزمون کنکور، تا زمان پیاده‌سازی پنل مربوط، CTA به صفحه ارتباط با چکاد هدایت می‌شود.
+- پنل دانش‌آموزی با noindex, nofollow مشخص شده است. هیچ Event Structured Data یا محتوای خصوصی آزمون به صفحه عمومی اضافه نشده است.
+
+#### تست و شواهد CI
+
+- Content API و Migrationها: 34 تست موفق؛ از جمله حفظ رکورد آزمون قدیمی، جداسازی DTO عمومی، SEO، Draft، آزمون Completed و حذف‌شده.
+- PostgreSQL concurrency و mentorship end-to-end: موفق.
+- Authentication API و Migrationها: موفق.
+- Frontend ESLint و TypeScript: موفق.
+- Next.js production build: موفق.
+- SEO HTTP smoke: موفق؛ شامل SSR فهرست و جزئیات آزمون، Metadata، 404 و Noindex پنل.
+- Production TLS و Docker/Nginx configuration checks: موفق.
+
+CI:
+- [CHEKAD quality checks — موفق](https://github.com/alirf/chekad/actions/runs/50292037131)
+- [Content and people API — موفق](https://github.com/alirf/chekad/actions/runs/50291566071)
+
+#### محدوده‌های عمداً اجرا‌نشده
+
+- sitemap.ts و robots.ts در مخزن وجود نداشتند. ساخت Sitemap پویا برای آزمون‌ها و هماهنگی کامل آن با انتشار/حذف محتوا طبق نقشه‌راه در مرحله 12 انجام می‌شود؛ این مرحله به آن محدوده وارد نشده است.
+- Migration روی دیتابیس Production اجرا نشد؛ هیچ Volume، رسانه، کاربر یا داده Production تغییر نکرد.
+- هیچ آزمون، سؤال، پاسخ، کارنامه یا محتوای واقعی/ساختگی به Production اضافه نشد.
+
+#### Commitهای پیاده‌سازی
+
+- Backend و Migration: a9ce695
+- SSR و رابط عمومی: 77bc5c0
+- اصلاحات اعتبارسنجی، حریم خصوصی، پنل مدیریت و CTA: 0936907 تا 5fa3f8a
+
+آخرین Commit کد مرحله: [5fa3f8a](https://github.com/alirf/chekad/commit/5fa3f8ae86dadb5617ca55509919c29449963539).
+
+---
 ## مرحله 07 — SSR و SEO پروفایل مشاوران و مدرسان
 
 **هدف:** پروفایل عمومی هر مشاور و مدرس صفحه‌ی مستقل، معتبر و قابل جست‌وجو داشته باشد.
