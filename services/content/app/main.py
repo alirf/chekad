@@ -939,40 +939,446 @@ def public_exam_dict(row, db: Session | None = None):
 
 MEDIA_DIR = Path(os.getenv("MEDIA_DIR", "/data/media"))
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_PIXELS = 40_000_000
+RESPONSIVE_IMAGE_WIDTHS = (320, 640, 960, 1280, 1600)
+IMAGE_FORMATS = {
+    "image/jpeg": ("JPEG", "jpg"),
+    "image/png": ("PNG", "png"),
+    "image/webp": ("WEBP", "webp"),
+}
+
+
+def _image_key_from_url(value: str | None) -> str | None:
+    if not value:
+        return None
+    match = re.fullmatch(r"/api/content/media/([a-f0-9]{32}\\.(?:jpg|png|webp))", value)
+    return match.group(1) if match else None
+
+
+def _media_file_path(storage_key: str | None) -> Path | None:
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\\.(?:jpg|png|webp)", storage_key):
+        return None
+    return MEDIA_DIR / storage_key
+
+
+def media_metadata_for_urls(db: Session, urls: list[str | None]) -> dict[str, dict]:
+    """Return responsive metadata only for assets explicitly released to public content."""
+    result: dict[str, dict] = {}
+    for url in dict.fromkeys(item for item in urls if isinstance(item, str) and item):
+        storage_key = _image_key_from_url(url)
+        if storage_key is None:
+            continue
+        asset = db.query(models.MediaAsset).filter_by(storage_key=storage_key).first()
+        if asset is None or asset.status != "published":
+            continue
+        reference = db.query(models.MediaAssetReference).filter_by(
+            asset_id=asset.id, is_public=True
+        ).order_by(models.MediaAssetReference.id).first()
+        if reference is None:
+            continue
+        variants = db.query(models.MediaAssetVariant).filter_by(asset_id=asset.id).order_by(
+            models.MediaAssetVariant.width
+        ).all()
+        result[url] = {
+            "asset_id": asset.id,
+            "display_name": asset.display_name,
+            "mime_type": asset.mime_type,
+            "size_bytes": asset.size_bytes,
+            "width": asset.width,
+            "height": asset.height,
+            "alt_text": reference.alt_text or asset.alt_text,
+            "caption": reference.caption or asset.caption,
+            "is_decorative": reference.is_decorative,
+            "variants": [
+                {
+                    "url": f"/api/content/media/{variant.storage_key}",
+                    "mime_type": variant.mime_type,
+                    "width": variant.width,
+                    "height": variant.height,
+                    "size_bytes": variant.size_bytes,
+                }
+                for variant in variants
+            ],
+        }
+    return result
+
+
+def _media_asset_admin_dict(asset: models.MediaAsset, db: Session):
+    variants = db.query(models.MediaAssetVariant).filter_by(asset_id=asset.id).order_by(
+        models.MediaAssetVariant.width
+    ).all()
+    references = db.query(models.MediaAssetReference).filter_by(asset_id=asset.id).order_by(
+        models.MediaAssetReference.owner_type,
+        models.MediaAssetReference.owner_id,
+        models.MediaAssetReference.purpose,
+        models.MediaAssetReference.sort_order,
+    ).all()
+    return {
+        "id": asset.id,
+        "url": f"/api/content/media/{asset.storage_key}",
+        "preview_url": f"/api/content/admin/media/{asset.id}/preview",
+        "original_filename": asset.original_filename,
+        "display_name": asset.display_name,
+        "mime_type": asset.mime_type,
+        "size_bytes": asset.size_bytes,
+        "width": asset.width,
+        "height": asset.height,
+        "alt_text": asset.alt_text,
+        "caption": asset.caption,
+        "is_decorative": asset.is_decorative,
+        "status": asset.status,
+        "created_at": _article_timestamp(asset.created_at),
+        "variants": [
+            {
+                "url": f"/api/content/media/{variant.storage_key}",
+                "mime_type": variant.mime_type,
+                "width": variant.width,
+                "height": variant.height,
+                "size_bytes": variant.size_bytes,
+            }
+            for variant in variants
+        ],
+        "references": [
+            {
+                "owner_type": item.owner_type,
+                "owner_id": item.owner_id,
+                "purpose": item.purpose,
+                "alt_text": item.alt_text,
+                "caption": item.caption,
+                "is_decorative": item.is_decorative,
+                "is_public": item.is_public,
+                "sort_order": item.sort_order,
+            }
+            for item in references
+        ],
+    }
+
+
+def _normalize_uploaded_image(content: bytes, declared_mime: str):
+    expected_format, extension = IMAGE_FORMATS[declared_mime]
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(BytesIO(content)) as probe:
+                if probe.format != expected_format:
+                    raise ValueError("محتوای فایل با MIME اعلام‌شده مطابقت ندارد.")
+                if getattr(probe, "n_frames", 1) != 1:
+                    raise ValueError("تصویر متحرک پشتیبانی نمی‌شود؛ یک تصویر ثابت بارگذاری کنید.")
+                if probe.width < 1 or probe.height < 1 or probe.width * probe.height > MAX_IMAGE_PIXELS:
+                    raise OverflowError("ابعاد تصویر از سقف مجاز پردازش بیشتر است.")
+                probe.verify()
+
+            with Image.open(BytesIO(content)) as source:
+                image = ImageOps.exif_transpose(source)
+                image.load()
+                width, height = image.size
+                if width < 1 or height < 1 or width * height > MAX_IMAGE_PIXELS:
+                    raise OverflowError("ابعاد تصویر از سقف مجاز پردازش بیشتر است.")
+                has_alpha = "A" in image.getbands() or "transparency" in image.info
+                normalized = image.convert("RGBA" if has_alpha else "RGB")
+
+                original_buffer = BytesIO()
+                if expected_format == "JPEG":
+                    normalized.convert("RGB").save(
+                        original_buffer, format="JPEG", quality=92, optimize=True, progressive=True
+                    )
+                elif expected_format == "PNG":
+                    normalized.save(original_buffer, format="PNG", optimize=True)
+                else:
+                    normalized.save(original_buffer, format="WEBP", quality=92, method=6)
+                original_bytes = original_buffer.getvalue()
+
+                variants = []
+                for target_width in RESPONSIVE_IMAGE_WIDTHS:
+                    if target_width >= width:
+                        continue
+                    target_height = max(1, round(height * target_width / width))
+                    resized = normalized.resize(
+                        (target_width, target_height), Image.Resampling.LANCZOS
+                    )
+                    variant_buffer = BytesIO()
+                    resized.save(variant_buffer, format="WEBP", quality=82, method=6)
+                    variants.append({
+                        "width": target_width,
+                        "height": target_height,
+                        "content": variant_buffer.getvalue(),
+                        "mime_type": "image/webp",
+                    })
+                return {
+                    "extension": extension,
+                    "mime_type": declared_mime,
+                    "width": width,
+                    "height": height,
+                    "original": original_bytes,
+                    "variants": variants,
+                }
+    except OverflowError as exc:
+        raise HTTPException(413, str(exc)) from exc
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+        raise HTTPException(415, "ساختار تصویر معتبر یا قابل پردازش نیست.") from exc
+
+
+def _remove_media_files(storage_keys: list[str]):
+    for storage_key in storage_keys:
+        path = _media_file_path(storage_key)
+        if path is not None:
+            path.unlink(missing_ok=True)
+
+
+def _reconcile_media_asset_status(db: Session, asset_ids: set[int], files_to_remove: list[str]):
+    for asset_id in asset_ids:
+        asset = db.get(models.MediaAsset, asset_id)
+        if asset is None:
+            continue
+        references = db.query(models.MediaAssetReference).filter_by(asset_id=asset_id).all()
+        if any(item.is_public for item in references):
+            asset.status = "published"
+        elif references:
+            asset.status = "draft"
+        else:
+            variants = db.query(models.MediaAssetVariant).filter_by(asset_id=asset_id).all()
+            files_to_remove.extend([asset.storage_key, *[item.storage_key for item in variants]])
+            db.delete(asset)
 
 
 @app.post("/admin/media", status_code=201)
-async def upload_media(file: UploadFile = File(...), _: dict = Depends(require_admin)):
-    """Upload a raster image; SVG and arbitrary files are intentionally rejected."""
-    if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+async def upload_media(
+    file: UploadFile = File(...),
+    display_name: str | None = Form(None),
+    alt_text: str | None = Form(None),
+    caption: str | None = Form(None),
+    is_decorative: bool = Form(False),
+    admin: dict = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Validate, normalize and register a raster image; PDF uploads use separate endpoints."""
+    if file.content_type not in IMAGE_FORMATS:
         raise HTTPException(415, "فقط تصویرهای JPEG، PNG و WebP پذیرفته می‌شوند.")
+    if len(display_name or "") > 240 or len(alt_text or "") > 250 or len(caption or "") > 300:
+        raise HTTPException(422, "مشخصات متنی رسانه بیش از حد مجاز است.")
     content = await file.read(MAX_IMAGE_BYTES + 1)
     if len(content) > MAX_IMAGE_BYTES:
         raise HTTPException(413, "حجم تصویر نباید بیشتر از ۵ مگابایت باشد.")
-    signatures = {
-        "image/jpeg": (content.startswith(b"\xff\xd8\xff"), "jpg"),
-        "image/png": (content.startswith(b"\x89PNG\r\n\x1a\n"), "png"),
-        "image/webp": (len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP", "webp"),
-    }
-    valid, extension = signatures[file.content_type]
-    if not valid:
-        raise HTTPException(415, "محتوای فایل با نوع تصویر اعلام‌شده مطابقت ندارد.")
+    normalized = _normalize_uploaded_image(content, file.content_type)
+    raw_name = re.split(r"[\\\\/]", file.filename or "image")[ -1]
+    original_filename = re.sub(r"[\\x00-\\x1f\\x7f]", "", raw_name).strip()[:255] or "image"
+    display = (display_name or Path(original_filename).stem).strip()[:240] or "تصویر"
+    storage_key = f"{uuid4().hex}.{normalized['extension']}"
+    variant_keys = []
     MEDIA_DIR.mkdir(parents=True, exist_ok=True)
-    filename = f"{uuid4().hex}.{extension}"
-    destination = MEDIA_DIR / filename
-    destination.write_bytes(content)
-    return {"url": f"/api/content/media/{filename}", "filename": filename, "size": len(content)}
+    files_written = []
+    original_path = _media_file_path(storage_key)
+    if original_path is None:
+        raise HTTPException(500, "مسیر ذخیره‌سازی رسانه معتبر نیست.")
+    try:
+        original_path.write_bytes(normalized["original"])
+        files_written.append(storage_key)
+        asset = models.MediaAsset(
+            storage_key=storage_key,
+            original_filename=original_filename,
+            display_name=display,
+            mime_type=normalized["mime_type"],
+            size_bytes=len(normalized["original"]),
+            width=normalized["width"],
+            height=normalized["height"],
+            alt_text=(alt_text or "").strip() or None,
+            caption=(caption or "").strip() or None,
+            is_decorative=is_decorative,
+            status="draft",
+            uploaded_by_admin_id=admin["id"],
+        )
+        db.add(asset)
+        db.flush()
+        for item in normalized["variants"]:
+            variant_key = f"{uuid4().hex}.webp"
+            # The derivative keeps a unique immutable name so it cannot collide with a prior upload.
+            variant_path = _media_file_path(variant_key)
+            if variant_path is None:
+                raise RuntimeError("invalid image variant key")
+            variant_path.write_bytes(item["content"])
+            files_written.append(variant_key)
+            variant = models.MediaAssetVariant(
+                asset_id=asset.id,
+                storage_key=variant_key,
+                size_bytes=len(item["content"]),
+                width=item["width"],
+                height=item["height"],
+                mime_type=item["mime_type"],
+            )
+            db.add(variant)
+        db.commit()
+        db.refresh(asset)
+    except Exception:
+        db.rollback()
+        _remove_media_files(files_written)
+        raise
+    return _media_asset_admin_dict(asset, db)
+
+
+@app.get("/admin/media")
+def admin_media_library(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    rows = db.query(models.MediaAsset).order_by(models.MediaAsset.created_at.desc(), models.MediaAsset.id.desc()).all()
+    return [_media_asset_admin_dict(row, db) for row in rows]
+
+
+@app.get("/admin/media/{asset_id}/preview")
+def preview_admin_media(asset_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    asset = db.get(models.MediaAsset, asset_id)
+    if asset is None:
+        raise HTTPException(404, "media asset not found")
+    path = _media_file_path(asset.storage_key)
+    if path is None or not path.is_file():
+        raise HTTPException(404, "media file not found")
+    return FileResponse(
+        path, media_type=asset.mime_type,
+        headers={
+            "X-Robots-Tag": "noindex, nofollow, noarchive",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store, max-age=0",
+            "Referrer-Policy": "no-referrer",
+        },
+    )
+
+
+@app.get("/media/metadata")
+def public_media_metadata(
+    urls: list[str] = Query(default=[], alias="url"),
+    db: Session = Depends(get_db),
+):
+    if len(urls) > 40:
+        raise HTTPException(422, "تعداد نشانی‌های رسانه بیش از حد مجاز است.")
+    return media_metadata_for_urls(db, urls)
 
 
 @app.get("/media/{filename}")
-def get_media(filename: str):
-    if not re.fullmatch(r"[a-f0-9]{32}\.(jpg|png|webp)", filename):
+def get_media(filename: str, db: Session = Depends(get_db)):
+    if not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\\.(jpg|png|webp)", filename):
         raise HTTPException(404, "media not found")
-    path = MEDIA_DIR / filename
-    if not path.is_file():
+    asset = db.query(models.MediaAsset).filter_by(storage_key=filename).first()
+    variant = None
+    if asset is None:
+        variant = db.query(models.MediaAssetVariant).filter_by(storage_key=filename).first()
+        if variant is not None:
+            asset = db.get(models.MediaAsset, variant.asset_id)
+    if asset is not None:
+        if asset.status != "published" or not db.query(models.MediaAssetReference.id).filter_by(asset_id=asset.id, is_public=True).first():
+            raise HTTPException(404, "media not found")
+        media_type = variant.mime_type if variant else asset.mime_type
+    else:
+        # Legacy, UUID-named files remain readable during the registry rollout.
+        if not re.fullmatch(r"[a-f0-9]{32}\\.(jpg|png|webp)", filename):
+            raise HTTPException(404, "media not found")
+        media_type = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[filename.rsplit(".", 1)[1]]
+    path = _media_file_path(filename)
+    if path is None or not path.is_file():
         raise HTTPException(404, "media not found")
-    media_type = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[path.suffix[1:]]
-    return FileResponse(path, media_type=media_type, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=31536000, immutable"})
+    return FileResponse(
+        path, media_type=media_type,
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "public, max-age=31536000, immutable",
+        },
+    )
+
+
+@app.put("/admin/media/{asset_id}")
+def update_admin_media(asset_id: int, payload: MediaAssetUpdate, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    asset = db.get(models.MediaAsset, asset_id)
+    if asset is None:
+        raise HTTPException(404, "media asset not found")
+    references = db.query(models.MediaAssetReference).filter_by(asset_id=asset_id, is_public=True).all()
+    if any(not payload.is_decorative and not (payload.alt_text or "").strip() for _ in references):
+        raise HTTPException(422, "برای تصویر محتوایی عمومی متن جایگزین توصیفی لازم است؛ در غیر این صورت آن را صریحاً تزئینی علامت بزنید.")
+    asset.display_name = payload.display_name
+    asset.alt_text = payload.alt_text
+    asset.caption = payload.caption
+    asset.is_decorative = payload.is_decorative
+    for reference in db.query(models.MediaAssetReference).filter_by(asset_id=asset_id).all():
+        reference.alt_text = payload.alt_text
+        reference.caption = payload.caption
+        reference.is_decorative = payload.is_decorative
+    db.commit()
+    db.refresh(asset)
+    return _media_asset_admin_dict(asset, db)
+
+
+@app.post("/admin/media/associate")
+def associate_admin_media(payload: MediaAssociationInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    affected_ids = {
+        row.asset_id for row in db.query(models.MediaAssetReference).filter_by(
+            owner_type=payload.owner_type, owner_id=payload.owner_id
+        ).all()
+    }
+    db.query(models.MediaAssetReference).filter_by(
+        owner_type=payload.owner_type, owner_id=payload.owner_id
+    ).delete(synchronize_session=False)
+    db.flush()
+    linked = 0
+    for item in payload.assets:
+        if payload.is_public and not item.is_decorative and not (item.alt_text or "").strip():
+            raise HTTPException(422, "برای تصویر محتوایی عمومی متن جایگزین توصیفی لازم است؛ در غیر این صورت آن را صریحاً تزئینی علامت بزنید.")
+        storage_key = _image_key_from_url(item.url)
+        if storage_key is None:
+            continue
+        asset = db.query(models.MediaAsset).filter_by(storage_key=storage_key).first()
+        if asset is None:
+            # Previously uploaded UUID files stay valid as legacy media; they cannot be registered retroactively without file inspection.
+            continue
+        affected_ids.add(asset.id)
+        db.add(models.MediaAssetReference(
+            asset_id=asset.id,
+            owner_type=payload.owner_type,
+            owner_id=payload.owner_id,
+            purpose=item.purpose,
+            alt_text=(item.alt_text or "").strip() or None,
+            caption=(item.caption or "").strip() or None,
+            is_decorative=item.is_decorative,
+            is_public=payload.is_public,
+            sort_order=item.sort_order,
+        ))
+        linked += 1
+    db.flush()
+    files_to_remove: list[str] = []
+    _reconcile_media_asset_status(db, affected_ids, files_to_remove)
+    db.commit()
+    _remove_media_files(files_to_remove)
+    return {"linked": linked, "owner_type": payload.owner_type, "owner_id": payload.owner_id}
+
+
+@app.delete("/admin/media/owner/{owner_type}/{owner_id}")
+def delete_admin_media_owner(
+    owner_type: Literal["site_page", "article", "exam", "mentor", "tutor", "sample_question", "learning_resource"],
+    owner_id: str,
+    db: Session = Depends(get_db),
+    _: dict = Depends(require_admin),
+):
+    if not re.fullmatch(r"[1-9][0-9]{0,79}", owner_id):
+        raise HTTPException(422, "شناسه محتوای رسانه معتبر نیست.")
+    refs = db.query(models.MediaAssetReference).filter_by(owner_type=owner_type, owner_id=owner_id).all()
+    affected_ids = {row.asset_id for row in refs}
+    db.query(models.MediaAssetReference).filter_by(owner_type=owner_type, owner_id=owner_id).delete(synchronize_session=False)
+    files_to_remove: list[str] = []
+    _reconcile_media_asset_status(db, affected_ids, files_to_remove)
+    db.commit()
+    _remove_media_files(files_to_remove)
+    return {"removed_references": len(refs)}
+
+
+@app.delete("/admin/media/{asset_id}")
+def delete_admin_media(asset_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    asset = db.get(models.MediaAsset, asset_id)
+    if asset is None:
+        raise HTTPException(404, "media asset not found")
+    if db.query(models.MediaAssetReference.id).filter_by(asset_id=asset_id).first():
+        raise HTTPException(409, "ابتدا تصویر را از تمام محتواهای متصل حذف یا جایگزین کنید.")
+    variants = db.query(models.MediaAssetVariant).filter_by(asset_id=asset_id).all()
+    files_to_remove = [asset.storage_key, *[item.storage_key for item in variants]]
+    db.delete(asset)
+    db.commit()
+    _remove_media_files(files_to_remove)
+    return {"deleted": True}
+
+
 
 
 @app.get("/redirects/resolve")
