@@ -936,6 +936,41 @@ def test_resource_topics_multi_category_access_level_and_advanced_filters():
     assert category_items.status_code == 200
     assert next(item for item in category_items.json() if item["id"] == root_category.json()["id"])["resource_count"] == 2
 
+    category_slug_update = c.put(
+        f"/admin/resource-categories/{leaf_category.json()['id']}",
+        json={"slug": "mechanics-library", "title": "کتابخانه مکانیک", "track_scope": "olympiad", "field_scope": "physics", "parent_id": root_category.json()["id"]},
+    )
+    assert category_slug_update.status_code == 200, category_slug_update.text
+    category_redirect = c.get(
+        "/redirects/resolve",
+        params={"path": "/resources/olympiad/physics/categories/physics-library/mechanics"},
+    )
+    assert category_redirect.status_code == 200
+    assert category_redirect.json()["target_path"] == "/resources/olympiad/physics/categories/physics-library/mechanics-library"
+
+    resource_slug_update = c.put(
+        f"/admin/resources/{public_resource.json()['id']}",
+        json={
+            "slug": "classical-mechanics-reference", "title": "کتاب مرجع مکانیک کلاسیک",
+            "description": "منبع پیشرفته برای مکانیک", "track": "olympiad", "field": "physics",
+            "category_ids": [root_category.json()["id"], leaf_category.json()["id"]],
+            "topic_ids": [mechanics_topic.json()["id"]], "resource_kind": "book",
+            "level": "advanced", "audience": "high_school", "round": "first",
+            "access_level": "public", "source_reference": "https://publisher.example.org/book",
+            "source_owner": "مالک اثر نمونه", "license_name": "مجوز ناشر",
+            "author": "نویسنده نمونه", "publisher": "ناشر نمونه", "language": "fa",
+            "publication_permission_status": "approved", "permission_note": "مجوز انتشار مستند شده است.",
+            "status": "published", "robots_index": True,
+        },
+    )
+    assert resource_slug_update.status_code == 200, resource_slug_update.text
+    resource_redirect = c.get(
+        "/redirects/resolve",
+        params={"path": "/resources/olympiad/physics/items/classical-mechanics-book"},
+    )
+    assert resource_redirect.status_code == 200
+    assert resource_redirect.json()["target_path"] == "/resources/olympiad/physics/items/classical-mechanics-reference"
+
     topic_in_use = c.put(
         f"/admin/resource-topics/{mechanics_topic.json()['id']}",
         json={"slug": "classical-mechanics", "title": "مکانیک کلاسیک", "track_scope": "olympiad", "field_scope": "physics", "parent_topic_id": root_topic.json()["id"], "status": "inactive"},
