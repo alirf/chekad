@@ -8,14 +8,14 @@ import { isValidResourceTrackField } from "../../../../../lib/routes";
 
 export const dynamic = "force-dynamic";
 
-type Search = { q?: string | string[]; year?: string | string[]; stage?: string | string[]; round?: string | string[]; topic_id?: string | string[]; level?: string | string[]; audience?: string | string[]; language?: string | string[]; author?: string | string[]; publisher?: string | string[]; page?: string | string[] };
+type Search = { q?: string | string[]; year?: string | string[]; stage?: string | string[]; round?: string | string[]; topic_id?: string | string[]; level?: string | string[]; audience?: string | string[]; language?: string | string[]; author?: string | string[]; publisher?: string | string[]; exam_organization?: string | string[]; page?: string | string[] };
 const first = (value?: string | string[]) => Array.isArray(value) ? value[0] : value;
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ track: string; field: string }>; searchParams: Promise<Search> }): Promise<Metadata> {
   const { track, field } = await params;
   if (!isValidResourceTrackField(track, field)) return { title: "آرشیو پیدا نشد", robots: { index: false, follow: false } };
   const search = await searchParams;
-  const filtered = Boolean(first(search.q) || first(search.year) || first(search.stage) || first(search.round) || first(search.topic_id) || first(search.level) || first(search.audience) || first(search.language) || first(search.author) || first(search.publisher) || Number(first(search.page) || "1") > 1);
+  const filtered = Boolean(first(search.q) || first(search.year) || first(search.stage) || first(search.round) || first(search.topic_id) || first(search.level) || first(search.audience) || first(search.language) || first(search.author) || first(search.publisher) || first(search.exam_organization) || Number(first(search.page) || "1") > 1);
   const title = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS].fields.find((item) => item.value === field)?.title || "منابع آموزشی";
   const page = await getResourcePage({ track, field, resourceKind: "past_exam", page: 1, pageSize: 1 });
   return buildContentMetadata({
@@ -44,11 +44,12 @@ export default async function PastExamArchivePage({ params, searchParams }: { pa
   const language = first(search.language)?.trim() || "";
   const author = first(search.author)?.trim() || "";
   const publisher = first(search.publisher)?.trim() || "";
+  const examOrganization = first(search.exam_organization)?.trim() || "";
   const pageNumber = Math.max(1, Math.min(10000, Number(first(search.page) || "1") || 1));
   const fieldTitle = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS].fields.find((item) => item.value === field)?.title || "منابع آموزشی";
   const [topics, page] = await Promise.all([
     getResourceTopics(track, field),
-    getResourcePage({ track, field, resourceKind: "past_exam", q, year, stage, round, topicId, level, audience, language, author, publisher, page: pageNumber, pageSize: 20 }),
+    getResourcePage({ track, field, resourceKind: "past_exam", q, year, stage, round, topicId, level, audience, language, author, publisher, examOrganization, page: pageNumber, pageSize: 20 }),
   ]);
   const query = new URLSearchParams();
   if (q) query.set("q", q);
@@ -61,6 +62,7 @@ export default async function PastExamArchivePage({ params, searchParams }: { pa
   if (language) query.set("language", language);
   if (author) query.set("author", author);
   if (publisher) query.set("publisher", publisher);
+  if (examOrganization) query.set("exam_organization", examOrganization);
   const suffix = query.toString() ? `&${query.toString()}` : "";
   return (
     <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
@@ -78,6 +80,7 @@ export default async function PastExamArchivePage({ params, searchParams }: { pa
         <label className="text-sm font-semibold">زبان<input name="language" defaultValue={language} maxLength={40} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
         <label className="text-sm font-semibold">نویسنده<input name="author" defaultValue={author} maxLength={200} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
         <label className="text-sm font-semibold">ناشر<input name="publisher" defaultValue={publisher} maxLength={200} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
+        <label className="text-sm font-semibold">برگزارکننده آزمون<input name="exam_organization" defaultValue={examOrganization} maxLength={160} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
         <div className="sm:col-span-3 flex gap-2"><button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white">اعمال فیلتر</button><Link href={`/resources/${track}/${field}/past-exams`} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-bold">پاک‌کردن</Link></div>
       </form>
       {page.items.length ? <ul className="grid gap-3">{page.items.map((item) => <li key={item.id} className="rounded-xl border border-slate-200 bg-white p-4"><Link href={`/resources/${track}/${field}/items/${item.slug}`} className="font-bold text-slate-900 hover:text-blue-700">{item.title}</Link><p className="mt-2 text-xs text-slate-500">{item.year || "سال نامشخص"}{item.stage ? ` · ${item.stage}` : ""}</p>{item.description && <p className="mt-2 text-sm leading-7 text-slate-600">{item.description}</p>}</li>)}</ul> : <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">در این آرشیو هنوز آزمون عمومی و مجاز منتشر نشده است.</p>}

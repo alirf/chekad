@@ -10,7 +10,7 @@ import { isValidResourceTrackField } from "../../../../lib/routes";
 
 export const dynamic = "force-dynamic";
 
-type Search = { q?: string | string[]; resource_kind?: string | string[]; year?: string | string[]; stage?: string | string[]; topic_id?: string | string[]; level?: string | string[]; audience?: string | string[]; round?: string | string[]; language?: string | string[]; author?: string | string[]; publisher?: string | string[]; page?: string | string[] };
+type Search = { q?: string | string[]; resource_kind?: string | string[]; year?: string | string[]; stage?: string | string[]; topic_id?: string | string[]; level?: string | string[]; audience?: string | string[]; round?: string | string[]; language?: string | string[]; author?: string | string[]; publisher?: string | string[]; exam_organization?: string | string[]; page?: string | string[] };
 const first = (value?: string | string[]) => Array.isArray(value) ? value[0] : value;
 const kinds = ["book", "pdf", "handout", "sample_question", "problem_set", "past_exam", "past_exam_answer", "solution"];
 const kindLabels: Record<string, string> = { book: "کتاب", pdf: "PDF", handout: "جزوه", sample_question: "نمونه سؤال", problem_set: "مجموعه مسئله", past_exam: "آزمون سال‌های قبل", past_exam_answer: "پاسخ‌نامه", solution: "راه‌حل تشریحی" };
@@ -19,7 +19,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const { track, field } = await params;
   if (!isValidResourceTrackField(track, field)) return { title: "منابع پیدا نشد", robots: { index: false, follow: false } };
   const search = await searchParams;
-  const filtered = Boolean(first(search.q) || first(search.resource_kind) || first(search.year) || first(search.stage) || first(search.topic_id) || first(search.level) || first(search.audience) || first(search.round) || first(search.language) || first(search.author) || first(search.publisher) || Number(first(search.page) || "1") > 1);
+  const filtered = Boolean(first(search.q) || first(search.resource_kind) || first(search.year) || first(search.stage) || first(search.topic_id) || first(search.level) || first(search.audience) || first(search.round) || first(search.language) || first(search.author) || first(search.publisher) || first(search.exam_organization) || Number(first(search.page) || "1") > 1);
   const title = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS].fields.find((item) => item.value === field)?.title || "منابع آموزشی";
   const [page, cmsPage] = await Promise.all([
     getResourcePage({ track, field, page: 1, pageSize: 1 }),
@@ -55,13 +55,14 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
   const language = first(search.language)?.trim() || "";
   const author = first(search.author)?.trim() || "";
   const publisher = first(search.publisher)?.trim() || "";
+  const examOrganization = first(search.exam_organization)?.trim() || "";
   const pageNumber = Math.max(1, Math.min(10000, Number(first(search.page) || "1") || 1));
   const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
   const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || "منابع آموزشی";
   const [categories, topics, page, archive, cmsPage] = await Promise.all([
     getResourceCategories(track, field),
     getResourceTopics(track, field),
-    getResourcePage({ track, field, q, resourceKind, year, stage, topicId, level, audience, round, language, author, publisher, page: pageNumber, pageSize: 20 }),
+    getResourcePage({ track, field, q, resourceKind, year, stage, topicId, level, audience, round, language, author, publisher, examOrganization, page: pageNumber, pageSize: 20 }),
     getResourcePage({ track, field, resourceKind: "past_exam", page: 1, pageSize: 1 }),
     getCmsPage(`resources-${track}-${field}`).catch(() => null),
   ]);
@@ -78,6 +79,7 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
   if (language) query.set("language", language);
   if (author) query.set("author", author);
   if (publisher) query.set("publisher", publisher);
+  if (examOrganization) query.set("exam_organization", examOrganization);
   const querySuffix = query.toString() ? `&${query.toString()}` : "";
   const content = (
     <div className="container content-narrow" dir="rtl">
@@ -95,6 +97,7 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
         <label className="text-sm font-semibold">زبان<input name="language" defaultValue={language} maxLength={40} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
         <label className="text-sm font-semibold">نویسنده<input name="author" defaultValue={author} maxLength={200} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
         <label className="text-sm font-semibold">ناشر<input name="publisher" defaultValue={publisher} maxLength={200} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
+        <label className="text-sm font-semibold">برگزارکننده آزمون<input name="exam_organization" defaultValue={examOrganization} maxLength={160} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
         <div className="sm:col-span-2 flex gap-2"><button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white">اعمال فیلتر</button><Link href={`/resources/${track}/${field}`} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-bold">پاک‌کردن</Link></div>
       </form>
       {archive.pagination.total > 0 && <p className="mb-6"><Link href={`/resources/${track}/${field}/past-exams`} className="inline-flex rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-800">مشاهده آرشیو آزمون‌های سال‌های قبل ({archive.pagination.total})</Link></p>}
