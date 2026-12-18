@@ -11,8 +11,12 @@ export type ResourceCategory = {
 
 export type PublicResource = {
   id: number; slug: string; title: string; description: string; track: ResourceTrack; field: ResourceField;
-  topic?: string | null; category_id?: number | null; resource_kind?: string; resource_type: "book" | "pdf";
-  year?: number | null; stage?: string | null; author?: string | null; publisher?: string | null;
+  topic?: string | null; category_id?: number | null; category_ids?: number[]; topic_ids?: number[];
+  topics?: Array<{ id: number; slug: string; title: string }>;
+  resource_kind?: string; resource_type: "book" | "pdf";
+  year?: number | null; stage?: string | null; level?: string | null; audience?: string | null;
+  round?: string | null; access_level?: "public" | "restricted"; source_reference?: string | null;
+  license_name?: string | null; author?: string | null; publisher?: string | null;
   publication_year?: number | null; isbn?: string | null; language?: string | null; download_url?: string | null;
   canonical_path?: string | null; robots_index?: boolean | null; seo_updated_at?: string | null;
 };
@@ -44,9 +48,22 @@ export async function getResourceCategories(track: string, field: string): Promi
   return await response.json() as ResourceCategory[];
 }
 
+export type ResourceTopic = {
+  id: number; parent_topic_id: number | null; track_scope: ResourceTrack | null; field_scope: ResourceField | null;
+  slug: string; title: string; description: string; status: "active" | "inactive"; sort_order: number; resource_count?: number;
+};
+
+export async function getResourceTopics(track: string, field: string): Promise<ResourceTopic[]> {
+  if (!isValidResourceTrackField(track, field)) return [];
+  const response = await fetch(new URL(`/resource-topics?track=${track}&field=${field}`, origin()), { cache: "no-store" });
+  if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while loading resource topics`);
+  return await response.json() as ResourceTopic[];
+}
+
 export async function getResourcePage(params: {
   track: string; field: string; categoryId?: number; page?: number; pageSize?: number;
-  q?: string; resourceKind?: string; year?: number; stage?: string;
+  q?: string; resourceKind?: string; year?: number; stage?: string; topicId?: number;
+  level?: string; audience?: string; round?: string; language?: string; author?: string; publisher?: string;
 }): Promise<ResourcePage> {
   if (!isValidResourceTrackField(params.track, params.field)) return { items: [], pagination: { page: 1, page_size: 20, total: 0, pages: 0 } };
   const query = new URLSearchParams({ track: params.track, field: params.field, page: String(params.page || 1), page_size: String(params.pageSize || 20) });
@@ -55,6 +72,13 @@ export async function getResourcePage(params: {
   if (params.resourceKind) query.set("resource_kind", params.resourceKind);
   if (params.year) query.set("year", String(params.year));
   if (params.stage) query.set("stage", params.stage);
+  if (params.topicId) query.set("topic_id", String(params.topicId));
+  if (params.level) query.set("level", params.level);
+  if (params.audience) query.set("audience", params.audience);
+  if (params.round) query.set("round", params.round);
+  if (params.language) query.set("language", params.language);
+  if (params.author) query.set("author", params.author);
+  if (params.publisher) query.set("publisher", params.publisher);
   const response = await fetch(new URL(`/resources?${query.toString()}`, origin()), { cache: "no-store" });
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing resources`);
   return await response.json() as ResourcePage;
