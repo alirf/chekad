@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "../../../../../../components/site-ui";
 import { buildContentMetadata, type SEORecord } from "../../../../../../lib/content-seo";
-import { getResourceCategories, type ResourceCategory } from "../../../../../../lib/resource-center";
+import { getResourceCategories, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
 import { isValidContentSlug, isValidResourceTrackField } from "../../../../../../lib/routes";
 
 export const dynamic = "force-dynamic";
@@ -75,6 +75,9 @@ export default async function ResourceDetailPage({
   const resource = await getResource(track, field, slug);
   if (!resource) notFound();
   const categories = resource.category_id ? await getResourceCategories(track, field) : [];
+  const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
+  const trackTitle = trackEntry.title;
+  const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || field;
   const categoryChain: ResourceCategory[] = [];
   let category = categories.find((item) => item.id === resource.category_id);
   while (category) {
@@ -94,8 +97,8 @@ export default async function ResourceDetailPage({
         <Breadcrumbs items={[
           { href: "/", label: "خانه" },
           { href: "/resources", label: "مرکز منابع" },
-          { href: `/resources/${track}`, label: track === "olympiad" ? "المپیاد" : "کنکور" },
-          { href: `/resources/${track}/${field}`, label: field },
+          { href: `/resources/${track}`, label: trackTitle },
+          { href: `/resources/${track}/${field}`, label: fieldTitle },
           ...categoryChain.map((item, index) => ({
             href: `/resources/${track}/${field}/categories/${categoryChain.slice(0, index + 1).map((part) => part.slug).join("/")}`,
             label: item.title,
@@ -103,7 +106,7 @@ export default async function ResourceDetailPage({
           { label: resource.title },
         ]} />
         <article className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-9">
-          <p className="eyebrow">{kindLabels[resource.resource_kind || resource.resource_type] || "منبع آموزشی"} · {resource.field}</p>
+          <p className="eyebrow">{kindLabels[resource.resource_kind || resource.resource_type] || "منبع آموزشی"} · {fieldTitle}</p>
           <h1 className="section-heading">{resource.title}</h1>
           {resource.cover_image_url ? <img src={resource.cover_image_url} alt={resource.cover_image_alt || ""} className="mb-6 max-h-80 w-full rounded-2xl object-contain" /> : null}
           {resource.description ? <p className="whitespace-pre-line leading-8 text-slate-700">{resource.description}</p> : null}
