@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { getCmsPageMetadata } from "../lib/cms-pages";
 import "./home-redesign.css";
 import Link from "next/link";
 import { CmsPageOverride } from "../components/cms-page-override";
 import { RemotePeople } from "../components/remote-people";
 
-export const metadata: Metadata = {
+const fallbackMetadata: Metadata = {
   title: "چکاد | همراه مطمئن شما در مسیر المپیاد",
   description:
     "چکاد همراه دانش‌آموزان المپیاد فیزیک و کامپیوتر است؛ با منتورینگ تخصصی، کلاس خصوصی و برنامه‌ریزی متناسب با نیاز هر دانش‌آموز.",
@@ -16,6 +17,10 @@ export const metadata: Metadata = {
     locale: "fa_IR",
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getCmsPageMetadata({ slug: "home", pathname: "/", fallback: fallbackMetadata });
+}
 
 const processSteps = [
   {
