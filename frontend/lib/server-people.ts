@@ -114,7 +114,7 @@ async function attachPeopleMediaAssets(items: PublicPerson[]): Promise<PublicPer
   const urls = [...new Set(items.flatMap((person) => [person.image_url, person.og_image_url]).filter((url): url is string => Boolean(url)))];
   if (!urls.length) return items;
   try {
-    const origin = (process.env.CONTENT_INTERNAL_URL || "http://content-service:8000").replace(/\\/+$/, "");
+    const origin = (process.env.CONTENT_INTERNAL_URL || "http://content-service:8000").replace(/\/+$/, "");
     const params = new URLSearchParams();
     for (const url of urls) params.append("url", url);
     const response = await fetch(new URL("/media/metadata?" + params.toString(), origin), {
