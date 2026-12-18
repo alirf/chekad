@@ -5,15 +5,20 @@ import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "./site-ui";
 import { sitePaths } from "../lib/routes";
 
-type EditorialItem = {
-  id: number;
+export type EditorialItem = {
+  id?: number;
   slug: string;
   title: string;
   excerpt?: string;
   description?: string;
   category?: string;
+  track?: "olympiad" | "konkur";
   field?: string;
+  exam_type?: string | null;
+  year?: number | null;
+  session?: string | null;
   stage?: string;
+  cover_image_alt?: string | null;
   starts_at?: string;
   duration_minutes?: number;
   registration_url?: string;
@@ -22,7 +27,8 @@ type EditorialItem = {
   status: string;
 };
 
-type ExamFieldFilter = "all" | "physics" | "computer";
+type ExamFieldFilter = "all" | "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences";
+type ExamTrackFilter = "all" | "olympiad" | "konkur";
 type ExamStatusFilter = "all" | "registering" | "closed" | "completed";
 
 const examStatusLabels: Record<string, string> = {
@@ -58,16 +64,18 @@ function normalizeSearch(value: string) {
     .replace(/\s+/g, " ");
 }
 
-export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
-  const [items, setItems] = useState<EditorialItem[]>([]);
-  const [loading, setLoading] = useState(true);
+export function EditorialList({ kind, initialItems }: { kind: "articles" | "exams"; initialItems?: EditorialItem[] }) {
+  const [items, setItems] = useState<EditorialItem[]>(initialItems ?? []);
+  const [loading, setLoading] = useState(initialItems === undefined);
   const [failed, setFailed] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("همه مطالب");
+  const [selectedTrack, setSelectedTrack] = useState<ExamTrackFilter>("all");
   const [selectedField, setSelectedField] = useState<ExamFieldFilter>("all");
   const [selectedStatus, setSelectedStatus] = useState<ExamStatusFilter>("all");
   const [query, setQuery] = useState("");
 
   useEffect(() => {
+    if (initialItems !== undefined) return;
     let active = true;
     fetch("/api/content/" + kind, {
       headers: { Accept: "application/json" },
@@ -90,12 +98,16 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
     return () => {
       active = false;
     };
-  }, [kind]);
+  }, [kind, initialItems]);
 
   const normalizedQuery = normalizeSearch(query);
+  const trackItems = useMemo(
+    () => selectedTrack === "all" ? items : items.filter((item) => item.track === selectedTrack),
+    [items, selectedTrack],
+  );
   const fieldItems = useMemo(
-    () => selectedField === "all" ? items : items.filter((item) => item.field === selectedField),
-    [items, selectedField],
+    () => selectedField === "all" ? trackItems : trackItems.filter((item) => item.field === selectedField),
+    [trackItems, selectedField],
   );
   const visibleExams = useMemo(() => fieldItems.filter((item) => {
     const matchesStatus =
@@ -107,15 +119,29 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
       item.title,
       item.description || "",
       item.stage || "",
-      item.field === "physics" ? "فیزیک المپیاد فیزیک physics" : "کامپیوتر المپیاد کامپیوتر computer",
+      item.track === "konkur" ? "کنکور" : "المپیاد",
+      item.field === "physics" ? "فیزیک physics" :
+        item.field === "computer" ? "کامپیوتر computer" :
+          item.field === "humanities" ? "علوم انسانی humanities" :
+            item.field === "mathematics" ? "ریاضی mathematics" : "علوم تجربی experimental sciences",
     ].join(" "));
     return matchesStatus && (!normalizedQuery || searchableText.includes(normalizedQuery));
   }), [fieldItems, normalizedQuery, selectedStatus]);
 
+  const trackFilters: { value: ExamTrackFilter; label: string; count: number }[] = [
+    { value: "all", label: "همه مسیرها", count: items.length },
+    { value: "olympiad", label: "المپیاد", count: items.filter((item) => item.track === "olympiad").length },
+    { value: "konkur", label: "کنکور", count: items.filter((item) => item.track === "konkur").length },
+  ];
+  const fieldLabels: Record<Exclude<ExamFieldFilter, "all">, string> = {
+    physics: "فیزیک", computer: "کامپیوتر", humanities: "علوم انسانی",
+    mathematics: "ریاضی و فیزیک", experimental_sciences: "علوم تجربی",
+  };
   const fieldFilters: { value: ExamFieldFilter; label: string; count: number }[] = [
-    { value: "all", label: "همه رشته‌ها", count: items.length },
-    { value: "physics", label: "المپیاد فیزیک", count: items.filter((item) => item.field === "physics").length },
-    { value: "computer", label: "المپیاد کامپیوتر", count: items.filter((item) => item.field === "computer").length },
+    { value: "all", label: "همه گروه‌ها", count: trackItems.length },
+    ...(["physics", "computer", "humanities", "mathematics", "experimental_sciences"] as const)
+      .filter((field) => trackItems.some((item) => item.field === field))
+      .map((field) => ({ value: field, label: fieldLabels[field], count: trackItems.filter((item) => item.field === field).length })),
   ];
 
   const statusFilters: { value: ExamStatusFilter; label: string; count: number }[] = [
@@ -152,11 +178,21 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
   }
 
   if (kind === "exams") {
-    const hasActiveFilters = selectedField !== "all" || selectedStatus !== "all" || Boolean(query.trim());
+    const hasActiveFilters = selectedTrack !== "all" || selectedField !== "all" || selectedStatus !== "all" || Boolean(query.trim());
     return (
       <div className="exam-catalog">
         <div className="exam-catalog-toolbar">
-          <div className="exam-field-filters" role="group" aria-label="فیلتر بر اساس رشته">
+          <div className="exam-field-filters" role="group" aria-label="فیلتر بر اساس مسیر آموزشی">
+            {trackFilters.map((filter) => (
+              <button type="button" key={filter.value}
+                className={"exam-field-filter" + (selectedTrack === filter.value ? " is-active" : "")}
+                aria-pressed={selectedTrack === filter.value}
+                onClick={() => { setSelectedTrack(filter.value); setSelectedField("all"); }}>
+                <span>{filter.label}</span><small>{filter.count.toLocaleString("fa-IR")}</small>
+              </button>
+            ))}
+          </div>
+          <div className="exam-field-filters" role="group" aria-label="فیلتر بر اساس گروه یا رشته">
             {fieldFilters.map((filter) => (
               <button
                 type="button"
@@ -203,7 +239,7 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
         <div className="exam-results-line" aria-live="polite">
           <p><strong>{visibleExams.length.toLocaleString("fa-IR")}</strong> آزمون از <span>{items.length.toLocaleString("fa-IR")}</span> آزمون منتشرشده</p>
           {hasActiveFilters ? (
-            <button type="button" onClick={() => { setSelectedField("all"); setSelectedStatus("all"); setQuery(""); }}>
+            <button type="button" onClick={() => { setSelectedTrack("all"); setSelectedField("all"); setSelectedStatus("all"); setQuery(""); }}>
               پاک کردن فیلترها <span aria-hidden="true">×</span>
             </button>
           ) : <span className="exam-results-hint">اطلاعات هر آزمون در کارت آن آمده است.</span>}
@@ -213,7 +249,11 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
           <div className="exam-card-grid">
             {visibleExams.map((item) => {
               const isPhysics = item.field === "physics";
-              const fieldLabel = isPhysics ? "المپیاد فیزیک" : "المپیاد کامپیوتر";
+              const examFieldLabel = item.track === "konkur"
+                ? item.field === "humanities" ? "کنکور علوم انسانی"
+                  : item.field === "mathematics" ? "کنکور ریاضی و فیزیک" : "کنکور علوم تجربی"
+                : (isPhysics ? "المپیاد فیزیک" : "المپیاد کامپیوتر");
+              const trackLabel = item.track === "konkur" ? "کنکور" : "المپیاد";
               const statusLabel = examStatusLabels[item.status] || "اطلاعات آزمون";
               const statusClass = ["published", "upcoming", "closed", "completed"].includes(item.status) ? item.status : "unknown";
               const actionLabel = item.status === "completed"
@@ -223,10 +263,10 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
                   : "ثبت‌نام و ورود به پنل";
 
               return (
-                <article className={"exam-catalog-card exam-catalog-card-" + (isPhysics ? "physics" : "computer")} key={item.id}>
+                <article className={"exam-catalog-card exam-catalog-card-" + (isPhysics ? "physics" : "computer")} key={item.slug}>
                   <div className="exam-card-visual">
                     {item.cover_image_url ? (
-                      <img className="exam-cover-image" src={item.cover_image_url} alt="" loading="lazy" />
+                      <img className="exam-cover-image" src={item.cover_image_url} alt={item.cover_image_alt || item.title} loading="lazy" />
                     ) : (
                       <div className={"exam-cover-art exam-cover-art-" + (isPhysics ? "physics" : "computer")} aria-hidden="true">
                         <span className="exam-cover-symbol">{isPhysics ? "∑" : "{ }"}</span>
@@ -236,18 +276,18 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
                       </div>
                     )}
                     <div className="exam-card-visual-top">
-                      <span className="exam-field-tag">{fieldLabel}</span>
+                      <span className="exam-field-tag">{examFieldLabel}</span>
                       <span className={"exam-status-chip exam-status-" + statusClass}>{statusLabel}</span>
                     </div>
-                    <span className="exam-cover-index" aria-hidden="true">EXAM / {String(item.id).padStart(2, "0")}</span>
+                    <span className="exam-cover-index" aria-hidden="true">EXAM / {item.year || "CHEKAD"}</span>
                   </div>
 
                   <div className="exam-card-content">
                     <div className="exam-card-stage">
-                      <span>{item.stage || "مرحله اعلام نشده"}</span>
-                      <span className="exam-card-category">{isPhysics ? "PHYSICS" : "COMPUTER SCIENCE"}</span>
+                      <span>{item.stage || item.exam_type || "نوع آزمون اعلام نشده"}</span>
+                      <span className="exam-card-category">{trackLabel}</span>
                     </div>
-                    <h3>{item.title}</h3>
+                    <h3><Link href={"/exams/" + item.slug}>{item.title}</Link></h3>
                     <p className="exam-card-description">{item.description || "اطلاعات تکمیلی این آزمون در اطلاعیه رسمی اعلام می‌شود."}</p>
 
                     <div className="exam-card-facts">
@@ -256,9 +296,10 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
                     </div>
 
                     <div className="exam-card-footer">
-                      <Link className="exam-card-primary" href="/dashboard/exams">
-                        {actionLabel}<span aria-hidden="true">←</span>
+                      <Link className="exam-card-primary" href={"/exams/" + item.slug}>
+                        مشاهده جزئیات<span aria-hidden="true">←</span>
                       </Link>
+                      <Link className="exam-card-notice" href="/dashboard/exams">{actionLabel}</Link>
                       {item.registration_url ? (
                         <a className="exam-card-notice" href={item.registration_url} target="_blank" rel="noreferrer">
                           اطلاعیه <span aria-hidden="true">↗</span>
@@ -275,7 +316,7 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
             <span aria-hidden="true">⌕</span>
             <h3>آزمونی با این مشخصات پیدا نشد</h3>
             <p>رشته، وضعیت یا عبارت جست‌وجو را تغییر بده تا آزمون‌های بیشتری ببینی.</p>
-            <button type="button" onClick={() => { setSelectedField("all"); setSelectedStatus("all"); setQuery(""); }}>
+            <button type="button" onClick={() => { setSelectedTrack("all"); setSelectedField("all"); setSelectedStatus("all"); setQuery(""); }}>
               نمایش همه آزمون‌ها
             </button>
           </div>
@@ -332,7 +373,7 @@ export function EditorialList({ kind }: { kind: "articles" | "exams" }) {
       {remainingArticles.length ? (
         <div className="blog-article-grid">
           {remainingArticles.map((item) => (
-            <article className="blog-article-card" key={item.id}>
+            <article className="blog-article-card" key={item.slug}>
               {item.cover_image_url
                 ? <img className="blog-article-image" src={item.cover_image_url} alt="" loading="lazy" />
                 : <div className="blog-article-art" aria-hidden="true"><span>چ</span><small>CHEKAD JOURNAL</small></div>}

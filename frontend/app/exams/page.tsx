@@ -2,13 +2,28 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { Breadcrumbs } from "../../components/site-ui";
-import { EditorialList } from "../../components/editorial-list";
+import { EditorialList, type EditorialItem } from "../../components/editorial-list";
 import "./exams.css";
 
 export const metadata: Metadata = {
-  title: "آزمون‌های المپیاد | چکاد",
-  description: "آزمون‌های منتشرشده المپیاد فیزیک و کامپیوتر چکاد را جست‌وجو کن، وضعیت آن‌ها را ببین و از پنل دانش‌آموزی ثبت‌نام و نتیجه را پیگیری کن.",
+  title: "آزمون‌ها | چکاد",
+  description: "فهرست آزمون‌های منتشرشده چکاد در مسیرهای المپیاد و کنکور؛ جزئیات، زمان برگزاری و وضعیت هر آزمون را بررسی کن.",
+  alternates: { canonical: "/exams" },
 };
+
+async function getPublicExams(): Promise<EditorialItem[]> {
+  const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
+  const response = await fetch(new URL("/exams", origin), { cache: "no-store" });
+  if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing public exams`);
+  const payload: unknown = await response.json();
+  if (!Array.isArray(payload)) throw new Error("Invalid public exams payload.");
+  return payload.filter((item): item is EditorialItem => !!item && typeof item === "object"
+    && typeof (item as EditorialItem).slug === "string"
+    && typeof (item as EditorialItem).title === "string"
+    && typeof (item as EditorialItem).field === "string"
+    && typeof (item as EditorialItem).track === "string"
+    && typeof (item as EditorialItem).status === "string");
+}
 
 const steps = [
   {
@@ -87,7 +102,8 @@ function ExamArtwork() {
   );
 }
 
-export default function ExamsPage() {
+export default async function ExamsPage() {
+  const exams = await getPublicExams();
   return (
     <CmsPageOverride slug="exams">
       <main id="main-content" className="exams-page">
@@ -142,7 +158,7 @@ export default function ExamsPage() {
               </div>
               <Link href="/dashboard/exams" className="exams-catalog-link">آزمون‌های حساب من <span>←</span></Link>
             </header>
-            <EditorialList kind="exams" />
+            <EditorialList kind="exams" initialItems={exams} />
             <div className="exams-catalog-note">
               <span className="exams-note-icon" aria-hidden="true">i</span>
               <p>ثبت‌نام، شرکت در آزمون و مشاهده‌ی کارنامه از پنل دانش‌آموزی انجام می‌شود. برای ورود به آزمون، ابتدا باید ثبت‌نام کرده باشی و آزمون در وضعیت قابل شروع باشد.</p>

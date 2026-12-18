@@ -120,8 +120,12 @@ const exam = {
   slug: "known-exam",
   title: "Published fixture exam",
   description: "An integration-test exam description.",
+  track: "olympiad",
   field: "physics",
   stage: "آزمایشی",
+  exam_type: null,
+  year: 1405,
+  session: "نوبت اول",
   starts_at: "2026-01-02T10:00:00Z",
   duration_minutes: 90,
   registration_url: null,
@@ -294,6 +298,14 @@ const contentServer = createServer((request, response) => {
     return;
   }
 
+  if (pathname === "/exams/known-exam") {
+    response.writeHead(200).end(JSON.stringify(exam));
+    return;
+  }
+  if (pathname === "/exams/draft-exam" || pathname.startsWith("/exams/")) {
+    response.writeHead(404).end(JSON.stringify({ detail: "exam not found" }));
+    return;
+  }
   if (pathname === "/exams") {
     response.writeHead(200).end(JSON.stringify([exam]));
     return;
@@ -690,14 +702,28 @@ try {
   assert.equal(missingResource.status, 404);
   assert.match(await missingResource.text(), /name="robots" content="noindex"/);
 
+  const examsArchiveResponse = await fetch(base + "/exams");
+  assert.equal(examsArchiveResponse.status, 200);
+  const examsArchiveHtml = await examsArchiveResponse.text();
+  assert.match(examsArchiveHtml, /Published fixture exam/, "the public exam archive must include published API data in initial HTML");
+  assert.match(examsArchiveHtml, /المپیاد فیزیک/);
+  assert.match(examsArchiveHtml, /مشاهده جزئیات/);
+  assertCanonical(examsArchiveHtml, "/exams");
+
   const examResponse = await fetch(base + "/exams/known-exam");
   assert.equal(examResponse.status, 200);
   const examHtml = await examResponse.text();
   assert.match(examHtml, /Published fixture exam/);
   assert.match(examHtml, /Exam SEO fixture title/);
+  assert.match(examHtml, /Exam SEO fixture description/);
   assert.match(examHtml, /property="og:title" content="Exam OG fixture title"/);
   assert.ok(examHtml.includes('property="og:image" content="https://cdn.example.org/exam-cover.webp"'));
+  assert.match(examHtml, /سال آزمون/);
   assertCanonical(examHtml, "/exams/known-exam");
+
+  const draftExam = await fetch(base + "/exams/draft-exam", { redirect: "manual" });
+  assert.equal(draftExam.status, 404, "Draft exams must not have a public detail page");
+  assert.match(await draftExam.text(), /name="robots" content="noindex"/);
 
   for (const path of ["/resources/physics", "/resources/computer"]) {
     const response = await fetch(base + path, { redirect: "manual" });
