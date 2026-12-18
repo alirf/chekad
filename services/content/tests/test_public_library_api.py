@@ -1,5 +1,6 @@
 import os
 os.environ.setdefault("DB_URL", "sqlite://")
+os.environ.setdefault("MEDIA_ALLOWED_EXTERNAL_HOSTS", "cdn.example.org")
 
 from pathlib import Path
 
