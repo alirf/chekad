@@ -85,6 +85,14 @@ export default async function MentorProfilePage({
   const tracks = (mentor.mentor_tracks || [])
     .map((track) => trackLabels[track])
     .filter(Boolean);
+  const specialtyLinks = [
+    ...(mentor.field === "physics" || mentor.mentor_tracks?.includes("physics_olympiad")
+      ? [{ href: "/olympiads/physics", label: "المپیاد فیزیک" }]
+      : []),
+    ...(mentor.field === "computer" || mentor.mentor_tracks?.includes("computer_olympiad")
+      ? [{ href: "/olympiads/computer", label: "المپیاد کامپیوتر" }]
+      : []),
+  ];
 
   return (
     <>
@@ -115,19 +123,23 @@ export default async function MentorProfilePage({
               </ul>
             ) : null}
             {mentor.specialties ? <p className="mt-5 text-sm leading-8 text-slate-600">{mentor.specialties}</p> : null}
-            {mentor.field && (
-              <Link href={mentor.field === "physics" ? "/olympiads/physics" : "/olympiads/computer"} className="mt-5 inline-flex text-sm font-bold text-blue-700 hover:text-blue-900">
-                آشنایی با مسیر {mentor.field === "physics" ? "المپیاد فیزیک" : "المپیاد کامپیوتر"} <span className="mr-2" aria-hidden="true">←</span>
-              </Link>
-            )}
+            {specialtyLinks.length > 0 ? (
+              <nav aria-label="صفحات رشته و تخصص" className="mt-5 flex flex-wrap gap-3">
+                {specialtyLinks.map((item) => (
+                  <Link key={item.href} href={item.href} className="inline-flex text-sm font-bold text-blue-700 hover:text-blue-900">
+                    آشنایی با مسیر {item.label} <span className="mr-2" aria-hidden="true">←</span>
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
           </div>
         </header>
-        <div className="grid gap-4 border-t border-slate-100 bg-slate-50 p-6 sm:grid-cols-2 sm:p-8">
+        <dl className="grid gap-4 border-t border-slate-100 bg-slate-50 p-6 sm:grid-cols-2 sm:p-8">
           <ProfileFact label="معرفی" value={mentor.bio} />
           <ProfileFact label="تحصیلات" value={mentor.education} />
           <ProfileFact label="سابقه و تجربه" value={mentor.experience} />
           <ProfileFact label="افتخارات" value={mentor.achievements || mentor.medals} />
-        </div>
+        </dl>
         <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 p-6 sm:px-8">
           <p className="text-sm leading-7 text-slate-600">برای بررسی تناسب این مشاور با نیاز آموزشی‌ات، درخواستت را ثبت کن.</p>
           <Link href="/mentorship/apply" className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800">
