@@ -52,10 +52,7 @@ export function ResourceAttachmentManager({ resourceId }: Props) {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    if (!resourceId) {
-      setAttachments([]);
-      return;
-    }
+    if (!resourceId) return;
     const response = await fetch(`/api/content/admin/resources/${resourceId}/attachments`, { credentials: "same-origin", cache: "no-store" });
     const data = await response.json().catch(() => []);
     if (!response.ok || !Array.isArray(data)) throw new Error(typeof data.detail === "string" ? data.detail : "دریافت ضمیمه‌ها ناموفق بود.");
