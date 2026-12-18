@@ -2218,7 +2218,7 @@ def question_set_dict(
     return data
 
 
-def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = False, public: bool = False):
+def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = False, public: bool = False, db: Session | None = None):
     keys = (
         "id", "slug", "title", "description", "track", "field", "topic", "category_id", "resource_kind",
         "year", "stage", "exam_organization", "translator", "edition", "page_count",
@@ -2227,6 +2227,18 @@ def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = F
         "publication_year", "isbn", "language", "status",
     )
     data = {key: getattr(row, key) for key in keys}
+    if db is not None:
+        category_ids = [item.category_id for item in db.query(models.LearningResourceCategory).filter_by(resource_id=row.id).order_by(models.LearningResourceCategory.category_id).all()]
+        topic_rows = db.query(models.ResourceTopic).join(
+            models.LearningResourceTopic, models.LearningResourceTopic.topic_id == models.ResourceTopic.id
+        ).filter(models.LearningResourceTopic.resource_id == row.id).order_by(models.ResourceTopic.sort_order, models.ResourceTopic.title).all()
+        data["category_ids"] = category_ids or ([row.category_id] if row.category_id else [])
+        data["topic_ids"] = [item.id for item in topic_rows]
+        data["topics"] = [{"id": item.id, "slug": item.slug, "title": item.title} for item in topic_rows]
+    else:
+        data["category_ids"] = [row.category_id] if row.category_id else []
+        data["topic_ids"] = []
+        data["topics"] = []
     if not public:
         data.update({
             "publication_permission_status": row.publication_permission_status,
@@ -2955,8 +2967,18 @@ def public_resource_categories(
             )
     rows = query.order_by(models.ResourceCategory.sort_order, models.ResourceCategory.title).all()
     visible_ids = {
-        row.category_id for row in _public_resource_query(db).filter(models.LearningResource.category_id.is_not(None)).all()
+        row.category_id for row in db.query(models.LearningResourceCategory.category_id)
+        .join(models.LearningResource, models.LearningResource.id == models.LearningResourceCategory.resource_id)
+        .filter(
+            models.LearningResource.status == "published",
+            models.LearningResource.publication_permission_status == "approved",
+            models.LearningResource.access_level == "public",
+        ).all()
     }
+    visible_ids.update(
+        row.category_id for row in _public_resource_query(db)
+        .filter(models.LearningResource.category_id.is_not(None)).all()
+    )
     # Empty leaf categories are omitted from public discovery; parents remain when a visible descendant exists.
     by_id = {row.id: row for row in rows}
     keep = set(visible_ids)
@@ -2966,15 +2988,27 @@ def public_resource_categories(
             keep.add(cursor.parent_id)
             cursor = by_id.get(cursor.parent_id)
     counts = dict(
+        db.query(models.LearningResourceCategory.category_id, func.count(models.LearningResourceCategory.resource_id))
+        .join(models.LearningResource, models.LearningResource.id == models.LearningResourceCategory.resource_id)
+        .filter(
+            models.LearningResource.status == "published",
+            models.LearningResource.publication_permission_status == "approved",
+            models.LearningResource.access_level == "public",
+        )
+        .group_by(models.LearningResourceCategory.category_id)
+        .all()
+    )
+    legacy_counts = dict(
         db.query(models.LearningResource.category_id, func.count(models.LearningResource.id))
         .filter(
             models.LearningResource.status == "published",
             models.LearningResource.publication_permission_status == "approved",
+            models.LearningResource.access_level == "public",
             models.LearningResource.category_id.is_not(None),
-        )
-        .group_by(models.LearningResource.category_id)
-        .all()
+        ).group_by(models.LearningResource.category_id).all()
     )
+    for category_id, count in legacy_counts.items():
+        counts[category_id] = max(counts.get(category_id, 0), count)
     descendant_counts = dict(counts)
     for category_id, count in counts.items():
         cursor = by_id.get(category_id)
@@ -3025,7 +3059,11 @@ def update_resource_category(category_id: int, payload: ResourceCategoryInput, d
             raise HTTPException(409, "تغییر Scope دسته باعث ناسازگاری زیر‌دسته‌ها می‌شود.")
         if payload.field_scope and child.field_scope != payload.field_scope:
             raise HTTPException(409, "تغییر Scope دسته باعث ناسازگاری زیر‌دسته‌ها می‌شود.")
-    attached_resources = db.query(models.LearningResource).filter_by(category_id=category_id).all()
+    attached_resources = db.query(models.LearningResource).join(
+        models.LearningResourceCategory, models.LearningResourceCategory.resource_id == models.LearningResource.id
+    ).filter(models.LearningResourceCategory.category_id == category_id).all()
+    legacy_attached = db.query(models.LearningResource).filter_by(category_id=category_id).all()
+    attached_resources = list({item.id: item for item in [*attached_resources, *legacy_attached]}.values())
     for resource in attached_resources:
         if payload.track_scope and resource.track != payload.track_scope:
             raise HTTPException(409, "تغییر مسیر دسته با منابع متصل سازگار نیست.")
@@ -3048,7 +3086,7 @@ def delete_resource_category(category_id: int, db: Session = Depends(get_db), _:
     if row is None:
         raise HTTPException(404, "دسته‌بندی پیدا نشد.")
     has_children = db.query(models.ResourceCategory.id).filter_by(parent_id=category_id).first()
-    has_resources = db.query(models.LearningResource.id).filter_by(category_id=category_id).first()
+    has_resources = db.query(models.LearningResourceCategory.resource_id).filter_by(category_id=category_id).first() or db.query(models.LearningResource.id).filter_by(category_id=category_id).first()
     if has_children or has_resources:
         raise HTTPException(409, "دسته دارای زیر‌دسته یا منبع است؛ ابتدا وابستگی‌ها را منتقل کنید.")
     db.delete(row)
@@ -3061,9 +3099,16 @@ def public_resources(
     track: str | None = None,
     field: str | None = None,
     category_id: int | None = Query(default=None, ge=1),
+    topic_id: int | None = Query(default=None, ge=1),
     resource_kind: str | None = None,
     year: int | None = Query(default=None, ge=1300, le=2200),
     stage: str | None = None,
+    level: str | None = Query(default=None, max_length=40),
+    audience: str | None = Query(default=None, max_length=80),
+    round: str | None = Query(default=None, max_length=80),
+    language: str | None = Query(default=None, max_length=40),
+    author: str | None = Query(default=None, max_length=200),
+    publisher: str | None = Query(default=None, max_length=200),
     q: str | None = Query(default=None, min_length=1, max_length=120),
     page: int | None = Query(default=None, ge=1),
     page_size: int | None = Query(default=None, ge=1, le=100),
@@ -3085,7 +3130,16 @@ def public_resources(
         category = db.get(models.ResourceCategory, category_id)
         if category is None or category.status != "active":
             raise HTTPException(404, "category not found")
-        query = query.filter_by(category_id=category_id)
+        query = query.filter(models.LearningResource.id.in_(
+            db.query(models.LearningResourceCategory.resource_id).filter_by(category_id=category_id)
+        ) | (models.LearningResource.category_id == category_id))
+    if topic_id is not None:
+        topic = db.get(models.ResourceTopic, topic_id)
+        if topic is None or topic.status != "active":
+            raise HTTPException(404, "topic not found")
+        query = query.filter(models.LearningResource.id.in_(
+            db.query(models.LearningResourceTopic.resource_id).filter_by(topic_id=topic_id)
+        ))
     if resource_kind:
         if resource_kind not in {"book", "pdf", "handout", "sample_question", "problem_set", "past_exam", "past_exam_answer", "solution"}:
             raise HTTPException(422, "نوع منبع معتبر نیست.")
@@ -3094,9 +3148,24 @@ def public_resources(
         query = query.filter_by(year=year)
     if stage:
         query = query.filter(models.LearningResource.stage == stage.strip()[:80])
+    if level:
+        query = query.filter(models.LearningResource.level == level.strip()[:40])
+    if audience:
+        query = query.filter(models.LearningResource.audience == audience.strip()[:80])
+    if round:
+        query = query.filter(models.LearningResource.round == round.strip()[:80])
+    if language:
+        query = query.filter(models.LearningResource.language == language.strip()[:40])
+    if author:
+        query = query.filter(models.LearningResource.author.ilike(f"%{author.strip()[:200]}%"))
+    if publisher:
+        query = query.filter(models.LearningResource.publisher.ilike(f"%{publisher.strip()[:200]}%"))
     if q:
         term = f"%{q.strip()}%"
-        query = query.filter(or_(models.LearningResource.title.ilike(term), models.LearningResource.description.ilike(term), models.LearningResource.topic.ilike(term)))
+        topic_matches = db.query(models.LearningResourceTopic.resource_id).join(
+            models.ResourceTopic, models.ResourceTopic.id == models.LearningResourceTopic.topic_id
+        ).filter(models.ResourceTopic.title.ilike(term))
+        query = query.filter(or_(models.LearningResource.title.ilike(term), models.LearningResource.description.ilike(term), models.LearningResource.topic.ilike(term), models.LearningResource.id.in_(topic_matches)))
     query = query.order_by(models.LearningResource.updated_at.desc(), models.LearningResource.id.desc())
     if page is not None or page_size is not None:
         current_page = page or 1
@@ -3104,10 +3173,10 @@ def public_resources(
         total = query.count()
         rows = query.offset((current_page - 1) * current_size).limit(current_size).all()
         return {
-            "items": [resource_dict(row, public=True) for row in rows],
+            "items": [resource_dict(row, public=True, db=db) for row in rows],
             "pagination": {"page": current_page, "page_size": current_size, "total": total, "pages": (total + current_size - 1) // current_size},
         }
-    return [resource_dict(row, public=True) for row in query.all()]
+    return [resource_dict(row, public=True, db=db) for row in query.all()]
 
 
 @app.get("/resources/{track}/{field}/items/{slug}")
@@ -3119,7 +3188,7 @@ def public_resource(track: str, field: str, slug: str, db: Session = Depends(get
     row = _public_resource_query(db).filter_by(slug=slug, track=track, field=field).first()
     if not row:
         raise HTTPException(404, "resource not found")
-    data = resource_dict(row, public=True)
+    data = resource_dict(row, public=True, db=db)
     attachments = db.query(models.ResourceAttachment).filter_by(
         resource_id=row.id, status="published", publication_permission_status="approved"
     ).order_by(models.ResourceAttachment.sort_order, models.ResourceAttachment.id).all()
@@ -3184,7 +3253,7 @@ def admin_resources(db: Session = Depends(get_db), _: dict = Depends(require_adm
     resources = db.query(models.LearningResource).order_by(models.LearningResource.id.desc()).all()
     result = []
     for row in resources:
-        data = resource_dict(row, include_focus_terms=True)
+        data = resource_dict(row, include_focus_terms=True, db=db)
         data["attachments"] = [
             resource_attachment_dict(item)
             for item in db.query(models.ResourceAttachment).filter_by(resource_id=row.id).order_by(models.ResourceAttachment.sort_order, models.ResourceAttachment.id).all()
