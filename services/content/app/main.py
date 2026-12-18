@@ -3312,6 +3312,35 @@ def public_resource(track: str, field: str, slug: str, db: Session = Depends(get
         resource_attachment_dict(item, public=True, track=track, field=field, slug=slug)
         for item in attachments
     ]
+    related_query = _public_resource_query(db).filter(
+        models.LearningResource.id != row.id,
+        models.LearningResource.track == track,
+        models.LearningResource.field == field,
+    )
+    related_conditions = []
+    if data["topic_ids"]:
+        related_conditions.append(models.LearningResource.id.in_(
+            db.query(models.LearningResourceTopic.resource_id).filter(
+                models.LearningResourceTopic.topic_id.in_(data["topic_ids"])
+            )
+        ))
+    if data["category_ids"]:
+        related_conditions.append(models.LearningResource.id.in_(
+            db.query(models.LearningResourceCategory.resource_id).filter(
+                models.LearningResourceCategory.category_id.in_(data["category_ids"])
+            )
+        ))
+    if related_conditions:
+        related_query = related_query.filter(or_(*related_conditions))
+    related = related_query.order_by(models.LearningResource.id.desc()).limit(6).all()
+    data["related_resources"] = [
+        {
+            "id": item.id, "slug": item.slug, "title": item.title,
+            "description": item.description, "resource_kind": item.resource_kind,
+            "resource_type": item.resource_type, "year": item.year, "author": item.author,
+        }
+        for item in related
+    ]
     return data
 
 

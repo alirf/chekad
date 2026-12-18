@@ -886,6 +886,19 @@ def test_resource_topics_multi_category_access_level_and_advanced_filters():
     assert public_resource.json()["category_ids"] == [root_category.json()["id"], leaf_category.json()["id"]]
     assert public_resource.json()["topic_ids"] == [mechanics_topic.json()["id"]]
 
+    related_resource = c.post(
+        "/admin/resources",
+        json={
+            "slug": "classical-mechanics-handout", "title": "جزوه مکانیک کلاسیک",
+            "description": "جزوه مرتبط با مکانیک کلاسیک", "track": "olympiad", "field": "physics",
+            "category_ids": [leaf_category.json()["id"]], "topic_ids": [mechanics_topic.json()["id"]],
+            "resource_kind": "handout", "access_level": "public",
+            "publication_permission_status": "approved", "permission_note": "مجوز ثبت شده است.",
+            "status": "published", "robots_index": True,
+        },
+    )
+    assert related_resource.status_code == 201, related_resource.text
+
     restricted = c.post(
         "/admin/resources",
         json={
@@ -913,6 +926,9 @@ def test_resource_topics_multi_category_access_level_and_advanced_filters():
     )
     assert filtered.status_code == 200, filtered.text
     assert [item["slug"] for item in filtered.json()["items"]] == ["classical-mechanics-book"]
+    detail = c.get("/resources/olympiad/physics/items/classical-mechanics-book")
+    assert detail.status_code == 200
+    assert [item["slug"] for item in detail.json()["related_resources"]] == ["classical-mechanics-handout"]
     assert c.get("/resources/olympiad/physics/items/restricted-mechanics-notes").status_code == 404
 
     category_items = c.get("/resource-categories?track=olympiad&field=physics")
