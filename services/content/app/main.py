@@ -841,7 +841,7 @@ def public_page_dict(row, db: Session | None = None):
             for section in (row.sections or [])
             if isinstance(section, dict) and section.get("type") == "image"
         )
-        data["media_assets"] = media_metadata_for_urls(db, image_urls)
+        data["media_assets"] = media_metadata_for_urls(db, image_urls, owner_type="site_page", owner_id=str(row.id))
     return data
 
 
@@ -884,7 +884,7 @@ def public_article_dict(row, db: Session | None = None):
     data.update(seo_metadata_dict(row))
     data["seo_updated_at"] = data["updated_at"]
     if db is not None:
-        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url])
+        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url], owner_type="article", owner_id=str(row.id))
     return data
 
 
@@ -901,7 +901,7 @@ def public_article_summary_dict(row, db: Session | None = None):
     data["updated_at"] = _article_timestamp(row.updated_at)
     data["author_name"] = row.author_name if row.author_verified else None
     if db is not None:
-        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url])
+        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url], owner_type="article", owner_id=str(row.id))
     return data
 
 
@@ -930,7 +930,7 @@ def public_exam_dict(row, db: Session | None = None):
     data.update(seo_metadata_dict(row))
     data["seo_updated_at"] = data["updated_at"]
     if db is not None:
-        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url])
+        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url], owner_type="exam", owner_id=str(row.id))
     return data
 
 
@@ -961,24 +961,59 @@ def _media_file_path(storage_key: str | None) -> Path | None:
     return MEDIA_DIR / storage_key
 
 
-def media_metadata_for_urls(db: Session, urls: list[str | None]) -> dict[str, dict]:
-    """Return responsive metadata only for assets explicitly released to public content."""
+def media_metadata_for_urls(
+    db: Session,
+    urls: list[str | None],
+    *,
+    owner_type: str | None = None,
+    owner_id: str | None = None,
+) -> dict[str, dict]:
+    """Return responsive metadata for public assets referenced by the requesting content."""
+    url_to_key = {
+        url: storage_key
+        for url in dict.fromkeys(item for item in urls if isinstance(item, str) and item)
+        if (storage_key := _image_key_from_url(url)) is not None
+    }
+    if not url_to_key:
+        return {}
+
+    assets = db.query(models.MediaAsset).filter(
+        models.MediaAsset.storage_key.in_(set(url_to_key.values())),
+        models.MediaAsset.status == "published",
+    ).all()
+    if not assets:
+        return {}
+    assets_by_key = {asset.storage_key: asset for asset in assets}
+    asset_ids = [asset.id for asset in assets]
+
+    references_query = db.query(models.MediaAssetReference).filter(
+        models.MediaAssetReference.asset_id.in_(asset_ids),
+        models.MediaAssetReference.is_public.is_(True),
+    )
+    if owner_type is not None:
+        references_query = references_query.filter(models.MediaAssetReference.owner_type == owner_type)
+    if owner_id is not None:
+        references_query = references_query.filter(models.MediaAssetReference.owner_id == owner_id)
+    references = references_query.order_by(models.MediaAssetReference.id).all()
+    references_by_asset: dict[int, models.MediaAssetReference] = {}
+    for reference in references:
+        references_by_asset.setdefault(reference.asset_id, reference)
+
+    variants = db.query(models.MediaAssetVariant).filter(
+        models.MediaAssetVariant.asset_id.in_(asset_ids)
+    ).order_by(models.MediaAssetVariant.asset_id, models.MediaAssetVariant.width).all()
+    variants_by_asset: dict[int, list[models.MediaAssetVariant]] = {}
+    for variant in variants:
+        variants_by_asset.setdefault(variant.asset_id, []).append(variant)
+
     result: dict[str, dict] = {}
-    for url in dict.fromkeys(item for item in urls if isinstance(item, str) and item):
-        storage_key = _image_key_from_url(url)
-        if storage_key is None:
+    for url, storage_key in url_to_key.items():
+        asset = assets_by_key.get(storage_key)
+        if asset is None:
             continue
-        asset = db.query(models.MediaAsset).filter_by(storage_key=storage_key).first()
-        if asset is None or asset.status != "published":
-            continue
-        reference = db.query(models.MediaAssetReference).filter_by(
-            asset_id=asset.id, is_public=True
-        ).order_by(models.MediaAssetReference.id).first()
+        reference = references_by_asset.get(asset.id)
         if reference is None:
             continue
-        variants = db.query(models.MediaAssetVariant).filter_by(asset_id=asset.id).order_by(
-            models.MediaAssetVariant.width
-        ).all()
         result[url] = {
             "asset_id": asset.id,
             "display_name": asset.display_name,
@@ -999,11 +1034,10 @@ def media_metadata_for_urls(db: Session, urls: list[str | None]) -> dict[str, di
                     "height": variant.height,
                     "size_bytes": variant.size_bytes,
                 }
-                for variant in variants
+                for variant in variants_by_asset.get(asset.id, [])
             ],
         }
     return result
-
 
 def _media_asset_admin_dict(asset: models.MediaAsset, db: Session):
     variants = db.query(models.MediaAssetVariant).filter_by(asset_id=asset.id).order_by(
@@ -2692,7 +2726,7 @@ def question_dict(
             data["parent_topic_title"] = parent.title if parent else None
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
     if db is not None:
-        data["media_assets"] = media_metadata_for_urls(db, [row.image_url, row.og_image_url])
+        data["media_assets"] = media_metadata_for_urls(db, [row.image_url, row.og_image_url], owner_type="sample_question", owner_id=str(row.id))
     return data
 
 
@@ -2789,7 +2823,7 @@ def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = F
         data["download_url"] = f"/api/content/resources/{row.slug}/download"
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
     if db is not None:
-        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url])
+        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url], owner_type="learning_resource", owner_id=str(row.id))
     return data
 
 
