@@ -47,10 +47,7 @@ function CmsPageView({ page }: { page: CmsPageData }) {
 
 /** Server-render a published CMS override; retain the static route as safe fallback. */
 export async function CmsPageOverride({ slug, children }: { slug: string; children: ReactNode }) {
-  try {
-    const page = await getCmsPage(slug);
-    return page ? <CmsPageView page={page} /> : <>{children}</>;
-  } catch {
-    return <>{children}</>;
-  }
+  const page = await getCmsPage(slug).catch(() => null);
+  if (!page) return children;
+  return <CmsPageView page={page} />;
 }
