@@ -1,7 +1,27 @@
 import type { ReactNode } from "react";
+import { renderToString } from "katex";
+
+function renderMath(expression: string, displayMode: boolean): ReactNode {
+  const html = renderToString(expression, {
+    displayMode,
+    output: "htmlAndMathml",
+    throwOnError: false,
+    strict: "warn",
+    trust: false,
+  });
+  return (
+    <span
+      className={displayMode ? "math-display" : "math-inline"}
+      dir="ltr"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
 
 function renderInline(value: string): ReactNode[] {
-  return value.split(/(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|`[^`]+`)/g).map((part, index) => {
+  return value.split(/(\$\$[^$]+\$\$|\$(?!\$)[^$\n]+\$|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((part, index) => {
+    if (part.startsWith("$$") && part.endsWith("$$")) return <span key={index}>{renderMath(part.slice(2, -2), true)}</span>;
+    if (part.startsWith("$") && part.endsWith("$")) return <span key={index}>{renderMath(part.slice(1, -1), false)}</span>;
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
     if (part.startsWith("`") && part.endsWith("`")) return <code key={index}>{part.slice(1, -1)}</code>;
@@ -10,25 +30,59 @@ function renderInline(value: string): ReactNode[] {
 }
 
 export function MarkdownContent({ source }: { source: string }) {
-  const lines = source.replace(/\\r\\n/g, "\\n").split("\\n");
+  const lines = source.replace(/\r\n/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
   let index = 0;
   while (index < lines.length) {
     const line = lines[index].trim();
     if (!line) { index += 1; continue; }
+
+    if (line.startsWith("$$")) {
+      const firstLine = line.slice(2);
+      let expression = "";
+      if (firstLine.endsWith("$$") && firstLine.length > 2) {
+        expression = firstLine.slice(0, -2);
+        index += 1;
+      } else {
+        const equationLines = firstLine ? [firstLine] : [];
+        index += 1;
+        while (index < lines.length && !lines[index].trim().endsWith("$$")) {
+          equationLines.push(lines[index]);
+          index += 1;
+        }
+        if (index < lines.length) {
+          equationLines.push(lines[index].trim().slice(0, -2));
+          index += 1;
+        }
+        expression = equationLines.join("\n");
+      }
+      blocks.push(
+        <div key={index} className="my-5 overflow-x-auto text-center" dir="ltr">
+          {renderMath(expression, true)}
+        </div>,
+      );
+      continue;
+    }
+
     if (line.startsWith("### ")) { blocks.push(<h3 key={index}>{renderInline(line.slice(4))}</h3>); index += 1; continue; }
     if (line.startsWith("## ")) { blocks.push(<h2 key={index}>{renderInline(line.slice(3))}</h2>); index += 1; continue; }
     if (line.startsWith("# ")) { blocks.push(<h2 key={index}>{renderInline(line.slice(2))}</h2>); index += 1; continue; }
     if (line.startsWith("> ")) { blocks.push(<blockquote key={index}>{renderInline(line.slice(2))}</blockquote>); index += 1; continue; }
     if (/^[-*] /.test(line)) {
       const items: string[] = [];
-      while (index < lines.length && /^\\s*[-*] /.test(lines[index])) { items.push(lines[index].replace(/^\\s*[-*] /, "")); index += 1; }
+      while (index < lines.length && /^\s*[-*] /.test(lines[index])) {
+        items.push(lines[index].replace(/^\s*[-*] /, ""));
+        index += 1;
+      }
       blocks.push(<ul key={index}>{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ul>);
       continue;
     }
     const paragraph: string[] = [];
-    while (index < lines.length && lines[index].trim() && !/^(#{1,3} |[-*] |> )/.test(lines[index].trim())) { paragraph.push(lines[index].trim()); index += 1; }
-    blocks.push(<p key={index}>{paragraph.map((part, partIndex) => <span key={partIndex}>{part}{partIndex < paragraph.length - 1 ? <br /> : null}</span>)}</p>);
+    while (index < lines.length && lines[index].trim() && !/^(#{1,3} |[-*] |> |\$\$)/.test(lines[index].trim())) {
+      paragraph.push(lines[index].trim());
+      index += 1;
+    }
+    blocks.push(<p key={index}>{paragraph.map((part, partIndex) => <span key={partIndex}>{renderInline(part)}{partIndex < paragraph.length - 1 ? <br /> : null}</span>)}</p>);
   }
   return <div className="markdown-content">{blocks}</div>;
 }

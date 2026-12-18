@@ -105,3 +105,80 @@ def test_seo_migration_keeps_legacy_content_and_preserves_indexability(tmp_path,
         terms = new_question["focus_terms"]
         assert (json.loads(terms) if isinstance(terms, str) else terms) == []
     engine.dispose()
+
+
+def test_question_taxonomy_migration_preserves_existing_question_bank_rows(tmp_path, monkeypatch):
+    database_url = f"sqlite:///{tmp_path / 'question-taxonomy-migration.db'}"
+    monkeypatch.setenv("MIGRATION_DB_URL", database_url)
+    service_dir = Path(__file__).resolve().parents[1]
+    config = Config(str(service_dir / "alembic.ini"))
+    config.set_main_option("script_location", str(service_dir / "alembic"))
+
+    command.upgrade(config, "content_0010_exam_publication")
+    engine = create_engine(database_url)
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO sample_questions "
+            "(slug, title, prompt, track, field, topic, source_owner, status, updated_at) "
+            "VALUES ('legacy-bank-question', 'Legacy question', 'Existing prompt', "
+            "'olympiad', 'physics', 'mechanics', 'Legacy source', 'draft', "
+            "'2026-01-01 00:00:00')"
+        ))
+        connection.execute(text(
+            "INSERT INTO question_sets "
+            "(slug, title, description, track, field, topic, status, updated_at) "
+            "VALUES ('legacy-bank-set', 'Legacy set', 'Existing set description', "
+            "'olympiad', 'physics', 'mechanics', 'draft', '2026-01-02 00:00:00')"
+        ))
+        question_id = connection.execute(text(
+            "SELECT id FROM sample_questions WHERE slug = 'legacy-bank-question'"
+        )).scalar_one()
+        set_id = connection.execute(text(
+            "SELECT id FROM question_sets WHERE slug = 'legacy-bank-set'"
+        )).scalar_one()
+        connection.execute(text(
+            "INSERT INTO question_set_items (question_set_id, question_id, position) "
+            "VALUES (:set_id, :question_id, 0)"
+        ), {"set_id": set_id, "question_id": question_id})
+
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        question = connection.execute(text(
+            "SELECT slug, title, prompt, track, field, topic, subject_id, topic_id, "
+            "options, image_url, image_alt, image_caption, image_width, image_height, "
+            "attachment_storage_key, attachment_name, attachment_size_bytes "
+            "FROM sample_questions WHERE id = :id"
+        ), {"id": question_id}).mappings().one()
+        assert question["slug"] == "legacy-bank-question"
+        assert question["title"] == "Legacy question"
+        assert question["prompt"] == "Existing prompt"
+        assert question["subject_id"] is None
+        assert question["topic_id"] is None
+        assert question["options"] is None
+        assert question["image_url"] is None
+        assert question["image_alt"] is None
+        assert question["image_caption"] is None
+        assert question["image_width"] is None
+        assert question["image_height"] is None
+        assert question["attachment_storage_key"] is None
+        assert question["attachment_name"] is None
+        assert question["attachment_size_bytes"] is None
+
+        question_set = connection.execute(text(
+            "SELECT slug, title, description, subject_id, topic_id, difficulty "
+            "FROM question_sets WHERE id = :id"
+        ), {"id": set_id}).mappings().one()
+        assert question_set["slug"] == "legacy-bank-set"
+        assert question_set["title"] == "Legacy set"
+        assert question_set["description"] == "Existing set description"
+        assert question_set["subject_id"] is None
+        assert question_set["topic_id"] is None
+        assert question_set["difficulty"] is None
+
+        assert connection.execute(text(
+            "SELECT COUNT(*) FROM question_set_items "
+            "WHERE question_set_id = :set_id AND question_id = :question_id"
+        ), {"set_id": set_id, "question_id": question_id}).scalar_one() == 1
+        for table in ("question_subjects", "question_topics"):
+            assert connection.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar_one() == 0
+    engine.dispose()

@@ -124,19 +124,74 @@ class Exam(SeoMetadataMixin, Base):
 
 
 
+class QuestionSubject(Base):
+    """Data-driven subject/lesson taxonomy scoped to an educational track and field."""
+
+    __tablename__ = "question_subjects"
+    __table_args__ = (
+        CheckConstraint(
+            "(track = 'olympiad' AND field IN ('physics', 'computer')) OR "
+            "(track = 'konkur' AND field IN ('humanities', 'mathematics', 'experimental_sciences'))",
+            name="ck_question_subjects_track_field_taxonomy",
+        ),
+        UniqueConstraint("track", "field", "slug", name="uq_question_subject_track_field_slug"),
+        Index("ix_question_subjects_scope_status_order", "track", "field", "status", "sort_order"),
+    )
+    id = Column(Integer, primary_key=True)
+    track = Column(String(20), nullable=False)
+    field = Column(String(32), nullable=False)
+    slug = Column(String(100), nullable=False)
+    title = Column(String(160), nullable=False)
+    status = Column(String(16), nullable=False, default="active", server_default="active", index=True)
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class QuestionTopic(Base):
+    """A topic or nested subtopic that belongs to one subject."""
+
+    __tablename__ = "question_topics"
+    __table_args__ = (
+        UniqueConstraint("subject_id", "slug", name="uq_question_topic_subject_slug"),
+        Index("ix_question_topics_subject_status_order", "subject_id", "status", "sort_order"),
+    )
+    id = Column(Integer, primary_key=True)
+    subject_id = Column(Integer, ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=False, index=True)
+    parent_topic_id = Column(Integer, ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True, index=True)
+    slug = Column(String(100), nullable=False)
+    title = Column(String(160), nullable=False)
+    status = Column(String(16), nullable=False, default="active", server_default="active", index=True)
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class SampleQuestion(SeoMetadataMixin, Base):
     """Standalone editorial question bank; deliberately separate from ExamQuestion."""
 
     __tablename__ = "sample_questions"
+    __table_args__ = (Index("ix_sample_questions_subject_topic", "subject_id", "topic_id"),)
     id = Column(Integer, primary_key=True)
     slug = Column(String(160), unique=True, nullable=False)
     title = Column(String(240), nullable=False)
     prompt = Column(Text, nullable=False)
     track = Column(String(20), nullable=False)
     field = Column(String(32), nullable=False)
-    topic = Column(String(160), nullable=False)
+    subject_id = Column(Integer, ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=True, index=True)
+    topic_id = Column(Integer, ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True, index=True)
+    topic = Column(String(160), nullable=False, default="")
     difficulty = Column(String(24), nullable=False, default="intermediate")
     question_type = Column(String(24), nullable=False, default="short_answer")
+    options = Column(JSON, nullable=True)
+    image_url = Column(String(1000), nullable=True)
+    image_alt = Column(String(250), nullable=True)
+    image_caption = Column(String(300), nullable=True)
+    image_width = Column(Integer, nullable=True)
+    image_height = Column(Integer, nullable=True)
+    attachment_storage_key = Column(String(40), nullable=True)
+    attachment_name = Column(String(255), nullable=True)
+    attachment_size_bytes = Column(Integer, nullable=True)
     year = Column(Integer, nullable=True)
     stage = Column(String(80), nullable=True)
     source_owner = Column(String(200), nullable=False)
@@ -151,13 +206,17 @@ class SampleQuestion(SeoMetadataMixin, Base):
 
 class QuestionSet(SeoMetadataMixin, Base):
     __tablename__ = "question_sets"
+    __table_args__ = (Index("ix_question_sets_subject_topic", "subject_id", "topic_id"),)
     id = Column(Integer, primary_key=True)
     slug = Column(String(160), unique=True, nullable=False)
     title = Column(String(240), nullable=False)
     description = Column(Text, nullable=False, default="")
     track = Column(String(20), nullable=False)
     field = Column(String(32), nullable=False)
+    subject_id = Column(Integer, ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=True, index=True)
+    topic_id = Column(Integer, ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True, index=True)
     topic = Column(String(160), nullable=True)
+    difficulty = Column(String(24), nullable=True)
     permission_status = Column(String(20), nullable=False, default="unknown")
     permission_note = Column(Text, nullable=True)
     status = Column(String(20), nullable=False, default="draft", index=True)

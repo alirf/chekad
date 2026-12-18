@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { MarkdownContent } from "../../../../components/markdown-content";
+import { QuestionTaxonomyManager } from "../../../../components/question-taxonomy-manager";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 type Kind = "articles" | "exams" | "pages" | "mentors" | "tutors" | "questions" | "question-sets" | "resources";
@@ -11,6 +12,8 @@ type Values = Record<string, string>;
 type SectionType = "heading" | "text" | "image" | "features" | "cta";
 type PageSection = { type: SectionType; title?: string; body?: string; image_url?: string; image_alt?: string; items?: string[]; button_label?: string; url?: string };
 type MentorTrack = "entrance_exam" | "physics_olympiad" | "computer_olympiad";
+type AdminQuestionTopic = { id: number; subject_id: number; parent_topic_id: number | null; title: string; slug: string; status: string };
+type AdminQuestionSubject = { id: number; track: string; field: string; title: string; slug: string; status: string; topics: AdminQuestionTopic[] };
 
 const mentorTrackOptions: Array<{ value: MentorTrack; label: string }> = [
   { value: "entrance_exam", label: "مشاوره کنکور" },
@@ -40,8 +43,8 @@ const defaults: Record<Kind, Values> = {
   pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", image_alt: "", ...seoDefaults, status: "draft" },
   mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", capacity: "3", ...seoDefaults, status: "active", is_public: "true" },
   tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", ...seoDefaults, status: "active", is_public: "true" },
-  questions: { slug: "", title: "", prompt: "", track: "olympiad", field: "physics", topic: "", difficulty: "intermediate", question_type: "short_answer", year: "", stage: "", source_owner: "", source_reference: "", permission_status: "unknown", permission_note: "", solution_explanation: "", solution_status: "draft", ...seoDefaults, status: "draft" },
-  "question-sets": { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", question_ids: "", permission_status: "unknown", permission_note: "", ...seoDefaults, status: "draft" },
+  questions: { slug: "", title: "", prompt: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_type: "short_answer", options: "", image_url: "", image_alt: "", image_caption: "", image_width: "", image_height: "", attachment_url: "", attachment_name: "", attachment_size_bytes: "", year: "", stage: "", source_owner: "", source_reference: "", permission_status: "unknown", permission_note: "", solution_explanation: "", solution_status: "draft", ...seoDefaults, status: "draft" },
+  "question-sets": { slug: "", title: "", description: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_ids: "", permission_status: "unknown", permission_note: "", ...seoDefaults, status: "draft" },
   resources: { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", resource_type: "book", author: "", publisher: "", publication_year: "", isbn: "", language: "fa", publication_permission_status: "unknown", permission_reference: "", permission_note: "", ...seoDefaults, status: "draft" },
 };
 const endpoints: Record<Kind, string> = {
@@ -107,10 +110,18 @@ const fieldNames: Record<string, string> = {
   capacity: "ظرفیت پذیرش",
   status: "وضعیت",
   is_public: "نمایش عمومی",
-  prompt: "متن سؤال",
-  topic: "مبحث",
+  prompt: "متن سؤال (از $...$ و $...$ برای فرمول استفاده کنید)",
+  subject_id: "درس / پایه آموزشی",
+  topic_id: "مبحث / زیربخش",
+  topic: "نام مبحث (سازگاری با رکوردهای قدیمی)",
   difficulty: "سطح دشواری",
   question_type: "نوع سؤال",
+  options: "گزینه‌ها (هر گزینه در یک خط؛ بدون کلید پاسخ)",
+  image_url: "تصویر سؤال",
+  image_alt: "متن جایگزین تصویر سؤال",
+  image_caption: "زیرنویس تصویر سؤال",
+  image_width: "عرض واقعی تصویر (پیکسل)",
+  image_height: "ارتفاع واقعی تصویر (پیکسل)",
   year: "سال",
   source_owner: "مالک یا صاحب منبع",
   source_reference: "نشانی/شناسه منبع",
@@ -170,6 +181,7 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [questionSubjects, setQuestionSubjects] = useState<AdminQuestionSubject[]>([]);
   const articleBodyRef = useRef<HTMLTextAreaElement>(null);
   const fields = useMemo(() => Object.keys(defaults[kind]), [kind]);
   const sections = useMemo(() => parseSections(values.sections || "[]"), [values.sections]);
@@ -191,11 +203,11 @@ export default function AdminPage() {
   const previewImage = values.og_image_url.trim() || values.cover_image_url?.trim() || values.image_url?.trim() || "";
   const recordIsPublic = kind === "mentors" || kind === "tutors"
     ? values.status === "active" && values.is_public === "true"
-    : values.status !== "draft" && (
-      kind === "questions" || kind === "question-sets" ? values.permission_status === "approved"
-      : kind === "resources" ? values.publication_permission_status === "approved"
-      : true
-    );
+    : (kind === "questions" || kind === "question-sets")
+      ? values.status === "published" && values.permission_status === "approved"
+      : values.status !== "draft" && (
+        kind === "resources" ? values.publication_permission_status === "approved" : true
+      );
   const seoWarnings: string[] = [];
   if (!previewTitle) seoWarnings.push("عنوان واقعی محتوا یا پروفایل ثبت نشده است.");
   if (!previewDescription) seoWarnings.push("توضیح واقعی یا خلاصه‌ای برای نتیجه جست‌وجو موجود نیست.");
@@ -239,6 +251,22 @@ export default function AdminPage() {
     return () => { active = false; };
   }, [kind]);
 
+  useEffect(() => {
+    if (kind !== "questions" && kind !== "question-sets") {
+      setQuestionSubjects([]);
+      return;
+    }
+    let active = true;
+    fetch("/api/content/admin/question-taxonomy", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("دریافت فهرست درس‌ها و مباحث ناموفق بود.");
+        return await response.json() as { subjects?: AdminQuestionSubject[] };
+      })
+      .then((data) => { if (active) setQuestionSubjects(data.subjects || []); })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "خطا در دریافت طبقه‌بندی"); });
+    return () => { active = false; };
+  }, [kind]);
+
   function choose(row: Row) {
     setPdfFile(null);
     setSelected(row.id);
@@ -251,7 +279,7 @@ export default function AdminPage() {
           ? row.mentor_tracks
           : typeof row.mentor_track === "string" ? [row.mentor_track] : [];
         next[key] = JSON.stringify(tracks);
-      } else if (key === "focus_terms" && Array.isArray(value)) {
+      } else if ((key === "focus_terms" || key === "options") && Array.isArray(value)) {
         next[key] = value.join("\n");
       } else {
         next[key] = value == null ? "" : key === "sections" ? JSON.stringify(value, null, 2) : String(value);
@@ -260,14 +288,31 @@ export default function AdminPage() {
     setValues(next); setMessage("");
   }
 
-  async function uploadImage(file: File, onUploaded: (url: string) => void) {
+  async function uploadImage(file: File, onUploaded: (url: string, width?: number, height?: number) => void) {
     setBusy(true); setError(""); setMessage("");
     try {
+      let width: number | undefined;
+      let height: number | undefined;
+      if (file.type.startsWith("image/")) {
+        const objectUrl = URL.createObjectURL(file);
+        try {
+          const dimensions = await new Promise<{ width: number; height: number }>((resolve, reject) => {
+            const image = new Image();
+            image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
+            image.onerror = () => reject(new Error("خواندن ابعاد واقعی تصویر ممکن نیست."));
+            image.src = objectUrl;
+          });
+          width = dimensions.width;
+          height = dimensions.height;
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      }
       const form = new FormData(); form.append("file", file);
       const response = await fetch("/api/content/admin/media", { method: "POST", credentials: "same-origin", body: form });
       const result = await response.json().catch(() => ({})) as { url?: string; detail?: string };
       if (!response.ok || !result.url) throw new Error(result.detail || "بارگذاری تصویر انجام نشد.");
-      onUploaded(result.url);
+      onUploaded(result.url, width, height);
       setMessage("تصویر با موفقیت بارگذاری شد.");
     } catch (e) { setError(e instanceof Error ? e.message : "خطا در بارگذاری تصویر"); }
     finally { setBusy(false); }
@@ -327,6 +372,21 @@ export default function AdminPage() {
       try { payload.sections = JSON.parse(values.sections || "[]"); }
       catch { setBusy(false); setError("ساختار بخش‌های صفحه معتبر نیست."); return; }
     }
+    if (kind === "questions" || kind === "question-sets") {
+      payload.subject_id = values.subject_id.trim() ? Number(values.subject_id) : null;
+      payload.topic_id = values.topic_id.trim() ? Number(values.topic_id) : null;
+      const selectedSubject = questionSubjects.find((item) => item.id === Number(values.subject_id));
+      const selectedTopic = selectedSubject?.topics.find((item) => item.id === Number(values.topic_id));
+      if (selectedTopic) payload.topic = selectedTopic.title;
+      if (kind === "questions") {
+        payload.options = values.options.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+      }
+    }
+    if (kind === "questions") {
+      delete payload.attachment_url;
+      delete payload.attachment_name;
+      delete payload.attachment_size_bytes;
+    }
     if (kind === "question-sets") {
       const rawIds = values.question_ids.trim();
       const ids = rawIds ? rawIds.split(",").map((part) => Number(part.trim())) : [];
@@ -335,7 +395,7 @@ export default function AdminPage() {
       }
       payload.question_ids = ids;
     }
-    for (const numericField of ["year", "publication_year"]) {
+    for (const numericField of ["year", "publication_year", "image_width", "image_height"]) {
       if (numericField in values) payload[numericField] = values[numericField].trim() ? Number(values[numericField]) : null;
     }
     if (kind === "exams" || kind === "mentors" || kind === "tutors") payload.capacity = Number(values.capacity || (kind === "exams" ? 0 : 3));
@@ -411,9 +471,11 @@ export default function AdminPage() {
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-lg font-extrabold">{selected ? "ویرایش مورد انتخاب‌شده" : "ایجاد مورد جدید"}</h2>
+            {(kind === "questions" || kind === "question-sets") && <QuestionTaxonomyManager />}
             <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2"><h3 className="border-b border-slate-100 pb-2 text-sm font-extrabold text-slate-800">اطلاعات اصلی</h3></div>
               {fields.map((field) => {
+                if (["attachment_url", "attachment_name", "attachment_size_bytes"].includes(field)) return null;
                 if (field === "seo_title") return (
                   <fieldset key="seo-fields" className="sm:col-span-2 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                     <legend className="px-2 text-sm font-extrabold text-slate-800">SEO و شبکه‌های اجتماعی</legend>
@@ -471,12 +533,34 @@ export default function AdminPage() {
                   </fieldset>
                 );
                 if (seoFields.includes(field)) return null;
+                if (field === "subject_id") {
+                  const scopedSubjects = questionSubjects.filter((item) =>
+                    item.status === "active" && item.track === values.track && item.field === values.field
+                  );
+                  return <label key={field} className="block text-sm font-semibold text-slate-700"><span className="mb-1 block">{fieldNames[field]}</span>
+                    <select value={values.subject_id ?? ""} onChange={(event) => setValues((v) => ({ ...v, subject_id: event.target.value, topic_id: "", topic: "" }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">
+                      <option value="">بدون اتصال به درس (رکورد قدیمی)</option>
+                      {scopedSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.title}</option>)}
+                    </select>
+                    {!scopedSubjects.length && <span className="mt-1 block text-xs font-normal text-amber-700">برای این مسیر هنوز درسی تعریف نشده است؛ از بخش مدیریت طبقه‌بندی استفاده کنید.</span>}
+                  </label>;
+                }
+                if (field === "topic_id") {
+                  const selectedSubject = questionSubjects.find((item) => item.id === Number(values.subject_id));
+                  const topics = selectedSubject?.topics.filter((item) => item.status === "active") || [];
+                  return <label key={field} className="block text-sm font-semibold text-slate-700"><span className="mb-1 block">{fieldNames[field]}</span>
+                    <select value={values.topic_id ?? ""} disabled={!selectedSubject} onChange={(event) => setValues((v) => ({ ...v, topic_id: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100">
+                      <option value="">بدون مبحث</option>
+                      {topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.parent_topic_id ? "↳ " : ""}{topic.title}</option>)}
+                    </select>
+                  </label>;
+                }
                 if (field === "status") return (
                   <Fragment key="publishing">
                     <div className="sm:col-span-2"><h3 className="border-b border-slate-100 pb-2 text-sm font-extrabold text-slate-800">انتشار و دسترسی</h3></div>
                     <label className="block text-sm font-semibold text-slate-700"><span className="mb-1 block">{fieldNames.status}</span>
                       <select value={values.status ?? ""} onChange={(event) => setValues((v) => ({ ...v, status: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">
-                        {(kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : ["draft", "published"]).map((option) => <option key={option} value={option}>{option}</option>)}
+                        {(kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : kind === "questions" || kind === "question-sets" ? ["draft", "published", "archived"] : ["draft", "published"]).map((option) => <option key={option} value={option}>{option}</option>)}
                       </select>
                     </label>
                     {(kind === "mentors" || kind === "tutors") && <label className="block text-sm font-semibold text-slate-700"><span className="mb-1 block">{fieldNames.is_public}</span><select value={values.is_public ?? "true"} onChange={(event) => setValues((v) => ({ ...v, is_public: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5"><option value="true">نمایش عمومی</option><option value="false">پنهان</option></select></label>}
@@ -525,9 +609,9 @@ export default function AdminPage() {
                     </div>
                   </div>
                 );
-                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "teaching_topics", "teaching_method", "prompt", "solution_explanation", "permission_note"].includes(field);
+                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "teaching_topics", "teaching_method", "prompt", "options", "solution_explanation", "permission_note"].includes(field);
                 const choices: Record<string, string[]> = {
-                  status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : ["draft", "published"],
+                  status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : kind === "questions" || kind === "question-sets" ? ["draft", "published", "archived"] : ["draft", "published"],
                   field: kind === "articles"
                     ? values.track === "olympiad" ? ["", "physics", "computer"]
                       : values.track === "konkur" ? ["", "humanities", "mathematics", "experimental_sciences"] : [""]
@@ -594,15 +678,111 @@ export default function AdminPage() {
                     ...(field === "track" && ["questions", "question-sets", "resources"].includes(kind)
                       ? { field: e.target.value === "konkur" ? "humanities" : "physics" }
                       : {}),
+                    ...(field === "track" && ["questions", "question-sets"].includes(kind)
+                      ? { subject_id: "", topic_id: "", topic: "" }
+                      : {}),
+                    ...(field === "field" && ["questions", "question-sets"].includes(kind)
+                      ? { subject_id: "", topic_id: "", topic: "" }
+                      : {}),
                   }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">{options.map((option) => <option key={option || "none"} value={option}>{choiceLabels[field]?.[option] || option}</option>)}</select> :
                   long ? <>{field === "body" && <div className="mb-2 flex flex-wrap gap-1"><button type="button" onClick={() => formatArticle("**")} className="rounded-md border px-2 py-1 text-xs">Bold</button><button type="button" onClick={() => formatArticle("*")} className="rounded-md border px-2 py-1 text-xs">Italic</button><button type="button" onClick={() => formatArticle("\n## ")} className="rounded-md border px-2 py-1 text-xs">Heading</button><button type="button" onClick={() => formatArticle("\n- ")} className="rounded-md border px-2 py-1 text-xs">List</button></div>}<textarea ref={field === "body" ? articleBodyRef : undefined} rows={field === "body" || field === "content" ? 10 : 4} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" /></> :
-                  <input type={["duration_minutes", "capacity", "year", "publication_year"].includes(field) ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
+                  <input type={["duration_minutes", "capacity", "year", "publication_year", "image_width", "image_height"].includes(field) ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value, ...(kind === "questions" && field === "image_url" && !e.target.value.trim() ? { image_width: "", image_height: "" } : {}) }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
                   {field === "slug" && kind === "pages" && <p className="mt-1 text-xs leading-6 text-blue-700">شناسه‌های ویژه برای ویرایش مسیرهای فعلی: home، about، contact، mentorship، tutoring، exams، blog، privacy، terms، olympiad-physics، olympiad-computer. سایر شناسه‌ها در مسیر /pages/ نمایش داده می‌شوند.</p>}
                   {field === "author_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">فقط زمانی «تأیید شده» را انتخاب کنید که هویت و اجازه انتساب این نام به‌عنوان نویسنده واقعاً بررسی شده باشد. نام تأییدنشده در خروجی عمومی و داده ساختاریافته نمایش داده نمی‌شود.</span>}
-                  {imageField && <><input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, (url) => setValues((v) => ({ ...v, [field]: url }))); }} /><p className="mt-1 text-xs text-slate-500">JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت.</p></>}
+                  {imageField && <><input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, (url, width, height) => setValues((v) => ({ ...v, [field]: url, ...(kind === "questions" && field === "image_url" ? { image_width: String(width || ""), image_height: String(height || "") } : {}) }))); }} /><p className="mt-1 text-xs text-slate-500">JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت. ابعاد واقعی تصویر پس از بارگذاری ثبت می‌شود.</p></>}
                   {imageField && values[field] && <img src={values[field]} alt={(field === "cover_image_url" ? values.cover_image_alt : values.image_alt) || ""} className="mt-3 max-h-44 rounded-xl object-contain" />}
                 </label>;
               })}
+              {kind === "questions" && (
+                <fieldset className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <legend className="px-2 text-sm font-bold text-slate-700">ضمیمه PDF سؤال</legend>
+                  <p className="mb-3 text-xs leading-6 text-slate-600">
+                    فایل PDF حداکثر ۲۵ مگابایت است. فایل تنها پس از انتشار سؤال و تأیید مجوز آن از مسیر دانلود محافظت‌شده در دسترس عموم قرار می‌گیرد.
+                  </p>
+                  {values.attachment_url ? (
+                    <div className="mb-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                      <p className="font-bold text-slate-800">{values.attachment_name || "فایل ضمیمه"}</p>
+                      {values.attachment_size_bytes ? <p className="mt-1 text-xs text-slate-500">{Number(values.attachment_size_bytes).toLocaleString("fa-IR")} بایت</p> : null}
+                      <a href={values.attachment_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-bold text-blue-700">دریافت فایل</a>
+                    </div>
+                  ) : <p className="mb-3 text-xs text-slate-500">برای این سؤال هنوز فایل PDF ثبت نشده است.</p>}
+                  <input
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    disabled={!selected || busy}
+                    onChange={(event) => setPdfFile(event.target.files?.[0] || null)}
+                    className="block w-full text-sm disabled:opacity-50"
+                  />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={!selected || busy || !pdfFile}
+                      onClick={async () => {
+                        if (!selected || !pdfFile) return;
+                        setBusy(true); setError(""); setMessage("");
+                        try {
+                          const form = new FormData();
+                          form.append("file", pdfFile);
+                          const response = await fetch(endpoints.questions + "/" + selected + "/attachment", {
+                            method: "PUT", credentials: "same-origin", body: form,
+                          });
+                          const result = await response.json().catch(() => ({})) as {
+                            attachment_url?: string | null;
+                            attachment_name?: string | null;
+                            attachment_size_bytes?: number | null;
+                            detail?: string;
+                          };
+                          if (!response.ok) throw new Error(result.detail || "بارگذاری فایل ضمیمه ناموفق بود.");
+                          setValues((current) => ({
+                            ...current,
+                            attachment_url: result.attachment_url || "",
+                            attachment_name: result.attachment_name || "",
+                            attachment_size_bytes: result.attachment_size_bytes == null ? "" : String(result.attachment_size_bytes),
+                          }));
+                          setPdfFile(null);
+                          setMessage("فایل PDF سؤال بارگذاری شد.");
+                          await load("questions");
+                        } catch (cause) {
+                          setError(cause instanceof Error ? cause.message : "خطا در بارگذاری ضمیمه");
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                      className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                    >
+                      بارگذاری ضمیمه
+                    </button>
+                    {values.attachment_url ? (
+                      <button
+                        type="button"
+                        disabled={busy || !selected}
+                        onClick={async () => {
+                          if (!selected || !window.confirm("فایل ضمیمه این سؤال حذف شود؟")) return;
+                          setBusy(true); setError(""); setMessage("");
+                          try {
+                            const response = await fetch(endpoints.questions + "/" + selected + "/attachment", {
+                              method: "DELETE", credentials: "same-origin",
+                            });
+                            const result = await response.json().catch(() => ({})) as { detail?: string };
+                            if (!response.ok) throw new Error(result.detail || "حذف فایل ضمیمه ناموفق بود.");
+                            setValues((current) => ({ ...current, attachment_url: "", attachment_name: "", attachment_size_bytes: "" }));
+                            setMessage("فایل ضمیمه حذف شد.");
+                            await load("questions");
+                          } catch (cause) {
+                            setError(cause instanceof Error ? cause.message : "خطا در حذف ضمیمه");
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                        className="rounded-lg border border-red-200 px-4 py-2 text-xs font-bold text-red-700 disabled:opacity-50"
+                      >
+                        حذف ضمیمه
+                      </button>
+                    ) : null}
+                  </div>
+                  {!selected ? <p className="mt-2 text-xs text-amber-700">ابتدا سؤال را ذخیره کنید تا امکان بارگذاری ضمیمه فعال شود.</p> : null}
+                </fieldset>
+              )}
               {kind === "resources" && values.resource_type === "pdf" && (
                 <fieldset className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <legend className="px-2 text-sm font-bold text-slate-700">فایل PDF</legend>

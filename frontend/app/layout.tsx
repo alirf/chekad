@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "@fontsource-variable/vazirmatn";
 import { Vazirmatn } from "next/font/google";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";

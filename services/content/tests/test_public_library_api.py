@@ -330,3 +330,276 @@ def test_resource_taxonomy_and_admin_routes_are_validated():
     assert c.get("/admin/resources").status_code == 200
     assert c.get("/admin/questions").status_code == 200
     assert c.get("/admin/question-sets").status_code == 200
+
+
+def test_question_taxonomy_filters_media_options_and_solution_privacy(tmp_path, monkeypatch):
+    import app.main as content_main
+
+    monkeypatch.setattr(content_main, "MEDIA_DIR", tmp_path)
+    c = client()
+    subject_response = c.post(
+        "/admin/question-subjects",
+        json={
+            "track": "olympiad",
+            "field": "physics",
+            "slug": "mechanics",
+            "title": "مکانیک",
+            "status": "active",
+            "sort_order": 10,
+        },
+    )
+    assert subject_response.status_code == 201, subject_response.text
+    subject = subject_response.json()
+    topic_response = c.post(
+        "/admin/question-topics",
+        json={
+            "subject_id": subject["id"],
+            "slug": "kinematics",
+            "title": "سینماتیک",
+            "status": "active",
+            "sort_order": 1,
+        },
+    )
+    assert topic_response.status_code == 201, topic_response.text
+    topic = topic_response.json()
+    subtopic_response = c.post(
+        "/admin/question-topics",
+        json={
+            "subject_id": subject["id"],
+            "parent_topic_id": topic["id"],
+            "slug": "uniform-motion",
+            "title": "حرکت یکنواخت",
+            "status": "active",
+        },
+    )
+    assert subtopic_response.status_code == 201, subtopic_response.text
+    invalid_depth = c.post(
+        "/admin/question-topics",
+        json={
+            "subject_id": subject["id"],
+            "parent_topic_id": subtopic_response.json()["id"],
+            "slug": "too-deep",
+            "title": "سطح نامعتبر",
+            "status": "active",
+        },
+    )
+    assert invalid_depth.status_code == 422
+
+    question = question_payload(
+        subject_id=subject["id"],
+        topic_id=topic["id"],
+        topic="سینماتیک",
+        question_type="multiple_choice",
+        options=["شتاب", "سرعت"],
+        image_url="/api/content/media/0123456789abcdef0123456789abcdef.webp",
+        image_alt="نمودار آموزشی حرکت",
+        image_caption="نمای شماتیک حرکت",
+        image_width=1280,
+        image_height=720,
+        permission_status="approved",
+        permission_note="مجوز انتشار سؤال در پرونده تحریریه ثبت شده است.",
+        status="published",
+        canonical_path="/questions/kinematics-sample",
+        robots_index=True,
+        solution_explanation="این توضیح تا زمان انتشار راه‌حل نباید عمومی باشد.",
+        solution_status="draft",
+    )
+    question["slug"] = "kinematics-sample"
+    created = c.post("/admin/questions", json=question)
+    assert created.status_code == 201, created.text
+    question_id = created.json()["id"]
+
+    invalid_attachment = c.put(
+        f"/admin/questions/{question_id}/attachment",
+        files={"file": ("notes.txt", b"not a PDF", "text/plain")},
+    )
+    assert invalid_attachment.status_code == 415
+    invalid_pdf = c.put(
+        f"/admin/questions/{question_id}/attachment",
+        files={"file": ("broken.pdf", b"not a PDF", "application/pdf")},
+    )
+    assert invalid_pdf.status_code == 415
+
+    valid_pdf = b"%PDF-1.4\\n% test fixture\\n1 0 obj<<>>endobj\\n%%EOF\\n"
+    uploaded_attachment = c.put(
+        f"/admin/questions/{question_id}/attachment",
+        files={"file": ("تمرین-سینماتیک.pdf", valid_pdf, "application/pdf")},
+    )
+    assert uploaded_attachment.status_code == 200, uploaded_attachment.text
+    assert uploaded_attachment.json()["attachment_name"] == "تمرین-سینماتیک.pdf"
+    assert uploaded_attachment.json()["attachment_size_bytes"] == len(valid_pdf)
+    assert uploaded_attachment.json()["attachment_url"] == "/api/content/questions/kinematics-sample/attachment"
+
+    public_attachment_question = c.get("/questions/kinematics-sample")
+    assert public_attachment_question.status_code == 200
+    assert public_attachment_question.json()["attachment_url"] == "/api/content/questions/kinematics-sample/attachment"
+    assert "attachment_storage_key" not in public_attachment_question.json()
+
+    attachment_download = c.get("/questions/kinematics-sample/attachment")
+    assert attachment_download.status_code == 200
+    assert attachment_download.headers["content-type"].startswith("application/pdf")
+    assert "attachment" in attachment_download.headers.get("content-disposition", "")
+    assert attachment_download.headers["x-robots-tag"] == "noindex, nofollow"
+    assert attachment_download.headers["x-content-type-options"] == "nosniff"
+    assert attachment_download.content == valid_pdf
+
+    hidden_from_index = question_payload(
+        slug="kinematics-noindex",
+        title="سؤال منتشرشده بدون ایندکس",
+        subject_id=subject["id"],
+        topic_id=topic["id"],
+        topic="سینماتیک",
+        permission_status="approved",
+        permission_note="مجوز انتشار این سؤال ثبت شده است.",
+        status="published",
+        canonical_path="/questions/kinematics-noindex",
+        robots_index=False,
+    )
+    hidden_created = c.post("/admin/questions", json=hidden_from_index)
+    assert hidden_created.status_code == 201, hidden_created.text
+
+    public_taxonomy = c.get("/question-taxonomy").json()
+    assert public_taxonomy["subjects"][0]["title"] == "مکانیک"
+    assert [item["title"] for item in public_taxonomy["subjects"][0]["topics"]] == [
+        "سینماتیک",
+        "حرکت یکنواخت",
+    ]
+
+    filtered = c.get(
+        "/questions",
+        params={
+            "track": "olympiad",
+            "field": "physics",
+            "subject_id": subject["id"],
+            "topic_id": topic["id"],
+            "difficulty": "intermediate",
+            "question_type": "multiple_choice",
+            "page": 1,
+            "page_size": 1,
+        },
+    )
+    assert filtered.status_code == 200, filtered.text
+    assert filtered.json()["total"] == 1
+    assert filtered.json()["page"] == 1
+    assert len(filtered.json()["items"]) == 1
+    public = filtered.json()["items"][0]
+    assert public["subject_title"] == "مکانیک"
+    assert public["topic_title"] == "سینماتیک"
+    assert public["options"] == ["شتاب", "سرعت"]
+    assert public["image_url"] == question["image_url"]
+    assert public["image_alt"] == "نمودار آموزشی حرکت"
+    assert public["image_caption"] == "نمای شماتیک حرکت"
+    assert public["image_width"] == 1280
+    assert public["image_height"] == 720
+    assert "solution_explanation" not in public
+    assert "permission_status" not in public
+    assert "permission_note" not in public
+    assert "solution_status" not in public
+    assert "correct_answer" not in public
+
+    question_sitemap = c.get("/questions/sitemap")
+    assert question_sitemap.status_code == 200, question_sitemap.text
+    assert question_sitemap.json()["total"] == 2
+    assert question_sitemap.json()["items"] == [
+        {"url": "/questions/kinematics-sample", "last_modified": question_sitemap.json()["items"][0]["last_modified"]}
+    ]
+    assert all(item["url"] != "/questions/kinematics-noindex" for item in question_sitemap.json()["items"])
+
+    mismatched_topic = c.post(
+        "/admin/questions",
+        json={
+            **question,
+            "slug": "invalid-taxonomy-question",
+            "topic_id": subtopic_response.json()["id"],
+            "subject_id": subject["id"] + 999,
+            "canonical_path": "/questions/invalid-taxonomy-question",
+        },
+    )
+    assert mismatched_topic.status_code == 422
+
+    question_set = {
+        "slug": "kinematics-set",
+        "title": "مجموعه سینماتیک",
+        "description": "مجموعه‌ای با سؤال‌های طبقه‌بندی‌شده",
+        "track": "olympiad",
+        "field": "physics",
+        "subject_id": subject["id"],
+        "topic_id": topic["id"],
+        "topic": "سینماتیک",
+        "difficulty": "intermediate",
+        "question_ids": [question_id],
+        "permission_status": "approved",
+        "permission_note": "مجوز انتشار مجموعه ثبت شده است.",
+        "status": "published",
+        "canonical_path": "/question-sets/kinematics-set",
+        "robots_index": True,
+    }
+    created_set = c.post("/admin/question-sets", json=question_set)
+    assert created_set.status_code == 201, created_set.text
+    paginated_set = c.get("/question-sets/kinematics-set?page=1&page_size=1")
+    assert paginated_set.status_code == 200, paginated_set.text
+    assert paginated_set.json()["pagination"]["total"] == 1
+    assert len(paginated_set.json()["questions"]) == 1
+    assert "question_ids" not in paginated_set.json()
+    assert "permission_note" not in paginated_set.json()
+
+    paginated_archive = c.get("/question-sets?page=1&page_size=20")
+    assert paginated_archive.status_code == 200, paginated_archive.text
+    assert len(paginated_archive.json()["items"]) == 1
+    assert "questions" not in paginated_archive.json()["items"][0]
+
+    question_set_sitemap = c.get("/question-sets/sitemap")
+    assert question_set_sitemap.status_code == 200, question_set_sitemap.text
+    assert question_set_sitemap.json()["total"] == 1
+    assert [item["url"] for item in question_set_sitemap.json()["items"]] == [
+        "/question-sets/kinematics-set"
+    ]
+
+    inactive = dict(
+        track="olympiad",
+        field="physics",
+        slug="mechanics",
+        title="مکانیک",
+        status="inactive",
+        sort_order=10,
+    )
+    updated_subject = c.put(f"/admin/question-subjects/{subject['id']}", json=inactive)
+    assert updated_subject.status_code == 200, updated_subject.text
+    assert c.get("/questions/kinematics-sample").status_code == 404
+    assert c.get("/question-taxonomy").json()["subjects"] == []
+    assert c.get("/question-sets/kinematics-set").status_code == 404
+    assert c.get("/questions/kinematics-sample/attachment").status_code == 404
+    assert c.get("/questions/sitemap").json() == {"total": 0, "items": []}
+    assert c.get("/question-sets/sitemap").json() == {"total": 0, "items": []}
+    removed_attachment = c.delete(f"/admin/questions/{question_id}/attachment")
+    assert removed_attachment.status_code == 200, removed_attachment.text
+    assert removed_attachment.json() == {"deleted": True}
+
+
+def test_question_subject_and_topic_references_cannot_be_deleted_while_in_use():
+    c = client()
+    subject = c.post(
+        "/admin/question-subjects",
+        json={
+            "track": "olympiad", "field": "computer", "slug": "algorithms",
+            "title": "الگوریتم", "status": "active",
+        },
+    )
+    assert subject.status_code == 201, subject.text
+    topic = c.post(
+        "/admin/question-topics",
+        json={"subject_id": subject.json()["id"], "slug": "graphs", "title": "گراف"},
+    )
+    assert topic.status_code == 201, topic.text
+    payload = question_payload(
+        slug="graph-theory-sample",
+        title="نمونه نظریه گراف",
+        track="olympiad",
+        field="computer",
+        subject_id=subject.json()["id"],
+        topic_id=topic.json()["id"],
+    )
+    created = c.post("/admin/questions", json=payload)
+    assert created.status_code == 201, created.text
+    assert c.delete(f"/admin/question-topics/{topic.json()['id']}").status_code == 409
+    assert c.delete(f"/admin/question-subjects/{subject.json()['id']}").status_code == 409

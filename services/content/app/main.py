@@ -394,6 +394,20 @@ def validate_resource_taxonomy(track: str, field: str) -> None:
         raise ValueError("ترکیب مسیر آموزشی و گروه/رشته معتبر نیست.")
 
 
+def validate_question_filter_scope(track: str | None, field: str | None) -> None:
+    if track is not None and track not in RESOURCE_FIELDS_BY_TRACK:
+        raise HTTPException(422, "مسیر آموزشی معتبر نیست.")
+    if field is not None:
+        known_fields = {value for values in RESOURCE_FIELDS_BY_TRACK.values() for value in values}
+        if field not in known_fields:
+            raise HTTPException(422, "گروه یا رشته معتبر نیست.")
+    if track is not None and field is not None:
+        try:
+            validate_resource_taxonomy(track, field)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+
 def resource_item_path(track: str, field: str, slug: str) -> str:
     return f"/resources/{track}/{field}/items/{slug}"
 
@@ -404,9 +418,17 @@ class SampleQuestionInput(SEOInput):
     prompt: str = Field(min_length=1, max_length=30000)
     track: Literal["olympiad", "konkur"]
     field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"]
-    topic: str = Field(min_length=1, max_length=160)
+    subject_id: int | None = Field(default=None, ge=1)
+    topic_id: int | None = Field(default=None, ge=1)
+    topic: str = Field(default="", max_length=160)
     difficulty: Literal["introductory", "intermediate", "advanced"] = "intermediate"
     question_type: Literal["short_answer", "multiple_choice", "calculation", "proof", "other"] = "short_answer"
+    options: list[str] | None = Field(default=None, max_length=8)
+    image_url: str | None = Field(default=None, max_length=1000)
+    image_alt: str | None = Field(default=None, max_length=250)
+    image_caption: str | None = Field(default=None, max_length=300)
+    image_width: int | None = Field(default=None, ge=1, le=20000)
+    image_height: int | None = Field(default=None, ge=1, le=20000)
     year: int | None = Field(default=None, ge=1900, le=2200)
     stage: str | None = Field(default=None, max_length=80)
     source_owner: str = Field(min_length=1, max_length=200)
@@ -415,15 +437,37 @@ class SampleQuestionInput(SEOInput):
     permission_note: str | None = Field(default=None, max_length=3000)
     solution_explanation: str | None = Field(default=None, max_length=30000)
     solution_status: Literal["draft", "published"] = "draft"
-    status: Literal["draft", "published"] = "draft"
+    status: Literal["draft", "published", "archived"] = "draft"
+
+    @field_validator("image_url")
+    @classmethod
+    def validate_question_image_url(cls, value):
+        image_url_is_safe(value)
+        return value
+
+    @field_validator("options")
+    @classmethod
+    def normalize_options(cls, values):
+        if values is None:
+            return None
+        normalized = [value.strip() for value in values]
+        if any(not value or len(value) > 1000 for value in normalized):
+            raise ValueError("گزینه‌های سؤال نباید خالی یا بیش از ۱۰۰۰ نویسه باشند.")
+        if len(set(normalized)) != len(normalized):
+            raise ValueError("گزینه‌های تکراری مجاز نیستند.")
+        return normalized
 
     @model_validator(mode="after")
     def validate_question_publication(self):
         validate_resource_taxonomy(self.track, self.field)
+        if self.topic_id is not None and self.subject_id is None:
+            raise ValueError("برای انتخاب مبحث، ابتدا درس را انتخاب کنید.")
         if self.canonical_path and self.canonical_path != f"/questions/{self.slug}":
             raise ValueError("Canonical سؤال باید مسیر همین سؤال باشد.")
         if self.status == "draft" and self.robots_index:
             raise ValueError("سؤال پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        if self.status == "archived" and self.robots_index:
+            raise ValueError("سؤال بایگانی‌شده نمی‌تواند قابل ایندکس باشد.")
         if self.status == "published" and self.permission_status != "approved":
             raise ValueError("انتشار سؤال بدون تأیید حقوق انتشار مجاز نیست.")
         if self.permission_status == "approved" and not (self.permission_note and self.permission_note.strip()):
@@ -432,6 +476,14 @@ class SampleQuestionInput(SEOInput):
             raise ValueError("سؤال بدون تأیید حقوق انتشار نمی‌تواند ایندکس شود.")
         if self.solution_status == "published" and not self.solution_explanation:
             raise ValueError("برای انتشار راه‌حل، متن راه‌حل لازم است.")
+        if self.image_url and not (self.image_alt and self.image_alt.strip()):
+            raise ValueError("برای تصویر سؤال، متن جایگزین الزامی است.")
+        if self.image_url and (self.image_width is None or self.image_height is None):
+            raise ValueError("ابعاد واقعی تصویر سؤال باید هنگام بارگذاری ثبت شوند.")
+        if not self.image_url and (self.image_width is not None or self.image_height is not None):
+            raise ValueError("ابعاد تصویر بدون فایل تصویر قابل ثبت نیست.")
+        if self.status == "published" and self.question_type == "multiple_choice" and len(self.options or []) < 2:
+            raise ValueError("سؤال چهارگزینه‌ای منتشرشده باید دست‌کم دو گزینه داشته باشد.")
         return self
 
 
@@ -441,19 +493,24 @@ class QuestionSetInput(SEOInput):
     description: str = Field(default="", max_length=5000)
     track: Literal["olympiad", "konkur"]
     field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"]
+    subject_id: int | None = Field(default=None, ge=1)
+    topic_id: int | None = Field(default=None, ge=1)
     topic: str | None = Field(default=None, max_length=160)
+    difficulty: Literal["introductory", "intermediate", "advanced"] | None = None
     question_ids: list[int] = Field(default_factory=list, max_length=100)
     permission_status: Literal["unknown", "under_review", "approved", "rejected", "revoked"] = "unknown"
     permission_note: str | None = Field(default=None, max_length=3000)
-    status: Literal["draft", "published"] = "draft"
+    status: Literal["draft", "published", "archived"] = "draft"
 
     @model_validator(mode="after")
     def validate_set_publication(self):
         validate_resource_taxonomy(self.track, self.field)
+        if self.topic_id is not None and self.subject_id is None:
+            raise ValueError("برای انتخاب مبحث مجموعه، ابتدا درس را انتخاب کنید.")
         if self.canonical_path and self.canonical_path != f"/question-sets/{self.slug}":
             raise ValueError("Canonical مجموعه سؤال باید مسیر همین مجموعه باشد.")
-        if self.status == "draft" and self.robots_index:
-            raise ValueError("مجموعه سؤال پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        if self.status in {"draft", "archived"} and self.robots_index:
+            raise ValueError("مجموعه پیش‌نویس یا بایگانی‌شده نمی‌تواند قابل ایندکس باشد.")
         if self.status == "published" and self.permission_status != "approved":
             raise ValueError("انتشار مجموعه سؤال بدون تأیید حقوق انتشار مجاز نیست.")
         if self.permission_status == "approved" and not (self.permission_note and self.permission_note.strip()):
@@ -463,6 +520,29 @@ class QuestionSetInput(SEOInput):
         if len(set(self.question_ids)) != len(self.question_ids):
             raise ValueError("شناسه سؤال تکراری در مجموعه مجاز نیست.")
         return self
+
+
+class QuestionSubjectInput(BaseModel):
+    track: Literal["olympiad", "konkur"]
+    field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"]
+    slug: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    title: str = Field(min_length=1, max_length=160)
+    status: Literal["active", "inactive"] = "active"
+    sort_order: int = Field(default=0, ge=0, le=100000)
+
+    @model_validator(mode="after")
+    def validate_subject_scope(self):
+        validate_resource_taxonomy(self.track, self.field)
+        return self
+
+
+class QuestionTopicInput(BaseModel):
+    subject_id: int = Field(ge=1)
+    parent_topic_id: int | None = Field(default=None, ge=1)
+    slug: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    title: str = Field(min_length=1, max_length=160)
+    status: Literal["active", "inactive"] = "active"
+    sort_order: int = Field(default=0, ge=0, le=100000)
 
 
 class LearningResourceInput(SEOInput):
@@ -1854,15 +1934,110 @@ def student_exam_calendar(
 MAX_PDF_BYTES = 25 * 1024 * 1024
 
 
-def question_dict(row: models.SampleQuestion, *, include_focus_terms: bool = False, public: bool = False):
-    data = {
-        key: getattr(row, key)
-        for key in (
-            "id", "slug", "title", "prompt", "track", "field", "topic", "difficulty",
-            "question_type", "year", "stage", "source_owner", "source_reference",
-            "status", "solution_explanation",
-        )
+def question_subject_dict(row: models.QuestionSubject, db: Session, *, public: bool = False):
+    topics_query = db.query(models.QuestionTopic).filter_by(subject_id=row.id)
+    if public:
+        topics_query = topics_query.filter_by(status="active")
+    topics = topics_query.order_by(
+        models.QuestionTopic.parent_topic_id.is_not(None),
+        models.QuestionTopic.parent_topic_id,
+        models.QuestionTopic.sort_order,
+        models.QuestionTopic.title,
+        models.QuestionTopic.id,
+    ).all()
+    if public:
+        active_topic_ids = {topic.id for topic in topics}
+        topics = [
+            topic for topic in topics
+            if topic.parent_topic_id is None or topic.parent_topic_id in active_topic_ids
+        ]
+    return {
+        "id": row.id,
+        "track": row.track,
+        "field": row.field,
+        "slug": row.slug,
+        "title": row.title,
+        "status": row.status,
+        "sort_order": row.sort_order,
+        "topics": [
+            {
+                "id": topic.id,
+                "subject_id": topic.subject_id,
+                "parent_topic_id": topic.parent_topic_id,
+                "slug": topic.slug,
+                "title": topic.title,
+                "status": topic.status,
+                "sort_order": topic.sort_order,
+            }
+            for topic in topics
+        ],
     }
+
+
+def question_taxonomy_payload(db: Session, *, public: bool = False):
+    subjects_query = db.query(models.QuestionSubject)
+    if public:
+        subjects_query = subjects_query.filter_by(status="active")
+    subjects = subjects_query.order_by(
+        models.QuestionSubject.track,
+        models.QuestionSubject.field,
+        models.QuestionSubject.sort_order,
+        models.QuestionSubject.title,
+        models.QuestionSubject.id,
+    ).all()
+    return {"subjects": [question_subject_dict(row, db, public=public) for row in subjects]}
+
+
+def validate_question_taxonomy(
+    db: Session,
+    track: str,
+    field: str,
+    subject_id: int | None,
+    topic_id: int | None,
+    *,
+    published: bool = False,
+) -> None:
+    if topic_id is not None and subject_id is None:
+        raise HTTPException(422, "برای انتخاب مبحث باید درس مشخص باشد.")
+    subject = db.get(models.QuestionSubject, subject_id) if subject_id is not None else None
+    if subject_id is not None:
+        if subject is None or subject.track != track or subject.field != field:
+            raise HTTPException(422, "درس انتخاب‌شده به این مسیر آموزشی و گروه تعلق ندارد.")
+        if published and subject.status != "active":
+            raise HTTPException(422, "درس غیرفعال قابل انتشار نیست.")
+    topic = db.get(models.QuestionTopic, topic_id) if topic_id is not None else None
+    if topic_id is not None:
+        if topic is None or topic.subject_id != subject_id:
+            raise HTTPException(422, "مبحث انتخاب‌شده متعلق به درس انتخابی نیست.")
+        if published and topic.status != "active":
+            raise HTTPException(422, "مبحث غیرفعال قابل انتشار نیست.")
+
+
+def _question_attachment_path(storage_key: str | None) -> Path | None:
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\.pdf", storage_key):
+        return None
+    return MEDIA_DIR / "questions" / storage_key
+
+
+def question_dict(
+    row: models.SampleQuestion,
+    *,
+    db: Session | None = None,
+    include_focus_terms: bool = False,
+    public: bool = False,
+):
+    keys = (
+        "id", "slug", "title", "prompt", "track", "field", "subject_id", "topic_id",
+        "topic", "difficulty", "question_type", "options", "image_url", "image_alt",
+        "image_caption", "image_width", "image_height", "attachment_name", "attachment_size_bytes",
+        "year", "stage", "source_owner", "source_reference", "status",
+        "solution_explanation",
+    )
+    data = {key: getattr(row, key) for key in keys}
+    data["attachment_url"] = (
+        f"/api/content/questions/{row.slug}/attachment"
+        if row.attachment_storage_key else None
+    )
     if public and row.solution_status != "published":
         data.pop("solution_explanation", None)
     if not public:
@@ -1871,6 +2046,15 @@ def question_dict(row: models.SampleQuestion, *, include_focus_terms: bool = Fal
             "permission_note": row.permission_note,
             "solution_status": row.solution_status,
         })
+    if db is not None:
+        subject = db.get(models.QuestionSubject, row.subject_id) if row.subject_id else None
+        topic = db.get(models.QuestionTopic, row.topic_id) if row.topic_id else None
+        data["subject_title"] = subject.title if subject else None
+        data["topic_title"] = topic.title if topic else row.topic or None
+        data["parent_topic_title"] = None
+        if topic and topic.parent_topic_id:
+            parent = db.get(models.QuestionTopic, topic.parent_topic_id)
+            data["parent_topic_title"] = parent.title if parent else None
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
     return data
 
@@ -1885,27 +2069,53 @@ def question_set_ids(db: Session, set_id: int) -> list[int]:
     return [row.question_id for row in rows]
 
 
-def question_set_dict(row: models.QuestionSet, db: Session, *, include_focus_terms: bool = False, public: bool = False):
+def question_set_dict(
+    row: models.QuestionSet,
+    db: Session,
+    *,
+    include_focus_terms: bool = False,
+    public: bool = False,
+    page: int | None = None,
+    page_size: int = 20,
+    include_questions: bool = False,
+):
     data = {
         key: getattr(row, key)
-        for key in ("id", "slug", "title", "description", "track", "field", "topic", "status")
+        for key in (
+            "id", "slug", "title", "description", "track", "field", "subject_id",
+            "topic_id", "topic", "difficulty", "status",
+        )
     }
+    subject = db.get(models.QuestionSubject, row.subject_id) if row.subject_id else None
+    topic = db.get(models.QuestionTopic, row.topic_id) if row.topic_id else None
+    data["subject_title"] = subject.title if subject else None
+    data["topic_title"] = topic.title if topic else row.topic
     ids = question_set_ids(db, row.id)
     if not public:
         data["question_ids"] = ids
         data["permission_status"] = row.permission_status
         data["permission_note"] = row.permission_note
-    else:
-        public_rows = db.query(models.SampleQuestion).filter(
+    elif include_questions:
+        query = db.query(models.SampleQuestion).filter(
             models.SampleQuestion.id.in_(ids),
             models.SampleQuestion.status == "published",
             models.SampleQuestion.permission_status == "approved",
-        ).all() if ids else []
+        ) if ids else db.query(models.SampleQuestion).filter(models.SampleQuestion.id == -1)
+        total = query.count()
+        selected_ids = ids if page is None else ids[(page - 1) * page_size:page * page_size]
+        public_rows = query.filter(models.SampleQuestion.id.in_(selected_ids)).all() if selected_ids else []
         by_id = {question.id: question for question in public_rows}
         data["questions"] = [
-            question_dict(by_id[question_id], public=True)
-            for question_id in ids if question_id in by_id
+            question_dict(by_id[question_id], db=db, public=True)
+            for question_id in selected_ids if question_id in by_id
         ]
+        if page is not None:
+            data["pagination"] = {
+                "page": page,
+                "page_size": page_size,
+                "total": total,
+                "pages": (total + page_size - 1) // page_size,
+            }
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
     return data
 
@@ -1939,31 +2149,238 @@ def require_published_questions(db: Session, ids: list[int]) -> list[models.Samp
 
 
 def public_question_query(db: Session):
+    active_subject_ids = db.query(models.QuestionSubject.id).filter_by(status="active")
+    root_topic_ids = db.query(models.QuestionTopic.id).filter_by(status="active", parent_topic_id=None)
+    active_topic_ids = db.query(models.QuestionTopic.id).filter(
+        models.QuestionTopic.status == "active",
+        or_(models.QuestionTopic.parent_topic_id.is_(None), models.QuestionTopic.parent_topic_id.in_(root_topic_ids)),
+    )
     return db.query(models.SampleQuestion).filter(
         models.SampleQuestion.status == "published",
         models.SampleQuestion.permission_status == "approved",
+        or_(models.SampleQuestion.subject_id.is_(None), models.SampleQuestion.subject_id.in_(active_subject_ids)),
+        or_(models.SampleQuestion.topic_id.is_(None), models.SampleQuestion.topic_id.in_(active_topic_ids)),
     )
+
+
+@app.get("/question-taxonomy")
+def public_question_taxonomy(db: Session = Depends(get_db)):
+    return question_taxonomy_payload(db, public=True)
+
+
+@app.get("/admin/question-taxonomy")
+def admin_question_taxonomy(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    return question_taxonomy_payload(db, public=False)
+
+
+def _validate_topic_parent(db: Session, subject_id: int, parent_topic_id: int | None, current_id: int | None = None):
+    if parent_topic_id is None:
+        return
+    parent = db.get(models.QuestionTopic, parent_topic_id)
+    if parent is None or parent.subject_id != subject_id or parent.id == current_id:
+        raise HTTPException(422, "مبحث والد معتبر نیست یا به درس دیگری تعلق دارد.")
+    if parent.status != "active":
+        raise HTTPException(422, "مبحث والد غیرفعال است و نمی‌تواند زیربخش فعال داشته باشد.")
+    if parent.parent_topic_id is not None:
+        raise HTTPException(422, "زیربخش فقط می‌تواند یک سطح زیر مبحث اصلی قرار بگیرد.")
+    cursor = parent
+    visited: set[int] = set()
+    while cursor is not None:
+        if cursor.id in visited or cursor.id == current_id:
+            raise HTTPException(422, "ایجاد چرخه در سلسله‌مراتب مباحث مجاز نیست.")
+        visited.add(cursor.id)
+        cursor = db.get(models.QuestionTopic, cursor.parent_topic_id) if cursor.parent_topic_id else None
+
+
+@app.post("/admin/question-subjects", status_code=201)
+def create_question_subject(payload: QuestionSubjectInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = models.QuestionSubject(**payload.model_dump())
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "این درس برای گروه آموزشی انتخاب‌شده قبلاً ثبت شده است.") from exc
+    db.refresh(row)
+    return question_subject_dict(row, db)
+
+
+@app.put("/admin/question-subjects/{subject_id}")
+def update_question_subject(subject_id: int, payload: QuestionSubjectInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.QuestionSubject, subject_id)
+    if row is None:
+        raise HTTPException(404, "درس پیدا نشد.")
+    if (row.track, row.field) != (payload.track, payload.field) and (
+        db.query(models.SampleQuestion).filter_by(subject_id=subject_id).first()
+        or db.query(models.QuestionSet).filter_by(subject_id=subject_id).first()
+    ):
+        raise HTTPException(409, "مسیر آموزشی یک درس دارای سؤال یا مجموعه قابل تغییر نیست.")
+    for key, value in payload.model_dump().items():
+        setattr(row, key, value)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "تعارض در شناسه یا درس ثبت‌شده رخ داد.") from exc
+    db.refresh(row)
+    return question_subject_dict(row, db)
+
+
+@app.delete("/admin/question-subjects/{subject_id}")
+def delete_question_subject(subject_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.QuestionSubject, subject_id)
+    if row is None:
+        raise HTTPException(404, "درس پیدا نشد.")
+    referenced = (
+        db.query(models.SampleQuestion).filter_by(subject_id=subject_id).first()
+        or db.query(models.QuestionSet).filter_by(subject_id=subject_id).first()
+        or db.query(models.QuestionTopic).filter_by(subject_id=subject_id).first()
+    )
+    if referenced:
+        raise HTTPException(409, "درس دارای مبحث، سؤال یا مجموعه است؛ ابتدا آن‌ها را منتقل یا غیرفعال کنید.")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
+
+
+@app.post("/admin/question-topics", status_code=201)
+def create_question_topic(payload: QuestionTopicInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    if db.get(models.QuestionSubject, payload.subject_id) is None:
+        raise HTTPException(422, "درس انتخاب‌شده وجود ندارد.")
+    _validate_topic_parent(db, payload.subject_id, payload.parent_topic_id)
+    row = models.QuestionTopic(**payload.model_dump())
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "این مبحث در درس انتخاب‌شده قبلاً ثبت شده است.") from exc
+    db.refresh(row)
+    return {
+        "id": row.id, "subject_id": row.subject_id, "parent_topic_id": row.parent_topic_id,
+        "slug": row.slug, "title": row.title, "status": row.status, "sort_order": row.sort_order,
+    }
+
+
+@app.put("/admin/question-topics/{topic_id}")
+def update_question_topic(topic_id: int, payload: QuestionTopicInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.QuestionTopic, topic_id)
+    if row is None:
+        raise HTTPException(404, "مبحث پیدا نشد.")
+    if db.get(models.QuestionSubject, payload.subject_id) is None:
+        raise HTTPException(422, "درس انتخاب‌شده وجود ندارد.")
+    _validate_topic_parent(db, payload.subject_id, payload.parent_topic_id, current_id=topic_id)
+    if row.subject_id != payload.subject_id and (
+        db.query(models.SampleQuestion).filter_by(topic_id=topic_id).first()
+        or db.query(models.QuestionSet).filter_by(topic_id=topic_id).first()
+    ):
+        raise HTTPException(409, "مبحث دارای سؤال یا مجموعه را نمی‌توان به درس دیگری منتقل کرد.")
+    for key, value in payload.model_dump().items():
+        setattr(row, key, value)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "تعارض در شناسه یا مبحث ثبت‌شده رخ داد.") from exc
+    db.refresh(row)
+    return {
+        "id": row.id, "subject_id": row.subject_id, "parent_topic_id": row.parent_topic_id,
+        "slug": row.slug, "title": row.title, "status": row.status, "sort_order": row.sort_order,
+    }
+
+
+@app.delete("/admin/question-topics/{topic_id}")
+def delete_question_topic(topic_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.QuestionTopic, topic_id)
+    if row is None:
+        raise HTTPException(404, "مبحث پیدا نشد.")
+    referenced = (
+        db.query(models.SampleQuestion).filter_by(topic_id=topic_id).first()
+        or db.query(models.QuestionSet).filter_by(topic_id=topic_id).first()
+        or db.query(models.QuestionTopic).filter_by(parent_topic_id=topic_id).first()
+    )
+    if referenced:
+        raise HTTPException(409, "مبحث دارای زیربخش، سؤال یا مجموعه است و قابل حذف نیست.")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
 
 
 @app.get("/questions")
 def public_questions(
     track: str | None = None,
     field: str | None = None,
+    subject_id: int | None = Query(default=None, ge=1),
+    topic_id: int | None = Query(default=None, ge=1),
     topic: str | None = None,
+    difficulty: str | None = None,
+    question_type: str | None = None,
+    page: int | None = Query(default=None, ge=1),
+    page_size: int | None = Query(default=None, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     query = public_question_query(db)
-    if track or field:
-        if not track or not field:
-            raise HTTPException(422, "فیلتر مسیر آموزشی و گروه/رشته باید هم‌زمان ارائه شوند.")
-        try:
-            validate_resource_taxonomy(track, field)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        query = query.filter_by(track=track, field=field)
+    validate_question_filter_scope(track, field)
+    if track is not None:
+        query = query.filter_by(track=track)
+    if field is not None:
+        query = query.filter_by(field=field)
+    if subject_id is not None:
+        subject = db.get(models.QuestionSubject, subject_id)
+        if subject is None or subject.status != "active":
+            raise HTTPException(422, "درس انتخاب‌شده در دسترس نیست.")
+        if (track and subject.track != track) or (field and subject.field != field):
+            raise HTTPException(422, "درس با فیلتر مسیر آموزشی و گروه سازگار نیست.")
+        query = query.filter_by(subject_id=subject_id)
+    if topic_id is not None:
+        selected_topic = db.get(models.QuestionTopic, topic_id)
+        if selected_topic is None or selected_topic.status != "active":
+            raise HTTPException(422, "مبحث انتخاب‌شده در دسترس نیست.")
+        if subject_id is not None and selected_topic.subject_id != subject_id:
+            raise HTTPException(422, "مبحث به درس انتخاب‌شده تعلق ندارد.")
+        query = query.filter_by(topic_id=topic_id)
     if topic:
         query = query.filter(models.SampleQuestion.topic == topic)
-    return [question_dict(row, public=True) for row in query.order_by(models.SampleQuestion.updated_at.desc()).all()]
+    if difficulty:
+        if difficulty not in {"introductory", "intermediate", "advanced"}:
+            raise HTTPException(422, "سطح دشواری معتبر نیست.")
+        query = query.filter_by(difficulty=difficulty)
+    if question_type:
+        if question_type not in {"short_answer", "multiple_choice", "calculation", "proof", "other"}:
+            raise HTTPException(422, "نوع سؤال معتبر نیست.")
+        query = query.filter_by(question_type=question_type)
+    total = query.count()
+    query = query.order_by(models.SampleQuestion.updated_at.desc(), models.SampleQuestion.id.desc())
+    if page is not None or page_size is not None:
+        current_page = page or 1
+        current_size = page_size or 20
+        rows = query.offset((current_page - 1) * current_size).limit(current_size).all()
+        return {
+            "items": [question_dict(row, db=db, public=True) for row in rows],
+            "total": total,
+            "page": current_page,
+            "page_size": current_size,
+            "pages": (total + current_size - 1) // current_size,
+        }
+    return [question_dict(row, db=db, public=True) for row in query.all()]
+
+
+@app.get("/questions/sitemap")
+def public_question_sitemap(db: Session = Depends(get_db)):
+    query = public_question_query(db)
+    total = query.count()
+    rows = (
+        query.filter(models.SampleQuestion.robots_index.is_(True))
+        .order_by(models.SampleQuestion.updated_at.desc(), models.SampleQuestion.id.desc())
+        .all()
+    )
+    return {
+        "total": total,
+        "items": [
+            {"url": f"/questions/{row.slug}", "last_modified": row.updated_at}
+            for row in rows
+        ],
+    }
 
 
 @app.get("/questions/{slug}")
@@ -1971,30 +2388,102 @@ def public_question(slug: str, db: Session = Depends(get_db)):
     row = public_question_query(db).filter_by(slug=slug).first()
     if not row:
         raise HTTPException(404, "question not found")
-    return question_dict(row, public=True)
+    return question_dict(row, db=db, public=True)
 
 
 def is_public_question_set(row: models.QuestionSet, db: Session) -> bool:
     ids = question_set_ids(db, row.id)
     if not ids:
         return False
+    if row.subject_id is not None:
+        subject = db.get(models.QuestionSubject, row.subject_id)
+        if subject is None or subject.status != "active":
+            return False
+    if row.topic_id is not None:
+        topic = db.get(models.QuestionTopic, row.topic_id)
+        if topic is None or topic.status != "active" or topic.subject_id != row.subject_id:
+            return False
     public_count = public_question_query(db).filter(models.SampleQuestion.id.in_(ids)).count()
     return public_count == len(ids)
 
 
-@app.get("/question-sets")
-def public_question_sets(db: Session = Depends(get_db)):
+@app.get("/question-sets/sitemap")
+def public_question_sets_sitemap(db: Session = Depends(get_db)):
     rows = (
         db.query(models.QuestionSet)
         .filter_by(status="published", permission_status="approved")
-        .order_by(models.QuestionSet.updated_at.desc())
+        .order_by(models.QuestionSet.updated_at.desc(), models.QuestionSet.id.desc())
         .all()
     )
-    return [question_set_dict(row, db, public=True) for row in rows if is_public_question_set(row, db)]
+    public_rows = [row for row in rows if is_public_question_set(row, db)]
+    return {
+        "total": len(public_rows),
+        "items": [
+            {"url": f"/question-sets/{row.slug}", "last_modified": row.updated_at}
+            for row in public_rows if row.robots_index
+        ],
+    }
+
+
+@app.get("/question-sets")
+def public_question_sets(
+    track: str | None = None,
+    field: str | None = None,
+    subject_id: int | None = Query(default=None, ge=1),
+    topic_id: int | None = Query(default=None, ge=1),
+    difficulty: str | None = None,
+    page: int | None = Query(default=None, ge=1),
+    page_size: int | None = Query(default=None, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    query = db.query(models.QuestionSet).filter_by(status="published", permission_status="approved")
+    validate_question_filter_scope(track, field)
+    if track is not None:
+        query = query.filter_by(track=track)
+    if field is not None:
+        query = query.filter_by(field=field)
+    if subject_id is not None:
+        subject = db.get(models.QuestionSubject, subject_id)
+        if subject is None or subject.status != "active":
+            raise HTTPException(422, "درس انتخاب‌شده در دسترس نیست.")
+        if (track and subject.track != track) or (field and subject.field != field):
+            raise HTTPException(422, "درس با فیلتر مسیر آموزشی و گروه سازگار نیست.")
+        query = query.filter_by(subject_id=subject_id)
+    if topic_id is not None:
+        selected_topic = db.get(models.QuestionTopic, topic_id)
+        if selected_topic is None or selected_topic.status != "active":
+            raise HTTPException(422, "مبحث انتخاب‌شده در دسترس نیست.")
+        if subject_id is not None and selected_topic.subject_id != subject_id:
+            raise HTTPException(422, "مبحث به درس انتخاب‌شده تعلق ندارد.")
+        query = query.filter_by(topic_id=topic_id)
+    if difficulty:
+        if difficulty not in {"introductory", "intermediate", "advanced"}:
+            raise HTTPException(422, "سطح دشواری معتبر نیست.")
+        query = query.filter_by(difficulty=difficulty)
+    rows = query.order_by(models.QuestionSet.updated_at.desc(), models.QuestionSet.id.desc()).all()
+    rows = [row for row in rows if is_public_question_set(row, db)]
+    total = len(rows)
+    if page is not None or page_size is not None:
+        current_page = page or 1
+        current_size = page_size or 20
+        selected = rows[(current_page - 1) * current_size:current_page * current_size]
+        return {
+            "items": [question_set_dict(row, db, public=True) for row in selected],
+            "total": total,
+            "page": current_page,
+            "page_size": current_size,
+            "pages": (total + current_size - 1) // current_size,
+        }
+    return [question_set_dict(row, db, public=True) for row in rows]
 
 
 @app.get("/question-sets/{slug}")
-def public_question_set(slug: str, db: Session = Depends(get_db)):
+def public_question_set(
+    slug: str,
+    page: int | None = Query(default=None, ge=1),
+    page_size: int | None = Query(default=None, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
     row = (
         db.query(models.QuestionSet)
         .filter_by(slug=slug, status="published", permission_status="approved")
@@ -2002,16 +2491,45 @@ def public_question_set(slug: str, db: Session = Depends(get_db)):
     )
     if not row or not is_public_question_set(row, db):
         raise HTTPException(404, "question set not found")
-    return question_set_dict(row, db, public=True)
+    if page is not None or page_size is not None:
+        return question_set_dict(
+            row, db, public=True, page=page or 1, page_size=page_size or 20,
+            include_questions=True,
+        )
+    return question_set_dict(row, db, public=True, include_questions=True)
+
+
+@app.get("/questions/{slug}/attachment")
+def download_question_attachment(slug: str, db: Session = Depends(get_db)):
+    row = public_question_query(db).filter_by(slug=slug).first()
+    if row is None:
+        raise HTTPException(404, "question not found")
+    path = _question_attachment_path(row.attachment_storage_key)
+    if path is None or not path.is_file():
+        raise HTTPException(404, "question attachment not found")
+    return FileResponse(
+        path,
+        media_type="application/pdf",
+        filename=row.attachment_name or f"{row.slug}.pdf",
+        headers={
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @app.get("/admin/questions")
 def admin_questions(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-    return [question_dict(row, include_focus_terms=True) for row in db.query(models.SampleQuestion).order_by(models.SampleQuestion.id.desc()).all()]
+    return [question_dict(row, db=db, include_focus_terms=True) for row in db.query(models.SampleQuestion).order_by(models.SampleQuestion.id.desc()).all()]
 
 
 @app.post("/admin/questions", status_code=201)
 def create_question(payload: SampleQuestionInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    validate_question_taxonomy(
+        db, payload.track, payload.field, payload.subject_id, payload.topic_id,
+        published=payload.status == "published",
+    )
     row = models.SampleQuestion(**payload.model_dump())
     db.add(row)
     try:
@@ -2020,7 +2538,7 @@ def create_question(payload: SampleQuestionInput, db: Session = Depends(get_db),
         db.rollback()
         raise HTTPException(409, "این Slug سؤال قبلاً ثبت شده است.") from exc
     db.refresh(row)
-    return question_dict(row, include_focus_terms=True)
+    return question_dict(row, db=db, include_focus_terms=True)
 
 
 @app.put("/admin/questions/{question_id}")
@@ -2028,6 +2546,10 @@ def update_question(question_id: int, payload: SampleQuestionInput, db: Session 
     row = db.get(models.SampleQuestion, question_id)
     if not row:
         raise HTTPException(404, "question not found")
+    validate_question_taxonomy(
+        db, payload.track, payload.field, payload.subject_id, payload.topic_id,
+        published=payload.status == "published",
+    )
     for key, value in payload.model_dump().items():
         setattr(row, key, value)
     try:
@@ -2036,7 +2558,71 @@ def update_question(question_id: int, payload: SampleQuestionInput, db: Session 
         db.rollback()
         raise HTTPException(409, "این Slug سؤال قبلاً ثبت شده است.") from exc
     db.refresh(row)
-    return question_dict(row, include_focus_terms=True)
+    return question_dict(row, db=db, include_focus_terms=True)
+
+
+@app.put("/admin/questions/{question_id}/attachment")
+async def upload_question_attachment(
+    question_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    _: dict = Depends(require_admin),
+):
+    row = db.get(models.SampleQuestion, question_id)
+    if row is None:
+        raise HTTPException(404, "question not found")
+    if file.content_type != "application/pdf":
+        raise HTTPException(415, "فقط فایل PDF برای ضمیمه سؤال پذیرفته می‌شود.")
+    original_name = (file.filename or "question-attachment.pdf").replace("\\", "/").rsplit("/", 1)[-1].strip()
+    if len(original_name) > 255:
+        raise HTTPException(422, "نام فایل ضمیمه نباید بیشتر از ۲۵۵ نویسه باشد.")
+    if any(ord(character) < 32 for character in original_name):
+        raise HTTPException(422, "نام فایل ضمیمه دارای نویسه غیرمجاز است.")
+    if not original_name.lower().endswith(".pdf"):
+        raise HTTPException(415, "نام فایل ضمیمه باید پسوند PDF داشته باشد.")
+    content = await file.read(MAX_PDF_BYTES + 1)
+    if len(content) > MAX_PDF_BYTES:
+        raise HTTPException(413, "حجم PDF نباید بیشتر از ۲۵ مگابایت باشد.")
+    if not content.startswith(b"%PDF-") or b"%%EOF" not in content[-2048:]:
+        raise HTTPException(415, "ساختار فایل PDF معتبر نیست.")
+    directory = MEDIA_DIR / "questions"
+    directory.mkdir(parents=True, exist_ok=True)
+    storage_key = f"{uuid4().hex}.pdf"
+    target = directory / storage_key
+    target.write_bytes(content)
+    old_path = _question_attachment_path(row.attachment_storage_key)
+    row.attachment_storage_key = storage_key
+    row.attachment_name = original_name[:255]
+    row.attachment_size_bytes = len(content)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        target.unlink(missing_ok=True)
+        raise
+    if old_path and old_path != target:
+        old_path.unlink(missing_ok=True)
+    db.refresh(row)
+    return question_dict(row, db=db, include_focus_terms=True)
+
+
+@app.delete("/admin/questions/{question_id}/attachment")
+def delete_question_attachment(
+    question_id: int,
+    db: Session = Depends(get_db),
+    _: dict = Depends(require_admin),
+):
+    row = db.get(models.SampleQuestion, question_id)
+    if row is None:
+        raise HTTPException(404, "question not found")
+    old_path = _question_attachment_path(row.attachment_storage_key)
+    row.attachment_storage_key = None
+    row.attachment_name = None
+    row.attachment_size_bytes = None
+    db.commit()
+    if old_path:
+        old_path.unlink(missing_ok=True)
+    return {"deleted": True}
 
 
 @app.delete("/admin/questions/{question_id}")
@@ -2046,8 +2632,11 @@ def delete_question(question_id: int, db: Session = Depends(get_db), _: dict = D
         raise HTTPException(404, "question not found")
     if db.query(models.QuestionSetItem).filter_by(question_id=question_id).first():
         raise HTTPException(409, "ابتدا سؤال را از مجموعه‌های سؤال خارج کنید.")
+    attachment_path = _question_attachment_path(row.attachment_storage_key)
     db.delete(row)
     db.commit()
+    if attachment_path:
+        attachment_path.unlink(missing_ok=True)
     return {"deleted": True}
 
 
@@ -2057,12 +2646,22 @@ def admin_question_sets(db: Session = Depends(get_db), _: dict = Depends(require
 
 
 def _save_question_set(row, payload: QuestionSetInput, db: Session):
+    validate_question_taxonomy(
+        db, payload.track, payload.field, payload.subject_id, payload.topic_id,
+        published=payload.status == "published",
+    )
     questions = require_published_questions(db, payload.question_ids)
     if payload.status == "published":
         if not questions or any(q.status != "published" or q.permission_status != "approved" for q in questions):
             raise HTTPException(422, "مجموعه منتشرشده باید حداقل یک سؤال منتشرشده با حقوق تأییدشده داشته باشد.")
         if any(q.track != payload.track or q.field != payload.field for q in questions):
             raise HTTPException(422, "مسیر آموزشی سؤال‌های مجموعه باید با خود مجموعه یکسان باشد.")
+        if payload.subject_id is not None and any(q.subject_id != payload.subject_id for q in questions):
+            raise HTTPException(422, "درس سؤال‌های مجموعه باید با درس خود مجموعه یکسان باشد.")
+        if payload.topic_id is not None and any(q.topic_id != payload.topic_id for q in questions):
+            raise HTTPException(422, "مبحث سؤال‌های مجموعه باید با مبحث خود مجموعه یکسان باشد.")
+        if payload.difficulty is not None and any(q.difficulty != payload.difficulty for q in questions):
+            raise HTTPException(422, "سطح سؤال‌های مجموعه باید با سطح خود مجموعه سازگار باشد.")
     values = payload.model_dump(exclude={"question_ids"})
     for key, value in values.items():
         setattr(row, key, value)

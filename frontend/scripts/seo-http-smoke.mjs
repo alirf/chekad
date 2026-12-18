@@ -392,8 +392,16 @@ const contentServer = createServer((request, response) => {
   }
   const question = {
     id: 31, slug: "known-question", title: "Published fixture question",
-    prompt: "Server-rendered question prompt.", track: "olympiad", field: "physics",
-    topic: "mechanics", difficulty: "intermediate", question_type: "short_answer",
+    prompt: "Server-rendered question prompt with $x^2$.", track: "olympiad", field: "physics",
+    subject_id: 7, topic_id: 9, subject_title: "Mechanics", topic_title: "Kinematics",
+    topic: "mechanics", difficulty: "intermediate", question_type: "multiple_choice",
+    options: ["Option A", "Option B"],
+    image_url: "https://cdn.example.org/question-image.webp",
+    image_alt: "Question diagram alternative", image_caption: "Question image caption",
+    image_width: 1280, image_height: 720,
+    attachment_url: "/api/content/questions/known-question/attachment",
+    attachment_name: "known-question-handout.pdf",
+    attachment_size_bytes: 4096,
     source_owner: "Chekad test fixture", solution_explanation: "Released fixture solution.",
     seo_title: "Question SEO fixture title",
     seo_description: "Question SEO fixture description",
@@ -402,8 +410,45 @@ const contentServer = createServer((request, response) => {
     og_image_url: "https://cdn.example.org/question-social.webp",
     og_image_alt: "Question social image alternative",
   };
+  const relatedQuestion = {
+    ...question,
+    id: 32,
+    slug: "related-question",
+    title: "Related fixture question",
+    prompt: "Related server-rendered prompt.",
+    canonical_path: "/questions/related-question",
+  };
+  const paginatedQuestions = { items: [question, relatedQuestion], total: 2, page: 1, page_size: 20, pages: 1 };
+  const questionSet = {
+    slug: "known-set", title: "Published fixture question set", description: "Fixture set description.",
+    track: "olympiad", field: "physics", topic: "mechanics", subject_title: "Mechanics",
+    questions: [question], pagination: { page: 1, page_size: 20, total: 3, pages: 1 },
+    seo_title: "Question set SEO fixture title",
+    seo_description: "Question set SEO fixture description",
+    canonical_path: "/question-sets/known-set", robots_index: true, robots_follow: true,
+    og_title: "Question set OG fixture title",
+    og_description: "Question set OG fixture description",
+  };
+  if (pathname === "/questions/sitemap") {
+    response.writeHead(200).end(JSON.stringify({
+      total: 3,
+      items: [{ url: "/questions/known-question", last_modified: "2026-12-17T09:00:00Z" }],
+    }));
+    return;
+  }
+  if (pathname === "/question-sets/sitemap") {
+    response.writeHead(200).end(JSON.stringify({
+      total: 3,
+      items: [{ url: "/question-sets/known-set", last_modified: "2026-12-17T08:00:00Z" }],
+    }));
+    return;
+  }
+  if (pathname === "/question-taxonomy") {
+    response.writeHead(200).end(JSON.stringify({ subjects: [] }));
+    return;
+  }
   if (pathname === "/questions") {
-    response.writeHead(200).end(JSON.stringify([question]));
+    response.writeHead(200).end(JSON.stringify(paginatedQuestions));
     return;
   }
   if (pathname === "/questions/known-question") {
@@ -411,22 +456,13 @@ const contentServer = createServer((request, response) => {
     return;
   }
   if (pathname === "/question-sets") {
-    response.writeHead(200).end(JSON.stringify([{
-      slug: "known-set", title: "Published fixture question set", description: "Fixture set description.",
-      track: "olympiad", field: "physics", topic: "mechanics",
-    }]));
+    response.writeHead(200).end(JSON.stringify({
+      items: [questionSet], total: 1, page: 1, page_size: 20, pages: 1,
+    }));
     return;
   }
   if (pathname === "/question-sets/known-set") {
-    response.writeHead(200).end(JSON.stringify({
-      slug: "known-set", title: "Published fixture question set", description: "Fixture set description.",
-      track: "olympiad", field: "physics", topic: "mechanics", questions: [question],
-      seo_title: "Question set SEO fixture title",
-      seo_description: "Question set SEO fixture description",
-      canonical_path: "/question-sets/known-set", robots_index: true, robots_follow: true,
-      og_title: "Question set OG fixture title",
-      og_description: "Question set OG fixture description",
-    }));
+    response.writeHead(200).end(JSON.stringify(questionSet));
     return;
   }
   if (pathname === "/resources") {
@@ -740,9 +776,16 @@ try {
   assert.match(sitemapXml, /<loc>https:\/\/chekad-ci\.test-domain\.org\/tutoring\/42<\/loc>/);
   assert.match(sitemapXml, /<lastmod>2026-12-17T10:00:00(?:\.000)?Z<\/lastmod>/);
   assert.match(sitemapXml, /<lastmod>2026-12-17T11:00:00(?:\.000)?Z<\/lastmod>/);
+  assert.match(sitemapXml, /<lastmod>2026-12-17T09:00:00(?:\.000)?Z<\/lastmod>/);
+  assert.match(sitemapXml, /<lastmod>2026-12-17T08:00:00(?:\.000)?Z<\/lastmod>/);
   assert.doesNotMatch(sitemapXml, /\/mentorship\/46|\/tutoring\/46/, "public but explicitly noindex profiles must stay out of the sitemap");
+  assert.doesNotMatch(sitemapXml, /\/questions\/noindex-question/, "noindex question records must stay out of the sitemap");
   const sitemapLocations = [...sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
-  assert.equal(sitemapLocations.length, 2, "the people-only sitemap must contain exactly the eligible public profiles");
+  assert.equal(sitemapLocations.length, 6, "the sitemap must contain eligible people, question archive/details and question-set archive/details");
+  assert.ok(sitemapLocations.includes("https://chekad-ci.test-domain.org/questions"));
+  assert.ok(sitemapLocations.includes("https://chekad-ci.test-domain.org/questions/known-question"));
+  assert.ok(sitemapLocations.includes("https://chekad-ci.test-domain.org/question-sets"));
+  assert.ok(sitemapLocations.includes("https://chekad-ci.test-domain.org/question-sets/known-set"));
   assert.ok(sitemapLocations.every((url) => !/\/admin|\/dashboard|\?/.test(url)), "sitemap URLs must not contain private paths or query parameters");
 
   peopleServiceUnavailable = true;
@@ -833,12 +876,41 @@ try {
   assert.equal(missingMentor.status, 404, "private or missing mentors must return a real 404");
   assert.match(await missingMentor.text(), /name="robots" content="noindex"/);
 
+  const questionsArchiveResponse = await fetch(base + "/questions");
+  assert.equal(questionsArchiveResponse.status, 200);
+  const questionsArchiveHtml = await questionsArchiveResponse.text();
+  assert.match(questionsArchiveHtml, /Published fixture question/);
+  assertCanonical(questionsArchiveHtml, "/questions");
+
+  const filteredQuestionsResponse = await fetch(base + "/questions?track=olympiad&field=physics");
+  assert.equal(filteredQuestionsResponse.status, 200);
+  const filteredQuestionsHtml = await filteredQuestionsResponse.text();
+  assert.match(filteredQuestionsHtml, /name="robots" content="noindex"/);
+  assertCanonical(filteredQuestionsHtml, "/questions");
+
+  const questionSetsArchiveResponse = await fetch(base + "/question-sets");
+  assert.equal(questionSetsArchiveResponse.status, 200);
+  const questionSetsArchiveHtml = await questionSetsArchiveResponse.text();
+  assert.match(questionSetsArchiveHtml, /Published fixture question set/);
+  assertCanonical(questionSetsArchiveHtml, "/question-sets");
+
   const questionResponse = await fetch(base + "/questions/known-question");
   assert.equal(questionResponse.status, 200);
   const questionHtml = await questionResponse.text();
   assert.match(questionHtml, /Published fixture question/);
   assert.match(questionHtml, /Server-rendered question prompt/);
+  assert.match(questionHtml, /class="katex"/, "math expressions must be server-rendered as KaTeX HTML");
+  assert.match(questionHtml, /<math/, "math output must include accessible MathML");
+  assert.match(questionHtml, /Question diagram alternative/);
+  assert.match(questionHtml, /width="1280"/);
+  assert.match(questionHtml, /height="720"/);
+  assert.match(questionHtml, /Option A/);
+  assert.match(questionHtml, /دریافت فایل PDF/);
+  assert.match(questionHtml, /known-question-handout.pdf/);
   assert.match(questionHtml, /Question SEO fixture title/);
+  assert.match(questionHtml, /"@type":"Question"/);
+  assert.doesNotMatch(questionHtml, /"acceptedAnswer"/, "question structured data must not expose an answer key");
+  assert.match(questionHtml, /Related fixture question/);
   assert.match(questionHtml, /property="og:title" content="Question OG fixture title"/);
   assertCanonical(questionHtml, "/questions/known-question");
 
@@ -852,6 +924,8 @@ try {
   assert.match(setHtml, /Published fixture question set/);
   assert.match(setHtml, /Server-rendered question prompt/);
   assert.match(setHtml, /Question set SEO fixture title/);
+  assert.match(setHtml, /"@type":"CollectionPage"/);
+  assert.match(setHtml, /"@type":"ItemList"/);
   assertCanonical(setHtml, "/question-sets/known-set");
 
   const resourceResponse = await fetch(base + "/resources/olympiad/physics/items/known-resource");
@@ -934,7 +1008,7 @@ try {
   assert.doesNotMatch(unregisteredHtml, /<link rel="canonical"/);
   assert.doesNotMatch(unregisteredHtml, /attacker\\.example/);
 
-  process.stdout.write("SEO HTTP smoke tests passed: SSR article archive/detail, per-article metadata and BlogPosting JSON-LD, pagination/filter noindex, authenticated CMS Draft preview, public Draft isolation, mentor/question/resource SSR, real 404s, tracking cleanup, and canonical metadata.\\n");
+  process.stdout.write("SEO HTTP smoke tests passed: SSR article archive/detail, CMS preview isolation, people/question/resource SSR, question math/media and structured data, Sitemap eligibility, real 404s, pagination/filter noindex, tracking cleanup, and canonical metadata.\\n");
 } finally {
   next.kill("SIGTERM");
   await new Promise((resolve) => {
