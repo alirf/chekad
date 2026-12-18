@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "../../../../components/site-ui";
+import { CmsPageRenderer } from "../../../../components/cms-page-renderer";
+import { getCmsPage } from "../../../../lib/cms-pages";
 import { buildContentMetadata } from "../../../../lib/content-seo";
 import { getResourceCategories, getResourcePage, getResourceTopics, RESOURCE_TRACKS } from "../../../../lib/resource-center";
 import { isValidResourceTrackField } from "../../../../lib/routes";
@@ -19,8 +21,21 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const search = await searchParams;
   const filtered = Boolean(first(search.q) || first(search.resource_kind) || first(search.year) || first(search.stage) || first(search.topic_id) || first(search.level) || first(search.audience) || first(search.round) || first(search.language) || first(search.author) || first(search.publisher) || Number(first(search.page) || "1") > 1);
   const title = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS].fields.find((item) => item.value === field)?.title || "منابع آموزشی";
-  const page = await getResourcePage({ track, field, page: 1, pageSize: 1 });
-  return buildContentMetadata({ record: {}, title: `${title} | مرکز منابع چکاد`, description: `منابع آموزشی منتشرشده و دارای مجوز برای ${title}.`, pathname: `/resources/${track}/${field}`, defaultIndex: !filtered && page.pagination.total > 0, locale: "fa_IR" });
+  const [page, cmsPage] = await Promise.all([
+    getResourcePage({ track, field, page: 1, pageSize: 1 }),
+    getCmsPage(`resources-${track}-${field}`).catch(() => null),
+  ]);
+  const canIndex = !filtered && page.pagination.total > 0 && cmsPage?.robots_index !== false;
+  return buildContentMetadata({
+    record: { ...(cmsPage || {}), canonical_path: `/resources/${track}/${field}`, robots_index: canIndex },
+    title: cmsPage?.title || `${title} | مرکز منابع چکاد`,
+    description: cmsPage?.description || `منابع آموزشی منتشرشده و دارای مجوز برای ${title}.`,
+    pathname: `/resources/${track}/${field}`,
+    featureImageUrl: cmsPage?.image_url,
+    featureImageAlt: cmsPage?.image_alt,
+    defaultIndex: canIndex,
+    locale: "fa_IR",
+  });
 }
 
 export default async function ResourceFieldPage({ params, searchParams }: { params: Promise<{ track: string; field: string }>; searchParams: Promise<Search> }) {
@@ -43,11 +58,12 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
   const pageNumber = Math.max(1, Math.min(10000, Number(first(search.page) || "1") || 1));
   const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
   const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || "منابع آموزشی";
-  const [categories, topics, page, archive] = await Promise.all([
+  const [categories, topics, page, archive, cmsPage] = await Promise.all([
     getResourceCategories(track, field),
     getResourceTopics(track, field),
     getResourcePage({ track, field, q, resourceKind, year, stage, topicId, level, audience, round, language, author, publisher, page: pageNumber, pageSize: 20 }),
     getResourcePage({ track, field, resourceKind: "past_exam", page: 1, pageSize: 1 }),
+    getCmsPage(`resources-${track}-${field}`).catch(() => null),
   ]);
   const roots = categories.filter((category) => category.parent_id === null);
   const query = new URLSearchParams();
@@ -63,11 +79,10 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
   if (author) query.set("author", author);
   if (publisher) query.set("publisher", publisher);
   const querySuffix = query.toString() ? `&${query.toString()}` : "";
-  return (
-    <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
+  const content = (
+    <div className="container content-narrow" dir="rtl">
       <Breadcrumbs items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackEntry.title }, { label: fieldTitle }]} />
-      <h1 className="section-heading">{fieldTitle}</h1>
-      <p className="mb-7 leading-8 text-slate-600">فهرست دسته‌ها و منابع منتشرشده در این گروه آموزشی. فقط محتوای واقعی و دارای مجوز نمایش داده می‌شود.</p>
+      {!cmsPage && <><h1 className="section-heading">{fieldTitle}</h1><p className="mb-7 leading-8 text-slate-600">فهرست دسته‌ها و منابع منتشرشده در این گروه آموزشی. فقط محتوای واقعی و دارای مجوز نمایش داده می‌شود.</p></>}
       <form method="get" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
         <label className="text-sm font-semibold">جست‌وجو<input name="q" defaultValue={q} maxLength={120} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" placeholder="عنوان، توضیح یا مبحث" /></label>
         <label className="text-sm font-semibold">نوع منبع<select name="resource_kind" defaultValue={resourceKind} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"><option value="">همه انواع</option>{kinds.map((kind) => <option key={kind} value={kind}>{kindLabels[kind]}</option>)}</select></label>
@@ -86,6 +101,8 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
       {roots.length > 0 && <section className="mb-8"><h2 className="mb-3 text-lg font-extrabold">دسته‌بندی‌ها</h2><ul className="grid gap-3 sm:grid-cols-2">{roots.map((category) => <li key={category.id}><Link href={`/resources/${track}/${field}/categories/${category.slug}`} className="block rounded-xl border border-slate-200 bg-white p-4 font-bold hover:border-blue-400">{category.title}</Link></li>)}</ul></section>}
       <section><h2 className="mb-3 text-lg font-extrabold">منابع منتشرشده</h2>{page.items.length ? <ul className="grid gap-3">{page.items.map((item) => <li key={item.id} className="rounded-xl border border-slate-200 bg-white p-4"><Link href={`/resources/${track}/${field}/items/${item.slug}`} className="font-bold text-slate-900 hover:text-blue-700">{item.title}</Link>{item.description && <p className="mt-2 text-sm leading-7 text-slate-600">{item.description}</p>}{item.year && <p className="mt-2 text-xs text-slate-500">{item.year}{item.stage ? ` · ${item.stage}` : ""}</p>}</li>)}</ul> : <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">منبع منطبق با فیلترها پیدا نشد.</p>}</section>
       {page.pagination.pages > 1 && <nav aria-label="صفحه‌بندی منابع" className="mt-7 flex items-center justify-between"><span className="text-xs text-slate-500">صفحه {page.pagination.page} از {page.pagination.pages} · {page.pagination.total} منبع</span><div className="flex gap-2">{pageNumber > 1 && <Link href={`?page=${pageNumber - 1}${querySuffix}`} className="rounded-lg border px-3 py-2 text-sm font-bold">قبلی</Link>}{pageNumber < page.pagination.pages && <Link href={`?page=${pageNumber + 1}${querySuffix}`} className="rounded-lg border px-3 py-2 text-sm font-bold">بعدی</Link>}</div></nav>}
-    </div></main>
+    </div>
   );
+  if (cmsPage) return <CmsPageRenderer page={cmsPage}>{content}</CmsPageRenderer>;
+  return <main id="main-content" className="content-section">{content}</main>;
 }
