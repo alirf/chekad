@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
+import { getCmsPageMetadata } from "../../lib/cms-pages";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { Breadcrumbs } from "../../components/site-ui";
 import "./contact.css";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+const fallbackMetadata: Metadata = {
   title: "تماس با چکاد | راه‌های ارتباطی",
   description: "برای پرسش درباره خدمات، پیگیری درخواست یا موضوعات حریم خصوصی با چکاد در ارتباط باش.",
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getCmsPageMetadata({ slug: "contact", pathname: "/contact", fallback: fallbackMetadata });
+}
 
 function getContactDetails() {
   const rawPhone = process.env.PRIVACY_CONTACT_PHONE?.trim() || "09918891553";
