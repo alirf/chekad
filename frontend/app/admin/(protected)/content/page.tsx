@@ -13,7 +13,9 @@ type Kind = "articles" | "exams" | "pages" | "mentors" | "tutors" | "questions" 
 type Row = { id: number; title?: string; slug?: string; status?: string; first_name?: string; last_name?: string; mentor_tracks?: unknown; mentor_track?: unknown } & Record<string, unknown>;
 type Values = Record<string, string>;
 type SectionType = "heading" | "text" | "image" | "features" | "cta";
-type PageSection = { type: SectionType; title?: string; body?: string; image_url?: string; image_alt?: string; items?: string[]; button_label?: string; url?: string };
+type PageSection = { type: SectionType; title?: string; body?: string; image_url?: string; image_alt?: string; is_decorative?: boolean; items?: string[]; button_label?: string; url?: string };
+type MediaUploadResult = { id: number; url: string; preview_url: string; width: number; height: number; variants: Array<{ url: string; width: number; height: number; mime_type: string }> };
+type MediaUploadOptions = { display_name?: string; alt_text?: string; caption?: string; is_decorative?: boolean };
 type MentorTrack = "entrance_exam" | "physics_olympiad" | "computer_olympiad";
 type AdminQuestionTopic = { id: number; subject_id: number; parent_topic_id: number | null; title: string; slug: string; status: string };
 type AdminQuestionSubject = { id: number; track: string; field: string; title: string; slug: string; status: string; topics: AdminQuestionTopic[] };
@@ -37,16 +39,16 @@ const labels: Record<Kind, string> = {
 const seoDefaults: Values = {
   seo_title: "", seo_description: "", canonical_path: "", robots_index: "false",
   robots_follow: "true", og_title: "", og_description: "", og_image_url: "",
-  og_image_alt: "", focus_terms: "",
+  og_image_alt: "", og_image_decorative: "false", focus_terms: "",
 };
 const seoFields = ["seo_title", "seo_description", "canonical_path", "robots_index", "robots_follow", "og_title", "og_description", "og_image_url", "og_image_alt", "focus_terms"];
 const defaults: Record<Kind, Values> = {
-  articles: { slug: "", title: "", excerpt: "", body: "", category: "عمومی", tags: "", track: "", field: "", author_name: "", author_verified: "false", cover_image_url: "", cover_image_alt: "", ...seoDefaults, status: "draft" },
+  articles: { slug: "", title: "", excerpt: "", body: "", category: "عمومی", tags: "", track: "", field: "", author_name: "", author_verified: "false", cover_image_url: "", cover_image_alt: "", cover_image_decorative: "false", ...seoDefaults, status: "draft" },
   exams: { slug: "", title: "", description: "", field: "physics", stage: "", starts_at: "", duration_minutes: "0", registration_url: "", cover_image_url: "", cover_image_alt: "", ...seoDefaults, status: "draft" },
-  pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", image_alt: "", ...seoDefaults, status: "draft" },
+  pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", image_alt: "", image_decorative: "false", ...seoDefaults, status: "draft" },
   mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", capacity: "3", ...seoDefaults, status: "active", is_public: "true" },
   tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", ...seoDefaults, status: "active", is_public: "true" },
-  questions: { slug: "", title: "", prompt: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_type: "short_answer", options: "", image_url: "", image_alt: "", image_caption: "", image_width: "", image_height: "", attachment_url: "", attachment_name: "", attachment_size_bytes: "", year: "", stage: "", source_owner: "", source_reference: "", permission_status: "unknown", permission_note: "", solution_explanation: "", solution_status: "draft", ...seoDefaults, status: "draft" },
+  questions: { slug: "", title: "", prompt: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_type: "short_answer", options: "", image_url: "", image_alt: "", image_caption: "", image_width: "", image_height: "", image_decorative: "false", attachment_url: "", attachment_name: "", attachment_size_bytes: "", year: "", stage: "", source_owner: "", source_reference: "", permission_status: "unknown", permission_note: "", solution_explanation: "", solution_status: "draft", ...seoDefaults, status: "draft" },
   "question-sets": { slug: "", title: "", description: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_ids: "", permission_status: "unknown", permission_note: "", ...seoDefaults, status: "draft" },
   resources: { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", category_id: "", category_ids: "", topic_ids: "", level: "", audience: "", round: "", access_level: "public", source_reference: "", source_owner: "", license_name: "", resource_kind: "book", year: "", stage: "", exam_organization: "", translator: "", edition: "", page_count: "", cover_image_url: "", cover_image_alt: "", resource_type: "book", author: "", publisher: "", publication_year: "", isbn: "", language: "fa", publication_permission_status: "unknown", permission_reference: "", permission_note: "", ...seoDefaults, status: "draft" },
 };
@@ -203,11 +205,13 @@ export default function AdminPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mediaProgress, setMediaProgress] = useState<number | null>(null);
+  const [mediaPreviewUrls, setMediaPreviewUrls] = useState<Record<string, string>>({});
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [questionSubjects, setQuestionSubjects] = useState<AdminQuestionSubject[]>([]);
   const articleBodyRef = useRef<HTMLTextAreaElement>(null);
   const fields = useMemo(() => {
-    const allFields = Object.keys(defaults[kind]);
+    const allFields = Object.keys(defaults[kind]).filter((field) => !field.endsWith("_decorative"));
     if (kind !== "resources") return allFields;
     const resourceKind = values.resource_kind || "book";
     const isPastExam = ["past_exam", "past_exam_answer"].includes(resourceKind);
@@ -288,6 +292,24 @@ export default function AdminPage() {
   }, [kind]);
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/content/admin/media", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return [];
+        const payload = await response.json().catch(() => []);
+        return Array.isArray(payload) ? payload as Array<{ url?: string; preview_url?: string }> : [];
+      })
+      .then((items) => {
+        if (!active) return;
+        const map: Record<string, string> = {};
+        for (const item of items) if (item.url && item.preview_url) map[item.url] = item.preview_url;
+        setMediaPreviewUrls(map);
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     if (kind !== "questions" && kind !== "question-sets") return;
     let active = true;
     fetch("/api/content/admin/question-taxonomy", { credentials: "same-origin", cache: "no-store" })
@@ -323,34 +345,104 @@ export default function AdminPage() {
     setValues(next); setMessage("");
   }
 
-  async function uploadImage(file: File, onUploaded: (url: string, width?: number, height?: number) => void) {
-    setBusy(true); setError(""); setMessage("");
+  async function uploadImage(
+    file: File,
+    options: MediaUploadOptions,
+    onUploaded: (asset: MediaUploadResult) => void,
+  ) {
+    setBusy(true); setError(""); setMessage(""); setMediaProgress(0);
     try {
-      let width: number | undefined;
-      let height: number | undefined;
-      if (file.type.startsWith("image/")) {
-        const objectUrl = URL.createObjectURL(file);
-        try {
-          const dimensions = await new Promise<{ width: number; height: number }>((resolve, reject) => {
-            const image = new Image();
-            image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
-            image.onerror = () => reject(new Error("خواندن ابعاد واقعی تصویر ممکن نیست."));
-            image.src = objectUrl;
-          });
-          width = dimensions.width;
-          height = dimensions.height;
-        } finally {
-          URL.revokeObjectURL(objectUrl);
-        }
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        throw new Error("فقط فایل JPEG، PNG یا WebP پذیرفته می‌شود.");
       }
-      const form = new FormData(); form.append("file", file);
-      const response = await fetch("/api/content/admin/media", { method: "POST", credentials: "same-origin", body: form });
-      const result = await response.json().catch(() => ({})) as { url?: string; detail?: string };
-      if (!response.ok || !result.url) throw new Error(result.detail || "بارگذاری تصویر انجام نشد.");
-      onUploaded(result.url, width, height);
-      setMessage("تصویر با موفقیت بارگذاری شد.");
-    } catch (e) { setError(e instanceof Error ? e.message : "خطا در بارگذاری تصویر"); }
-    finally { setBusy(false); }
+      const form = new FormData();
+      form.append("file", file);
+      form.append("display_name", options.display_name || file.name.replace(/\\.[^.]+$/, ""));
+      form.append("alt_text", options.alt_text || "");
+      form.append("caption", options.caption || "");
+      form.append("is_decorative", String(options.is_decorative === true));
+      const asset = await new Promise<MediaUploadResult>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/content/admin/media");
+        xhr.withCredentials = true;
+        xhr.setRequestHeader("Accept", "application/json");
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) setMediaProgress(Math.min(100, Math.round(event.loaded / event.total * 100)));
+        };
+        xhr.onerror = () => reject(new Error("ارتباط هنگام بارگذاری تصویر قطع شد."));
+        xhr.onabort = () => reject(new Error("بارگذاری تصویر لغو شد."));
+        xhr.onload = () => {
+          let result: unknown = {};
+          try { result = JSON.parse(xhr.responseText); } catch { /* handled below */ }
+          const data = result as Partial<MediaUploadResult> & { detail?: string };
+          if (xhr.status < 200 || xhr.status >= 300 || !data.url || !data.preview_url || !data.id || !data.width || !data.height) {
+            reject(new Error(data.detail || "بارگذاری یا پردازش تصویر انجام نشد."));
+            return;
+          }
+          resolve(data as MediaUploadResult);
+        };
+        xhr.send(form);
+      });
+      setMediaPreviewUrls((current) => ({ ...current, [asset.url]: asset.preview_url }));
+      onUploaded(asset);
+      setMessage("تصویر اعتبارسنجی و نسخه‌های Responsive آن ساخته شد.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "خطا در بارگذاری تصویر");
+    } finally {
+      setBusy(false);
+      setMediaProgress(null);
+    }
+  }
+
+  function mediaOwnerType(): "site_page" | "article" | "exam" | "mentor" | "tutor" | "sample_question" | "learning_resource" | null {
+    const ownerTypes: Partial<Record<Kind, "site_page" | "article" | "exam" | "mentor" | "tutor" | "sample_question" | "learning_resource">> = {
+      pages: "site_page", articles: "article", exams: "exam", mentors: "mentor",
+      tutors: "tutor", questions: "sample_question", resources: "learning_resource",
+    };
+    return ownerTypes[kind] || null;
+  }
+
+  function buildMediaReferences() {
+    const assets: Array<{ url: string; purpose: "cover" | "avatar" | "pdf_cover" | "question" | "cms_image" | "og_image"; alt_text: string | null; caption: string | null; is_decorative: boolean; sort_order: number }> = [];
+    const add = (url: string | undefined, purpose: "cover" | "avatar" | "pdf_cover" | "question" | "cms_image" | "og_image", alt: string | undefined, caption: string | undefined, isDecorative: boolean, sortOrder = 0) => {
+      const value = (url || "").trim();
+      if (!value || !(value.startsWith("/api/content/media/") || value.startsWith("https://"))) return;
+      if (recordIsPublic && !isDecorative && !(alt || "").trim()) {
+        throw new Error("برای هر تصویر محتوایی عمومی، متن جایگزین توصیفی وارد کنید یا آن را صریحاً تزئینی علامت بزنید.");
+      }
+      assets.push({
+        url: value, purpose, alt_text: isDecorative ? null : (alt || "").trim() || null,
+        caption: (caption || "").trim() || null, is_decorative: isDecorative, sort_order: sortOrder,
+      });
+    };
+    if (kind === "articles" || kind === "exams" || kind === "resources") {
+      add(values.cover_image_url, kind === "resources" ? "pdf_cover" : "cover", values.cover_image_alt, "", values.cover_image_decorative === "true");
+    } else if (kind === "mentors" || kind === "tutors") {
+      add(values.image_url, "avatar", values.image_alt, "", values.image_decorative === "true");
+    } else if (kind === "pages") {
+      add(values.image_url, "cover", values.image_alt, "", values.image_decorative === "true");
+      for (const [index, section] of sections.entries()) {
+        if (section.type === "image") add(section.image_url, "cms_image", section.image_alt, section.title, section.is_decorative === true, index);
+      }
+    } else if (kind === "questions") {
+      add(values.image_url, "question", values.image_alt, values.image_caption, values.image_decorative === "true");
+    }
+    add(values.og_image_url, "og_image", values.og_image_alt || values.cover_image_alt || values.image_alt, values.og_description, values.og_image_decorative === "true");
+    return assets;
+  }
+
+  async function associateMedia(ownerId: number) {
+    const ownerType = mediaOwnerType();
+    if (!ownerType) return;
+    const assets = buildMediaReferences();
+    const response = await fetch("/api/content/admin/media/associate", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ owner_type: ownerType, owner_id: String(ownerId), is_public: recordIsPublic, assets }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "اتصال تصاویر به محتوا ناموفق بود.");
   }
 
   function updateSection(index: number, patch: Partial<PageSection>) {
@@ -450,8 +542,12 @@ export default function AdminPage() {
       });
       const result = await response.json().catch(() => ({})) as { detail?: string; id?: number; slug?: string };
       if (!response.ok) throw new Error(result.detail || "ذخیره اطلاعات انجام نشد.");
+      const savedId = selected ?? Number(result.id);
+      if (mediaOwnerType() && Number.isSafeInteger(savedId) && savedId > 0) {
+        setSelected(savedId);
+        await associateMedia(savedId);
+      }
       if (kind === "pages") {
-        const savedId = selected ?? Number(result.id);
         const savedSlug = typeof result.slug === "string" ? result.slug : values.slug;
         if (!Number.isSafeInteger(savedId) || savedId < 1 || !savedSlug) {
           throw new Error("شناسه یا شناسهٔ مسیر صفحهٔ ذخیره‌شده معتبر نیست.");
@@ -463,9 +559,9 @@ export default function AdminPage() {
         return;
       }
       if (kind === "resources") {
-        const savedId = selected ?? Number((result as { id?: number }).id);
-        if (!Number.isSafeInteger(savedId) || savedId < 1) throw new Error("شناسه منبع ذخیره‌شده معتبر نیست.");
-        setSelected(savedId);
+        const savedResourceId = savedId;
+        if (!Number.isSafeInteger(savedResourceId) || savedResourceId < 1) throw new Error("شناسه منبع ذخیره‌شده معتبر نیست.");
+        setSelected(savedResourceId);
         setMessage("اطلاعات منبع ذخیره شد. برای PDF، فایل را جداگانه بارگذاری کنید؛ انتشار تا تأیید مجوز و وجود فایل ممکن نیست.");
         await load(kind);
         return;
@@ -482,6 +578,11 @@ export default function AdminPage() {
     try {
       const response = await fetch(endpoints[kind] + "/" + selected, { method: "DELETE", credentials: "same-origin" });
       if (!response.ok) throw new Error("حذف مورد انجام نشد.");
+      const ownerType = mediaOwnerType();
+      if (ownerType) {
+        const mediaCleanup = await fetch(`/api/content/admin/media/owner/${ownerType}/${selected}`, { method: "DELETE", credentials: "same-origin" });
+        if (!mediaCleanup.ok) setMessage("محتوا حذف شد؛ اتصال رسانه‌ها نیازمند پاک‌سازی دستی در کتابخانه رسانه است.");
+      }
       setPdfFile(null); setSelected(null); setSavedPageSlug(null); setValues(defaults[kind]); setMessage("مورد حذف شد."); await load(kind);
     } catch (e) { setError(e instanceof Error ? e.message : "خطای ارتباط"); }
     finally { setBusy(false); }
@@ -492,7 +593,7 @@ export default function AdminPage() {
       <div className="mx-auto max-w-7xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div><p className="text-sm font-bold text-blue-700">CHEKAD CMS</p><h1 className="text-3xl font-black text-slate-900">مدیریت محتوای چکاد</h1><p className="mt-2 text-sm text-slate-600">مدیریت بلاگ، آزمون‌ها، صفحات و پروفایل تیم آموزشی</p></div>
-          <Link href="/admin/login" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold">ورود مدیر</Link>
+          <div className="flex flex-wrap gap-2"><Link href="/admin/media" className="rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-bold text-blue-700">کتابخانه رسانه</Link><Link href="/admin/login" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold">ورود مدیر</Link></div>
         </header>
         <nav className="mb-6 flex flex-wrap gap-2">
           {(Object.keys(labels) as Kind[]).map((item) => <button type="button" key={item} onClick={() => { setPdfFile(null); setValues(defaults[item]); setSelected(null); setSavedPageSlug(null); setMessage(""); setKind(item); }} className={"rounded-xl px-4 py-3 text-sm font-bold " + (kind === item ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700")}>{labels[item]}</button>)}
@@ -562,7 +663,8 @@ export default function AdminPage() {
                               <>
                                 <input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadImage(file, (url) => setValues((v) => ({ ...v, og_image_url: url }))); }} />
                                 <span className="mt-1 block text-[11px] font-normal text-slate-500">JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت. سپس متن جایگزین مستقل را ثبت کنید.</span>
-                                {values.og_image_url && <img src={values.og_image_url} alt={values.og_image_alt || ""} className="mt-3 max-h-36 rounded-lg object-contain" />}
+                                {values.og_image_url && <img src={mediaPreviewUrls[values.og_image_url] || values.og_image_url} alt={values.og_image_decorative === "true" ? "" : values.og_image_alt || ""} className="mt-3 max-h-36 rounded-lg object-contain" />}
+                                <span className="mt-2 flex items-center gap-2 text-xs font-normal"><input type="checkbox" checked={values.og_image_decorative === "true"} onChange={(event) => setValues((v) => ({ ...v, og_image_decorative: String(event.target.checked) }))} /> تصویر شبکه اجتماعی تزئینی است.</span>
                               </>
                             )}
                             {disabledField && <span className="mt-1 block text-[11px] font-normal text-amber-700">{kind === "mentors" ? "ابتدا پروفایل را ذخیره کنید تا شناسه و مسیر عمومی مشخص شود." : "ابتدا رکورد مدرس را ذخیره کنید تا مسیر پروفایل مشخص شود."}</span>}
@@ -656,9 +758,9 @@ export default function AdminPage() {
                         <label className="mb-2 block text-xs font-semibold">{section.type === "image" ? "زیرنویس تصویر (اختیاری)" : "عنوان"}<input value={section.title || ""} onChange={(e) => updateSection(index, { title: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label>
                         {["heading", "text", "cta"].includes(section.type) && <label className="mb-2 block text-xs font-semibold">متن<textarea rows={3} value={section.body || ""} onChange={(e) => updateSection(index, { body: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label>}
                         {section.type === "features" && <label className="mb-2 block text-xs font-semibold">موارد فهرست (هر مورد در یک خط)<textarea rows={3} value={(section.items || []).join("\n")} onChange={(e) => updateSection(index, { items: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label>}
-                        {["image", "cta"].includes(section.type) && <div className="mb-2"><label className="block text-xs font-semibold">نشانی تصویر یا مقصد</label><input value={section.image_url || section.url || ""} onChange={(e) => updateSection(index, section.type === "image" ? { image_url: e.target.value } : { url: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" />{section.type === "image" && <><input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, (url) => updateSection(index, { image_url: url })); }} /><label className="mt-3 block text-xs font-semibold">متن جایگزین تصویر (اگر تزئینی است، خالی بماند)<input value={section.image_alt || ""} onChange={(e) => updateSection(index, { image_alt: e.target.value })} maxLength={250} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label></>}</div>}
+                        {["image", "cta"].includes(section.type) && <div className="mb-2"><label className="block text-xs font-semibold">نشانی تصویر یا مقصد</label><input value={section.image_url || section.url || ""} onChange={(e) => updateSection(index, section.type === "image" ? { image_url: e.target.value } : { url: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" />{section.type === "image" && <><input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, (url) => updateSection(index, { image_url: url })); }} /><label className="mt-3 block text-xs font-semibold">متن جایگزین تصویر<input value={section.image_alt || ""} disabled={section.is_decorative} onChange={(e) => updateSection(index, { image_alt: e.target.value })} maxLength={250} className="mt-1 w-full rounded-lg border bg-white px-3 py-2 disabled:bg-slate-100" /></label><span className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={section.is_decorative === true} onChange={(e) => updateSection(index, { is_decorative: e.target.checked, ...(e.target.checked ? { image_alt: "" } : {}) })} /> تصویر تزئینی است.</span></>}</div>}
                         {section.type === "cta" && <label className="block text-xs font-semibold">متن دکمه<input value={section.button_label || ""} onChange={(e) => updateSection(index, { button_label: e.target.value })} className="mt-1 w-full rounded-lg border bg-white px-3 py-2" /></label>}
-                        {section.image_url && <img src={section.image_url} alt="" className="mt-2 max-h-36 rounded-lg object-contain" />}
+                        {section.image_url && <img src={mediaPreviewUrls[section.image_url] || section.image_url} alt={section.is_decorative ? "" : section.image_alt || ""} className="mt-2 max-h-36 rounded-lg object-contain" />}
                       </div>)}
                       {sections.length === 0 && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">هنوز بخشی اضافه نشده است.</p>}
                     </div>
@@ -724,7 +826,10 @@ export default function AdminPage() {
                   },
                 };
                 const options = choices[field];
+                if (field.endsWith("_decorative")) return null;
                 const imageField = ["cover_image_url", "image_url"].includes(field);
+                const decorativeField = field === "cover_image_url" ? "cover_image_decorative" : "image_decorative";
+                const fieldAlt = field === "cover_image_url" ? values.cover_image_alt : values.image_alt;
                 return <label key={field} className={"block text-sm font-semibold text-slate-700 " + (long || imageField ? "sm:col-span-2" : "")}><span className="mb-1 block">{fieldNames[field] || field}</span>
                   {options ? <select value={values[field] ?? ""} onChange={(e) => setValues((v) => ({
                     ...v,
@@ -747,7 +852,9 @@ export default function AdminPage() {
                   {field === "slug" && kind === "pages" && <p className="mt-1 text-xs leading-6 text-blue-700">شناسه‌های ویژه برای ویرایش مسیرهای فعلی: home، about، contact، mentorship، tutoring، exams، blog، privacy، terms، olympiad-physics، olympiad-computer. سایر شناسه‌ها در مسیر /pages/ نمایش داده می‌شوند.</p>}
                   {field === "author_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">فقط زمانی «تأیید شده» را انتخاب کنید که هویت و اجازه انتساب این نام به‌عنوان نویسنده واقعاً بررسی شده باشد. نام تأییدنشده در خروجی عمومی و داده ساختاریافته نمایش داده نمی‌شود.</span>}
                   {imageField && <><input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, (url, width, height) => setValues((v) => ({ ...v, [field]: url, ...(kind === "questions" && field === "image_url" ? { image_width: String(width || ""), image_height: String(height || "") } : {}) }))); }} /><p className="mt-1 text-xs text-slate-500">JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت. ابعاد واقعی تصویر پس از بارگذاری ثبت می‌شود.</p></>}
-                  {imageField && values[field] && <img src={values[field]} alt={(field === "cover_image_url" ? values.cover_image_alt : values.image_alt) || ""} className="mt-3 max-h-44 rounded-xl object-contain" />}
+                  {imageField && values[field] && <img src={mediaPreviewUrls[values[field]] || values[field]} alt={values[decorativeField] === "true" ? "" : fieldAlt || ""} className="mt-3 max-h-44 rounded-xl object-contain" />}
+                  {imageField && <span className="mt-2 flex items-center gap-2 text-xs font-normal"><input type="checkbox" checked={values[decorativeField] === "true"} onChange={(event) => setValues((v) => ({ ...v, [decorativeField]: String(event.target.checked), ...(event.target.checked ? { [field === "cover_image_url" ? "cover_image_alt" : "image_alt"]: "" } : {}) }))} /> تصویر تزئینی است؛ نیازی به Alt ندارد.</span>}
+                  {imageField && mediaProgress !== null && <span role="status" className="mt-2 block text-xs text-blue-700">بارگذاری تصویر: {mediaProgress.toLocaleString("fa-IR")}%</span>}
                 </label>;
               })}
               {kind === "questions" && (
