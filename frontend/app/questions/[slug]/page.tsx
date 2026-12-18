@@ -1,3 +1,4 @@
+import { ResponsiveMediaImage } from "../../../components/responsive-media-image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -107,13 +108,16 @@ export default async function QuestionDetailPage({
 
           {question.image_url ? (
             <figure className="mb-7">
-              <img
+              <ResponsiveMediaImage
                 src={question.image_url}
-                alt={question.image_alt || ""}
+                media={question.media_assets}
+                alt={question.image_alt || ("تصویر مرتبط با سؤال " + question.title)}
                 width={question.image_width || undefined}
                 height={question.image_height || undefined}
                 className="mx-auto h-auto max-h-[34rem] w-auto max-w-full rounded-xl object-contain"
                 loading="eager"
+                sizes="(max-width: 780px) 100vw, 780px"
+                fit="contain"
               />
               {question.image_caption ? <figcaption className="mt-2 text-center text-xs leading-6 text-slate-500">{question.image_caption}</figcaption> : null}
             </figure>

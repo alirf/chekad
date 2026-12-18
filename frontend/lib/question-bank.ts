@@ -1,3 +1,4 @@
+import type { MediaAssetMetadataMap } from "./media";
 export type QuestionSearchParams = Record<string, string | string[] | undefined>;
 
 export type QuestionFilters = {
@@ -32,6 +33,7 @@ export type PublicQuestion = {
   image_caption?: string | null;
   image_width?: number | null;
   image_height?: number | null;
+  media_assets?: MediaAssetMetadataMap;
   attachment_url?: string | null;
   attachment_name?: string | null;
   attachment_size_bytes?: number | null;

@@ -1,3 +1,4 @@
+import { ResponsiveMediaImage } from "../../../components/responsive-media-image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -112,9 +113,13 @@ export default async function MentorProfilePage({
       <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <header className="grid gap-8 p-6 sm:grid-cols-[180px_minmax(0,1fr)] sm:p-10">
           {mentor.image_url ? (
-            <img
+            <ResponsiveMediaImage
               src={mentor.image_url}
+              media={mentor.media_assets}
               alt={mentor.image_alt?.trim() || ("تصویر " + name)}
+              width={352}
+              height={352}
+              sizes="176px"
               className="h-44 w-44 rounded-2xl border border-slate-200 object-cover"
             />
           ) : null}

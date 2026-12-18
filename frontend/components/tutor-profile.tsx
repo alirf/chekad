@@ -1,3 +1,4 @@
+import { ResponsiveMediaImage } from "./responsive-media-image";
 import Link from "next/link";
 import type { PublicPerson } from "../lib/api";
 import { PersonStructuredData } from "./person-structured-data";
@@ -34,7 +35,7 @@ export function TutorProfile({ tutor }: { tutor: PublicPerson }) {
           </nav>
           <div className="tutor-profile-identity">
             <div className="tutor-profile-avatar">
-              {tutor.image_url ? <img src={tutor.image_url} alt={tutor.image_alt?.trim() || ("تصویر " + name)} /> : <span aria-hidden="true">{tutor.first_name.slice(0, 1) || "م"}</span>}
+              {tutor.image_url ? <ResponsiveMediaImage src={tutor.image_url} media={tutor.media_assets} alt={tutor.image_alt?.trim() || ("تصویر " + name)} width={352} height={352} sizes="176px" className="h-full w-full object-cover" /> : <span aria-hidden="true">{tutor.first_name.slice(0, 1) || "م"}</span>}
             </div>
             <div className="tutor-profile-intro">
               <span className="tutor-profile-field">{fieldLabel}</span>
