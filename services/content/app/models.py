@@ -308,6 +308,33 @@ class ResourceCategory(SeoMetadataMixin, Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class ResourceTopic(Base):
+    """Independent lesson/topic taxonomy for library resources."""
+
+    __tablename__ = "resource_topics"
+    __table_args__ = (
+        CheckConstraint(
+            "(track_scope IS NULL AND field_scope IS NULL) OR "
+            "(track_scope IN ('olympiad', 'konkur') AND field_scope IS NULL) OR "
+            "(track_scope = 'olympiad' AND field_scope IN ('physics', 'computer')) OR "
+            "(track_scope = 'konkur' AND field_scope IN ('humanities', 'mathematics', 'experimental_sciences'))",
+            name="ck_resource_topics_scope",
+        ),
+        Index("ix_resource_topics_scope_order", "track_scope", "field_scope", "status", "sort_order"),
+    )
+    id = Column(Integer, primary_key=True)
+    parent_topic_id = Column(Integer, ForeignKey("resource_topics.id", ondelete="RESTRICT"), nullable=True, index=True)
+    track_scope = Column(String(20), nullable=True)
+    field_scope = Column(String(32), nullable=True)
+    slug = Column(String(100), nullable=False)
+    title = Column(String(160), nullable=False)
+    description = Column(Text, nullable=False, default="")
+    status = Column(String(16), nullable=False, default="active", server_default="active", index=True)
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class LearningResource(SeoMetadataMixin, Base):
     """Book/PDF catalogue item. Public download is gated by explicit rights approval."""
 
@@ -320,6 +347,12 @@ class LearningResource(SeoMetadataMixin, Base):
     field = Column(String(32), nullable=False)
     topic = Column(String(160), nullable=True)
     category_id = Column(Integer, ForeignKey("resource_categories.id", ondelete="RESTRICT"), nullable=True, index=True)
+    level = Column(String(40), nullable=True)
+    audience = Column(String(80), nullable=True)
+    round = Column(String(80), nullable=True)
+    access_level = Column(String(16), nullable=False, default="public", server_default="public", index=True)
+    source_reference = Column(String(1000), nullable=True)
+    license_name = Column(String(160), nullable=True)
     resource_kind = Column(String(32), nullable=False, default="book", server_default="book")
     year = Column(Integer, nullable=True)
     stage = Column(String(80), nullable=True)
@@ -343,6 +376,20 @@ class LearningResource(SeoMetadataMixin, Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class LearningResourceCategory(Base):
+    __tablename__ = "learning_resource_categories"
+    resource_id = Column(Integer, ForeignKey("learning_resources.id", ondelete="CASCADE"), primary_key=True)
+    category_id = Column(Integer, ForeignKey("resource_categories.id", ondelete="RESTRICT"), primary_key=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class LearningResourceTopic(Base):
+    __tablename__ = "learning_resource_topics"
+    resource_id = Column(Integer, ForeignKey("learning_resources.id", ondelete="CASCADE"), primary_key=True)
+    topic_id = Column(Integer, ForeignKey("resource_topics.id", ondelete="RESTRICT"), primary_key=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 class ResourceAttachment(Base):
     """Individually permission-gated file attached to a public library resource."""
 
@@ -358,6 +405,11 @@ class ResourceAttachment(Base):
     description = Column(Text, nullable=False, default="")
     attachment_kind = Column(String(24), nullable=False, default="supplement", server_default="supplement")
     media_type = Column(String(80), nullable=False, default="application/pdf", server_default="application/pdf")
+    pdf_title = Column(String(240), nullable=True)
+    pdf_author = Column(String(200), nullable=True)
+    pdf_subject = Column(String(320), nullable=True)
+    pdf_keywords = Column(JSON, nullable=False, default=list, server_default="[]")
+    pdf_language = Column(String(40), nullable=True)
     size_bytes = Column(Integer, nullable=False)
     sort_order = Column(Integer, nullable=False, default=0, server_default="0")
     status = Column(String(16), nullable=False, default="draft", server_default="draft", index=True)
