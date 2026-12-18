@@ -158,6 +158,17 @@ function pathFor(kind: ProfileKind, id: number): string {
   return (kind === "mentors" ? "/mentorship/" : "/tutoring/") + id;
 }
 
+async function fetchAdminProfiles(): Promise<{ mentors: AdminProfile[]; tutors: AdminProfile[] }> {
+  const [mentors, tutors] = await Promise.all([
+    requestJson<AdminProfile[]>("/api/people/admin/mentors"),
+    requestJson<AdminProfile[]>("/api/people/admin/tutors"),
+  ]);
+  if (!Array.isArray(mentors) || !Array.isArray(tutors)) {
+    throw new Error("ساختار فهرست پروفایل‌ها معتبر نیست.");
+  }
+  return { mentors, tutors };
+}
+
 export default function AdminProfilesPage() {
   const [kind, setKind] = useState<ProfileKind>("mentors");
   const [mentors, setMentors] = useState<AdminProfile[]>([]);
@@ -173,16 +184,10 @@ export default function AdminProfilesPage() {
 
   const load = useCallback(async () => {
     try {
-      const [mentorRows, tutorRows] = await Promise.all([
-        requestJson<AdminProfile[]>("/api/people/admin/mentors"),
-        requestJson<AdminProfile[]>("/api/people/admin/tutors"),
-      ]);
+      const profiles = await fetchAdminProfiles();
       setError("");
-      if (!Array.isArray(mentorRows) || !Array.isArray(tutorRows)) {
-        throw new Error("ساختار فهرست پروفایل‌ها معتبر نیست.");
-      }
-      setMentors(mentorRows);
-      setTutors(tutorRows);
+      setMentors(profiles.mentors);
+      setTutors(profiles.tutors);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "دریافت پروفایل‌ها انجام نشد.");
     } finally {
@@ -191,9 +196,25 @@ export default function AdminProfilesPage() {
   }, []);
 
   useEffect(() => {
-    // Defer the initial async request beyond the synchronous effect phase.
-    void Promise.resolve().then(load);
-  }, [load]);
+    let active = true;
+    fetchAdminProfiles()
+      .then((profiles) => {
+        if (!active) return;
+        setError("");
+        setMentors(profiles.mentors);
+        setTutors(profiles.tutors);
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setError(cause instanceof Error ? cause.message : "دریافت پروفایل‌ها انجام نشد.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function changeKind(next: ProfileKind) {
     setKind(next);
