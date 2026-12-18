@@ -118,7 +118,7 @@ export function MediaLibraryManager() {
     <main id="main-content" className="min-h-screen bg-slate-50 px-4 py-10" dir="rtl">
       <div className="mx-auto max-w-7xl">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-3">
-          <div><p className="text-sm font-bold text-blue-700">CHEKAD MEDIA</p><h1 className="mt-1 text-3xl font-black text-slate-900">کتابخانه رسانه</h1><p className="mt-2 text-sm leading-7 text-slate-600">فایل‌های تصویری، نسخه‌های Responsive، متن جایگزین و اتصال آن‌ها به محتوا را مدیریت کنید.</p></div>
+          <div><p className="text-sm font-bold text-blue-700">CHEKAD MEDIA</p><h1 className="mt-1 text-3xl font-black text-slate-900">کتابخانه رسانه</h1><p className="mt-2 text-sm leading-7 text-slate-600">فایل‌های تصویری، نسخه‌های Responsive و پیش‌فرض‌های رسانه را مدیریت کنید. Alt و زیرنویس اختصاصی هر محتوا جداگانه نگهداری می‌شوند.</p></div>
           <a href="/admin/content" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold">بازگشت به مدیریت محتوا</a>
         </header>
         {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}

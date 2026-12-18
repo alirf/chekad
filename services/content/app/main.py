@@ -147,11 +147,8 @@ class SEOInput(BaseModel):
         value = value.strip()
         if not value:
             return None
-        parsed = urlsplit(value)
-        internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}[.](?:jpg|png|webp)", value))
-        safe_https = parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password
-        if not (internal_media or safe_https):
-            raise ValueError("تصویر شبکه اجتماعی باید HTTPS یا رسانه معتبر داخلی چکاد باشد.")
+        if not is_allowed_image_url(value):
+            raise ValueError("تصویر شبکه اجتماعی باید رسانه داخلی یا HTTPS روی دامنه مجاز باشد.")
         return value
 
     @field_validator("focus_terms")

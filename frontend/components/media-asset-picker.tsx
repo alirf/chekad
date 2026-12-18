@@ -13,6 +13,7 @@ export type MediaPickerAsset = {
   height: number;
   alt_text?: string | null;
   is_decorative: boolean;
+  status: "draft" | "published";
 };
 
 type Props = {
