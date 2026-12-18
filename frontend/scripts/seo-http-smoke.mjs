@@ -489,6 +489,7 @@ try {
   assert.match(archiveHtml, /Second published fixture article/);
   assert.match(archiveHtml, /تازه‌ترین نوشته/);
   assert.match(archiveHtml, /صفحه بعد/);
+  assert.ok(archiveHtml.indexOf('class="blog-archive-section"') < archiveHtml.indexOf('class="blog-bottom-section"'));
   assert.ok(archiveHtml.includes('href="/blog/known-article"'));
   assertCanonical(archiveHtml, "/blog");
 
