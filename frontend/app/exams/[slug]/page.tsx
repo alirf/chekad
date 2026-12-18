@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "../../../components/site-ui";
-import { canonicalUrl } from "../../../lib/public-seo";
+import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
 import { isValidContentSlug } from "../../../lib/routes";
 
 type PublicExam = {
@@ -15,7 +15,8 @@ type PublicExam = {
   registration_url?: string | null;
   status: "published" | "upcoming" | "closed" | "completed";
   cover_image_url?: string | null;
-};
+  cover_image_alt?: string | null;
+} & SEORecord;
 
 async function getExam(slug: string): Promise<PublicExam | null> {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
@@ -35,17 +36,14 @@ export async function generateMetadata({
   const exam = await getExam(slug);
   if (!exam) return { title: "آزمون پیدا نشد", robots: { index: false, follow: false } };
 
-  return {
+  return buildContentMetadata({
+    record: exam,
     title: exam.title,
-    description: exam.description || undefined,
-    alternates: { canonical: canonicalUrl(`/exams/${exam.slug}`) },
-    openGraph: {
-      type: "website",
-      title: exam.title,
-      description: exam.description || undefined,
-      images: exam.cover_image_url ? [exam.cover_image_url] : undefined,
-    },
-  };
+    description: exam.description,
+    pathname: `/exams/${exam.slug}`,
+    featureImageUrl: exam.cover_image_url,
+    featureImageAlt: exam.cover_image_alt,
+  });
 }
 
 export default async function ExamDetailPage({
@@ -78,7 +76,7 @@ export default async function ExamDetailPage({
           <span className="eyebrow">{fieldLabel}</span>
           <h1 className="section-heading">{exam.title}</h1>
           <p className="text-sm text-slate-500">{statusLabel}{exam.stage ? ` · ${exam.stage}` : ""}</p>
-          {exam.cover_image_url && <img src={exam.cover_image_url} alt={exam.title} className="my-7 w-full rounded-2xl object-cover" />}
+          {exam.cover_image_url && <img src={exam.cover_image_url} alt={exam.cover_image_alt || ""} className="my-7 w-full rounded-2xl object-cover" />
           {exam.description && <p className="whitespace-pre-wrap leading-9 text-slate-700">{exam.description}</p>}
           {exam.starts_at && <p className="mt-4 text-sm text-slate-600">زمان برگزاری: {exam.starts_at}</p>}
           {exam.duration_minutes > 0 && <p className="mt-2 text-sm text-slate-600">مدت آزمون: {exam.duration_minutes} دقیقه</p>}

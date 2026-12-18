@@ -411,7 +411,7 @@ def update_tutor(person_id: int, payload: TutorInput, db: Session = Depends(get_
     row = db.get(models.Tutor, person_id)
     if not row:
         raise HTTPException(404, "tutor not found")
-    for key, value in payload.model_dump(exclude={"achievements", "mentor_track"}).items():
+    for key, value in payload.model_dump(exclude={"achievements", "mentor_track"}).items()::
         setattr(row, key, value)
     db.commit()
     db.refresh(row)

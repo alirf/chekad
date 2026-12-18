@@ -75,7 +75,72 @@ def health_ready():
     return {"status": "ok", "service": settings.service_name, "db": "ok"}
 
 
-class PageInput(BaseModel):
+class SEOInput(BaseModel):
+    seo_title: str | None = Field(default=None, max_length=240)
+    seo_description: str | None = Field(default=None, max_length=320)
+    canonical_path: str | None = Field(default=None, max_length=512)
+    robots_index: bool = False
+    robots_follow: bool = True
+    og_title: str | None = Field(default=None, max_length=240)
+    og_description: str | None = Field(default=None, max_length=320)
+    og_image_url: str | None = Field(default=None, max_length=1000)
+    og_image_alt: str | None = Field(default=None, max_length=250)
+    focus_terms: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("canonical_path")
+    @classmethod
+    def validate_canonical_path(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        if (
+            not value.startswith("/")
+            or value.startswith("//")
+            or "\\" in value
+            or "?" in value
+            or "#" in value
+            or any(part in {".", ".."} for part in value.split("/"))
+            or (value.endswith("/") and value != "/")
+            or not is_allowed_public_route_path(value)
+            or value in {"/resources/physics", "/resources/computer"}
+        ):
+            raise ValueError("Canonical باید یک مسیر عمومی داخلی و شناخته‌شده باشد.")
+        return value
+
+    @field_validator("og_image_url")
+    @classmethod
+    def validate_og_image_url(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        parsed = urlsplit(value)
+        internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}[.](?:jpg|png|webp)", value))
+        safe_https = parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password
+        if not (internal_media or safe_https):
+            raise ValueError("تصویر شبکه اجتماعی باید HTTPS یا رسانه معتبر داخلی چکاد باشد.")
+        return value
+
+    @field_validator("focus_terms")
+    @classmethod
+    def normalize_focus_terms(cls, values):
+        result = []
+        seen = set()
+        for term in values:
+            normalized = term.strip()
+            if not normalized or len(normalized) > 80:
+                raise ValueError("هر عبارت هدف باید بین ۱ تا ۸۰ نویسه باشد.")
+            key = normalized.casefold()
+            if key not in seen:
+                result.append(normalized)
+                seen.add(key)
+        return result
+
+
+class PageInput(SEOInput):
     slug: str = Field(min_length=1, max_length=120, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
     description: str = ""
@@ -83,9 +148,16 @@ class PageInput(BaseModel):
     sections: list[dict] = Field(default_factory=list, max_length=40)
     layout: Literal["standard", "wide", "narrow", "split"] = "standard"
     image_url: str | None = None
-    seo_title: str | None = Field(default=None, max_length=240)
-    seo_description: str | None = Field(default=None, max_length=320)
+    image_alt: str | None = Field(default=None, max_length=250)
     status: Literal["draft", "published"] = "draft"
+
+    @model_validator(mode="after")
+    def validate_page_seo(self):
+        if self.canonical_path and self.canonical_path != page_path_for_slug(self.slug):
+            raise ValueError("Canonical صفحه باید مسیر عمومی متناظر با همین شناسه باشد.")
+        if self.status == "draft" and self.robots_index:
+            raise ValueError("صفحه پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        return self
 
     @field_validator("sections")
     @classmethod
@@ -101,7 +173,7 @@ class PageInput(BaseModel):
         return value
 
 
-class ArticleInput(BaseModel):
+class ArticleInput(SEOInput):
     slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
     excerpt: str = ""
@@ -109,7 +181,16 @@ class ArticleInput(BaseModel):
     category: str = "عمومی"
     tags: str = ""
     cover_image_url: str | None = None
+    cover_image_alt: str | None = Field(default=None, max_length=250)
     status: Literal["draft", "published"] = "draft"
+
+    @model_validator(mode="after")
+    def validate_article_seo(self):
+        if self.canonical_path and self.canonical_path != f"/blog/{self.slug}":
+            raise ValueError("Canonical مقاله باید مسیر عمومی همین مقاله باشد.")
+        if self.status == "draft" and self.robots_index:
+            raise ValueError("مقاله پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        return self
 
 
 def is_allowed_public_route_path(value: str) -> bool:
@@ -125,6 +206,17 @@ def is_allowed_public_route_path(value: str) -> bool:
     if value in {"/resources/physics", "/resources/computer"}:
         return True
     return bool(re.fullmatch(r"/tutoring/[1-9][0-9]*", value))
+
+
+def page_path_for_slug(slug: str) -> str:
+    special_paths = {
+        "home": "/", "about": "/about", "contact": "/contact",
+        "mentorship": "/mentorship", "tutoring": "/tutoring",
+        "exams": "/exams", "blog": "/blog", "privacy": "/privacy",
+        "terms": "/terms", "olympiad-physics": "/olympiads/physics",
+        "olympiad-computer": "/olympiads/computer",
+    }
+    return special_paths.get(slug, f"/pages/{slug}")
 
 
 class RedirectInput(BaseModel):
@@ -178,7 +270,7 @@ def redirect_dict(row: models.UrlRedirect):
     return {"id": row.id, "source_path": row.source_path, "target_path": row.target_path, "status_code": 301, "created_at": row.created_at}
 
 
-class ExamInput(BaseModel):
+class ExamInput(SEOInput):
     slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
     description: str = ""
@@ -189,6 +281,15 @@ class ExamInput(BaseModel):
     registration_url: str | None = None
     status: Literal["draft", "published", "upcoming", "closed", "completed"] = "draft"
     cover_image_url: str | None = None
+    cover_image_alt: str | None = Field(default=None, max_length=250)
+
+    @model_validator(mode="after")
+    def validate_exam_seo(self):
+        if self.canonical_path and self.canonical_path != f"/exams/{self.slug}":
+            raise ValueError("Canonical آزمون باید مسیر عمومی همین آزمون باشد.")
+        if self.status == "draft" and self.robots_index:
+            raise ValueError("آزمون پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        return self
 
     @field_validator("registration_url")
     @classmethod
@@ -212,16 +313,34 @@ def image_url_is_safe(value: str | None) -> None:
         raise HTTPException(422, "نشانی تصویر باید HTTPS یا مسیر رسانه داخلی باشد.")
 
 
-def page_dict(row):
-    return {k: getattr(row, k) for k in ("id", "slug", "title", "description", "content", "sections", "layout", "image_url", "seo_title", "seo_description", "status", "updated_at")}
+def seo_metadata_dict(row, *, include_focus_terms: bool = False):
+    fields = (
+        "seo_title", "seo_description", "canonical_path", "robots_index",
+        "robots_follow", "og_title", "og_description", "og_image_url", "og_image_alt",
+    )
+    data = {key: getattr(row, key, None) for key in fields}
+    data["seo_updated_at"] = getattr(row, "updated_at", None)
+    if include_focus_terms:
+        data["focus_terms"] = getattr(row, "focus_terms", []) or []
+    return data
 
 
-def article_dict(row):
-    return {k: getattr(row, k) for k in ("id", "slug", "title", "excerpt", "body", "category", "tags", "cover_image_url", "status", "published_at", "updated_at")}
+def page_dict(row, *, include_focus_terms: bool = False):
+    data = {k: getattr(row, k) for k in ("id", "slug", "title", "description", "content", "sections", "layout", "image_url", "image_alt", "status", "updated_at")}
+    data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    return data
 
 
-def exam_dict(row):
-    return {k: getattr(row, k) for k in ("id", "slug", "title", "description", "field", "stage", "starts_at", "duration_minutes", "registration_url", "status", "cover_image_url", "results_published", "updated_at")}
+def article_dict(row, *, include_focus_terms: bool = False):
+    data = {k: getattr(row, k) for k in ("id", "slug", "title", "excerpt", "body", "category", "tags", "cover_image_url", "cover_image_alt", "status", "published_at", "updated_at")}
+    data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    return data
+
+
+def exam_dict(row, *, include_focus_terms: bool = False):
+    data = {k: getattr(row, k) for k in ("id", "slug", "title", "description", "field", "stage", "starts_at", "duration_minutes", "registration_url", "status", "cover_image_url", "cover_image_alt", "results_published", "updated_at")}
+    data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    return data
 
 
 
@@ -341,7 +460,7 @@ def public_exams(field: str | None = None, status: str | None = None, db: Sessio
 
 @app.get("/admin/pages")
 def admin_pages(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-    return [page_dict(x) for x in db.query(models.SitePage).order_by(models.SitePage.id.desc()).all()]
+    return [page_dict(x, include_focus_terms=True) for x in db.query(models.SitePage).order_by(models.SitePage.id.desc()).all()]
 
 
 @app.post("/admin/pages", status_code=201)
@@ -351,7 +470,7 @@ def create_page(payload: PageInput, db: Session = Depends(get_db), _: dict = Dep
         raise HTTPException(409, "این شناسه صفحه قبلاً استفاده شده است.")
     row = models.SitePage(**payload.model_dump())
     db.add(row); db.commit(); db.refresh(row)
-    return page_dict(row)
+    return page_dict(row, include_focus_terms=True)
 
 
 @app.put("/admin/pages/{page_id}")
@@ -369,7 +488,7 @@ def update_page(page_id: int, payload: PageInput, db: Session = Depends(get_db),
     if was_public and old_slug != row.slug:
         add_url_redirect(db, f"/pages/{old_slug}", f"/pages/{row.slug}", flatten_existing=True)
     db.commit(); db.refresh(row)
-    return page_dict(row)
+    return page_dict(row, include_focus_terms=True)
 
 
 @app.delete("/admin/pages/{page_id}")
@@ -383,7 +502,7 @@ def delete_page(page_id: int, db: Session = Depends(get_db), _: dict = Depends(r
 
 @app.get("/admin/articles")
 def admin_articles(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-    return [article_dict(x) for x in db.query(models.Article).order_by(models.Article.id.desc()).all()]
+    return [article_dict(x, include_focus_terms=True) for x in db.query(models.Article).order_by(models.Article.id.desc()).all()]
 
 
 @app.post("/admin/articles", status_code=201)
@@ -395,7 +514,7 @@ def create_article(payload: ArticleInput, db: Session = Depends(get_db), _: dict
     if data["status"] == "published": data["published_at"] = datetime.now(timezone.utc)
     row = models.Article(**data)
     db.add(row); db.commit(); db.refresh(row)
-    return article_dict(row)
+    return article_dict(row, include_focus_terms=True)
 
 
 @app.put("/admin/articles/{article_id}")
@@ -413,7 +532,7 @@ def update_article(article_id: int, payload: ArticleInput, db: Session = Depends
     if was_public and old_slug != row.slug:
         add_url_redirect(db, f"/blog/{old_slug}", f"/blog/{row.slug}", flatten_existing=True)
     db.commit(); db.refresh(row)
-    return article_dict(row)
+    return article_dict(row, include_focus_terms=True)
 
 
 @app.delete("/admin/articles/{article_id}")
@@ -427,7 +546,7 @@ def delete_article(article_id: int, db: Session = Depends(get_db), _: dict = Dep
 
 @app.get("/admin/exams")
 def admin_exams(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-    return [exam_dict(x) for x in db.query(models.Exam).order_by(models.Exam.id.desc()).all()]
+    return [exam_dict(x, include_focus_terms=True) for x in db.query(models.Exam).order_by(models.Exam.id.desc()).all()]
 
 
 @app.post("/admin/exams", status_code=201)
@@ -436,7 +555,7 @@ def create_exam(payload: ExamInput, db: Session = Depends(get_db), _: dict = Dep
     if db.query(models.Exam).filter_by(slug=payload.slug).first(): raise HTTPException(409, "این شناسه آزمون قبلاً استفاده شده است.")
     row = models.Exam(**payload.model_dump())
     db.add(row); db.commit(); db.refresh(row)
-    return exam_dict(row)
+    return exam_dict(row, include_focus_terms=True)
 
 
 @app.put("/admin/exams/{exam_id}")
@@ -452,7 +571,7 @@ def update_exam(exam_id: int, payload: ExamInput, db: Session = Depends(get_db),
     if was_public and old_slug != row.slug:
         add_url_redirect(db, f"/exams/{old_slug}", f"/exams/{row.slug}", flatten_existing=True)
     db.commit(); db.refresh(row)
-    return exam_dict(row)
+    return exam_dict(row, include_focus_terms=True)
 
 
 @app.delete("/admin/exams/{exam_id}")

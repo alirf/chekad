@@ -10,8 +10,18 @@ const article = {
   excerpt: "An integration-test excerpt.",
   body: "Server-rendered article body.",
   category: "آموزشی",
-  cover_image_url: null,
+  cover_image_url: "https://cdn.example.org/article-cover.webp",
+  cover_image_alt: "Article cover alternative",
   published_at: "2026-01-02T00:00:00Z",
+  seo_title: "Article SEO fixture title",
+  seo_description: "Article SEO fixture description",
+  canonical_path: "/blog/known-article",
+  robots_index: true,
+  robots_follow: false,
+  og_title: "Article OG fixture title",
+  og_description: "Article OG fixture description",
+  og_image_url: "https://cdn.example.org/article-social.webp",
+  og_image_alt: "Article social image alternative",
 };
 const page = {
   slug: "known-page",
@@ -21,8 +31,16 @@ const page = {
   sections: [],
   layout: "standard",
   image_url: null,
+  image_alt: null,
   seo_title: "CMS fixture SEO title",
   seo_description: "CMS fixture SEO description.",
+  canonical_path: "/pages/known-page",
+  robots_index: false,
+  robots_follow: true,
+  og_title: "CMS OG fixture title",
+  og_description: "CMS OG fixture description",
+  og_image_url: null,
+  og_image_alt: null,
 };
 const exam = {
   slug: "known-exam",
@@ -34,8 +52,41 @@ const exam = {
   duration_minutes: 90,
   registration_url: null,
   status: "upcoming",
-  cover_image_url: null,
+  cover_image_url: "https://cdn.example.org/exam-cover.webp",
+  cover_image_alt: "Exam cover alternative",
+  seo_title: "Exam SEO fixture title",
+  seo_description: "Exam SEO fixture description",
+  canonical_path: "/exams/known-exam",
+  robots_index: true,
+  robots_follow: true,
+  og_title: "Exam OG fixture title",
+  og_description: "Exam OG fixture description",
+  og_image_url: null,
+  og_image_alt: "Exam OG alt",
 };
+
+const peopleServer = createServer((request, response) => {
+  const pathname = new URL(request.url || "/", "http://people.test").pathname;
+  response.setHeader("content-type", "application/json; charset=utf-8");
+  if (pathname === "/tutors/42") {
+    response.writeHead(200).end(JSON.stringify({
+      id: 42, first_name: "Fixture", last_name: "Tutor", field: "physics",
+      bio: "A truthful tutor bio", image_url: "https://cdn.example.org/tutor.webp",
+      image_alt: "Tutor portrait alternative",
+      seo_title: "Tutor SEO fixture title",
+      seo_description: "Tutor SEO fixture description",
+      canonical_path: "/tutoring/42",
+      robots_index: true,
+      robots_follow: true,
+      og_title: "Tutor OG fixture title",
+      og_description: "Tutor OG fixture description",
+      og_image_url: "https://cdn.example.org/tutor-social.webp",
+      og_image_alt: "Tutor social image alternative",
+    }));
+    return;
+  }
+  response.writeHead(404).end(JSON.stringify({ detail: "tutor not found" }));
+});
 
 const contentServer = createServer((request, response) => {
   const pathname = new URL(request.url || "/", "http://content.test").pathname;
@@ -81,6 +132,12 @@ await new Promise((resolve, reject) => {
 });
 const contentAddress = contentServer.address();
 if (!contentAddress || typeof contentAddress === "string") throw new Error("Could not bind mock Content Service");
+await new Promise((resolve, reject) => {
+  peopleServer.once("error", reject);
+  peopleServer.listen(0, "127.0.0.1", resolve);
+});
+const peopleAddress = peopleServer.address();
+if (!peopleAddress || typeof peopleAddress === "string") throw new Error("Could not bind mock People Service");
 
 const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(appPort)], {
   cwd: process.cwd(),
@@ -90,6 +147,7 @@ const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start"
     APP_ENV: "production",
     PUBLIC_SITE_ORIGIN: "https://chekad-ci.test-domain.org",
     CONTENT_INTERNAL_URL: `http://127.0.0.1:${contentAddress.port}`,
+    PEOPLE_INTERNAL_URL: `http://127.0.0.1:${peopleAddress.port}`,
     NEXT_TELEMETRY_DISABLED: "1",
   },
   stdio: "ignore",
@@ -146,6 +204,12 @@ try {
   const articleHtml = await articleResponse.text();
   assert.match(articleHtml, /Published fixture article/);
   assert.match(articleHtml, /Server-rendered article body/);
+  assert.match(articleHtml, /Article SEO fixture title/);
+  assert.match(articleHtml, /name="description" content="Article SEO fixture description"/);
+  assert.ok(articleHtml.includes('property="og:description" content="Article OG fixture description"'));
+  assert.match(articleHtml, /property="og:title" content="Article OG fixture title"/);
+  assert.match(articleHtml, /property="og:image:alt" content="Article social image alternative"/);
+  assert.match(articleHtml, /content="index, nofollow"/);
   assertCanonical(articleHtml, "/blog/known-article");
 
   const pageResponse = await fetch(base + "/pages/known-page");
@@ -153,12 +217,31 @@ try {
   const pageHtml = await pageResponse.text();
   assert.match(pageHtml, /Published fixture CMS page/);
   assert.match(pageHtml, /Server-rendered CMS page body/);
+  assert.match(pageHtml, /CMS fixture SEO title/);
+  assert.ok(pageHtml.includes('name="description" content="CMS fixture SEO description."'));
+  assert.ok(pageHtml.includes('property="og:description" content="CMS OG fixture description"'));
+  assert.match(pageHtml, /property="og:title" content="CMS OG fixture title"/);
+  assert.match(pageHtml, /content="noindex, follow"/);
+  assert.ok(pageHtml.includes("chekad-logo.svg"));
   assertCanonical(pageHtml, "/pages/known-page");
+
+  const tutorResponse = await fetch(base + "/tutoring/42");
+  assert.equal(tutorResponse.status, 200);
+  const tutorHtml = await tutorResponse.text();
+  assert.match(tutorHtml, /Tutor SEO fixture title/);
+  assert.match(tutorHtml, /name="description" content="Tutor SEO fixture description"/);
+  assert.match(tutorHtml, /property="og:title" content="Tutor OG fixture title"/);
+  assert.match(tutorHtml, /property="og:image:alt" content="Tutor social image alternative"/);
+  assert.match(tutorHtml, /content="index, follow"/);
+  assertCanonical(tutorHtml, "/tutoring/42");
 
   const examResponse = await fetch(base + "/exams/known-exam");
   assert.equal(examResponse.status, 200);
   const examHtml = await examResponse.text();
   assert.match(examHtml, /Published fixture exam/);
+  assert.match(examHtml, /Exam SEO fixture title/);
+  assert.match(examHtml, /property="og:title" content="Exam OG fixture title"/);
+  assert.ok(examHtml.includes('property="og:image" content="https://cdn.example.org/exam-cover.webp"'));
   assertCanonical(examHtml, "/exams/known-exam");
 
   for (const path of ["/resources/physics", "/resources/computer"]) {
@@ -208,4 +291,5 @@ try {
     setTimeout(resolve, 3000).unref();
   });
   await new Promise((resolve) => contentServer.close(resolve));
+  await new Promise((resolve) => peopleServer.close(resolve));
 }

@@ -460,3 +460,125 @@ def test_content_slugs_reject_uppercase_and_empty_segments():
     for slug in ("Uppercase", "bad--slug", "-leading", "trailing-", "has space"):
         response = c.post("/admin/articles", json={"slug": slug, "title": "Fixture"})
         assert response.status_code == 422, (slug, response.text)
+
+def test_shared_seo_metadata_round_trips_and_hides_focus_terms_from_public_api():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+
+    article_payload = {
+        "slug": "seo-fixture-article",
+        "title": "Article title",
+        "excerpt": "A verified editorial summary",
+        "body": "Existing article body",
+        "cover_image_url": "https://cdn.example.org/article.webp",
+        "cover_image_alt": "Article cover alt",
+        "status": "published",
+        "seo_title": "Article SEO title",
+        "seo_description": "Article SEO description",
+        "canonical_path": "/blog/seo-fixture-article",
+        "robots_index": True,
+        "robots_follow": False,
+        "og_title": "Article social title",
+        "og_description": "Article social description",
+        "og_image_url": "https://cdn.example.org/social.webp",
+        "og_image_alt": "Independent social image alt",
+        "focus_terms": ["Olympiad physics", "  SEO  ", "seo"],
+    }
+    article = c.post("/admin/articles", json=article_payload)
+    assert article.status_code == 201, article.text
+    assert article.json()["focus_terms"] == ["Olympiad physics", "SEO"]
+    article_public = c.get("/articles/seo-fixture-article")
+    assert article_public.status_code == 200
+    for field in ("seo_title", "seo_description", "canonical_path", "robots_index", "robots_follow", "og_title", "og_description", "og_image_url", "og_image_alt", "cover_image_alt"):
+        assert article_public.json()[field] == article_payload[field]
+    assert article_public.json()["seo_updated_at"]
+    assert "focus_terms" not in article_public.json()
+    assert c.get("/admin/articles").json()[0]["focus_terms"] == ["Olympiad physics", "SEO"]
+
+    page_payload = {
+        "slug": "seo-fixture-page",
+        "title": "Page title",
+        "description": "A real page description",
+        "image_alt": "CMS cover alt",
+        "status": "published",
+        "seo_title": "Page SEO title",
+        "canonical_path": "/pages/seo-fixture-page",
+        "robots_index": True,
+        "og_title": "Page social title",
+        "og_image_alt": "Page social image alt",
+        "focus_terms": ["page phrase"],
+    }
+    page = c.post("/admin/pages", json=page_payload)
+    assert page.status_code == 201, page.text
+    page_public = c.get("/pages/seo-fixture-page")
+    assert page_public.status_code == 200
+    assert page_public.json()["seo_title"] == "Page SEO title"
+    assert page_public.json()["image_alt"] == "CMS cover alt"
+    assert page_public.json()["canonical_path"] == "/pages/seo-fixture-page"
+    assert "focus_terms" not in page_public.json()
+    assert c.get("/admin/pages").json()[0]["focus_terms"] == ["page phrase"]
+
+    exam_payload = {
+        "slug": "seo-fixture-exam",
+        "title": "Exam title",
+        "field": "physics",
+        "status": "upcoming",
+        "cover_image_alt": "Exam cover alt",
+        "seo_title": "Exam SEO title",
+        "canonical_path": "/exams/seo-fixture-exam",
+        "robots_index": True,
+        "robots_follow": False,
+        "og_description": "Exam social description",
+        "focus_terms": ["exam phrase"],
+    }
+    exam = c.post("/admin/exams", json=exam_payload)
+    assert exam.status_code == 201, exam.text
+    exam_public = c.get("/exams").json()[0]
+    assert exam_public["seo_title"] == "Exam SEO title"
+    assert exam_public["canonical_path"] == "/exams/seo-fixture-exam"
+    assert exam_public["robots_index"] is True
+    assert exam_public["robots_follow"] is False
+    assert exam_public["cover_image_alt"] == "Exam cover alt"
+    assert "focus_terms" not in exam_public
+    assert c.get("/admin/exams").json()[0]["focus_terms"] == ["exam phrase"]
+
+    article_payload["seo_title"] = "Updated article SEO title"
+    updated = c.put(f"/admin/articles/{article.json()['id']}", json=article_payload)
+    assert updated.status_code == 200
+    assert updated.json()["seo_title"] == "Updated article SEO title"
+
+
+def test_seo_validation_rejects_external_canonical_unsafe_image_and_indexed_draft():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    base = {"slug": "invalid-seo", "title": "Invalid SEO"}
+    invalid_cases = [
+        {**base, "canonical_path": "https://evil.example/"},
+        {**base, "canonical_path": "/admin"},
+        {**base, "canonical_path": "/blog/some-other-article"},
+        {**base, "og_image_url": "http://example.org/a.jpg"},
+        {**base, "og_image_url": "//evil.example/a.jpg"},
+        {**base, "status": "draft", "robots_index": True},
+    ]
+    for payload in invalid_cases:
+        response = c.post("/admin/articles", json=payload)
+        assert response.status_code == 422, (payload, response.text)
+
+    page = c.post("/admin/pages", json={
+        "slug": "unsafe-page-canonical", "title": "Unsafe",
+        "canonical_path": "/about",
+    })
+    assert page.status_code == 422
+
+
+def test_seo_create_update_and_read_are_admin_only():
+    c = client()
+    payload = {
+        "slug": "unauthorized-seo-write",
+        "title": "Unauthenticated write",
+        "status": "published",
+        "seo_title": "Must not be stored",
+    }
+    assert c.post("/admin/articles", json=payload).status_code == 401
+    assert c.put("/admin/articles/1", json=payload).status_code == 401
+    assert c.get("/admin/articles").status_code == 401

@@ -15,7 +15,18 @@ export interface PublicPerson {
   specialties?: string | null;
   experience?: string | null;
   image_url?: string | null;
+  image_alt?: string | null;
   medals?: string | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  canonical_path?: string | null;
+  robots_index?: boolean;
+  robots_follow?: boolean;
+  og_title?: string | null;
+  og_description?: string | null;
+  og_image_url?: string | null;
+  og_image_alt?: string | null;
+  seo_updated_at?: string | null;
   education?: string | null;
   teaching_topics?: string | null;
   teaching_method?: string | null;

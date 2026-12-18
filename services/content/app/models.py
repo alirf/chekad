@@ -9,6 +9,21 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
+class SeoMetadataMixin:
+    """Shared SEO metadata fields for Content Service records."""
+
+    seo_title = Column(String(240), nullable=True)
+    seo_description = Column(String(320), nullable=True)
+    canonical_path = Column(String(512), nullable=True)
+    robots_index = Column(Boolean, nullable=False, default=False, server_default="false")
+    robots_follow = Column(Boolean, nullable=False, default=True, server_default="true")
+    og_title = Column(String(240), nullable=True)
+    og_description = Column(String(320), nullable=True)
+    og_image_url = Column(String(1000), nullable=True)
+    og_image_alt = Column(String(250), nullable=True)
+    focus_terms = Column(JSON, nullable=False, default=list, server_default="[]")
+
+
 class UrlRedirect(Base):
     __tablename__ = "url_redirects"
 
@@ -28,7 +43,7 @@ class SiteContent(Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
-class SitePage(Base):
+class SitePage(SeoMetadataMixin, Base):
     __tablename__ = "site_pages"
     id = Column(Integer, primary_key=True)
     slug = Column(String(120), unique=True, nullable=False, index=True)
@@ -38,13 +53,12 @@ class SitePage(Base):
     sections = Column(JSON, default=list, nullable=False)
     layout = Column(String(24), default="standard", nullable=False)
     image_url = Column(String(1000))
-    seo_title = Column(String(240))
-    seo_description = Column(String(320))
+    image_alt = Column(String(250))
     status = Column(String(20), default="draft", nullable=False, index=True)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
-class Article(Base):
+class Article(SeoMetadataMixin, Base):
     __tablename__ = "articles"
     id = Column(Integer, primary_key=True)
     slug = Column(String(160), unique=True, nullable=False, index=True)
@@ -54,12 +68,13 @@ class Article(Base):
     category = Column(String(80), default="عمومی", nullable=False, index=True)
     tags = Column(String(500), default="", nullable=False)
     cover_image_url = Column(String(1000))
+    cover_image_alt = Column(String(250))
     status = Column(String(20), default="draft", nullable=False, index=True)
     published_at = Column(DateTime(timezone=True))
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
-class Exam(Base):
+class Exam(SeoMetadataMixin, Base):
     __tablename__ = "exams"
     id = Column(Integer, primary_key=True)
     slug = Column(String(160), unique=True, nullable=False, index=True)
@@ -72,6 +87,7 @@ class Exam(Base):
     registration_url = Column(String(1000))
     status = Column(String(20), default="draft", nullable=False, index=True)
     cover_image_url = Column(String(1000))
+    cover_image_alt = Column(String(250))
     results_published = Column(Boolean, default=False, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 

@@ -254,3 +254,100 @@ def test_unpublished_tutor_profile_is_not_publicly_accessible():
     })
     assert created.status_code == 201
     assert c.get("/tutors/" + str(created.json()["id"])).status_code == 404
+
+def test_profile_seo_metadata_round_trip_and_public_api_privacy():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+
+    mentor_payload = {
+        "first_name": "Fixture",
+        "last_name": "Mentor",
+        "mentor_tracks": ["physics_olympiad"],
+        "seo_title": "Mentor SEO title",
+        "seo_description": "Mentor profile description",
+        "og_title": "Mentor OG title",
+        "focus_terms": ["mentor phrase"],
+        "robots_index": False,
+    }
+    mentor = c.post("/admin/mentors", json=mentor_payload)
+    assert mentor.status_code == 201, mentor.text
+    assert mentor.json()["focus_terms"] == ["mentor phrase"]
+    public_mentor = c.get("/mentors?mentor_tracks=physics_olympiad").json()[0]
+    assert public_mentor["seo_title"] == "Mentor SEO title"
+    assert public_mentor["og_title"] == "Mentor OG title"
+    assert "focus_terms" not in public_mentor
+    updated_mentor = {**mentor_payload, "seo_title": "Updated mentor SEO title"}
+    mentor_update = c.put(f"/admin/mentors/{mentor.json()['id']}", json=updated_mentor)
+    assert mentor_update.status_code == 200
+    assert mentor_update.json()["seo_title"] == "Updated mentor SEO title"
+
+    tutor_payload = {
+        "first_name": "Fixture",
+        "last_name": "Tutor",
+        "field": "physics",
+        "bio": "A truthful tutor biography",
+        "image_url": "https://cdn.example.org/tutor.webp",
+        "image_alt": "Tutor portrait alt",
+        "status": "active",
+        "is_public": True,
+        "seo_title": "Tutor SEO title",
+        "seo_description": "Tutor profile description",
+        "robots_index": True,
+        "og_title": "Tutor OG title",
+        "og_image_url": "https://cdn.example.org/tutor-social.webp",
+        "og_image_alt": "Tutor social image alt",
+        "focus_terms": ["tutor phrase"],
+    }
+    tutor = c.post("/admin/tutors", json=tutor_payload)
+    assert tutor.status_code == 201, tutor.text
+    tutor_id = tutor.json()["id"]
+    assert tutor.json()["focus_terms"] == ["tutor phrase"]
+    update_payload = {**tutor_payload, "canonical_path": f"/tutoring/{tutor_id}"}
+    tutor_update = c.put(f"/admin/tutors/{tutor_id}", json=update_payload)
+    assert tutor_update.status_code == 200, tutor_update.text
+    assert tutor_update.json()["canonical_path"] == f"/tutoring/{tutor_id}"
+    assert tutor_update.json()["focus_terms"] == ["tutor phrase"]
+
+    public_tutor = c.get(f"/tutors/{tutor_id}")
+    assert public_tutor.status_code == 200
+    for field in ("seo_title", "seo_description", "canonical_path", "robots_index", "og_title", "og_image_url", "og_image_alt", "image_alt"):
+        assert public_tutor.json()[field] == update_payload[field]
+    assert "focus_terms" not in public_tutor.json()
+
+
+def test_profile_seo_validation_blocks_insecure_paths_and_private_indexing():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    invalid_canonical = c.post("/admin/tutors", json={
+        "first_name": "Invalid", "last_name": "Canonical", "field": "physics",
+        "canonical_path": "https://evil.example/",
+    })
+    assert invalid_canonical.status_code == 422
+    invalid_image = c.post("/admin/tutors", json={
+        "first_name": "Invalid", "last_name": "Image", "field": "physics",
+        "og_image_url": "http://example.org/a.jpg",
+    })
+    assert invalid_image.status_code == 422
+    private_profile = c.post("/admin/tutors", json={
+        "first_name": "Private", "last_name": "Tutor", "field": "physics",
+        "status": "inactive", "is_public": False, "robots_index": True,
+    })
+    assert private_profile.status_code == 422
+    mentor_indexed = c.post("/admin/mentors", json={
+        "first_name": "Private", "last_name": "Mentor",
+        "mentor_tracks": ["entrance_exam"], "robots_index": True,
+    })
+    assert mentor_indexed.status_code == 422
+
+
+def test_profile_seo_create_and_update_require_admin():
+    c = client()
+    payload = {
+        "first_name": "Unauthorized",
+        "last_name": "Profile",
+        "field": "physics",
+        "seo_title": "Must not be stored",
+    }
+    assert c.post("/admin/tutors", json=payload).status_code == 401
+    assert c.put("/admin/tutors/1", json=payload).status_code == 401
+    assert c.get("/admin/tutors").status_code == 401

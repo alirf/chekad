@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Table, Text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, JSON, String, Table, Text
 from sqlalchemy.orm import relationship
 
 from app.db import Base
@@ -8,6 +8,21 @@ from app.db import Base
 
 def utcnow():
     return datetime.now(timezone.utc)
+
+
+class SeoMetadataMixin:
+    """SEO fields shared with Content Service; updated_at tracks SEO edits."""
+
+    seo_title = Column(String(240), nullable=True)
+    seo_description = Column(String(320), nullable=True)
+    canonical_path = Column(String(512), nullable=True)
+    robots_index = Column(Boolean, nullable=False, default=False, server_default="false")
+    robots_follow = Column(Boolean, nullable=False, default=True, server_default="true")
+    og_title = Column(String(240), nullable=True)
+    og_description = Column(String(320), nullable=True)
+    og_image_url = Column(String(1000), nullable=True)
+    og_image_alt = Column(String(250), nullable=True)
+    focus_terms = Column(JSON, nullable=False, default=list, server_default="[]")
 
 
 mentor_track_assignments = Table(
@@ -26,7 +41,7 @@ class MentorTrack(Base):
     sort_order = Column(Integer, nullable=False, default=0)
 
 
-class Mentor(Base):
+class Mentor(SeoMetadataMixin, Base):
     __tablename__ = "mentors"
     id = Column(Integer, primary_key=True)
     first_name = Column(String(100), nullable=False)
@@ -39,6 +54,7 @@ class Mentor(Base):
     bio = Column(Text)
     achievements = Column(Text)
     image_url = Column(String(1000))
+    image_alt = Column(String(250))
     specialties = Column(String(500))
     experience = Column(Text)
     medals = Column(Text)
@@ -51,7 +67,7 @@ class Mentor(Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
-class Tutor(Base):
+class Tutor(SeoMetadataMixin, Base):
     __tablename__ = "tutors"
     id = Column(Integer, primary_key=True)
     first_name = Column(String(100), nullable=False)
@@ -61,6 +77,7 @@ class Tutor(Base):
     experience = Column(Text)
     bio = Column(Text)
     image_url = Column(String(1000))
+    image_alt = Column(String(250))
     medals = Column(Text)
     education = Column(String(300))
     teaching_topics = Column(Text)

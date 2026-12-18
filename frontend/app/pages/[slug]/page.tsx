@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MarkdownContent } from "../../../components/markdown-content";
 import { EmptyState } from "../../../components/site-ui";
-import { canonicalUrl } from "../../../lib/public-seo";
+import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
 import { isValidContentSlug } from "../../../lib/routes";
 
 type Section = {
@@ -21,10 +21,9 @@ type CmsPageData = {
   content?: string;
   sections?: Section[];
   layout?: string;
-  image_url?: string;
-  seo_title?: string;
-  seo_description?: string;
-};
+  image_url?: string | null;
+  image_alt?: string | null;
+} & SEORecord;
 
 async function getCmsPage(slug: string): Promise<CmsPageData | null> {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
@@ -44,17 +43,14 @@ export async function generateMetadata({
   const page = await getCmsPage(slug);
   if (!page) return { title: "صفحه پیدا نشد", robots: { index: false, follow: false } };
 
-  return {
-    title: page.seo_title || page.title,
-    description: page.seo_description || page.description || undefined,
-    alternates: { canonical: canonicalUrl(`/pages/${page.slug}`) },
-    openGraph: {
-      type: "website",
-      title: page.seo_title || page.title,
-      description: page.seo_description || page.description || undefined,
-      images: page.image_url ? [page.image_url] : undefined,
-    },
-  };
+  return buildContentMetadata({
+    record: page,
+    title: page.title,
+    description: page.description,
+    pathname: `/pages/${page.slug}`,
+    featureImageUrl: page.image_url,
+    featureImageAlt: page.image_alt,
+  });
 }
 
 export default async function CmsPage({
@@ -74,7 +70,7 @@ export default async function CmsPage({
         <header className="mb-10">
           <h1 className="text-3xl font-black leading-relaxed text-slate-900">{page.title}</h1>
           {page.description && <p className="mt-3 text-base leading-8 text-slate-600">{page.description}</p>}
-          {page.image_url && <img src={page.image_url} alt={page.title} className="mt-7 max-h-[440px] w-full rounded-2xl object-cover" />}
+          {page.image_url && <img src={page.image_url} alt={page.image_alt || ""} className="mt-7 max-h-[440px] w-full rounded-2xl object-cover" />
         </header>
         <div className={page.layout === "split" ? "grid gap-8 md:grid-cols-2" : "space-y-9"}>
           {(page.sections || []).map((section, index) => (

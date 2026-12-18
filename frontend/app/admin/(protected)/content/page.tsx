@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Fragment } from "react";
 import { MarkdownContent } from "../../../../components/markdown-content";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
@@ -24,12 +25,18 @@ const labels: Record<Kind, string> = {
   mentors: "مشاوران",
   tutors: "مدرسان",
 };
+const seoDefaults: Values = {
+  seo_title: "", seo_description: "", canonical_path: "", robots_index: "false",
+  robots_follow: "true", og_title: "", og_description: "", og_image_url: "",
+  og_image_alt: "", focus_terms: "",
+};
+const seoFields = ["seo_title", "seo_description", "canonical_path", "robots_index", "robots_follow", "og_title", "og_description", "og_image_url", "og_image_alt", "focus_terms"];
 const defaults: Record<Kind, Values> = {
-  articles: { slug: "", title: "", excerpt: "", body: "", category: "عمومی", tags: "", cover_image_url: "", status: "draft" },
-  exams: { slug: "", title: "", description: "", field: "physics", stage: "", starts_at: "", duration_minutes: "0", registration_url: "", cover_image_url: "", status: "draft" },
-  pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", seo_title: "", seo_description: "", status: "draft" },
-  mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", medals: "", education: "", capacity: "3", status: "active", is_public: "true" },
-  tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", medals: "", education: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", status: "active", is_public: "true" },
+  articles: { slug: "", title: "", excerpt: "", body: "", category: "عمومی", tags: "", cover_image_url: "", cover_image_alt: "", ...seoDefaults, status: "draft" },
+  exams: { slug: "", title: "", description: "", field: "physics", stage: "", starts_at: "", duration_minutes: "0", registration_url: "", cover_image_url: "", cover_image_alt: "", ...seoDefaults, status: "draft" },
+  pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", image_alt: "", ...seoDefaults, status: "draft" },
+  mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", capacity: "3", ...seoDefaults, status: "active", is_public: "true" },
+  tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", ...seoDefaults, status: "active", is_public: "true" },
 };
 const endpoints: Record<Kind, string> = {
   articles: "/api/content/admin/articles",
@@ -52,6 +59,8 @@ const fieldNames: Record<string, string> = {
   category: "دسته‌بندی",
   tags: "برچسب‌ها (با کاما جدا کنید)",
   cover_image_url: "تصویر شاخص",
+  cover_image_alt: "متن جایگزین تصویر شاخص",
+  image_alt: "متن جایگزین تصویر اصلی",
   description: "توضیحات",
   field: "رشته علمی",
   mentor_tracks: "زمینه‌های مشاوره",
@@ -64,6 +73,14 @@ const fieldNames: Record<string, string> = {
   image_url: "تصویر اصلی",
   seo_title: "عنوان سئو",
   seo_description: "توضیحات سئو",
+  canonical_path: "مسیر Canonical داخلی",
+  robots_index: "اجازه ایندکس",
+  robots_follow: "اجازه دنبال‌کردن لینک‌ها",
+  og_title: "عنوان Open Graph",
+  og_description: "توضیح Open Graph",
+  og_image_url: "تصویر شبکه اجتماعی",
+  og_image_alt: "متن جایگزین تصویر شبکه اجتماعی",
+  focus_terms: "عبارت‌های هدف (هر مورد در یک خط)",
   first_name: "نام",
   last_name: "نام خانوادگی",
   bio: "معرفی",
@@ -87,6 +104,20 @@ function parseSections(value: string): PageSection[] {
   } catch { return []; }
 }
 
+function parseFocusTerms(value: string): string[] {
+  return value.split(/\r?\n/).map((term) => term.trim()).filter(Boolean);
+}
+
+function safePreviewCanonical(path: string): boolean {
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\") || path.includes("?") || path.includes("#")) return false;
+  if (path.endsWith("/") && path !== "/") return false;
+  if (path.split("/").some((part) => part === "." || part === "..")) return false;
+  return path === "/" ||
+    /^\/(?:about|contact|privacy|terms|olympiads\/(?:physics|computer)|mentorship(?:\/apply)?|tutoring|exams|blog)$/.test(path) ||
+    /^\/(?:blog|exams|pages)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) ||
+    /^\/tutoring\/[1-9][0-9]*$/.test(path);
+}
+
 function parseMentorTracks(value: string): MentorTrack[] {
   try {
     const parsed: unknown = JSON.parse(value || "[]");
@@ -108,6 +139,30 @@ export default function AdminPage() {
   const fields = useMemo(() => Object.keys(defaults[kind]), [kind]);
   const sections = useMemo(() => parseSections(values.sections || "[]"), [values.sections]);
   const selectedMentorTracks = useMemo(() => parseMentorTracks(values.mentor_tracks || "[]"), [values.mentor_tracks]);
+  const personName = [values.first_name, values.last_name].filter(Boolean).join(" ").trim();
+  const previewTitle = values.seo_title.trim() || values.title.trim() || personName;
+  const previewDescription = values.seo_description.trim() || values.excerpt.trim() || values.description.trim() || values.bio.trim() || values.specialties.trim();
+  const routePath = kind === "articles" && values.slug ? "/blog/" + values.slug
+    : kind === "exams" && values.slug ? "/exams/" + values.slug
+    : kind === "pages" && values.slug ? pagePaths[values.slug] || "/pages/" + values.slug
+    : kind === "tutors" && selected ? "/tutoring/" + selected
+    : null;
+  const previewCanonical = values.canonical_path.trim() || routePath;
+  const previewImage = values.og_image_url.trim() || values.cover_image_url?.trim() || values.image_url?.trim() || "";
+  const recordIsPublic = kind === "mentors" || kind === "tutors"
+    ? values.status === "active" && values.is_public === "true"
+    : values.status !== "draft";
+  const seoWarnings: string[] = [];
+  if (!previewTitle) seoWarnings.push("عنوان واقعی محتوا یا پروفایل ثبت نشده است.");
+  if (!previewDescription) seoWarnings.push("توضیح واقعی یا خلاصه‌ای برای نتیجه جست‌وجو موجود نیست.");
+  if (!previewCanonical) seoWarnings.push(kind === "mentors" ? "صفحه جزئیات عمومی مشاور هنوز وجود ندارد." : "مسیر عمومی این رکورد هنوز مشخص نشده است.");
+  if (values.canonical_path.trim() && !safePreviewCanonical(values.canonical_path.trim())) seoWarnings.push("مسیر Canonical باید مسیر داخلی عمومی معتبر باشد.");
+  if (values.robots_index !== "true") seoWarnings.push("وضعیت فعلی Noindex است.");
+  if (!recordIsPublic) seoWarnings.push("این رکورد در وضعیت انتشار عمومی نیست.");
+  if (!previewImage) seoWarnings.push("تصویر اختصاصی ثبت نشده است؛ لوگوی چکاد در Open Graph استفاده می‌شود.");
+  const hasDedicatedOgImage = Boolean(values.og_image_url.trim());
+  const hasFallbackImageAlt = Boolean(values.cover_image_alt?.trim() || values.image_alt?.trim());
+  if (previewImage && (hasDedicatedOgImage ? !values.og_image_alt.trim() : !hasFallbackImageAlt)) seoWarnings.push("برای تصویر انتخاب‌شده، متن جایگزین مستقل ثبت نشده است.");
 
   async function load(nextKind: Kind = kind) {
     setError("");
@@ -147,6 +202,8 @@ export default function AdminPage() {
           ? row.mentor_tracks
           : typeof row.mentor_track === "string" ? [row.mentor_track] : [];
         next[key] = JSON.stringify(tracks);
+      } else if (key === "focus_terms" && Array.isArray(value)) {
+        next[key] = value.join("\n");
       } else {
         next[key] = value == null ? "" : key === "sections" ? JSON.stringify(value, null, 2) : String(value);
       }
@@ -198,6 +255,10 @@ export default function AdminPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const payload: Record<string, unknown> = { ...values };
+    payload.focus_terms = parseFocusTerms(values.focus_terms || "");
+    payload.robots_index = values.robots_index === "true";
+    payload.robots_follow = values.robots_follow !== "false";
+    if (kind === "tutors" && !selected) payload.canonical_path = null;
     if (kind === "mentors") {
       const tracks = parseMentorTracks(values.mentor_tracks || "[]");
       if (values.is_public === "true" && tracks.length === 0) {
@@ -266,7 +327,77 @@ export default function AdminPage() {
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-lg font-extrabold">{selected ? "ویرایش مورد انتخاب‌شده" : "ایجاد مورد جدید"}</h2>
             <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2"><h3 className="border-b border-slate-100 pb-2 text-sm font-extrabold text-slate-800">اطلاعات اصلی</h3></div>
               {fields.map((field) => {
+                if (field === "seo_title") return (
+                  <fieldset key="seo-fields" className="sm:col-span-2 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <legend className="px-2 text-sm font-extrabold text-slate-800">SEO و شبکه‌های اجتماعی</legend>
+                    <p className="mb-4 text-xs leading-6 text-slate-500">مقادیر اختیاری را فقط بر اساس اطلاعات واقعی محتوا وارد کنید. فیلدهای خالی از عنوان، خلاصه و تصویر همین رکورد استفاده می‌کنند.</p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {seoFields.map((seoField) => {
+                        if (kind === "mentors" && seoField === "canonical_path") return null;
+                        const longField = ["seo_description", "og_description", "focus_terms"].includes(seoField);
+                        const isRobots = seoField === "robots_index" || seoField === "robots_follow";
+                        const disabledField = (kind === "mentors" && seoField === "robots_index") || (kind === "tutors" && seoField === "canonical_path" && !selected);
+                        return (
+                          <label key={seoField} className={"block text-sm font-semibold text-slate-700 " + (longField || seoField === "og_image_url" ? "sm:col-span-2" : "")}>
+                            <span className="mb-1 block">{fieldNames[seoField] || seoField}</span>
+                            {isRobots ? (
+                              <select disabled={disabledField} value={values[seoField] ?? "false"} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100 disabled:text-slate-400">
+                                <option value="true">{seoField === "robots_index" ? "Index — مجاز به ایندکس" : "Follow — دنبال‌کردن لینک‌ها"}</option>
+                                <option value="false">{seoField === "robots_index" ? "Noindex — عدم ایندکس" : "Nofollow — عدم دنبال‌کردن لینک‌ها"}</option>
+                              </select>
+                            ) : seoField === "focus_terms" ? (
+                              <textarea rows={3} value={values[seoField] ?? ""} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} placeholder="هر عبارت در یک خط" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5" />
+                            ) : longField ? (
+                              <textarea rows={3} value={values[seoField] ?? ""} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5" />
+                            ) : (
+                              <input value={values[seoField] ?? ""} disabled={disabledField} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} dir={seoField === "canonical_path" || seoField === "og_image_url" ? "ltr" : "auto"} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100 disabled:text-slate-400" placeholder={seoField === "canonical_path" && kind === "tutors" ? "پس از ذخیره و ایجاد شناسه فعال می‌شود" : ""} />
+                            )}
+                            {["seo_title", "seo_description", "og_title", "og_description"].includes(seoField) && <span className="mt-1 block text-[11px] font-normal text-slate-500">{(values[seoField] || "").length.toLocaleString("fa-IR")} نویسه؛ شمارنده راهنماست و محدودیت قطعی موتور جست‌وجو نیست.</span>}
+                            {seoField === "canonical_path" && <span className="mt-1 block text-[11px] font-normal text-slate-500">فقط مسیر عمومی داخلی متناظر با همین رکورد پذیرفته می‌شود.</span>}
+                            {seoField === "focus_terms" && <span className="mt-1 block text-[11px] font-normal text-slate-500">راهنمای داخلی ویراستار است و در پاسخ عمومی API منتشر نمی‌شود.</span>}
+                            {seoField === "og_image_url" && (
+                              <>
+                                <input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadImage(file, (url) => setValues((v) => ({ ...v, og_image_url: url }))); }} />
+                                <span className="mt-1 block text-[11px] font-normal text-slate-500">JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت. سپس متن جایگزین مستقل را ثبت کنید.</span>
+                                {values.og_image_url && <img src={values.og_image_url} alt={values.og_image_alt || ""} className="mt-3 max-h-36 rounded-lg object-contain" />}
+                              </>
+                            )}
+                            {disabledField && <span className="mt-1 block text-[11px] font-normal text-amber-700">{kind === "mentors" ? "تا زمان ایجاد صفحه جزئیات عمومی مشاور، Noindex اجباری است." : "ابتدا رکورد مدرس را ذخیره کنید تا مسیر پروفایل مشخص شود."}</span>}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-5 grid gap-4 lg:grid-cols-2">
+                      <section className="rounded-xl border border-slate-200 bg-white p-4" aria-label="پیش‌نمایش نتیجه جست‌وجو">
+                        <h3 className="mb-3 text-sm font-extrabold text-slate-800">پیش‌نمایش نتیجه جست‌وجو</h3>
+                        <p dir="ltr" className="break-all text-xs text-emerald-800">{previewCanonical || "نشانی پس از ایجاد صفحه مشخص می‌شود"}</p>
+                        <p className="mt-2 text-lg font-semibold text-blue-800">{previewTitle || "عنوانی برای پیش‌نمایش ثبت نشده است"}</p>
+                        <p className="mt-1 text-sm leading-6 text-slate-600">{previewDescription || "توضیح واقعی برای پیش‌نمایش موجود نیست."}</p>
+                        <p className="mt-3 text-[11px] text-slate-400">این بخش راهنمای ویرایش است و ظاهر قطعی Google را شبیه‌سازی نمی‌کند.</p>
+                      </section>
+                      <section className="rounded-xl border border-slate-200 bg-white p-4" aria-label="وضعیت سئو">
+                        <h3 className="mb-3 text-sm font-extrabold text-slate-800">وضعیت سئو</h3>
+                        {seoWarnings.length ? <ul className="space-y-2 text-xs leading-6 text-amber-800">{seoWarnings.map((warning) => <li key={warning}>• {warning}</li>)}</ul> : <p className="text-xs text-emerald-700">هشدار قابل اصلاحی شناسایی نشد.</p>}
+                      </section>
+                    </div>
+                    {kind === "mentors" && <p className="mt-3 text-xs leading-6 text-amber-800">مشخصات سئو ذخیره می‌شود؛ خروجی HTML اختصاصی پس از ایجاد مسیر جزئیات عمومی مشاور فعال خواهد شد.</p>}
+                  </fieldset>
+                );
+                if (seoFields.includes(field)) return null;
+                if (field === "status") return (
+                  <Fragment key="publishing">
+                    <div className="sm:col-span-2"><h3 className="border-b border-slate-100 pb-2 text-sm font-extrabold text-slate-800">انتشار و دسترسی</h3></div>
+                    <label className="block text-sm font-semibold text-slate-700"><span className="mb-1 block">{fieldNames.status}</span>
+                      <select value={values.status ?? ""} onChange={(event) => setValues((v) => ({ ...v, status: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">
+                        {(kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : ["draft", "published"]).map((option) => <option key={option} value={option}>{option}</option>)}
+                      </select>
+                    </label>
+                    {(kind === "mentors" || kind === "tutors") && <label className="block text-sm font-semibold text-slate-700"><span className="mb-1 block">{fieldNames.is_public}</span><select value={values.is_public ?? "true"} onChange={(event) => setValues((v) => ({ ...v, is_public: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5"><option value="true">نمایش عمومی</option><option value="false">پنهان</option></select></label>}
+                  </Fragment>
+                );
+                if (field === "is_public") return null;
                 if (field === "mentor_tracks") return (
                   <fieldset key={field} className="sm:col-span-2 rounded-xl border border-slate-200 p-4">
                     <legend className="px-2 text-sm font-bold text-slate-700">زمینه‌های مشاوره</legend>
@@ -309,7 +440,7 @@ export default function AdminPage() {
                     </div>
                   </div>
                 );
-                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "seo_description", "teaching_topics", "teaching_method"].includes(field);
+                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "teaching_topics", "teaching_method"].includes(field);
                 const choices: Record<string, string[]> = {
                   status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : ["draft", "published"],
                   field: kind === "mentors" ? ["", "physics", "computer"] : ["physics", "computer"],
@@ -327,7 +458,7 @@ export default function AdminPage() {
                   <input type={field === "duration_minutes" || field === "capacity" ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
                   {field === "slug" && kind === "pages" && <p className="mt-1 text-xs leading-6 text-blue-700">شناسه‌های ویژه برای ویرایش مسیرهای فعلی: home، about، contact، mentorship، tutoring، exams، blog، privacy، terms، olympiad-physics، olympiad-computer. سایر شناسه‌ها در مسیر /pages/ نمایش داده می‌شوند.</p>}
                   {imageField && <><input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, (url) => setValues((v) => ({ ...v, [field]: url }))); }} /><p className="mt-1 text-xs text-slate-500">JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت.</p></>}
-                  {imageField && values[field] && <img src={values[field]} alt="پیش‌نمایش تصویر" className="mt-3 max-h-44 rounded-xl object-contain" />}
+                  {imageField && values[field] && <img src={values[field]} alt={(field === "cover_image_url" ? values.cover_image_alt : values.image_alt) || ""} className="mt-3 max-h-44 rounded-xl object-contain" />}
                 </label>;
               })}
               {kind === "articles" && <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="mb-2 text-sm font-bold text-slate-700">پیش‌نمایش نوشتار</p><div className="mb-2 text-lg font-extrabold text-slate-900">{values.title || "عنوان مقاله"}</div>{values.body ? <MarkdownContent source={values.body} /> : <p className="text-sm leading-8 text-slate-600">متن مقاله پس از نوشتن در این بخش پیش‌نمایش داده می‌شود.</p>}</div>}

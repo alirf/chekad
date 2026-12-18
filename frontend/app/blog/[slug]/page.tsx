@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "../../../components/site-ui";
 import { MarkdownContent } from "../../../components/markdown-content";
-import { canonicalUrl } from "../../../lib/public-seo";
+import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
 import { isValidContentSlug } from "../../../lib/routes";
 
 type Article = {
@@ -12,8 +12,9 @@ type Article = {
   body: string;
   category: string;
   cover_image_url?: string | null;
+  cover_image_alt?: string | null;
   published_at?: string | null;
-};
+} & SEORecord;
 
 async function getArticle(slug: string): Promise<Article | null> {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
@@ -33,18 +34,16 @@ export async function generateMetadata({
   const article = await getArticle(slug);
   if (!article) return { title: "مقاله پیدا نشد", robots: { index: false, follow: false } };
 
-  return {
+  return buildContentMetadata({
+    record: article,
     title: article.title,
-    description: article.excerpt || undefined,
-    alternates: { canonical: canonicalUrl(`/blog/${article.slug}`) },
-    openGraph: {
-      type: "article",
-      title: article.title,
-      description: article.excerpt || undefined,
-      publishedTime: article.published_at || undefined,
-      images: article.cover_image_url ? [article.cover_image_url] : undefined,
-    },
-  };
+    description: article.excerpt,
+    pathname: `/blog/${article.slug}`,
+    featureImageUrl: article.cover_image_url,
+    featureImageAlt: article.cover_image_alt,
+    openGraphType: "article",
+    publishedTime: article.published_at,
+  });
 }
 
 export default async function BlogArticlePage({
@@ -72,7 +71,7 @@ export default async function BlogArticlePage({
           </div>
           <h1>{article.title}</h1>
           {article.excerpt ? <p className="text-lg text-slate-600">{article.excerpt}</p> : null}
-          {article.cover_image_url ? <img src={article.cover_image_url} alt={article.title} className="my-8 w-full rounded-2xl object-cover" /> : null}
+          {article.cover_image_url ? <img src={article.cover_image_url} alt={article.cover_image_alt || ""} className="my-8 w-full rounded-2xl object-cover" /> : null}
           <MarkdownContent source={article.body} />
         </div>
       </article>
