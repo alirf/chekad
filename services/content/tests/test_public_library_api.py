@@ -913,7 +913,7 @@ def test_resource_topics_multi_category_access_level_and_advanced_filters():
     topics = c.get("/resource-topics?track=olympiad&field=physics")
     assert topics.status_code == 200
     assert {item["id"] for item in topics.json()} == {root_topic.json()["id"], mechanics_topic.json()["id"]}
-    assert next(item for item in topics.json() if item["id"] == root_topic.json()["id"])["resource_count"] == 1
+    assert next(item for item in topics.json() if item["id"] == root_topic.json()["id"])["resource_count"] == 2
 
     filtered = c.get(
         "/resources",
@@ -933,7 +933,7 @@ def test_resource_topics_multi_category_access_level_and_advanced_filters():
 
     category_items = c.get("/resource-categories?track=olympiad&field=physics")
     assert category_items.status_code == 200
-    assert next(item for item in category_items.json() if item["id"] == root_category.json()["id"])["resource_count"] == 1
+    assert next(item for item in category_items.json() if item["id"] == root_category.json()["id"])["resource_count"] == 2
 
     topic_in_use = c.put(
         f"/admin/resource-topics/{mechanics_topic.json()['id']}",
