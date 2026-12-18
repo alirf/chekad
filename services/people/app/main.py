@@ -1,8 +1,9 @@
 import httpx
+import re
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func, inspect, or_, text
 from sqlalchemy.orm import Session, selectinload
 
@@ -99,22 +100,104 @@ def health_ready():
     return {"status": "ok", "service": settings.service_name, "db": "ok", "schema": "ok"}
 
 
-def person_dict(person):
+def is_allowed_canonical_path(value: str) -> bool:
+    static_paths = {
+        "/", "/about", "/contact", "/privacy", "/terms", "/olympiads/physics",
+        "/olympiads/computer", "/mentorship", "/mentorship/apply", "/tutoring",
+        "/exams", "/blog",
+    }
+    if value in static_paths:
+        return True
+    if re.fullmatch(r"/(?:blog|exams|pages)/[a-z0-9]+(?:-[a-z0-9]+)*", value):
+        return True
+    return bool(re.fullmatch(r"/tutoring/[1-9][0-9]*", value))
+
+
+class SEOInput(BaseModel):
+    seo_title: str | None = Field(default=None, max_length=240)
+    seo_description: str | None = Field(default=None, max_length=320)
+    canonical_path: str | None = Field(default=None, max_length=512)
+    robots_index: bool = False
+    robots_follow: bool = True
+    og_title: str | None = Field(default=None, max_length=240)
+    og_description: str | None = Field(default=None, max_length=320)
+    og_image_url: str | None = Field(default=None, max_length=1000)
+    og_image_alt: str | None = Field(default=None, max_length=250)
+    focus_terms: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("canonical_path")
+    @classmethod
+    def validate_canonical_path(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        if (
+            not value.startswith("/")
+            or value.startswith("//")
+            or "\\" in value
+            or "?" in value
+            or "#" in value
+            or any(part in {".", ".."} for part in value.split("/"))
+            or (value.endswith("/") and value != "/")
+            or not is_allowed_canonical_path(value)
+        ):
+            raise ValueError("Canonical باید مسیر داخلی عمومی و شناخته‌شده باشد.")
+        return value
+
+    @field_validator("og_image_url")
+    @classmethod
+    def validate_og_image_url(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        parsed = urlsplit(value)
+        internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}[.](?:jpg|png|webp)", value))
+        safe_https = parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password
+        if not (internal_media or safe_https):
+            raise ValueError("تصویر شبکه اجتماعی باید HTTPS یا رسانه معتبر داخلی چکاد باشد.")
+        return value
+
+    @field_validator("focus_terms")
+    @classmethod
+    def normalize_focus_terms(cls, values):
+        result = []
+        seen = set()
+        for term in values:
+            normalized = term.strip()
+            if not normalized or len(normalized) > 80:
+                raise ValueError("هر عبارت هدف باید بین ۱ تا ۸۰ نویسه باشد.")
+            key = normalized.casefold()
+            if key not in seen:
+                result.append(normalized)
+                seen.add(key)
+        return result
+
+
+def person_dict(person, *, include_focus_terms: bool = False):
     data = {
         key: getattr(person, key, None)
         for key in (
             "id", "first_name", "last_name", "field", "bio", "achievements",
-            "specialties", "experience", "image_url", "medals", "education",
+            "specialties", "experience", "image_url", "image_alt", "medals", "education",
             "teaching_topics", "teaching_method", "sample_lesson_title", "sample_lesson_url",
             "mentor_track", "capacity", "current_load", "status", "is_public",
+            "seo_title", "seo_description", "canonical_path", "robots_index", "robots_follow",
+            "og_title", "og_description", "og_image_url", "og_image_alt",
         )
     }
+    data["seo_updated_at"] = getattr(person, "updated_at", None)
+    if include_focus_terms:
+        data["focus_terms"] = getattr(person, "focus_terms", []) or []
     tracks = getattr(person, "tracks", None)
     data["mentor_tracks"] = [track.code for track in sorted(tracks, key=lambda item: item.sort_order)] if tracks else []
     return data
 
 
-class PersonInput(BaseModel):
+class PersonInput(SEOInput):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
     field: str = Field(pattern="^(physics|computer)$")
@@ -124,6 +207,7 @@ class PersonInput(BaseModel):
     specialties: str | None = None
     experience: str | None = None
     image_url: str | None = None
+    image_alt: str | None = Field(default=None, max_length=250)
     medals: str | None = None
     education: str | None = None
     capacity: int = Field(default=3, ge=0, le=100)
@@ -137,11 +221,27 @@ class TutorInput(PersonInput):
     sample_lesson_title: str | None = Field(default=None, max_length=200)
     sample_lesson_url: str | None = Field(default=None, max_length=1000)
 
+    @model_validator(mode="after")
+    def validate_tutor_indexing(self):
+        if self.robots_index and (not self.is_public or self.status != "active"):
+            raise ValueError("فقط پروفایل مدرس فعال و عمومی می‌تواند قابل ایندکس باشد.")
+        if self.canonical_path and not re.fullmatch(r"/tutoring/[1-9][0-9]*", self.canonical_path):
+            raise ValueError("Canonical مدرس باید مسیر عمومی پروفایل خودش باشد.")
+        return self
+
 
 class MentorInput(PersonInput):
     # The subject is optional for advisory profiles such as general entrance-exam guidance.
     field: str | None = Field(default=None, pattern="^(physics|computer)$")
     mentor_tracks: list[str] = Field(default_factory=list, max_length=3)
+
+    @model_validator(mode="after")
+    def validate_mentor_indexing(self):
+        if self.canonical_path:
+            raise ValueError("برای مشاور هنوز مسیر جزئیات عمومی مستقل تعریف نشده است.")
+        if self.robots_index:
+            raise ValueError("تا زمان ایجاد مسیر جزئیات عمومی مشاور، ایندکس آن مجاز نیست.")
+        return self
 
     @field_validator("mentor_tracks")
     @classmethod
@@ -348,7 +448,7 @@ def admin_mentors(db: Session = Depends(get_db), _: dict = Depends(require_admin
         .order_by(models.Mentor.id.desc())
         .all()
     )
-    return [person_dict(person) for person in rows]
+    return [person_dict(person, include_focus_terms=True) for person in rows]
 
 
 @app.post("/admin/mentors", status_code=201)
@@ -360,7 +460,7 @@ def create_mentor(payload: MentorInput, db: Session = Depends(get_db), _: dict =
     assign_mentor_tracks(db, row, codes)
     db.commit()
     db.refresh(row)
-    return person_dict(row)
+    return person_dict(row, include_focus_terms=True)
 
 
 @app.put("/admin/mentors/{person_id}")
@@ -375,7 +475,7 @@ def update_mentor(person_id: int, payload: MentorInput, db: Session = Depends(ge
     assign_mentor_tracks(db, row, codes)
     db.commit()
     db.refresh(row)
-    return person_dict(row)
+    return person_dict(row, include_focus_terms=True)
 
 
 @app.delete("/admin/mentors/{person_id}")
@@ -390,18 +490,20 @@ def delete_mentor(person_id: int, db: Session = Depends(get_db), _: dict = Depen
 
 @app.get("/admin/tutors")
 def admin_tutors(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-    return [person_dict(person) for person in db.query(models.Tutor).order_by(models.Tutor.id.desc()).all()]
+    return [person_dict(person, include_focus_terms=True) for person in db.query(models.Tutor).order_by(models.Tutor.id.desc()).all()]
 
 
 @app.post("/admin/tutors", status_code=201)
 def create_tutor(payload: TutorInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     safe_image(payload.image_url)
     safe_external_url(payload.sample_lesson_url)
+    if payload.canonical_path:
+        raise HTTPException(422, "Canonical پروفایل مدرس پس از ایجاد شناسه قابل ثبت است.")
     row = models.Tutor(**payload.model_dump(exclude={"achievements", "mentor_track"}))
     db.add(row)
     db.commit()
     db.refresh(row)
-    return person_dict(row)
+    return person_dict(row, include_focus_terms=True)
 
 
 @app.put("/admin/tutors/{person_id}")
@@ -411,11 +513,13 @@ def update_tutor(person_id: int, payload: TutorInput, db: Session = Depends(get_
     row = db.get(models.Tutor, person_id)
     if not row:
         raise HTTPException(404, "tutor not found")
+    if payload.canonical_path and payload.canonical_path != f"/tutoring/{person_id}":
+        raise HTTPException(422, "Canonical مدرس باید مسیر عمومی همین پروفایل باشد.")
     for key, value in payload.model_dump(exclude={"achievements", "mentor_track"}).items():
         setattr(row, key, value)
     db.commit()
     db.refresh(row)
-    return person_dict(row)
+    return person_dict(row, include_focus_terms=True)
 
 
 @app.delete("/admin/tutors/{person_id}")
