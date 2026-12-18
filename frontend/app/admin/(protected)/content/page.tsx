@@ -6,6 +6,7 @@ import { MarkdownContent } from "../../../../components/markdown-content";
 import { QuestionTaxonomyManager } from "../../../../components/question-taxonomy-manager";
 import { ResourceCategoryManager } from "../../../../components/resource-category-manager";
 import { ResourceAttachmentManager } from "../../../../components/resource-attachment-manager";
+import { ResourceTopicManager } from "../../../../components/resource-topic-manager";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 type Kind = "articles" | "exams" | "pages" | "mentors" | "tutors" | "questions" | "question-sets" | "resources";
@@ -47,7 +48,7 @@ const defaults: Record<Kind, Values> = {
   tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", ...seoDefaults, status: "active", is_public: "true" },
   questions: { slug: "", title: "", prompt: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_type: "short_answer", options: "", image_url: "", image_alt: "", image_caption: "", image_width: "", image_height: "", attachment_url: "", attachment_name: "", attachment_size_bytes: "", year: "", stage: "", source_owner: "", source_reference: "", permission_status: "unknown", permission_note: "", solution_explanation: "", solution_status: "draft", ...seoDefaults, status: "draft" },
   "question-sets": { slug: "", title: "", description: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_ids: "", permission_status: "unknown", permission_note: "", ...seoDefaults, status: "draft" },
-  resources: { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", category_id: "", resource_kind: "book", year: "", stage: "", exam_organization: "", translator: "", edition: "", page_count: "", cover_image_url: "", cover_image_alt: "", resource_type: "book", author: "", publisher: "", publication_year: "", isbn: "", language: "fa", publication_permission_status: "unknown", permission_reference: "", permission_note: "", ...seoDefaults, status: "draft" },
+  resources: { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", category_id: "", category_ids: "", topic_ids: "", level: "", audience: "", round: "", access_level: "public", source_reference: "", license_name: "", resource_kind: "book", year: "", stage: "", exam_organization: "", translator: "", edition: "", page_count: "", cover_image_url: "", cover_image_alt: "", resource_type: "book", author: "", publisher: "", publication_year: "", isbn: "", language: "fa", publication_permission_status: "unknown", permission_reference: "", permission_note: "", ...seoDefaults, status: "draft" },
 };
 const endpoints: Record<Kind, string> = {
   articles: "/api/content/admin/articles",
@@ -71,6 +72,14 @@ const fieldNames: Record<string, string> = {
   excerpt: "خلاصه مقاله",
   body: "متن مقاله (Markdown)",
   category: "دسته‌بندی",
+  category_ids: "دسته‌بندی‌ها",
+  topic_ids: "مباحث",
+  level: "سطح",
+  audience: "مخاطب",
+  round: "نوبت / دور",
+  access_level: "سطح دسترسی",
+  source_reference: "منبع اصلی (HTTPS)",
+  license_name: "نام مجوز / License",
   tags: "برچسب‌ها (با کاما جدا کنید)",
   author_name: "نام نویسنده",
   author_verified: "تأیید انتساب نویسنده",
@@ -284,6 +293,8 @@ export default function AdminPage() {
         next[key] = JSON.stringify(tracks);
       } else if ((key === "focus_terms" || key === "options") && Array.isArray(value)) {
         next[key] = value.join("\n");
+      } else if ((key === "category_ids" || key === "topic_ids") && Array.isArray(value)) {
+        next[key] = value.join(",");
       } else {
         next[key] = value == null ? "" : key === "sections" ? JSON.stringify(value, null, 2) : String(value);
       }
@@ -401,6 +412,12 @@ export default function AdminPage() {
     for (const numericField of ["category_id", "year", "publication_year", "page_count", "image_width", "image_height"]) {
       if (numericField in values) payload[numericField] = values[numericField].trim() ? Number(values[numericField]) : null;
     }
+    if (kind === "resources") {
+      const parseIds = (value: string) => value.trim() ? value.split(",").map((part) => Number(part.trim())).filter((id) => Number.isSafeInteger(id) && id > 0) : [];
+      payload.category_ids = parseIds(values.category_ids || "");
+      payload.category_id = (payload.category_ids as number[])[0] ?? null;
+      payload.topic_ids = parseIds(values.topic_ids || "");
+    }
     if (kind === "exams" || kind === "mentors" || kind === "tutors") payload.capacity = Number(values.capacity || (kind === "exams" ? 0 : 3));
     if (kind === "exams") payload.duration_minutes = Number(values.duration_minutes || 0);
     if (kind === "mentors" || kind === "tutors") payload.is_public = values.is_public === "true";
@@ -478,8 +495,12 @@ export default function AdminPage() {
             {kind === "resources" && (
               <>
                 <ResourceCategoryManager
-                  selectedCategoryId={values.category_id || ""}
-                  onSelectCategory={(categoryId) => setValues((current) => ({ ...current, category_id: categoryId }))}
+                  selectedCategoryIds={(values.category_ids || "").split(",").filter(Boolean)}
+                  onSelectCategories={(ids) => setValues((current) => ({ ...current, category_ids: ids.join(","), category_id: ids[0] || "" }))}
+                />
+                <ResourceTopicManager
+                  selectedTopicIds={(values.topic_ids || "").split(",").filter(Boolean)}
+                  onSelectTopics={(ids) => setValues((current) => ({ ...current, topic_ids: ids.join(",") }))}
                 />
                 <ResourceAttachmentManager key={selected ?? "new"} resourceId={selected} />
               </>
@@ -545,7 +566,7 @@ export default function AdminPage() {
                   </fieldset>
                 );
                 if (seoFields.includes(field)) return null;
-                if (field === "category_id") return null;
+                if (field === "category_id" || field === "category_ids" || field === "topic_ids") return null;
                 if (field === "subject_id") {
                   const scopedSubjects = questionSubjects.filter((item) =>
                     item.status === "active" && item.track === values.track && item.field === values.field
@@ -635,6 +656,7 @@ export default function AdminPage() {
                   track: kind === "articles" ? ["", "olympiad", "konkur"] : ["olympiad", "konkur"],
                   author_verified: kind === "articles" ? ["false", "true"] : [],
                   difficulty: ["introductory", "intermediate", "advanced"],
+                  access_level: ["public", "restricted"],
                   question_type: ["short_answer", "multiple_choice", "calculation", "proof", "other"],
                   solution_status: ["draft", "published"],
                   resource_type: ["book", "pdf"],
