@@ -489,7 +489,10 @@ try {
   assert.match(archiveHtml, /Second published fixture article/);
   assert.match(archiveHtml, /تازه‌ترین نوشته/);
   assert.match(archiveHtml, /صفحه بعد/);
-  assert.ok(archiveHtml.indexOf('class="blog-archive-section"') < archiveHtml.indexOf('class="blog-bottom-section"'));
+  const archivePosition = archiveHtml.indexOf("blog-archive-section");
+  const closingCtaPosition = archiveHtml.indexOf("blog-bottom-section");
+  assert.ok(archivePosition >= 0 && closingCtaPosition > archivePosition, "The SSR archive must render once before the closing call to action.");
+  assert.equal((archiveHtml.match(/blog-archive-section/g) || []).length, 1, "The article archive must not render twice.");
   assert.ok(archiveHtml.includes('href="/blog/known-article"'));
   assertCanonical(archiveHtml, "/blog");
 
@@ -503,7 +506,8 @@ try {
   assert.equal(secondArchivePage.status, 200);
   const secondArchiveHtml = await secondArchivePage.text();
   assert.match(secondArchiveHtml, /Page two archive fixture/);
-  assert.match(secondArchiveHtml, /aria-current="page">صفحه <!-- -->۲<!-- -->/);
+  const normalizedSecondArchiveHtml = secondArchiveHtml.replace(/<!-- -->/g, "");
+  assert.match(normalizedSecondArchiveHtml, /aria-current="page">صفحه ۲<\/span>/);
   assert.match(secondArchiveHtml, /name="robots" content="noindex, follow"/);
   assertCanonical(secondArchiveHtml, "/blog");
 
