@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { getCmsPageMetadata } from "../../lib/cms-pages";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { Breadcrumbs, PageIntro } from "../../components/site-ui";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+const fallbackMetadata: Metadata = {
   title: "حریم خصوصی",
   description: "اطلاعیه حریم خصوصی حساب دانش‌آموزی، درخواست‌های متصل به حساب، منتورینگ و کلاس خصوصی چکاد.",
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getCmsPageMetadata({ slug: "privacy", pathname: "/privacy", fallback: fallbackMetadata });
+}
 
 export default function PrivacyPage() {
   const privacyCandidate = process.env.PRIVACY_CONTACT_EMAIL?.trim() ?? "";
