@@ -16,6 +16,11 @@ type Attachment = {
   publication_permission_status: "unknown" | "under_review" | "approved" | "rejected" | "revoked";
   permission_reference?: string | null;
   permission_note?: string | null;
+  pdf_title?: string | null;
+  pdf_author?: string | null;
+  pdf_subject?: string | null;
+  pdf_keywords?: string[];
+  pdf_language?: string | null;
 };
 
 type Props = { resourceId: number | null };
@@ -45,6 +50,11 @@ export function ResourceAttachmentManager({ resourceId }: Props) {
   const [permission, setPermission] = useState<Attachment["publication_permission_status"]>("unknown");
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
+  const [pdfTitle, setPdfTitle] = useState("");
+  const [pdfAuthor, setPdfAuthor] = useState("");
+  const [pdfSubject, setPdfSubject] = useState("");
+  const [pdfKeywords, setPdfKeywords] = useState("");
+  const [pdfLanguage, setPdfLanguage] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -82,6 +92,11 @@ export function ResourceAttachmentManager({ resourceId }: Props) {
     setPermission("unknown");
     setReference("");
     setNote("");
+    setPdfTitle("");
+    setPdfAuthor("");
+    setPdfSubject("");
+    setPdfKeywords("");
+    setPdfLanguage("");
     setSortOrder("0");
     setError("");
   }
@@ -96,6 +111,11 @@ export function ResourceAttachmentManager({ resourceId }: Props) {
     setPermission(item.publication_permission_status);
     setReference(item.permission_reference || "");
     setNote(item.permission_note || "");
+    setPdfTitle(item.pdf_title || "");
+    setPdfAuthor(item.pdf_author || "");
+    setPdfSubject(item.pdf_subject || "");
+    setPdfKeywords((item.pdf_keywords || []).join(", "));
+    setPdfLanguage(item.pdf_language || "");
     setSortOrder(String(item.sort_order));
     setError("");
     setNotice("");
@@ -116,6 +136,11 @@ export function ResourceAttachmentManager({ resourceId }: Props) {
         publication_permission_status: permission,
         permission_reference: reference.trim() || null,
         permission_note: note.trim() || null,
+        pdf_title: pdfTitle.trim() || null,
+        pdf_author: pdfAuthor.trim() || null,
+        pdf_subject: pdfSubject.trim() || null,
+        pdf_keywords: pdfKeywords.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 40),
+        pdf_language: pdfLanguage.trim() || null,
       };
       let response: Response;
       if (editingId) {
