@@ -174,7 +174,7 @@ export function ResourceAttachmentManager({ resourceId }: Props) {
 
   return (
     <section className="sm:col-span-2 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-      <div className="mb-3"><h3 className="font-extrabold text-slate-800">ضمیمه‌ها و فایل‌های مرتبط</h3><p className="mt-1 text-xs leading-6 text-slate-500">برای یک منبع می‌توانید چند PDF مانند دفترچه، پاسخ‌نامه و راه‌حل ثبت کنید. هر فایل مجوز انتشار مستقل دارد و فایل پیش‌نویس عمومی نیست.</p></div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-extrabold text-slate-800">ضمیمه‌ها و فایل‌های مرتبط</h3><p className="mt-1 text-xs leading-6 text-slate-500">برای یک منبع می‌توانید چند PDF مانند دفترچه، پاسخ‌نامه و راه‌حل ثبت کنید. هر فایل مجوز انتشار مستقل دارد و فایل پیش‌نویس عمومی نیست.</p></div><a href={`/admin/content/resources/${resourceId}/preview`} className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-blue-700">پیش‌نمایش خصوصی منبع</a></div>
       {error && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
       {notice && <p role="status" className="mb-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700">{notice}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
