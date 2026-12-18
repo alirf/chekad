@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "../../../../../../components/site-ui";
 import { buildContentMetadata } from "../../../../../../lib/content-seo";
-import { getResourceCategories, getResourcePage, type ResourceCategory } from "../../../../../../lib/resource-center";
+import { getResourceCategories, getResourcePage, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
 import { isValidResourceTrackField } from "../../../../../../lib/routes";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +49,9 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
   const resolved = await resolveCategory(track, field, categoryPath);
   if (!resolved) notFound();
   const { categories, category } = resolved;
+  const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
+  const trackTitle = trackEntry.title;
+  const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || field;
   const [page, children] = await Promise.all([
     getResourcePage({ track, field, categoryId: category.id, q, resourceKind, year, stage, page: pageNumber, pageSize: 20 }),
     Promise.resolve(categories.filter((item) => item.parent_id === category.id)),
@@ -72,7 +75,7 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
   const querySuffix = query.toString() ? `&${query.toString()}` : "";
   return (
     <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
-      <Breadcrumbs items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: track }, { href: `/resources/${track}/${field}`, label: field }, ...crumbs]} />
+      <Breadcrumbs items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackTitle }, { href: `/resources/${track}/${field}`, label: fieldTitle }, ...crumbs]} />
       <h1 className="section-heading">{category.title}</h1>
       {category.description && <p className="mb-7 leading-8 text-slate-600">{category.description}</p>}
       <form method="get" className="mb-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
