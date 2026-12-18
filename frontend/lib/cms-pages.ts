@@ -1,7 +1,8 @@
 import "server-only";
 
 import { cache } from "react";
-import type { SEORecord } from "./content-seo";
+import type { Metadata } from "next";
+import { buildContentMetadata, type SEORecord } from "./content-seo";
 
 export type CmsSection = {
   type: "heading" | "text" | "image" | "features" | "cta";
@@ -38,3 +39,27 @@ export const getCmsPage = cache(async (slug: string): Promise<CmsPageData | null
   }
   return await response.json() as CmsPageData;
 });
+
+/** Resolve page-level CMS SEO with a route-owned fallback for published static pages. */
+export async function getCmsPageMetadata({
+  slug,
+  pathname,
+  fallback,
+}: {
+  slug: string;
+  pathname: string;
+  fallback: Metadata;
+}): Promise<Metadata> {
+  const page = await getCmsPage(slug).catch(() => null);
+  if (!page) return fallback;
+
+  return buildContentMetadata({
+    record: page,
+    title: page.title,
+    description: page.description,
+    pathname,
+    featureImageUrl: page.image_url,
+    featureImageAlt: page.image_alt,
+    locale: "fa_IR",
+  });
+}
