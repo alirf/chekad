@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { CmsPageRenderer } from "../../../components/cms-page-renderer";
 import { buildContentMetadata } from "../../../lib/content-seo";
 import { getCmsPage } from "../../../lib/cms-pages";
@@ -42,7 +42,7 @@ export default async function CmsPage({
     "resources-konkur-mathematics": "/resources/konkur/mathematics",
     "resources-konkur-experimental-sciences": "/resources/konkur/experimental_sciences",
   };
-  if (resourceLandingPaths[slug]) redirect(resourceLandingPaths[slug]);
+  if (resourceLandingPaths[slug]) permanentRedirect(resourceLandingPaths[slug]);
   const page = await getCmsPage(slug);
   if (!page) notFound();
 
