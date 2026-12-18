@@ -125,6 +125,19 @@ const contentServer = createServer((request, response) => {
     response.writeHead(200).end(JSON.stringify(page));
     return;
   }
+  if (pathname === "/pages/about") {
+    response.writeHead(200).end(JSON.stringify({
+      ...page,
+      slug: "about",
+      title: "CMS-managed About title",
+      description: "CMS-managed About description.",
+      content: "Server-rendered CMS about override body.",
+      seo_title: "CMS About SEO title",
+      seo_description: "CMS About SEO description.",
+      canonical_path: "/about",
+    }));
+    return;
+  }
   if (pathname.startsWith("/pages/")) {
     response.writeHead(404).end(JSON.stringify({ detail: "page not found" }));
     return;
@@ -301,6 +314,16 @@ try {
   assert.match(pageHtml, /content="noindex, follow"/);
   assert.ok(pageHtml.includes("chekad-logo.svg"));
   assertCanonical(pageHtml, "/pages/known-page");
+
+  const aboutResponse = await fetch(base + "/about");
+  assert.equal(aboutResponse.status, 200);
+  const aboutHtml = await aboutResponse.text();
+  assert.match(aboutHtml, /CMS-managed About title/);
+  assert.match(aboutHtml, /Server-rendered CMS about override body/);
+  assert.match(aboutHtml, /CMS About SEO title/);
+  assert.match(aboutHtml, /name="description" content="CMS About SEO description\."/);
+  assert.doesNotMatch(aboutHtml, /هر مسیر جدی/);
+  assertCanonical(aboutHtml, "/about");
 
   const tutorResponse = await fetch(base + "/tutoring/42");
   assert.equal(tutorResponse.status, 200);
