@@ -252,10 +252,7 @@ export default function AdminPage() {
   }, [kind]);
 
   useEffect(() => {
-    if (kind !== "questions" && kind !== "question-sets") {
-      setQuestionSubjects([]);
-      return;
-    }
+    if (kind !== "questions" && kind !== "question-sets") return;
     let active = true;
     fetch("/api/content/admin/question-taxonomy", { credentials: "same-origin", cache: "no-store" })
       .then(async (response) => {
