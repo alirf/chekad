@@ -3418,7 +3418,12 @@ async def upload_resource_attachment(
         parsed = urlsplit(permission_reference)
         if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
             raise HTTPException(422, "مرجع مجوز باید یک نشانی HTTPS معتبر باشد.")
-    if not display_title.strip() or len(display_title) > 240 or len(description) > 5000 or sort_order < 0 or sort_order > 100000:
+    if (
+        not display_title.strip() or len(display_title) > 240 or len(description) > 5000
+        or len(pdf_title or "") > 240 or len(pdf_author or "") > 200 or len(pdf_subject or "") > 320
+        or len(pdf_language or "") > 40 or len(pdf_keywords) > 4000
+        or sort_order < 0 or sort_order > 100000
+    ):
         raise HTTPException(422, "مشخصات ضمیمه معتبر نیست.")
     content = await file.read(MAX_PDF_BYTES + 1)
     if len(content) > MAX_PDF_BYTES:

@@ -756,6 +756,11 @@ def test_resource_supports_multiple_permission_gated_attachments(tmp_path, monke
             "display_title": "دفترچه سؤال", "attachment_kind": "booklet",
             "status": "published", "publication_permission_status": "approved",
             "permission_note": "مجوز دفترچه در پرونده آزمون ثبت شده است.",
+            "pdf_title": "دفترچه آزمون فیزیک",
+            "pdf_author": "کمیته علمی",
+            "pdf_subject": "المپیاد فیزیک",
+            "pdf_keywords": "physics,olympiad,exam",
+            "pdf_language": "fa",
         },
         files={"file": ("booklet.pdf", b"%PDF-1.4\\nbooklet\\n%%EOF\\n", "application/pdf")},
     )
@@ -804,6 +809,8 @@ def test_resource_supports_multiple_permission_gated_attachments(tmp_path, monke
     public = c.get("/resources/olympiad/physics/items/archive-exam-1404")
     assert public.status_code == 200
     assert [item["attachment_kind"] for item in public.json()["attachments"]] == ["booklet", "answer_key"]
+    assert public.json()["attachments"][0]["pdf_title"] == "دفترچه آزمون فیزیک"
+    assert public.json()["attachments"][0]["pdf_keywords"] == ["physics", "olympiad", "exam"]
     assert "storage_key" not in public.json()["attachments"][0]
 
     for item in public.json()["attachments"]:
