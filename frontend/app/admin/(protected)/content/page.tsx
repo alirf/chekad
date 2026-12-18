@@ -117,8 +117,6 @@ const fieldNames: Record<string, string> = {
   difficulty: "سطح دشواری",
   question_type: "نوع سؤال",
   options: "گزینه‌ها (هر گزینه در یک خط؛ بدون کلید پاسخ)",
-  image_url: "تصویر سؤال",
-  image_alt: "متن جایگزین تصویر سؤال",
   image_caption: "زیرنویس تصویر سؤال",
   image_width: "عرض واقعی تصویر (پیکسل)",
   image_height: "ارتفاع واقعی تصویر (پیکسل)",

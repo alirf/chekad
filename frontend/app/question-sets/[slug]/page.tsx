@@ -84,7 +84,7 @@ export default async function QuestionSetDetailPage({
     mainEntity: {
       "@type": "ItemList",
       itemListOrder: "https://schema.org/ItemListOrderAscending",
-      numberOfItems: pagination?.total || set.questions.length,
+      numberOfItems: pagination?.total ?? setQuestions.length,
       itemListElement: setQuestions.map((question, index) => ({
         "@type": "ListItem",
         position: (page - 1) * (pagination?.page_size || 20) + index + 1,

@@ -133,6 +133,7 @@ export function parseQuestionFilters(params: QuestionSearchParams): QuestionFilt
     field,
     subject_id: positiveInteger(first(params.subject_id), 0).toString().replace(/^0$/, ""),
     topic_id: positiveInteger(first(params.topic_id), 0).toString().replace(/^0$/, ""),
+    topic: first(params.topic).trim().slice(0, 160),
     difficulty,
     question_type,
     page: positiveInteger(first(params.page), 1),
