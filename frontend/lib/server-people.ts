@@ -1,3 +1,4 @@
+import type { MediaAssetMetadataMap } from "./media";
 import "server-only";
 
 import type { MentorSearchResult, MentorTrack, PublicPerson, OlympiadField } from "./api";
@@ -109,6 +110,25 @@ async function readPeopleService(path: string): Promise<unknown | null> {
   return await response.json() as unknown;
 }
 
+async function attachPeopleMediaAssets(items: PublicPerson[]): Promise<PublicPerson[]> {
+  const urls = [...new Set(items.flatMap((person) => [person.image_url, person.og_image_url]).filter((url): url is string => Boolean(url)))];
+  if (!urls.length) return items;
+  try {
+    const origin = (process.env.CONTENT_INTERNAL_URL || "http://content-service:8000").replace(/\\/+$/, "");
+    const params = new URLSearchParams();
+    for (const url of urls) params.append("url", url);
+    const response = await fetch(new URL("/media/metadata?" + params.toString(), origin), {
+      headers: { Accept: "application/json" }, cache: "no-store",
+    });
+    if (!response.ok) return items;
+    const metadata = await response.json() as MediaAssetMetadataMap;
+    return items.map((person) => ({ ...person, media_assets: metadata }));
+  } catch {
+    // The profile remains available if the optional image metadata request is unavailable.
+    return items;
+  }
+}
+
 function nonNegativeInteger(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
@@ -129,7 +149,7 @@ export async function fetchPublicMentorSearch(): Promise<MentorSearchResult | nu
   if (all === null || entranceExam === null || physics === null || computer === null || total === null) return null;
 
   return {
-    items,
+    items: await attachPeopleMediaAssets(items),
     total,
     facets: {
       all,
@@ -146,21 +166,26 @@ export async function fetchPublicMentorSearch(): Promise<MentorSearchResult | nu
 export async function fetchPublicTutors(): Promise<PublicPerson[] | null> {
   const payload = await readPeopleService("/tutors").catch(() => null);
   if (!Array.isArray(payload)) return null;
-  return payload
+  const tutors = payload
     .map((item) => toPublicPerson(item, "tutors"))
     .filter((item): item is PublicPerson => item !== null);
+  return attachPeopleMediaAssets(tutors);
 }
 
 /** Fetch one currently public mentor; private and inactive profiles resolve to null. */
 export async function fetchPublicMentorProfile(id: number): Promise<PublicPerson | null> {
   if (!Number.isSafeInteger(id) || id < 1) return null;
-  return toPublicPerson(await readPeopleService("/mentors/" + id), "mentors");
+  const person = toPublicPerson(await readPeopleService("/mentors/" + id), "mentors");
+  if (!person) return null;
+  return (await attachPeopleMediaAssets([person]))[0];
 }
 
 /** Fetch one currently public tutor; private and inactive profiles resolve to null. */
 export async function fetchPublicTutorProfile(id: number): Promise<PublicPerson | null> {
   if (!Number.isSafeInteger(id) || id < 1) return null;
-  return toPublicPerson(await readPeopleService("/tutors/" + id), "tutors");
+  const person = toPublicPerson(await readPeopleService("/tutors/" + id), "tutors");
+  if (!person) return null;
+  return (await attachPeopleMediaAssets([person]))[0];
 }
 
 export type PublicPeopleSitemapEntry = {

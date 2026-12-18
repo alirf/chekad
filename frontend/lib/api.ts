@@ -1,3 +1,4 @@
+import type { MediaAssetMetadataMap } from "./media";
 import { STUDENT_SESSION_INVALID_EVENT } from "./student-auth";
 
 export type OlympiadField = "physics" | "computer";
@@ -76,6 +77,23 @@ export class ApiError extends Error {
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE || "/api").replace(/\/$/, "");
 
 const pendingApplicationKeys = new Map<string, string>();
+
+async function attachPeopleMediaAssets(items: PublicPerson[]): Promise<PublicPerson[]> {
+  const urls = [...new Set(items.flatMap((person) => [person.image_url, person.og_image_url]).filter((url): url is string => Boolean(url)))];
+  if (!urls.length) return items;
+  try {
+    const params = new URLSearchParams();
+    for (const url of urls) params.append("url", url);
+    const response = await fetch(API_BASE + "/content/media/metadata?" + params.toString(), {
+      headers: { Accept: "application/json" }, credentials: "same-origin", cache: "no-store",
+    });
+    if (!response.ok) return items;
+    const metadata = await response.json() as MediaAssetMetadataMap;
+    return items.map((person) => ({ ...person, media_assets: metadata }));
+  } catch {
+    return items;
+  }
+}
 async function applicationIdempotencyKey(kind: "mentorship" | "tutoring", payload: PublicApplicationPayload) {
   const canonical = JSON.stringify({ kind, payload });
   let fingerprint: string;
@@ -153,7 +171,8 @@ export async function fetchPublicPeople(
   if (!Array.isArray(payload)) {
     throw new ApiError("ساختار پاسخ سرویس با قرارداد مورد انتظار سازگار نیست.", "invalid-response");
   }
-  return payload.filter((item): item is PublicPerson => isPublicPerson(item, kind));
+  const people = payload.filter((item): item is PublicPerson => isPublicPerson(item, kind));
+  return attachPeopleMediaAssets(people);
 }
 
 
@@ -187,7 +206,7 @@ export async function fetchPublicTutor(id: number): Promise<PublicPerson> {
   if (!isPublicPerson(payload, "tutors")) {
     throw new ApiError("ساختار پروفایل مدرس معتبر نیست.", "invalid-response");
   }
-  return payload;
+  return (await attachPeopleMediaAssets([payload]))[0];
 }
 
 export async function searchPublicMentors(input: {
@@ -235,7 +254,7 @@ export async function searchPublicMentors(input: {
   }
   return {
     ...result,
-    items: result.items.filter((item) => isPublicPerson(item, "mentors")),
+    items: await attachPeopleMediaAssets(result.items.filter((item) => isPublicPerson(item, "mentors"))),
   };
 }
 
