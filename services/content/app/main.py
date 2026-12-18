@@ -157,6 +157,32 @@ class PageInput(SEOInput):
             raise ValueError("Canonical صفحه باید مسیر عمومی متناظر با همین شناسه باشد.")
         if self.status == "draft" and self.robots_index:
             raise ValueError("صفحه پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        if self.status == "published":
+            def has_text(value):
+                return isinstance(value, str) and bool(value.strip())
+
+            has_meaningful_section = any(
+                (
+                    block.get("type") == "image" and has_text(block.get("image_url"))
+                )
+                or (
+                    block.get("type") == "features"
+                    and (
+                        has_text(block.get("title"))
+                        or (
+                            isinstance(block.get("items"), list)
+                            and any(has_text(item) for item in block["items"])
+                        )
+                    )
+                )
+                or (
+                    block.get("type") in {"heading", "text", "cta"}
+                    and any(has_text(block.get(key)) for key in ("title", "body", "button_label"))
+                )
+                for block in self.sections
+            )
+            if not has_text(self.content) and not has_meaningful_section:
+                raise ValueError("صفحه منتشرشده باید پیش از انتشار محتوای واقعی داشته باشد.")
         return self
 
     @field_validator("sections")
@@ -170,6 +196,9 @@ class PageInput(SEOInput):
                 link = block.get(key)
                 if link and not (isinstance(link, str) and ((key == "url" and link.startswith("/") and not link.startswith("//") and "\\\\" not in link) or (link.startswith("/api/content/media/") and ".." not in link) or (urlsplit(link).scheme == "https" and urlsplit(link).netloc and not urlsplit(link).username and not urlsplit(link).password))):
                     raise ValueError("نشانی رسانه باید HTTPS یا مسیر رسانه داخلی باشد.")
+            image_alt = block.get("image_alt")
+            if image_alt is not None and (not isinstance(image_alt, str) or len(image_alt) > 250):
+                raise ValueError("متن جایگزین تصویر باید حداکثر ۲۵۰ نویسه باشد.")
         return value
 
 
@@ -466,6 +495,16 @@ def page_dict(row, *, include_focus_terms: bool = False):
     return data
 
 
+def public_page_dict(row):
+    """Expose only fields required to render a published CMS page."""
+    data = {
+        key: getattr(row, key)
+        for key in ("slug", "title", "description", "content", "sections", "layout", "image_url", "image_alt")
+    }
+    data.update(seo_metadata_dict(row))
+    return data
+
+
 def article_dict(row, *, include_focus_terms: bool = False):
     data = {k: getattr(row, k) for k in ("id", "slug", "title", "excerpt", "body", "category", "tags", "cover_image_url", "cover_image_alt", "status", "published_at", "updated_at")}
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
@@ -553,7 +592,7 @@ def delete_url_redirect(redirect_id: int, db: Session = Depends(get_db), _: dict
 
 @app.get("/pages")
 def public_pages(db: Session = Depends(get_db)):
-    return [page_dict(x) for x in db.query(models.SitePage).filter_by(status="published").order_by(models.SitePage.title).all()]
+    return [public_page_dict(x) for x in db.query(models.SitePage).filter_by(status="published").order_by(models.SitePage.title).all()]
 
 
 @app.get("/pages/{slug}")
@@ -561,7 +600,7 @@ def public_page(slug: str, db: Session = Depends(get_db)):
     row = db.query(models.SitePage).filter_by(slug=slug, status="published").first()
     if not row:
         raise HTTPException(404, "page not found")
-    return page_dict(row)
+    return public_page_dict(row)
 
 
 @app.get("/articles")
