@@ -46,7 +46,11 @@ export default async function ResourcesPage() {
       <div className="container content-narrow" dir="rtl">
         <p className="eyebrow">CHEKAD · RESOURCE CENTER</p>
         <h1 className="section-heading">مرکز منابع آموزشی</h1>
-        <p className="mb-8 leading-8 text-slate-600">اطلاعات کتاب‌ها و منابع مرتبط با مسیر المپیاد و کنکور. فایل‌های PDF تنها با مجوز مستند و پس از بررسی منتشر می‌شوند.</p>
+        <p className="mb-8 leading-8 text-slate-600">کتاب‌ها، جزوه‌ها، نمونه‌سؤال‌ها و آرشیو آزمون‌های منتشرشده با مجوز معتبر. مسیر آموزشی و گروه موردنظر را انتخاب کنید.</p>
+        <div className="mb-8 grid gap-4 sm:grid-cols-2">
+          <Link href="/resources/olympiad" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="block font-extrabold text-slate-900">منابع المپیاد</span><span className="mt-1 block text-sm text-slate-600">فیزیک و کامپیوتر</span></Link>
+          <Link href="/resources/konkur" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="block font-extrabold text-slate-900">منابع کنکور</span><span className="mt-1 block text-sm text-slate-600">علوم انسانی، ریاضی و تجربی</span></Link>
+        </div>
         {resources.length ? (
           <ul className="grid gap-4">
             {resources.map((resource) => (
