@@ -125,7 +125,7 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
     setOgDescription(category.og_description || "");
     setOgImageUrl(category.og_image_url || "");
     setOgImageAlt(category.og_image_alt || "");
-    setFocusTerms((category.focus_terms || []).join("\\n"));
+    setFocusTerms((category.focus_terms || []).join("\n"));
     setError("");
   }
 
@@ -151,7 +151,7 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
         og_description: ogDescription.trim() || null,
         og_image_url: ogImageUrl.trim() || null,
         og_image_alt: ogImageAlt.trim() || null,
-        focus_terms: focusTerms.split("\\n").map((term) => term.trim()).filter(Boolean),
+        focus_terms: focusTerms.split("\n").map((term) => term.trim()).filter(Boolean),
       };
       const response = await fetch(
         editingId ? `/api/content/admin/resource-categories/${editingId}` : "/api/content/admin/resource-categories",

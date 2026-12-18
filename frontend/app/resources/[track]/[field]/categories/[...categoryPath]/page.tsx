@@ -33,7 +33,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const resolved = await resolveCategory(track, field, categoryPath);
   if (!resolved) return { title: "دسته پیدا نشد", robots: { index: false, follow: false } };
   const page = await getResourcePage({ track, field, categoryId: resolved.category.id, page: 1, pageSize: 1 });
-  return buildContentMetadata({ record: resolved.category, title: resolved.category.title, description: resolved.category.description, pathname: `/resources/${track}/${field}/categories/${categoryPath.join("/")}`, defaultIndex: !filtered && page.pagination.total > 0 && Boolean(resolved.category.description.trim()), locale: "fa_IR" });
+  return buildContentMetadata({ record: { ...resolved.category, robots_index: Boolean(resolved.category.robots_index && page.pagination.total > 0 && resolved.category.description.trim()) }, title: resolved.category.title, description: resolved.category.description, pathname: `/resources/${track}/${field}/categories/${categoryPath.join("/")}`, defaultIndex: !filtered && page.pagination.total > 0 && Boolean(resolved.category.description.trim()), locale: "fa_IR" });
 }
 
 export default async function ResourceCategoryPage({ params, searchParams }: { params: Promise<{ track: string; field: string; categoryPath: string[] }>; searchParams: Promise<Search> }) {
