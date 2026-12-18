@@ -128,7 +128,6 @@ const exam = {
   session: "نوبت اول",
   starts_at: "2026-01-02T10:00:00Z",
   duration_minutes: 90,
-  registration_url: null,
   status: "upcoming",
   cover_image_url: "https://cdn.example.org/exam-cover.webp",
   cover_image_alt: "Exam cover alternative",
@@ -719,6 +718,7 @@ try {
   assert.match(examHtml, /property="og:title" content="Exam OG fixture title"/);
   assert.ok(examHtml.includes('property="og:image" content="https://cdn.example.org/exam-cover.webp"'));
   assert.match(examHtml, /سال آزمون/);
+  assert.doesNotMatch(examHtml, /correct_answer|results_published|registration_url|Attempt/);
   assertCanonical(examHtml, "/exams/known-exam");
 
   const draftExam = await fetch(base + "/exams/draft-exam", { redirect: "manual" });

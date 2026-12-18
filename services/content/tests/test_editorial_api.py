@@ -98,10 +98,25 @@ def test_exam_create_and_public_filter():
     public = listing.json()[0]
     assert public["slug"] == "physics-stage-one"
     assert "id" not in public and "results_published" not in public and "focus_terms" not in public
+    assert "registration_url" not in public
     detail = c.get("/exams/physics-stage-one")
     assert detail.status_code == 200
     assert detail.json()["title"] == "Physics stage one"
     assert "results_published" not in detail.json() and "id" not in detail.json()
+    assert "registration_url" not in detail.json()
+    assert not ({"questions", "answers", "attempts", "correct_answer", "registrations"} & set(detail.json()))
+
+    seo_update = {**payload, "seo_title": "Physics exam SEO", "seo_description": "Public exam description",
+        "canonical_path": "/exams/physics-stage-one", "robots_index": False,
+        "og_title": "Physics exam OG", "og_description": "OG description"}
+    updated = c.put(f"/admin/exams/{response.json()['id']}", json=seo_update)
+    assert updated.status_code == 200
+    refreshed = c.get("/exams/physics-stage-one")
+    assert refreshed.json()["seo_title"] == "Physics exam SEO"
+    assert refreshed.json()["seo_description"] == "Public exam description"
+    assert refreshed.json()["robots_index"] is False
+    assert refreshed.json()["og_title"] == "Physics exam OG"
+
     assert c.get("/exams?track=konkur&field=physics").status_code == 422
     assert c.get("/exams/unknown-exam").status_code == 404
 
@@ -117,6 +132,9 @@ def test_exam_create_and_public_filter():
     assert competitor_public.json()["field"] == "experimental_sciences"
     assert competitor_public.json()["year"] == 1405
     assert len(c.get("/exams?track=konkur&field=experimental_sciences&status=completed").json()) == 1
+    deleted = c.delete(f"/admin/exams/{competitor.json()['id']}")
+    assert deleted.status_code == 200
+    assert c.get("/exams/konkur-experimental-sciences").status_code == 404
 
     draft = c.post("/admin/exams", json={
         "slug": "private-draft-exam", "title": "Private draft",

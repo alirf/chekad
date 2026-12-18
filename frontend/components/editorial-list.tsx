@@ -21,7 +21,6 @@ export type EditorialItem = {
   cover_image_alt?: string | null;
   starts_at?: string;
   duration_minutes?: number;
-  registration_url?: string;
   cover_image_url?: string;
   published_at?: string | null;
   status: string;
@@ -300,11 +299,6 @@ export function EditorialList({ kind, initialItems }: { kind: "articles" | "exam
                         مشاهده جزئیات<span aria-hidden="true">←</span>
                       </Link>
                       <Link className="exam-card-notice" href="/dashboard/exams">{actionLabel}</Link>
-                      {item.registration_url ? (
-                        <a className="exam-card-notice" href={item.registration_url} target="_blank" rel="noreferrer">
-                          اطلاعیه <span aria-hidden="true">↗</span>
-                        </a>
-                      ) : null}
                     </div>
                   </div>
                 </article>

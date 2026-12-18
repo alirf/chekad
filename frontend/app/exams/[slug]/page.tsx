@@ -11,7 +11,7 @@ type PublicExam = {
   track: "olympiad" | "konkur";
   field: "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences";
   exam_type?: string | null; stage?: string | null; year?: number | null; session?: string | null;
-  starts_at?: string | null; duration_minutes: number; registration_url?: string | null;
+  starts_at?: string | null; duration_minutes: number;
   status: "published" | "upcoming" | "closed" | "completed";
   cover_image_url?: string | null; cover_image_alt?: string | null;
   published_at?: string | null; updated_at?: string | null;
@@ -71,7 +71,6 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
   const eventLabel = exam.track === "olympiad"
     ? (exam.stage?.trim() || exam.exam_type?.trim())
     : (exam.exam_type?.trim() || "آزمون کنکور");
-  const registrationOpen = exam.status === "published" || exam.status === "upcoming";
 
   return (
     <main id="main-content" className="content-section">
@@ -102,8 +101,6 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
             <Link href="/dashboard/exams" className="inline-flex items-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
               {exam.status === "completed" ? "پیگیری نتیجه در پنل دانش‌آموزی" : "ورود به پنل آزمون‌ها"}
             </Link>
-            {exam.registration_url && registrationOpen ? <a href={exam.registration_url} rel="noreferrer"
-              className="inline-flex items-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700">اطلاعیه و اطلاعات ثبت‌نام</a> : null}
             <Link href="/exams" className="inline-flex items-center rounded-xl px-4 py-3 text-sm font-bold text-slate-600">بازگشت به فهرست آزمون‌ها</Link>
           </div>
         </article>

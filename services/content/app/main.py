@@ -620,7 +620,7 @@ def public_exam_dict(row):
         key: getattr(row, key)
         for key in (
             "slug", "title", "description", "track", "field", "exam_type", "stage",
-            "year", "session", "starts_at", "duration_minutes", "registration_url",
+            "year", "session", "starts_at", "duration_minutes",
             "status", "cover_image_url", "cover_image_alt",
         )
     }
