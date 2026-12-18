@@ -783,6 +783,10 @@ def test_resource_supports_multiple_permission_gated_attachments(tmp_path, monke
     )
     assert draft.status_code == 201, draft.text
     assert len(c.get(f"/admin/resources/{resource_id}/attachments").json()) == 3
+    admin_download = c.get(f"/admin/resources/{resource_id}/attachments/{draft.json()['id']}/download")
+    assert admin_download.status_code == 200
+    assert admin_download.headers["x-robots-tag"] == "noindex, nofollow"
+    assert c.get(f"/resources/olympiad/physics/items/archive-exam-1404/attachments/{draft.json()['id']}/download").status_code == 404
 
     invalid_publish = c.put(
         f"/admin/resources/{resource_id}/attachments/{draft.json()['id']}",

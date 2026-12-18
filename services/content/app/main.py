@@ -3320,6 +3320,20 @@ def _stored_attachment_path(storage_key: str | None) -> Path | None:
     return MEDIA_DIR / "resources" / "attachments" / storage_key
 
 
+@app.get("/admin/resources/{resource_id}/attachments/{attachment_id}/download")
+def admin_download_resource_attachment(resource_id: int, attachment_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    attachment = db.query(models.ResourceAttachment).filter_by(id=attachment_id, resource_id=resource_id).first()
+    if attachment is None:
+        raise HTTPException(404, "resource attachment not found")
+    path = _stored_attachment_path(attachment.storage_key)
+    if path is None or not path.is_file():
+        raise HTTPException(404, "resource attachment file not found")
+    return FileResponse(
+        path, media_type="application/pdf", filename=attachment.original_filename,
+        headers={"X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
+    )
+
+
 @app.get("/resources/{track}/{field}/items/{slug}/attachments/{attachment_id}/download")
 def download_resource_attachment(track: str, field: str, slug: str, attachment_id: int, db: Session = Depends(get_db)):
     try:
