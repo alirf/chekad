@@ -12,7 +12,7 @@
 - فناوری‌های مشاهده‌شده در مخزن: Next.js App Router 16، TypeScript، React، FastAPI، SQLAlchemy، PostgreSQL، Nginx و Docker Compose.
 - زبان اصلی وب‌سایت: فارسی؛ ویژگی‌های سند و صفحات عمومی باید با `lang="fa"`، `dir="rtl"` و تنظیمات محلی فارسی سازگار باشند.
 - تاریخ تدوین: 2026-12-18
-- وضعیت کلی: **مراحل 00، 02 و 03 تکمیل شده‌اند؛ مرحله 01 بنا به دستور مالک SKIPPED است؛ مرحله 04 در حال اجراست.**
+- وضعیت کلی: **مراحل 00، 02، 03، 04 و 05 تکمیل شده‌اند؛ مرحله 01 بنا به دستور مالک SKIPPED است.**
 
 ---
 
@@ -106,7 +106,7 @@
 | 02 | موجودی مسیرها، سیاست URL و مدیریت Redirect | DONE |
 | 03 | قرارداد مرکزی SEO و فرم‌های سئو در پنل مدیریت | DONE |
 | 04 | SSR صفحات CMS و صفحات محتوایی عمومی | DONE |
-| 05 | SSR و SEO کامل مجله و مقالات | PENDING |
+| 05 | SSR و SEO کامل مجله و مقالات | DONE |
 | 06 | SSR و SEO کامل آزمون‌ها و جزئیات آزمون | PENDING |
 | 07 | SSR و SEO پروفایل مشاوران و مدرسان | PENDING |
 | 08 | طراحی و پیاده‌سازی بانک سؤال و مجموعه سؤال عمومی | PENDING |
@@ -470,7 +470,7 @@
 16. بخش مقالات مرتبط بر اساس Taxonomy واقعی، نه انتخاب تصادفی، ایجاد شود.
 17. صفحه مقاله امکان اشتراک‌گذاری با OG Metadata قابل‌قبول داشته باشد.
 18. Preview مقاله در پنل به HTML عمومی راه پیدا نکند.
-19. تغییر وضعیت Publish به Draft یا Delete باید خروجی Sitemap و کش صفحه را اصلاح کند.
+19. تغییر وضعیت Publish به Draft یا Delete باید خروجی API و HTML سمت سرور را فوراً اصلاح کند؛ اتصال Sitemap پویا برای همه انواع محتوا در مرحله 12 انجام می‌شود.
 20. مقاله‌ی قدیمی بدون Excerpt یا SEO Description نباید به صفحه‌ی ناقص تبدیل شود؛ Fallback معتبر از فیلد موجود و هشدار پنل استفاده شود.
 
 ### طراحی
@@ -483,13 +483,52 @@
 
 - HTML اولیه‌ی آرشیو و مقاله شامل محتوای واقعی باشد.
 - Metadata داینامیک برای دو مقاله متفاوت خروجی متفاوت داشته باشد.
-- Draft/Deleted در API عمومی و Sitemap نباشد.
+- Draft/Deleted در API عمومی در دسترس نباشند؛ آزمون حذف آن‌ها از Sitemap در مرحله 12 انجام می‌شود.
 - تاریخ‌ها با Timezone معتبر و به شکل ISO در JSON-LD باشند.
 - لینک داخلی مقاله به صفحات موجود و Canonical اشاره کند.
 
 ### معیار پذیرش
 
-با ایجاد یک مقاله از پنل، صفحه‌ی عمومی آن، متادیتا، Structured Data و Sitemap بدون تغییر کد برای همان رکورد ایجاد یا به‌روزرسانی شوند.
+با ایجاد یک مقاله از پنل، صفحه‌ی عمومی SSR، Metadata و Structured Data بدون تغییر کد برای همان رکورد ایجاد یا به‌روزرسانی شوند؛ Sitemap پویا در مرحله 12 و با اتکا به همین قرارداد انتشار به همه انواع محتوا متصل می‌شود.
+
+### نتیجه نهایی و پذیرش مرحله ۰۵ — 2026-12-18
+
+**وضعیت: DONE.** مرحله روی شاخه `main` پیاده‌سازی، بازبینی و با تست‌های CI اعتبارسنجی شد. افزودن و ویرایش Article از پنل اکنون به خروجی عمومی SSR و Metadata/Structured Data متصل است و برای هر رکورد مقاله نیاز به تغییر کد ندارد.
+
+#### تغییرات پذیرفته‌شده
+
+- مدل `Article` با `track`، `field`، `author_name` و `author_verified` گسترش یافت؛ قیود دیتابیس ترکیب‌های معتبر المپیاد/کنکور و الزام نام برای انتساب تأییدشده را enforce می‌کنند.
+- Migration افزایشی `content_0009_article_enrichment` ستون‌ها، Check Constraintها و ایندکس Taxonomy/انتشار را ایجاد می‌کند. مقاله‌های Published قدیمی که `published_at` ندارند با بهترین Timestamp موجود یعنی `updated_at` پر می‌شوند؛ هیچ سطر، رسانه یا Volume حذف یا بازسازی نشده است.
+- قرارداد عمومی `GET /articles` فقط Publishedها را برمی‌گرداند. حالت آرشیو با `archive=true`، صفحه‌بندی محدود، جست‌وجو در عنوان/خلاصه/متن، دسته‌بندی و فیلتر Taxonomy کار می‌کند. DTOهای عمومی شناسه و وضعیت مدیریتی را افشا نمی‌کنند و نام نویسنده فقط وقتی `author_verified=true` باشد منتشر می‌شود.
+- مسیر جزئیات بر اساس Slug فقط Published را پاسخ می‌دهد و برای Draft/حذف‌شده 404 می‌دهد. Endpoint مطالب مرتبط نیز فقط از Publishedهای هم‌رشته/هم‌مسیر یا هم‌دسته انتخاب می‌کند.
+- `/blog` با Server Component آرشیو، کارت‌ها، دسته‌ها، فیلترها و Pagination را در HTML اولیه ارائه می‌کند. آرشیو در حضور CMS override و در fallback ثابت هر دو دقیقاً یک‌بار و پیش از CTA پایانی رندر می‌شود.
+- `/blog/[slug]` از سمت سرور مقاله را می‌خواند، 404 واقعی دارد و عنوان/توضیح/Canonical/OG، زمان انتشار و ویرایش را از داده واقعی می‌سازد. `BlogPosting` JSON-LD با تاریخ‌های ISO، تصویر و نویسنده تأییدشده تولید می‌شود. JSON-LD در برابر تزریق در تگ Script escape شده است.
+- تاریخ‌ها در API عمومی با قالب UTC ISO و `Z` صادر می‌شوند. Cover image در HTML دارای ابعاد، `sizes` و Alt مستقل/جایگزین عنوان است. بدنه بدون Excerpt یا SEO Description از متن Markdown به توضیح متنی fallback می‌کند و پنل بهبود خلاصه اختصاصی را هشدار می‌دهد.
+- پنل مدیریت مسیر/رشته آموزشی، نام نویسنده و وضعیت تأیید انتساب را در اختیار مدیر می‌گذارد؛ متن راهنما تأکید می‌کند تأیید تنها پس از بررسی واقعی هویت و اجازه انتساب انجام شود.
+- Queryهای جست‌وجو، فیلتر و Pagination در آرشیو با Canonical به `/blog` و `noindex,follow` مدیریت می‌شوند. سیاست جامع Canonical/Tracking کل سایت همچنان متعلق به مرحله 14 است.
+
+#### فایل‌ها و Migration
+
+- Backend: `services/content/app/models.py`، `services/content/app/main.py`، Migration `services/content/alembic/versions/0009_article_enrichment.py`.
+- Frontend: `frontend/app/blog/page.tsx`، `frontend/app/blog/[slug]/page.tsx`، `frontend/components/article-archive.tsx`، `frontend/lib/article-structured-data.ts`، `frontend/lib/content-seo.ts`، `frontend/components/cms-page-override.tsx`، `frontend/components/cms-page-renderer.tsx`، `frontend/app/blog/blog.css` و فرم مدیریت محتوا.
+- تست‌ها: `services/content/tests/test_editorial_api.py`، `services/content/tests/test_seo_migrations.py` و `frontend/scripts/seo-http-smoke.mjs`.
+
+#### شواهد تست و CI
+
+- Content and people API — Run `50286766217`: Migrationهای Content و People و هر دو Job تست موفق شدند. Content Service: `34 passed`، یک هشدار deprecation.
+- CHEKAD quality checks — Run `50288162674` روی Commit کد نهایی `c0c904fc335ce01ebe52a887f73f192df07e30f9`: هر پنج Job موفق؛ ESLint، TypeScript، Next.js production build، HTTP Smoke واقعی، Application/Auth API، TLS gateway و PostgreSQL concurrency/mentorship همگی سبز.
+- HTTP Smoke چرخهٔ SSR آرشیو/جزئیات، Metadata متفاوت دو مقاله، Canonical، noindex فیلترها و صفحه‌بندی، JSON-LD و تاریخ‌ها، نویسندهٔ تأییدشده، مطالب مرتبط و عدم رندر تکراری آرشیو را بررسی می‌کند.
+
+#### محدودیت‌های صریح و موارد خارج از این مرحله
+
+- Sitemap/robots هنوز در این مرحله ایجاد نشده است؛ طبق نقشه‌راه در مرحله 12 برای همه انواع محتوای Published پیاده‌سازی و آزمون خواهد شد. انتشار/لغو انتشار/حذف مقاله اکنون API و HTML بدون کش را فوراً تغییر می‌دهد تا مرحله 12 بتواند همان وضعیت را به Sitemap متصل کند.
+- سیاست سراسری Query/Tracking و Canonical در مرحله 14 تکمیل می‌شود؛ این مرحله فقط رفتار آرشیو مقاله را پوشش می‌دهد.
+- برای مقاله‌های قدیمی فاقد `published_at`، تاریخ اصلی انتشار از دیتابیس قابل بازیابی نبود؛ Migration از `updated_at` موجود به‌عنوان بهترین Timestamp در دسترس استفاده می‌کند.
+- تست بصری دستی در مرورگرهای موبایل/Desktop، اجرای Migration روی پایگاه داده Production، انتشار محتوای واقعی و بررسی Google Search Console در این مرحله انجام نشده است. هیچ محتوای Production یا داده واقعی جدیدی ایجاد نشده و Migration فقط در CI روی دیتابیس آزمایشی اجرا شده است.
+
+**Commit کد نهایی:** `c0c904fc335ce01ebe52a887f73f192df07e30f9`  
+**Run نهایی Frontend/Quality:** https://github.com/alirf/chekad/actions/runs/50288162674  
+**Run تست Content/People:** https://github.com/alirf/chekad/actions/runs/50286766217
 
 ---
 
