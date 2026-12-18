@@ -5,6 +5,8 @@ const root = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
 
 const image = await read("components/responsive-media-image.tsx");
+assert.match(image, /^"use client";/, "native image error handling must run inside a client boundary");
+assert.match(image, /querySelectorAll\("source"\)[\s\S]*removeAttribute\("srcset"\)/, "fallback must disable broken responsive sources before switching to the brand image");
 assert.match(image, /<picture\b/, "responsive images must use a picture element");
 assert.match(image, /<source\s+type="image\/webp"\s+srcSet=/, "WebP variants must be exposed as a picture source");
 assert.match(image, /variant\.width\}w/, "srcSet candidates must carry intrinsic width descriptors");

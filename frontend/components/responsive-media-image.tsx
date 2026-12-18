@@ -1,3 +1,5 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import type { MediaAssetMetadataMap } from "../lib/media";
 
@@ -73,6 +75,7 @@ export function ResponsiveMediaImage({
           const image = event.currentTarget;
           if (image.dataset.fallbackApplied === "true") return;
           image.dataset.fallbackApplied = "true";
+          image.closest("picture")?.querySelectorAll("source").forEach((source) => source.removeAttribute("srcset"));
           image.src = fallbackSrc;
           image.alt = "";
           image.setAttribute("aria-hidden", "true");
