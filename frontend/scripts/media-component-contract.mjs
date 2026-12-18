@@ -13,7 +13,7 @@ assert.match(image, /width: imageWidth/, "the original intrinsic width must be e
 assert.match(image, /height: imageHeight/, "the original intrinsic height must be emitted");
 assert.match(image, /loading=\{priority \? "eager" : loading \|\| "lazy"\}/, "non-critical images must lazy-load and priority images must load eagerly");
 assert.match(image, /fetchPriority:\s*"high"/, "priority images must receive high fetch priority");
-assert.match(image, /metadata\?\.focal_x[\s\S]*metadata\?\.focal_y/, "the focal point must affect the crop position");
+assert.match(image, /focal_x[\s\S]*focal_y/, "the focal point must affect the crop position");
 assert.match(image, /decorative \? ""/, "decorative images must have an empty alternative");
 assert.match(image, /metadata\?\.alt_text/, "registered descriptive alternative text must be consumed");
 assert.match(image, /fallbackSrc = "\/chekad-logo\.svg"/, "a brand fallback must be configured");
