@@ -46,7 +46,8 @@ test("every active public Route Registry entry receives canonical coverage", () 
       .replace("[slug]", "sample-slug")
       .replace("[id]", "12")
       .replace("[track]", "olympiad")
-      .replace("[field]", "physics");
+      .replace("[field]", "physics")
+      .replace("[...categoryPath]", "mechanics");
     assert.equal(isPublicCanonicalPath(concretePath), true, route.path);
   }
 });
