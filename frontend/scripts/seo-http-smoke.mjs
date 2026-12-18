@@ -42,6 +42,22 @@ const page = {
   og_image_url: null,
   og_image_alt: null,
 };
+const draftPage = {
+  id: 99,
+  slug: "draft-only",
+  title: "Draft-only CMS fixture",
+  description: "Private draft preview description.",
+  content: "Server-rendered draft preview content.",
+  sections: [
+    { type: "heading", title: "Draft preview section", body: "Rendered draft section body." },
+  ],
+  layout: "standard",
+  image_url: null,
+  image_alt: null,
+  status: "draft",
+  robots_index: false,
+  robots_follow: true,
+};
 const cmsOverrideFixtures = {
   about: { pathname: "/about", title: "CMS-managed About title" },
   home: { pathname: "/", title: "CMS-managed Home title" },
@@ -128,6 +144,18 @@ const contentServer = createServer((request, response) => {
   }
   if (pathname.startsWith("/articles/")) {
     response.writeHead(404).end(JSON.stringify({ detail: "article not found" }));
+    return;
+  }
+
+  if (pathname === "/admin/pages/by-slug/draft-only/preview") {
+    if ((request.headers.cookie || "") !== "chekad_access_token=preview-admin-token") {
+      response.writeHead(401).end(JSON.stringify({ detail: "admin authentication required" }));
+    } else {
+      response.setHeader("cache-control", "private, no-store, max-age=0");
+      response.setHeader("x-robots-tag", "noindex, nofollow, noarchive");
+      response.setHeader("referrer-policy", "no-referrer");
+      response.writeHead(200).end(JSON.stringify(draftPage));
+    }
     return;
   }
 
@@ -321,6 +349,37 @@ try {
   assert.match(articleHtml, /content="index, nofollow"/);
   assertCanonical(articleHtml, "/blog/known-article");
 
+  const publicDraft = await fetch(base + "/pages/draft-only", { redirect: "manual" });
+  assert.equal(publicDraft.status, 404, "Draft CMS pages must stay unavailable through public routes");
+  const publicDraftHtml = await publicDraft.text();
+  assert.doesNotMatch(publicDraftHtml, /Draft-only CMS fixture|Server-rendered draft preview content/);
+
+  const anonymousPreview = await fetch(base + "/admin/content/preview/draft-only", { redirect: "manual" });
+  assert.equal(anonymousPreview.status, 307, "Anonymous CMS preview requests must redirect to admin login");
+  assert.equal(anonymousPreview.headers.get("location"), "/admin/login");
+
+  const invalidSessionPreview = await fetch(base + "/admin/content/preview/draft-only", {
+    headers: { cookie: "chekad_access_token=invalid-token" },
+    redirect: "manual",
+  });
+  assert.equal(invalidSessionPreview.status, 307, "Invalid administrator sessions must not reveal CMS drafts");
+  assert.equal(invalidSessionPreview.headers.get("location"), "/admin/login");
+
+  const authorizedPreview = await fetch(base + "/admin/content/preview/draft-only", {
+    headers: { cookie: "chekad_access_token=preview-admin-token" },
+    redirect: "manual",
+  });
+  assert.equal(authorizedPreview.status, 200);
+  const previewHtml = await authorizedPreview.text();
+  assert.match(previewHtml, /Draft-only CMS fixture/);
+  assert.match(previewHtml, /Server-rendered draft preview content/);
+  assert.match(previewHtml, /Rendered draft section body/);
+  assert.match(previewHtml, /پیش‌نمایش مدیریتی/);
+  assert.match(previewHtml, /name="robots" content="noindex, nofollow"/);
+  assert.doesNotMatch(previewHtml, /<link rel="canonical"/);
+  assert.doesNotMatch(previewHtml, /preview-admin-token/);
+  assert.equal(authorizedPreview.headers.get("cache-control")?.includes("no-store"), true);
+
   const pageResponse = await fetch(base + "/pages/known-page");
   assert.equal(pageResponse.status, 200);
   const pageHtml = await pageResponse.text();
@@ -451,7 +510,7 @@ try {
   assert.doesNotMatch(unregisteredHtml, /<link rel="canonical"/);
   assert.doesNotMatch(unregisteredHtml, /attacker\\.example/);
 
-  process.stdout.write("SEO HTTP smoke tests passed: mentor/question/resource SSR, real 404s, service-error handling, tracking cleanup, canonical metadata, and unconfirmed legacy paths.\\n");
+  process.stdout.write("SEO HTTP smoke tests passed: authenticated noindex CMS Draft preview, public Draft isolation, mentor/question/resource SSR, real 404s, service-error handling, tracking cleanup, and canonical metadata.\\n");
 } finally {
   next.kill("SIGTERM");
   await new Promise((resolve) => {
