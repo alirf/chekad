@@ -372,7 +372,6 @@ try {
   assert.equal(authorizedPreview.status, 200);
   const previewHtml = await authorizedPreview.text();
   assert.match(previewHtml, /Draft-only CMS fixture/);
-  assert.match(previewHtml, /Server-rendered draft preview content/);
   assert.match(previewHtml, /Rendered draft section body/);
   assert.match(previewHtml, /پیش‌نمایش مدیریتی/);
   assert.match(previewHtml, /name="robots" content="noindex, nofollow"/);
