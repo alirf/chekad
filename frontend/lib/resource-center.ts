@@ -63,12 +63,16 @@ export async function getResourceTopics(track: string, field: string): Promise<R
 }
 
 export async function getResourcePage(params: {
-  track: string; field: string; categoryId?: number; page?: number; pageSize?: number;
+  track?: string; field?: string; categoryId?: number; page?: number; pageSize?: number;
   q?: string; resourceKind?: string; year?: number; stage?: string; topicId?: number;
   level?: string; audience?: string; round?: string; language?: string; author?: string; publisher?: string;
 }): Promise<ResourcePage> {
-  if (!isValidResourceTrackField(params.track, params.field)) return { items: [], pagination: { page: 1, page_size: 20, total: 0, pages: 0 } };
-  const query = new URLSearchParams({ track: params.track, field: params.field, page: String(params.page || 1), page_size: String(params.pageSize || 20) });
+  if ((params.track && !isResourceTrack(params.track)) || (params.field && (!params.track || !isValidResourceTrackField(params.track, params.field)))) {
+    return { items: [], pagination: { page: 1, page_size: 20, total: 0, pages: 0 } };
+  }
+  const query = new URLSearchParams({ page: String(params.page || 1), page_size: String(params.pageSize || 20) });
+  if (params.track) query.set("track", params.track);
+  if (params.field) query.set("field", params.field);
   if (params.categoryId) query.set("category_id", String(params.categoryId));
   if (params.q) query.set("q", params.q);
   if (params.resourceKind) query.set("resource_kind", params.resourceKind);

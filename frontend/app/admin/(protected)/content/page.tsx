@@ -87,7 +87,6 @@ const fieldNames: Record<string, string> = {
   round: "نوبت / دور",
   access_level: "سطح دسترسی",
 
-  source_owner: "مالک / صاحب اثر",
   license_name: "نام مجوز / License",
   tags: "برچسب‌ها (با کاما جدا کنید)",
   author_name: "نام نویسنده",
