@@ -443,6 +443,8 @@ class MediaAsset(Base):
     alt_text = Column(String(250), nullable=True)
     caption = Column(String(300), nullable=True)
     is_decorative = Column(Boolean, nullable=False, default=False, server_default="false")
+    focal_x = Column(Float, nullable=False, default=0.5, server_default="0.5")
+    focal_y = Column(Float, nullable=False, default=0.5, server_default="0.5")
     status = Column(String(16), nullable=False, default="draft", server_default="draft", index=True)
     uploaded_by_admin_id = Column(Integer, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)

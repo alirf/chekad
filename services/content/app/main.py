@@ -784,6 +784,8 @@ class MediaAssetUpdate(BaseModel):
     alt_text: str | None = Field(default=None, max_length=250)
     caption: str | None = Field(default=None, max_length=300)
     is_decorative: bool = False
+    focal_x: float = Field(default=0.5, ge=0.0, le=1.0)
+    focal_y: float = Field(default=0.5, ge=0.0, le=1.0)
 
     @field_validator("display_name")
     @classmethod
@@ -987,6 +989,8 @@ def media_metadata_for_urls(db: Session, urls: list[str | None]) -> dict[str, di
             "alt_text": reference.alt_text or asset.alt_text,
             "caption": reference.caption or asset.caption,
             "is_decorative": reference.is_decorative,
+            "focal_x": asset.focal_x,
+            "focal_y": asset.focal_y,
             "variants": [
                 {
                     "url": f"/api/content/media/{variant.storage_key}",
@@ -1024,6 +1028,8 @@ def _media_asset_admin_dict(asset: models.MediaAsset, db: Session):
         "alt_text": asset.alt_text,
         "caption": asset.caption,
         "is_decorative": asset.is_decorative,
+        "focal_x": asset.focal_x,
+        "focal_y": asset.focal_y,
         "status": asset.status,
         "created_at": _article_timestamp(asset.created_at),
         "variants": [
@@ -1291,6 +1297,8 @@ def update_admin_media(asset_id: int, payload: MediaAssetUpdate, db: Session = D
     asset.alt_text = payload.alt_text
     asset.caption = payload.caption
     asset.is_decorative = payload.is_decorative
+    asset.focal_x = payload.focal_x
+    asset.focal_y = payload.focal_y
     for reference in db.query(models.MediaAssetReference).filter_by(asset_id=asset_id).all():
         reference.alt_text = payload.alt_text
         reference.caption = payload.caption
