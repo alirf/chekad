@@ -391,6 +391,15 @@
 - تست HTTP تولیدی برای اثبات SSR محتوای Override و Metadata مسیر `/about` اضافه شده است.
 - این نوبت فقط زیرساخت مشترک و مسیر `/about` را پوشش می‌دهد؛ Metadata پویا برای سایر Routeهای دارای Override، Preview امن Draft و تست جامع چرخه انتشار در نوبت‌های بعدی همین مرحله باقی می‌مانند.
 
+### پیشرفت پیاده‌سازی — نوبت دوم
+
+- تابع مشترک `getCmsPageMetadata` در `frontend/lib/cms-pages.ts` اضافه شد تا Metadata صفحات ثابت CMS را با همان قرارداد مرکزی SEO بسازد و در صورت نبود رکورد یا خطای سرویس، Metadata ثابت Route را برگرداند.
+- Metadata پویا برای هفت Route دارای CMS Override یکپارچه شد: `/`، `/about`، `/contact`، `/privacy`، `/mentorship`، `/olympiads/physics` و `/olympiads/computer`.
+- Canonical، Robots، Open Graph، Twitter Card، تصویر و متن جایگزین از قرارداد مشترک SEO خوانده می‌شوند؛ مقادیر fallback فعلی هر Route حفظ شده‌اند.
+- تست HTTP تولیدی از یک Fixture تستی برای بررسی SSR عنوان/بدنه، Metadata، Robots و Canonical هر هفت Route استفاده می‌کند. این داده‌ها فقط در Mock Content Service تست هستند و به Production وارد نمی‌شوند.
+- نتیجه CI مربوط به آخرین Commit این نوبت هنوز در حال اجراست؛ تا اعلام نتیجه، تست نهایی این بخش تأییدشده محسوب نمی‌شود.
+- Preview امن Draft، بررسی چرخه انتشار/لغو انتشار، ممیزی کامل سایر Routeهای عمومی و بررسی HTML معنایی/تصاویر همچنان باقی است.
+
 ### معیار پذیرش
 
 هیچ صفحه CMS عمومی برای نمایش عنوان و متن اصلی به اجرای `useEffect` یا Fetch سمت مرورگر وابسته نباشد.
