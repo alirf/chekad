@@ -352,3 +352,55 @@ def test_profile_seo_create_and_update_require_admin():
     assert c.post("/admin/tutors", json=payload, headers=same_origin).status_code == 401
     assert c.put("/admin/tutors/1", json=payload, headers=same_origin).status_code == 401
     assert c.get("/admin/tutors").status_code == 401
+
+
+
+def test_public_mentor_profile_exposes_seo_but_not_operational_fields():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    created = c.post(
+        "/admin/mentors",
+        json={
+            "first_name": "Public", "last_name": "Mentor",
+            "field": "physics", "mentor_tracks": ["physics_olympiad"],
+            "bio": "A verified public profile",
+            "seo_title": "Public Mentor SEO",
+            "seo_description": "A public profile description",
+            "og_title": "Mentor social title",
+            "og_description": "Mentor social description",
+            "og_image_url": "https://cdn.example.org/mentor.webp",
+            "og_image_alt": "Mentor social image",
+            "focus_terms": ["منتور المپیاد"],
+            "robots_index": False, "robots_follow": True,
+            "status": "active", "is_public": True, "capacity": 4,
+        },
+    )
+    assert created.status_code == 201, created.text
+    mentor_id = created.json()["id"]
+    update = dict(created.json())
+    update.update({
+        "first_name": "Public", "last_name": "Mentor",
+        "field": "physics", "mentor_tracks": ["physics_olympiad"],
+        "robots_index": True, "canonical_path": f"/mentorship/{mentor_id}",
+        "robots_follow": False,
+        "status": "active", "is_public": True,
+    })
+    updated = c.put(f"/admin/mentors/{mentor_id}", json=update)
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["robots_index"] is True
+
+    public = c.get(f"/mentors/{mentor_id}")
+    assert public.status_code == 200
+    body = public.json()
+    assert body["seo_title"] == "Public Mentor SEO"
+    assert body["canonical_path"] == f"/mentorship/{mentor_id}"
+    assert body["robots_follow"] is False
+    assert body["og_title"] == "Mentor social title"
+    assert body["og_image_alt"] == "Mentor social image"
+    assert "focus_terms" not in body
+    for field in ("capacity", "current_load", "status", "is_public"):
+        assert field not in body
+    admin_row = c.get("/admin/mentors").json()[0]
+    assert admin_row["capacity"] == 4
+    assert admin_row["status"] == "active"
+    assert admin_row["focus_terms"] == ["منتور المپیاد"]

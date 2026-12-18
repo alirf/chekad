@@ -29,7 +29,7 @@ test("builds absolute canonical URLs without query strings or fragments", () => 
 });
 
 test("recognizes public canonical routes and excludes private route families", () => {
-  for (const path of ["/", "/about", "/blog/sample-article", "/pages/about-us", "/exams/sample-exam", "/tutoring/12"]) {
+  for (const path of ["/", "/about", "/blog/sample-article", "/pages/about-us", "/exams/sample-exam", "/tutoring/12", "/mentorship/43", "/questions/spring-force", "/question-sets/mechanics", "/resources/olympiad/physics/items/kinematics-book"]) {
     assert.equal(isPublicCanonicalPath(path), true, path);
   }
   for (const path of ["/dashboard", "/admin/content", "/api/content/articles", "/resources/physics"]) {
@@ -44,7 +44,9 @@ test("every active public Route Registry entry receives canonical coverage", () 
   for (const route of publicRoutes) {
     const concretePath = route.path
       .replace("[slug]", "sample-slug")
-      .replace("[id]", "12");
+      .replace("[id]", "12")
+      .replace("[track]", "olympiad")
+      .replace("[field]", "physics");
     assert.equal(isPublicCanonicalPath(concretePath), true, route.path);
   }
 });
@@ -54,7 +56,9 @@ test("private Route Registry entries never receive public canonical coverage", (
     const concretePath = route.path
       .replace("[slug]", "sample-slug")
       .replace("[id]", "12")
-      .replace("[examId]", "12");
+      .replace("[examId]", "12")
+      .replace("[track]", "olympiad")
+      .replace("[field]", "physics");
     assert.equal(isPublicCanonicalPath(concretePath), false, route.path);
   }
 });
@@ -102,7 +106,7 @@ test("legacy one-segment resource slugs are not valid track keys or active canon
 
 
 test("root canonical fallback excludes editorial details that own content-aware metadata", () => {
-  for (const path of ["/", "/about", "/blog", "/exams", "/mentorship", "/tutoring/12"]) {
+  for (const path of ["/", "/about", "/blog", "/exams", "/mentorship", "/tutoring/12", "/mentorship/43", "/questions", "/question-sets", "/resources"]) {
     assert.equal(isRootCanonicalPath(path), true, path);
   }
   for (const path of ["/blog/unknown-article", "/pages/unknown-page", "/exams/unknown-exam", "/tutoring/not-a-number", "/dashboard"]) {

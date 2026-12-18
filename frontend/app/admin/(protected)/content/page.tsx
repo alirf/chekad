@@ -5,7 +5,7 @@ import { Fragment } from "react";
 import { MarkdownContent } from "../../../../components/markdown-content";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
-type Kind = "articles" | "exams" | "pages" | "mentors" | "tutors";
+type Kind = "articles" | "exams" | "pages" | "mentors" | "tutors" | "questions" | "question-sets" | "resources";
 type Row = { id: number; title?: string; slug?: string; status?: string; first_name?: string; last_name?: string; mentor_tracks?: unknown; mentor_track?: unknown } & Record<string, unknown>;
 type Values = Record<string, string>;
 type SectionType = "heading" | "text" | "image" | "features" | "cta";
@@ -24,6 +24,9 @@ const labels: Record<Kind, string> = {
   pages: "صفحات سایت",
   mentors: "مشاوران",
   tutors: "مدرسان",
+  questions: "بانک سؤال",
+  "question-sets": "مجموعه سؤال‌ها",
+  resources: "کتاب‌ها و PDF",
 };
 const seoDefaults: Values = {
   seo_title: "", seo_description: "", canonical_path: "", robots_index: "false",
@@ -37,6 +40,9 @@ const defaults: Record<Kind, Values> = {
   pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", image_alt: "", ...seoDefaults, status: "draft" },
   mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", capacity: "3", ...seoDefaults, status: "active", is_public: "true" },
   tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", ...seoDefaults, status: "active", is_public: "true" },
+  questions: { slug: "", title: "", prompt: "", track: "olympiad", field: "physics", topic: "", difficulty: "intermediate", question_type: "short_answer", year: "", stage: "", source_owner: "", source_reference: "", permission_status: "unknown", permission_note: "", solution_explanation: "", solution_status: "draft", ...seoDefaults, status: "draft" },
+  "question-sets": { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", question_ids: "", permission_status: "unknown", permission_note: "", ...seoDefaults, status: "draft" },
+  resources: { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", resource_type: "book", author: "", publisher: "", publication_year: "", isbn: "", language: "fa", publication_permission_status: "unknown", permission_reference: "", permission_note: "", ...seoDefaults, status: "draft" },
 };
 const endpoints: Record<Kind, string> = {
   articles: "/api/content/admin/articles",
@@ -44,6 +50,9 @@ const endpoints: Record<Kind, string> = {
   pages: "/api/content/admin/pages",
   mentors: "/api/people/admin/mentors",
   tutors: "/api/people/admin/tutors",
+  questions: "/api/content/admin/questions",
+  "question-sets": "/api/content/admin/question-sets",
+  resources: "/api/content/admin/resources",
 };
 const pagePaths: Record<string, string> = {
   home: "/", about: "/about", contact: "/contact", mentorship: "/mentorship",
@@ -96,6 +105,27 @@ const fieldNames: Record<string, string> = {
   capacity: "ظرفیت پذیرش",
   status: "وضعیت",
   is_public: "نمایش عمومی",
+  prompt: "متن سؤال",
+  topic: "مبحث",
+  difficulty: "سطح دشواری",
+  question_type: "نوع سؤال",
+  year: "سال",
+  source_owner: "مالک یا صاحب منبع",
+  source_reference: "نشانی/شناسه منبع",
+  permission_status: "وضعیت مجوز انتشار سؤال/مجموعه",
+  publication_permission_status: "وضعیت مجوز انتشار کتاب/PDF",
+  permission_note: "یادداشت مستند مجوز",
+  solution_explanation: "توضیح راه‌حل",
+  solution_status: "وضعیت انتشار راه‌حل",
+  question_ids: "شناسه سؤال‌ها (با کاما جدا کنید)",
+  track: "مسیر آموزشی",
+  resource_type: "نوع منبع",
+  author: "نویسنده",
+  publisher: "ناشر",
+  publication_year: "سال انتشار",
+  isbn: "ISBN",
+  language: "زبان",
+  permission_reference: "مرجع مجوز انتشار",
 };
 function parseSections(value: string): PageSection[] {
   try {
@@ -114,8 +144,9 @@ function safePreviewCanonical(path: string): boolean {
   if (path.split("/").some((part) => part === "." || part === "..")) return false;
   return path === "/" ||
     /^\/(?:about|contact|privacy|terms|olympiads\/(?:physics|computer)|mentorship(?:\/apply)?|tutoring|exams|blog)$/.test(path) ||
-    /^\/(?:blog|exams|pages)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) ||
-    /^\/tutoring\/[1-9][0-9]*$/.test(path);
+    /^\/(?:blog|exams|pages|questions|question-sets)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) ||
+    /^\/resources\/(?:olympiad\/(?:physics|computer)|konkur\/(?:humanities|mathematics|experimental_sciences))\/items\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) ||
+    /^\/(?:tutoring|mentorship)\/[1-9][0-9]*$/.test(path);
 }
 
 function parseMentorTracks(value: string): MentorTrack[] {
@@ -135,27 +166,36 @@ export default function AdminPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const articleBodyRef = useRef<HTMLTextAreaElement>(null);
   const fields = useMemo(() => Object.keys(defaults[kind]), [kind]);
   const sections = useMemo(() => parseSections(values.sections || "[]"), [values.sections]);
   const selectedMentorTracks = useMemo(() => parseMentorTracks(values.mentor_tracks || "[]"), [values.mentor_tracks]);
   const personName = [values.first_name, values.last_name].filter(Boolean).join(" ").trim();
   const previewTitle = values.seo_title.trim() || values.title.trim() || personName;
-  const previewDescription = values.seo_description.trim() || values.excerpt.trim() || values.description.trim() || values.bio.trim() || values.specialties.trim();
+  const previewDescription = values.seo_description.trim() || values.excerpt.trim() || values.description.trim() || values.bio.trim() || values.specialties.trim() || values.prompt.trim();
   const routePath = kind === "articles" && values.slug ? "/blog/" + values.slug
     : kind === "exams" && values.slug ? "/exams/" + values.slug
     : kind === "pages" && values.slug ? pagePaths[values.slug] || "/pages/" + values.slug
     : kind === "tutors" && selected ? "/tutoring/" + selected
+    : kind === "mentors" && selected ? "/mentorship/" + selected
+    : kind === "questions" && values.slug ? "/questions/" + values.slug
+    : kind === "question-sets" && values.slug ? "/question-sets/" + values.slug
+    : kind === "resources" && values.slug ? "/resources/" + values.track + "/" + values.field + "/items/" + values.slug
     : null;
   const previewCanonical = values.canonical_path.trim() || routePath;
   const previewImage = values.og_image_url.trim() || values.cover_image_url?.trim() || values.image_url?.trim() || "";
   const recordIsPublic = kind === "mentors" || kind === "tutors"
     ? values.status === "active" && values.is_public === "true"
-    : values.status !== "draft";
+    : values.status !== "draft" && (
+      kind === "questions" || kind === "question-sets" ? values.permission_status === "approved"
+      : kind === "resources" ? values.publication_permission_status === "approved"
+      : true
+    );
   const seoWarnings: string[] = [];
   if (!previewTitle) seoWarnings.push("عنوان واقعی محتوا یا پروفایل ثبت نشده است.");
   if (!previewDescription) seoWarnings.push("توضیح واقعی یا خلاصه‌ای برای نتیجه جست‌وجو موجود نیست.");
-  if (!previewCanonical) seoWarnings.push(kind === "mentors" ? "صفحه جزئیات عمومی مشاور هنوز وجود ندارد." : "مسیر عمومی این رکورد هنوز مشخص نشده است.");
+  if (!previewCanonical) seoWarnings.push(kind === "mentors" ? "ابتدا پروفایل را ذخیره کنید تا شناسه و مسیر عمومی مشخص شود." : "مسیر عمومی این رکورد هنوز مشخص نشده است.");
   if (values.canonical_path.trim() && !safePreviewCanonical(values.canonical_path.trim())) seoWarnings.push("مسیر Canonical باید مسیر داخلی عمومی معتبر باشد.");
   if (values.robots_index !== "true") seoWarnings.push("وضعیت فعلی Noindex است.");
   if (!recordIsPublic) seoWarnings.push("این رکورد در وضعیت انتشار عمومی نیست.");
@@ -193,6 +233,7 @@ export default function AdminPage() {
   }, [kind]);
 
   function choose(row: Row) {
+    setPdfFile(null);
     setSelected(row.id);
     const next = { ...defaults[kind] };
     for (const key of fields) {
@@ -273,6 +314,17 @@ export default function AdminPage() {
       try { payload.sections = JSON.parse(values.sections || "[]"); }
       catch { setBusy(false); setError("ساختار بخش‌های صفحه معتبر نیست."); return; }
     }
+    if (kind === "question-sets") {
+      const rawIds = values.question_ids.trim();
+      const ids = rawIds ? rawIds.split(",").map((part) => Number(part.trim())) : [];
+      if (ids.some((id) => !Number.isSafeInteger(id) || id < 1)) {
+        setBusy(false); setError("شناسه سؤال‌ها باید عدد صحیح مثبت و با کاما جدا شده باشد."); return;
+      }
+      payload.question_ids = ids;
+    }
+    for (const numericField of ["year", "publication_year"]) {
+      if (numericField in values) payload[numericField] = values[numericField].trim() ? Number(values[numericField]) : null;
+    }
     if (kind === "exams" || kind === "mentors" || kind === "tutors") payload.capacity = Number(values.capacity || (kind === "exams" ? 0 : 3));
     if (kind === "exams") payload.duration_minutes = Number(values.duration_minutes || 0);
     if (kind === "mentors" || kind === "tutors") payload.is_public = values.is_public === "true";
@@ -284,6 +336,14 @@ export default function AdminPage() {
       });
       const result = await response.json().catch(() => ({})) as { detail?: string };
       if (!response.ok) throw new Error(result.detail || "ذخیره اطلاعات انجام نشد.");
+      if (kind === "resources") {
+        const savedId = selected ?? Number((result as { id?: number }).id);
+        if (!Number.isSafeInteger(savedId) || savedId < 1) throw new Error("شناسه منبع ذخیره‌شده معتبر نیست.");
+        setSelected(savedId);
+        setMessage("اطلاعات منبع ذخیره شد. برای PDF، فایل را جداگانه بارگذاری کنید؛ انتشار تا تأیید مجوز و وجود فایل ممکن نیست.");
+        await load(kind);
+        return;
+      }
       setMessage("تغییرات با موفقیت ذخیره شد.");
       setSelected(null); setValues(defaults[kind]); await load(kind);
     } catch (e) { setError(e instanceof Error ? e.message : "خطای ارتباط"); }
@@ -296,7 +356,7 @@ export default function AdminPage() {
     try {
       const response = await fetch(endpoints[kind] + "/" + selected, { method: "DELETE", credentials: "same-origin" });
       if (!response.ok) throw new Error("حذف مورد انجام نشد.");
-      setSelected(null); setValues(defaults[kind]); setMessage("مورد حذف شد."); await load(kind);
+      setPdfFile(null); setSelected(null); setValues(defaults[kind]); setMessage("مورد حذف شد."); await load(kind);
     } catch (e) { setError(e instanceof Error ? e.message : "خطای ارتباط"); }
     finally { setBusy(false); }
   }
@@ -309,13 +369,13 @@ export default function AdminPage() {
           <Link href="/admin/login" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold">ورود مدیر</Link>
         </header>
         <nav className="mb-6 flex flex-wrap gap-2">
-          {(Object.keys(labels) as Kind[]).map((item) => <button type="button" key={item} onClick={() => { setValues(defaults[item]); setSelected(null); setMessage(""); setKind(item); }} className={"rounded-xl px-4 py-3 text-sm font-bold " + (kind === item ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700")}>{labels[item]}</button>)}
+          {(Object.keys(labels) as Kind[]).map((item) => <button type="button" key={item} onClick={() => { setPdfFile(null); setValues(defaults[item]); setSelected(null); setMessage(""); setKind(item); }} className={"rounded-xl px-4 py-3 text-sm font-bold " + (kind === item ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700")}>{labels[item]}</button>)}
         </nav>
         {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         {message && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}</p>}
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,1.3fr)]">
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-extrabold">محتوای ثبت‌شده</h2><button type="button" onClick={() => { setSelected(null); setValues(defaults[kind]); setMessage(""); }} className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700">مورد جدید</button></div>
+            <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-extrabold">محتوای ثبت‌شده</h2><button type="button" onClick={() => { setPdfFile(null); setSelected(null); setValues(defaults[kind]); setMessage(""); }} className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700">مورد جدید</button></div>
             <div className="space-y-2">
               {rows.map((row) => <button type="button" key={row.id} onClick={() => choose(row)} className={"block w-full rounded-xl border p-3 text-right transition hover:border-blue-400 " + (selected === row.id ? "border-blue-500 bg-blue-50" : "border-slate-200")}>
                 <span className="block font-bold text-slate-900">{String(row.title || [row.first_name, row.last_name].filter(Boolean).join(" "))}</span><span className="mt-1 block text-xs text-slate-500">شناسه: {String(row.slug || row.id)} · {String(row.status || "ثبت‌شده")}</span>
@@ -335,10 +395,10 @@ export default function AdminPage() {
                     <p className="mb-4 text-xs leading-6 text-slate-500">مقادیر اختیاری را فقط بر اساس اطلاعات واقعی محتوا وارد کنید. فیلدهای خالی از عنوان، خلاصه و تصویر همین رکورد استفاده می‌کنند.</p>
                     <div className="grid gap-4 sm:grid-cols-2">
                       {seoFields.map((seoField) => {
-                        if (kind === "mentors" && seoField === "canonical_path") return null;
+                        if (kind === "mentors" && seoField === "canonical_path" && !selected) return null;
                         const longField = ["seo_description", "og_description", "focus_terms"].includes(seoField);
                         const isRobots = seoField === "robots_index" || seoField === "robots_follow";
-                        const disabledField = (kind === "mentors" && seoField === "robots_index") || (kind === "tutors" && seoField === "canonical_path" && !selected);
+                        const disabledField = (kind === "mentors" && !selected && (seoField === "robots_index" || seoField === "canonical_path")) || (kind === "tutors" && seoField === "canonical_path" && !selected);
                         return (
                           <label key={seoField} className={"block text-sm font-semibold text-slate-700 " + (longField || seoField === "og_image_url" ? "sm:col-span-2" : "")}>
                             <span className="mb-1 block">{fieldNames[seoField] || seoField}</span>
@@ -352,7 +412,7 @@ export default function AdminPage() {
                             ) : longField ? (
                               <textarea rows={3} value={values[seoField] ?? ""} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5" />
                             ) : (
-                              <input value={values[seoField] ?? ""} disabled={disabledField} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} dir={seoField === "canonical_path" || seoField === "og_image_url" ? "ltr" : "auto"} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100 disabled:text-slate-400" placeholder={seoField === "canonical_path" && kind === "tutors" ? "پس از ذخیره و ایجاد شناسه فعال می‌شود" : ""} />
+                              <input value={values[seoField] ?? ""} disabled={disabledField} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} dir={seoField === "canonical_path" || seoField === "og_image_url" ? "ltr" : "auto"} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100 disabled:text-slate-400" placeholder={seoField === "canonical_path" && (kind === "tutors" || kind === "mentors") ? "پس از ذخیره و ایجاد شناسه فعال می‌شود" : ""} />
                             )}
                             {["seo_title", "seo_description", "og_title", "og_description"].includes(seoField) && <span className="mt-1 block text-[11px] font-normal text-slate-500">{(values[seoField] || "").length.toLocaleString("fa-IR")} نویسه؛ شمارنده راهنماست و محدودیت قطعی موتور جست‌وجو نیست.</span>}
                             {seoField === "canonical_path" && <span className="mt-1 block text-[11px] font-normal text-slate-500">فقط مسیر عمومی داخلی متناظر با همین رکورد پذیرفته می‌شود.</span>}
@@ -364,7 +424,7 @@ export default function AdminPage() {
                                 {values.og_image_url && <img src={values.og_image_url} alt={values.og_image_alt || ""} className="mt-3 max-h-36 rounded-lg object-contain" />}
                               </>
                             )}
-                            {disabledField && <span className="mt-1 block text-[11px] font-normal text-amber-700">{kind === "mentors" ? "تا زمان ایجاد صفحه جزئیات عمومی مشاور، Noindex اجباری است." : "ابتدا رکورد مدرس را ذخیره کنید تا مسیر پروفایل مشخص شود."}</span>}
+                            {disabledField && <span className="mt-1 block text-[11px] font-normal text-amber-700">{kind === "mentors" ? "ابتدا پروفایل را ذخیره کنید تا شناسه و مسیر عمومی مشخص شود." : "ابتدا رکورد مدرس را ذخیره کنید تا مسیر پروفایل مشخص شود."}</span>}
                           </label>
                         );
                       })}
@@ -382,7 +442,7 @@ export default function AdminPage() {
                         {seoWarnings.length ? <ul className="space-y-2 text-xs leading-6 text-amber-800">{seoWarnings.map((warning) => <li key={warning}>• {warning}</li>)}</ul> : <p className="text-xs text-emerald-700">هشدار قابل اصلاحی شناسایی نشد.</p>}
                       </section>
                     </div>
-                    {kind === "mentors" && <p className="mt-3 text-xs leading-6 text-amber-800">مشخصات سئو ذخیره می‌شود؛ خروجی HTML اختصاصی پس از ایجاد مسیر جزئیات عمومی مشاور فعال خواهد شد.</p>}
+                    {kind === "mentors" && <p className="mt-3 text-xs leading-6 text-slate-500">برای رکورد جدید ابتدا پروفایل را ذخیره کنید؛ سپس Canonical و Index را روی شناسه قطعی همین پروفایل تنظیم کنید.</p>}
                   </fieldset>
                 );
                 if (seoFields.includes(field)) return null;
@@ -440,33 +500,124 @@ export default function AdminPage() {
                     </div>
                   </div>
                 );
-                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "teaching_topics", "teaching_method"].includes(field);
+                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "teaching_topics", "teaching_method", "prompt", "solution_explanation", "permission_note"].includes(field);
                 const choices: Record<string, string[]> = {
                   status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : ["draft", "published"],
-                  field: kind === "mentors" ? ["", "physics", "computer"] : ["physics", "computer"],
+                  field: kind === "mentors" ? ["", "physics", "computer"] :
+                    ["questions", "question-sets", "resources"].includes(kind)
+                      ? values.track === "konkur" ? ["humanities", "mathematics", "experimental_sciences"] : ["physics", "computer"]
+                      : ["physics", "computer"],
+                  track: ["olympiad", "konkur"],
+                  difficulty: ["introductory", "intermediate", "advanced"],
+                  question_type: ["short_answer", "multiple_choice", "calculation", "proof", "other"],
+                  solution_status: ["draft", "published"],
+                  resource_type: ["book", "pdf"],
+                  permission_status: ["unknown", "under_review", "approved", "rejected", "revoked"],
+                  publication_permission_status: ["unknown", "under_review", "approved", "rejected", "revoked"],
                   is_public: ["true", "false"],
                   layout: ["standard", "wide", "narrow", "split"],
                 };
                 const choiceLabels: Record<string, Record<string, string>> = {
-                  field: { "": "بدون رشته علمی مستقل", physics: "فیزیک", computer: "کامپیوتر" },
+                  field: {
+                    "": "بدون رشته علمی مستقل",
+                    physics: "فیزیک",
+                    computer: "کامپیوتر",
+                    humanities: "علوم انسانی",
+                    mathematics: "ریاضی",
+                    experimental_sciences: "علوم تجربی",
+                  },
+                  track: { olympiad: "المپیاد", konkur: "کنکور" },
+                  difficulty: { introductory: "مقدماتی", intermediate: "متوسط", advanced: "پیشرفته" },
+                  question_type: {
+                    short_answer: "پاسخ کوتاه",
+                    multiple_choice: "چندگزینه‌ای",
+                    calculation: "محاسباتی",
+                    proof: "اثبات",
+                    other: "سایر",
+                  },
+                  solution_status: { draft: "پیش‌نویس", published: "منتشرشده" },
+                  resource_type: { book: "کتاب", pdf: "فایل PDF" },
+                  permission_status: {
+                    unknown: "نامشخص",
+                    under_review: "در حال بررسی",
+                    approved: "تأییدشده",
+                    rejected: "ردشده",
+                    revoked: "لغوشده",
+                  },
+                  publication_permission_status: {
+                    unknown: "نامشخص",
+                    under_review: "در حال بررسی",
+                    approved: "تأییدشده",
+                    rejected: "ردشده",
+                    revoked: "لغوشده",
+                  },
                 };
                 const options = choices[field];
                 const imageField = ["cover_image_url", "image_url"].includes(field);
                 return <label key={field} className={"block text-sm font-semibold text-slate-700 " + (long || imageField ? "sm:col-span-2" : "")}><span className="mb-1 block">{fieldNames[field] || field}</span>
-                  {options ? <select value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">{options.map((option) => <option key={option || "none"} value={option}>{choiceLabels[field]?.[option] || option}</option>)}</select> :
+                  {options ? <select value={values[field] ?? ""} onChange={(e) => setValues((v) => ({
+                    ...v,
+                    [field]: e.target.value,
+                    ...(field === "track" && ["questions", "question-sets", "resources"].includes(kind)
+                      ? { field: e.target.value === "konkur" ? "humanities" : "physics" }
+                      : {}),
+                  }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">{options.map((option) => <option key={option || "none"} value={option}>{choiceLabels[field]?.[option] || option}</option>)}</select> :
                   long ? <>{field === "body" && <div className="mb-2 flex flex-wrap gap-1"><button type="button" onClick={() => formatArticle("**")} className="rounded-md border px-2 py-1 text-xs">Bold</button><button type="button" onClick={() => formatArticle("*")} className="rounded-md border px-2 py-1 text-xs">Italic</button><button type="button" onClick={() => formatArticle("\n## ")} className="rounded-md border px-2 py-1 text-xs">Heading</button><button type="button" onClick={() => formatArticle("\n- ")} className="rounded-md border px-2 py-1 text-xs">List</button></div>}<textarea ref={field === "body" ? articleBodyRef : undefined} rows={field === "body" || field === "content" ? 10 : 4} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" /></> :
-                  <input type={field === "duration_minutes" || field === "capacity" ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
+                  <input type={["duration_minutes", "capacity", "year", "publication_year"].includes(field) ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
                   {field === "slug" && kind === "pages" && <p className="mt-1 text-xs leading-6 text-blue-700">شناسه‌های ویژه برای ویرایش مسیرهای فعلی: home، about، contact، mentorship، tutoring، exams، blog، privacy، terms، olympiad-physics، olympiad-computer. سایر شناسه‌ها در مسیر /pages/ نمایش داده می‌شوند.</p>}
                   {imageField && <><input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, (url) => setValues((v) => ({ ...v, [field]: url }))); }} /><p className="mt-1 text-xs text-slate-500">JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت.</p></>}
                   {imageField && values[field] && <img src={values[field]} alt={(field === "cover_image_url" ? values.cover_image_alt : values.image_alt) || ""} className="mt-3 max-h-44 rounded-xl object-contain" />}
                 </label>;
               })}
+              {kind === "resources" && values.resource_type === "pdf" && (
+                <fieldset className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <legend className="px-2 text-sm font-bold text-slate-700">فایل PDF</legend>
+                  <p className="mb-3 text-xs leading-6 text-slate-600">ابتدا منبع را ذخیره کنید. سپس فایل PDF را بارگذاری کنید. فایل فقط پس از تأیید مجوز و انتشار رکورد در دسترس عموم قرار می‌گیرد.</p>
+                  <input
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    disabled={!selected || busy}
+                    onChange={(event) => setPdfFile(event.target.files?.[0] || null)}
+                    className="block w-full text-sm disabled:opacity-50"
+                  />
+                  {pdfFile ? <p className="mt-2 text-xs text-slate-600">فایل انتخاب‌شده: {pdfFile.name}</p> : null}
+                  {selected ? (
+                    <button
+                      type="button"
+                      disabled={busy || !pdfFile}
+                      onClick={async () => {
+                        if (!selected || !pdfFile) return;
+                        setBusy(true); setError(""); setMessage("");
+                        try {
+                          const form = new FormData();
+                          form.append("file", pdfFile);
+                          const response = await fetch(endpoints.resources + "/" + selected + "/pdf", {
+                            method: "PUT", credentials: "same-origin", body: form,
+                          });
+                          const result = await response.json().catch(() => ({})) as { detail?: string };
+                          if (!response.ok) throw new Error(result.detail || "بارگذاری PDF ناموفق بود.");
+                          setPdfFile(null);
+                          setMessage("فایل PDF بارگذاری شد. برای انتشار، وضعیت مجوز را تأیید و رکورد را ذخیره کنید.");
+                          await load("resources");
+                        } catch (cause) {
+                          setError(cause instanceof Error ? cause.message : "خطا در بارگذاری PDF");
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                      className="mt-3 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+                    >
+                      بارگذاری فایل برای این منبع
+                    </button>
+                  ) : <p className="mt-2 text-xs text-amber-700">برای فعال شدن بارگذاری، ابتدا رکورد منبع را ذخیره کنید.</p>}
+                </fieldset>
+              )}
               {kind === "articles" && <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="mb-2 text-sm font-bold text-slate-700">پیش‌نمایش نوشتار</p><div className="mb-2 text-lg font-extrabold text-slate-900">{values.title || "عنوان مقاله"}</div>{values.body ? <MarkdownContent source={values.body} /> : <p className="text-sm leading-8 text-slate-600">متن مقاله پس از نوشتن در این بخش پیش‌نمایش داده می‌شود.</p>}</div>}
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <button disabled={busy} className="rounded-xl bg-blue-700 px-5 py-3 font-bold text-white disabled:opacity-50">{busy ? "در حال انجام..." : selected ? "ذخیره تغییرات" : "ایجاد و ذخیره"}</button>
-                {kind === "pages" && values.slug && <Link href={pagePaths[values.slug] || "/pages/" + values.slug} target="_blank" rel="noreferrer" className="rounded-xl border border-slate-300 px-5 py-3 font-bold">مشاهده صفحه عمومی</Link>}
+                {(kind === "pages" && values.slug || (kind === "mentors" || kind === "tutors") && selected || kind === "questions" && values.slug || kind === "question-sets" && values.slug || kind === "resources" && selected) && <Link href={kind === "pages" ? pagePaths[values.slug] || "/pages/" + values.slug : kind === "mentors" ? "/mentorship/" + selected : kind === "tutors" ? "/tutoring/" + selected : kind === "questions" ? "/questions/" + values.slug : kind === "question-sets" ? "/question-sets/" + values.slug : "/resources/" + values.track + "/" + values.field + "/items/" + values.slug} target="_blank" rel="noreferrer" className="rounded-xl border border-slate-300 px-5 py-3 font-bold">مشاهده صفحه عمومی</Link>}
                 {selected && <button type="button" disabled={busy} onClick={() => void removeSelected()} className="rounded-xl border border-red-200 px-5 py-3 font-bold text-red-700 disabled:opacity-50">حذف مورد</button>}
-                <button type="button" onClick={() => { setSelected(null); setValues(defaults[kind]); }} className="rounded-xl border border-slate-300 px-5 py-3 font-bold">پاک‌کردن فرم</button>
+                <button type="button" onClick={() => { setPdfFile(null); setSelected(null); setValues(defaults[kind]); }} className="rounded-xl border border-slate-300 px-5 py-3 font-bold">پاک‌کردن فرم</button>
               </div>
             </form>
             <p className="mt-4 text-xs leading-6 text-slate-500">تصویرها در فضای ذخیره‌سازی ماندگار چکاد نگهداری می‌شوند. پیش از انتشار، محتوا و لینک‌ها را بازبینی کنید. فقط مدیر احراز هویت‌شده به عملیات ایجاد، ویرایش، حذف و بارگذاری دسترسی دارد.</p>

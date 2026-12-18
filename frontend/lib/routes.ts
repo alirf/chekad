@@ -11,6 +11,13 @@ export const ROUTE_REGISTRY = [
   { path: "/olympiads/computer", access: "public", description: "المپیاد کامپیوتر" },
   { path: "/mentorship", access: "public", description: "منتورینگ" },
   { path: "/mentorship/apply", access: "public", description: "درخواست منتورینگ" },
+  { path: "/mentorship/[id]", access: "public", description: "پروفایل مشاور" },
+  { path: "/questions", access: "public", description: "بانک سؤال" },
+  { path: "/question-sets", access: "public", description: "فهرست مجموعه سؤال‌ها" },
+  { path: "/questions/[slug]", access: "public", description: "سؤال" },
+  { path: "/question-sets/[slug]", access: "public", description: "مجموعه سؤال" },
+  { path: "/resources", access: "public", description: "مرکز منابع" },
+  { path: "/resources/[track]/[field]/items/[slug]", access: "public", description: "جزئیات منبع" },
   { path: "/tutoring", access: "public", description: "کلاس خصوصی" },
   { path: "/tutoring/[id]", access: "public", description: "پروفایل مدرس" },
   { path: "/exams", access: "public", description: "فهرست آزمون‌ها" },
@@ -66,6 +73,7 @@ export const sitePaths = {
   exam: (slug: string) => `/exams/${slug}`,
   page: (slug: string) => `/pages/${slug}`,
   tutor: (id: number) => `/tutoring/${id}`,
+  mentor: (id: number) => `/mentorship/${id}`,
 } as const;
 
 

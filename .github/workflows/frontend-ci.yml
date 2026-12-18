@@ -216,6 +216,7 @@ jobs:
               assert "upstream auth_up" not in config, name
               assert "rewrite ^/api/auth/(.*)$ /$1 break;" in config, name
               assert "proxy_pass http://$auth_backend;" in config, name
+              assert "location /api/content/" in config and "client_max_body_size 26m;" in config, name
 
           next_config = Path("frontend/next.config.js").read_text(encoding="utf-8")
           assert 'source: "/api/auth/:path*"' in next_config

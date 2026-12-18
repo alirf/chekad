@@ -92,10 +92,17 @@ function MentorCard({ person }: { person: PublicPerson }) {
       )}
       <div className="mentor-directory-card-footer">
         <Link
+          href={"/mentorship/" + person.id}
+          aria-label={"مشاهده پروفایل " + name}
+        >
+          مشاهده پروفایل <span aria-hidden="true">←</span>
+        </Link>
+        <Link
           href="/mentorship/apply"
           aria-label={"ثبت درخواست مشاوره برای " + name}
+          className="mentor-directory-apply-link"
         >
-          شروع درخواست <span aria-hidden="true">←</span>
+          شروع درخواست
         </Link>
         <small>پس از بررسی درخواست، گزینه‌های متناسب معرفی می‌شوند.</small>
       </div>

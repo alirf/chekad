@@ -110,7 +110,7 @@ def is_allowed_canonical_path(value: str) -> bool:
         return True
     if re.fullmatch(r"/(?:blog|exams|pages)/[a-z0-9]+(?:-[a-z0-9]+)*", value):
         return True
-    return bool(re.fullmatch(r"/tutoring/[1-9][0-9]*", value))
+    return bool(re.fullmatch(r"/(?:tutoring|mentorship)/[1-9][0-9]*", value))
 
 
 class SEOInput(BaseModel):
@@ -177,18 +177,22 @@ class SEOInput(BaseModel):
         return result
 
 
-def person_dict(person, *, include_focus_terms: bool = False):
-    data = {
-        key: getattr(person, key, None)
-        for key in (
-            "id", "first_name", "last_name", "field", "bio", "achievements",
-            "specialties", "experience", "image_url", "image_alt", "medals", "education",
-            "teaching_topics", "teaching_method", "sample_lesson_title", "sample_lesson_url",
-            "mentor_track", "capacity", "current_load", "status", "is_public",
-            "seo_title", "seo_description", "canonical_path", "robots_index", "robots_follow",
-            "og_title", "og_description", "og_image_url", "og_image_alt",
-        )
-    }
+def person_dict(
+    person,
+    *,
+    include_focus_terms: bool = False,
+    include_admin_fields: bool = False,
+):
+    fields = [
+        "id", "first_name", "last_name", "field", "bio", "achievements",
+        "specialties", "experience", "image_url", "image_alt", "medals", "education",
+        "teaching_topics", "teaching_method", "sample_lesson_title", "sample_lesson_url",
+        "mentor_track", "seo_title", "seo_description", "canonical_path", "robots_index",
+        "robots_follow", "og_title", "og_description", "og_image_url", "og_image_alt",
+    ]
+    if include_admin_fields:
+        fields.extend(["capacity", "current_load", "status", "is_public"])
+    data = {key: getattr(person, key, None) for key in fields}
     data["seo_updated_at"] = getattr(person, "updated_at", None)
     if include_focus_terms:
         data["focus_terms"] = getattr(person, "focus_terms", []) or []
@@ -237,10 +241,13 @@ class MentorInput(PersonInput):
 
     @model_validator(mode="after")
     def validate_mentor_indexing(self):
-        if self.canonical_path:
-            raise ValueError("برای مشاور هنوز مسیر جزئیات عمومی مستقل تعریف نشده است.")
+        if self.canonical_path and not re.fullmatch(r"/mentorship/[1-9][0-9]*", self.canonical_path):
+            raise ValueError("Canonical مشاور باید مسیر عمومی پروفایل خودش باشد.")
         if self.robots_index:
-            raise ValueError("تا زمان ایجاد مسیر جزئیات عمومی مشاور، ایندکس آن مجاز نیست.")
+            if not self.is_public or self.status != "active":
+                raise ValueError("فقط پروفایل مشاور فعال و عمومی می‌تواند ایندکس شود.")
+            if not self.canonical_path:
+                raise ValueError("برای ایندکس پروفایل مشاور باید Canonical آن ثبت شده باشد.")
         return self
 
     @field_validator("mentor_tracks")
@@ -448,19 +455,21 @@ def admin_mentors(db: Session = Depends(get_db), _: dict = Depends(require_admin
         .order_by(models.Mentor.id.desc())
         .all()
     )
-    return [person_dict(person, include_focus_terms=True) for person in rows]
+    return [person_dict(person, include_focus_terms=True, include_admin_fields=True) for person in rows]
 
 
 @app.post("/admin/mentors", status_code=201)
 def create_mentor(payload: MentorInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     safe_image(payload.image_url)
+    if payload.canonical_path or payload.robots_index:
+        raise HTTPException(422, "پروفایل مشاور پس از ایجاد شناسه قابل ایندکس می‌شود.")
     codes = resolve_track_codes(payload)
     row = models.Mentor(**payload.model_dump(exclude={"mentor_tracks"}))
     db.add(row)
     assign_mentor_tracks(db, row, codes)
     db.commit()
     db.refresh(row)
-    return person_dict(row, include_focus_terms=True)
+    return person_dict(row, include_focus_terms=True, include_admin_fields=True)
 
 
 @app.put("/admin/mentors/{person_id}")
@@ -470,12 +479,14 @@ def update_mentor(person_id: int, payload: MentorInput, db: Session = Depends(ge
     row = db.get(models.Mentor, person_id)
     if not row:
         raise HTTPException(404, "mentor not found")
+    if payload.canonical_path and payload.canonical_path != f"/mentorship/{person_id}":
+        raise HTTPException(422, "Canonical مشاور باید مسیر عمومی همین پروفایل باشد.")
     for key, value in payload.model_dump(exclude={"mentor_tracks"}).items():
         setattr(row, key, value)
     assign_mentor_tracks(db, row, codes)
     db.commit()
     db.refresh(row)
-    return person_dict(row, include_focus_terms=True)
+    return person_dict(row, include_focus_terms=True, include_admin_fields=True)
 
 
 @app.delete("/admin/mentors/{person_id}")
@@ -490,7 +501,7 @@ def delete_mentor(person_id: int, db: Session = Depends(get_db), _: dict = Depen
 
 @app.get("/admin/tutors")
 def admin_tutors(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-    return [person_dict(person, include_focus_terms=True) for person in db.query(models.Tutor).order_by(models.Tutor.id.desc()).all()]
+    return [person_dict(person, include_focus_terms=True, include_admin_fields=True) for person in db.query(models.Tutor).order_by(models.Tutor.id.desc()).all()]
 
 
 @app.post("/admin/tutors", status_code=201)
@@ -503,7 +514,7 @@ def create_tutor(payload: TutorInput, db: Session = Depends(get_db), _: dict = D
     db.add(row)
     db.commit()
     db.refresh(row)
-    return person_dict(row, include_focus_terms=True)
+    return person_dict(row, include_focus_terms=True, include_admin_fields=True)
 
 
 @app.put("/admin/tutors/{person_id}")
@@ -519,7 +530,7 @@ def update_tutor(person_id: int, payload: TutorInput, db: Session = Depends(get_
         setattr(row, key, value)
     db.commit()
     db.refresh(row)
-    return person_dict(row, include_focus_terms=True)
+    return person_dict(row, include_focus_terms=True, include_admin_fields=True)
 
 
 @app.delete("/admin/tutors/{person_id}")

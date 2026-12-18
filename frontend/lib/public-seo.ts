@@ -42,16 +42,17 @@ export function canonicalUrl(pathname: string, origin = getPublicSiteOrigin()): 
 const PUBLIC_STATIC_PATHS = new Set([
   "/", "/about", "/contact", "/privacy", "/terms",
   "/olympiads/physics", "/olympiads/computer",
-  "/mentorship", "/mentorship/apply", "/tutoring",
+  "/mentorship", "/mentorship/apply", "/tutoring", "/questions", "/question-sets", "/resources",
   "/exams", "/blog", "/register", "/login", "/verify",
   "/mentor/login", "/teacher/login", "/admin/login",
 ]);
 
 export function isPublicCanonicalPath(pathname: string): boolean {
   if (PUBLIC_STATIC_PATHS.has(pathname)) return true;
-  if (/^\/(?:blog|exams)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) return true;
+  if (/^\/(?:blog|exams|questions|question-sets)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) return true;
   if (/^\/pages\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) return true;
-  return /^\/tutoring\/[1-9][0-9]*$/.test(pathname);
+  if (/^\/resources\/(?:olympiad\/(?:physics|computer)|konkur\/(?:humanities|mathematics|experimental_sciences))\/items\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) return true;
+  return /^\/(?:tutoring|mentorship)\/[1-9][0-9]*$/.test(pathname);
 }
 
 
@@ -59,8 +60,8 @@ export function isPublicCanonicalPath(pathname: string): boolean {
 // Keeping them out of the root fallback lets a missing-content 404 omit Canonical.
 export function isRootCanonicalPath(pathname: string): boolean {
   const segments = pathname.split("/");
-  const isTutorDetail = segments.length === 3 &&
-    segments[1] === "tutoring" &&
+  const isPersonDetail = segments.length === 3 &&
+    (segments[1] === "tutoring" || segments[1] === "mentorship") &&
     /^[1-9][0-9]*$/.test(segments[2]);
-  return PUBLIC_STATIC_PATHS.has(pathname) || isTutorDetail;
+  return PUBLIC_STATIC_PATHS.has(pathname) || isPersonDetail;
 }

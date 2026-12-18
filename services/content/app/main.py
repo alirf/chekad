@@ -199,13 +199,18 @@ def is_allowed_public_route_path(value: str) -> bool:
         "/olympiads/computer", "/mentorship", "/mentorship/apply", "/tutoring",
         "/exams", "/blog",
     }
-    if value in static_paths:
+    if value in static_paths | {"/questions", "/question-sets", "/resources"}:
         return True
-    if re.fullmatch(r"/(?:blog|exams|pages)/[a-z0-9]+(?:-[a-z0-9]+)*", value):
+    if re.fullmatch(r"/(?:blog|exams|pages|questions|question-sets)/[a-z0-9]+(?:-[a-z0-9]+)*", value):
         return True
     if value in {"/resources/physics", "/resources/computer"}:
         return True
-    return bool(re.fullmatch(r"/tutoring/[1-9][0-9]*", value))
+    if re.fullmatch(r"/(?:tutoring|mentorship)/[1-9][0-9]*", value):
+        return True
+    return bool(re.fullmatch(
+        r"/resources/(?:olympiad/(?:physics|computer)|konkur/(?:humanities|mathematics|experimental_sciences))/items/[a-z0-9]+(?:-[a-z0-9]+)*",
+        value,
+    ))
 
 
 def page_path_for_slug(slug: str) -> str:
@@ -302,6 +307,136 @@ class ExamInput(SEOInput):
         if not (safe_path or safe_https):
             raise ValueError("لینک ثبت‌نام باید HTTPS یا مسیر داخلی معتبر باشد.")
         return value
+
+
+
+
+RESOURCE_FIELDS_BY_TRACK = {
+    "olympiad": {"physics", "computer"},
+    "konkur": {"humanities", "mathematics", "experimental_sciences"},
+}
+
+
+def validate_resource_taxonomy(track: str, field: str) -> None:
+    if field not in RESOURCE_FIELDS_BY_TRACK.get(track, set()):
+        raise ValueError("ترکیب مسیر آموزشی و گروه/رشته معتبر نیست.")
+
+
+def resource_item_path(track: str, field: str, slug: str) -> str:
+    return f"/resources/{track}/{field}/items/{slug}"
+
+
+class SampleQuestionInput(SEOInput):
+    slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    title: str = Field(min_length=1, max_length=240)
+    prompt: str = Field(min_length=1, max_length=30000)
+    track: Literal["olympiad", "konkur"]
+    field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"]
+    topic: str = Field(min_length=1, max_length=160)
+    difficulty: Literal["introductory", "intermediate", "advanced"] = "intermediate"
+    question_type: Literal["short_answer", "multiple_choice", "calculation", "proof", "other"] = "short_answer"
+    year: int | None = Field(default=None, ge=1900, le=2200)
+    stage: str | None = Field(default=None, max_length=80)
+    source_owner: str = Field(min_length=1, max_length=200)
+    source_reference: str | None = Field(default=None, max_length=1000)
+    permission_status: Literal["unknown", "under_review", "approved", "rejected", "revoked"] = "unknown"
+    permission_note: str | None = Field(default=None, max_length=3000)
+    solution_explanation: str | None = Field(default=None, max_length=30000)
+    solution_status: Literal["draft", "published"] = "draft"
+    status: Literal["draft", "published"] = "draft"
+
+    @model_validator(mode="after")
+    def validate_question_publication(self):
+        validate_resource_taxonomy(self.track, self.field)
+        if self.canonical_path and self.canonical_path != f"/questions/{self.slug}":
+            raise ValueError("Canonical سؤال باید مسیر همین سؤال باشد.")
+        if self.status == "draft" and self.robots_index:
+            raise ValueError("سؤال پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        if self.status == "published" and self.permission_status != "approved":
+            raise ValueError("انتشار سؤال بدون تأیید حقوق انتشار مجاز نیست.")
+        if self.permission_status == "approved" and not (self.permission_note and self.permission_note.strip()):
+            raise ValueError("برای تأیید حقوق سؤال باید یادداشت مستند مجوز ثبت شود.")
+        if self.robots_index and self.permission_status != "approved":
+            raise ValueError("سؤال بدون تأیید حقوق انتشار نمی‌تواند ایندکس شود.")
+        if self.solution_status == "published" and not self.solution_explanation:
+            raise ValueError("برای انتشار راه‌حل، متن راه‌حل لازم است.")
+        return self
+
+
+class QuestionSetInput(SEOInput):
+    slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    title: str = Field(min_length=1, max_length=240)
+    description: str = Field(default="", max_length=5000)
+    track: Literal["olympiad", "konkur"]
+    field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"]
+    topic: str | None = Field(default=None, max_length=160)
+    question_ids: list[int] = Field(default_factory=list, max_length=100)
+    permission_status: Literal["unknown", "under_review", "approved", "rejected", "revoked"] = "unknown"
+    permission_note: str | None = Field(default=None, max_length=3000)
+    status: Literal["draft", "published"] = "draft"
+
+    @model_validator(mode="after")
+    def validate_set_publication(self):
+        validate_resource_taxonomy(self.track, self.field)
+        if self.canonical_path and self.canonical_path != f"/question-sets/{self.slug}":
+            raise ValueError("Canonical مجموعه سؤال باید مسیر همین مجموعه باشد.")
+        if self.status == "draft" and self.robots_index:
+            raise ValueError("مجموعه سؤال پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        if self.status == "published" and self.permission_status != "approved":
+            raise ValueError("انتشار مجموعه سؤال بدون تأیید حقوق انتشار مجاز نیست.")
+        if self.permission_status == "approved" and not (self.permission_note and self.permission_note.strip()):
+            raise ValueError("برای تأیید حقوق مجموعه سؤال باید یادداشت مستند ثبت شود.")
+        if self.robots_index and self.permission_status != "approved":
+            raise ValueError("مجموعه سؤال بدون تأیید حقوق انتشار نمی‌تواند ایندکس شود.")
+        if len(set(self.question_ids)) != len(self.question_ids):
+            raise ValueError("شناسه سؤال تکراری در مجموعه مجاز نیست.")
+        return self
+
+
+class LearningResourceInput(SEOInput):
+    slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    title: str = Field(min_length=1, max_length=240)
+    description: str = Field(default="", max_length=10000)
+    track: Literal["olympiad", "konkur"]
+    field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"]
+    topic: str | None = Field(default=None, max_length=160)
+    resource_type: Literal["book", "pdf"] = "book"
+    author: str | None = Field(default=None, max_length=200)
+    publisher: str | None = Field(default=None, max_length=200)
+    publication_year: int | None = Field(default=None, ge=1450, le=2200)
+    isbn: str | None = Field(default=None, max_length=32)
+    language: str | None = Field(default=None, max_length=40)
+    publication_permission_status: Literal["unknown", "under_review", "approved", "rejected", "revoked"] = "unknown"
+    permission_reference: str | None = Field(default=None, max_length=1000)
+    permission_note: str | None = Field(default=None, max_length=3000)
+    status: Literal["draft", "published"] = "draft"
+
+    @field_validator("permission_reference")
+    @classmethod
+    def validate_permission_reference(cls, value):
+        if value:
+            parsed = urlsplit(value)
+            if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+                raise ValueError("مرجع مجوز باید یک نشانی HTTPS معتبر باشد.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_resource_publication(self):
+        validate_resource_taxonomy(self.track, self.field)
+        if self.canonical_path and self.canonical_path != resource_item_path(self.track, self.field, self.slug):
+            raise ValueError("Canonical منبع باید مسیر همین منبع باشد.")
+        if self.status == "draft" and self.robots_index:
+            raise ValueError("منبع پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        if self.status == "published" and self.publication_permission_status != "approved":
+            raise ValueError("انتشار کتاب/PDF بدون تأیید صریح مجوز مجاز نیست.")
+        if self.publication_permission_status == "approved" and not (
+            (self.permission_reference and self.permission_reference.strip())
+            or (self.permission_note and self.permission_note.strip())
+        ):
+            raise ValueError("برای تأیید مجوز منبع باید مرجع یا یادداشت مستند ثبت شود.")
+        if self.robots_index and self.publication_permission_status != "approved":
+            raise ValueError("منبع بدون تأیید مجوز نمی‌تواند ایندکس شود.")
+        return self
 
 
 def image_url_is_safe(value: str | None) -> None:
@@ -1424,3 +1559,407 @@ def student_exam_calendar(
             "status": exam.status,
         })
     return {"items": items, "total": len(items)}
+
+
+
+# Editorial question bank and rights-managed book/PDF resources.
+MAX_PDF_BYTES = 25 * 1024 * 1024
+
+
+def question_dict(row: models.SampleQuestion, *, include_focus_terms: bool = False, public: bool = False):
+    data = {
+        key: getattr(row, key)
+        for key in (
+            "id", "slug", "title", "prompt", "track", "field", "topic", "difficulty",
+            "question_type", "year", "stage", "source_owner", "source_reference",
+            "status", "solution_explanation",
+        )
+    }
+    if public and row.solution_status != "published":
+        data.pop("solution_explanation", None)
+    if not public:
+        data.update({
+            "permission_status": row.permission_status,
+            "permission_note": row.permission_note,
+            "solution_status": row.solution_status,
+        })
+    data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    return data
+
+
+def question_set_ids(db: Session, set_id: int) -> list[int]:
+    rows = (
+        db.query(models.QuestionSetItem)
+        .filter_by(question_set_id=set_id)
+        .order_by(models.QuestionSetItem.position)
+        .all()
+    )
+    return [row.question_id for row in rows]
+
+
+def question_set_dict(row: models.QuestionSet, db: Session, *, include_focus_terms: bool = False, public: bool = False):
+    data = {
+        key: getattr(row, key)
+        for key in ("id", "slug", "title", "description", "track", "field", "topic", "status")
+    }
+    ids = question_set_ids(db, row.id)
+    if not public:
+        data["question_ids"] = ids
+        data["permission_status"] = row.permission_status
+        data["permission_note"] = row.permission_note
+    else:
+        public_rows = db.query(models.SampleQuestion).filter(
+            models.SampleQuestion.id.in_(ids),
+            models.SampleQuestion.status == "published",
+            models.SampleQuestion.permission_status == "approved",
+        ).all() if ids else []
+        by_id = {question.id: question for question in public_rows}
+        data["questions"] = [
+            question_dict(by_id[question_id], public=True)
+            for question_id in ids if question_id in by_id
+        ]
+    data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    return data
+
+
+def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = False, public: bool = False):
+    keys = (
+        "id", "slug", "title", "description", "track", "field", "topic", "resource_type",
+        "author", "publisher", "publication_year", "isbn", "language", "status",
+    )
+    data = {key: getattr(row, key) for key in keys}
+    if not public:
+        data.update({
+            "publication_permission_status": row.publication_permission_status,
+            "permission_reference": row.permission_reference,
+            "permission_note": row.permission_note,
+            "pdf_attached": bool(row.pdf_storage_key),
+        })
+    elif row.resource_type == "pdf" and row.pdf_storage_key:
+        data["download_url"] = f"/api/content/resources/{row.slug}/download"
+    data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    return data
+
+
+def require_published_questions(db: Session, ids: list[int]) -> list[models.SampleQuestion]:
+    if not ids:
+        return []
+    found = db.query(models.SampleQuestion).filter(models.SampleQuestion.id.in_(ids)).all()
+    if len(found) != len(ids):
+        raise HTTPException(422, "یکی از سؤال‌های انتخاب‌شده وجود ندارد.")
+    return found
+
+
+def public_question_query(db: Session):
+    return db.query(models.SampleQuestion).filter(
+        models.SampleQuestion.status == "published",
+        models.SampleQuestion.permission_status == "approved",
+    )
+
+
+@app.get("/questions")
+def public_questions(
+    track: str | None = None,
+    field: str | None = None,
+    topic: str | None = None,
+    db: Session = Depends(get_db),
+):
+    query = public_question_query(db)
+    if track or field:
+        if not track or not field:
+            raise HTTPException(422, "فیلتر مسیر آموزشی و گروه/رشته باید هم‌زمان ارائه شوند.")
+        try:
+            validate_resource_taxonomy(track, field)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        query = query.filter_by(track=track, field=field)
+    if topic:
+        query = query.filter(models.SampleQuestion.topic == topic)
+    return [question_dict(row, public=True) for row in query.order_by(models.SampleQuestion.updated_at.desc()).all()]
+
+
+@app.get("/questions/{slug}")
+def public_question(slug: str, db: Session = Depends(get_db)):
+    row = public_question_query(db).filter_by(slug=slug).first()
+    if not row:
+        raise HTTPException(404, "question not found")
+    return question_dict(row, public=True)
+
+
+def is_public_question_set(row: models.QuestionSet, db: Session) -> bool:
+    ids = question_set_ids(db, row.id)
+    if not ids:
+        return False
+    public_count = public_question_query(db).filter(models.SampleQuestion.id.in_(ids)).count()
+    return public_count == len(ids)
+
+
+@app.get("/question-sets")
+def public_question_sets(db: Session = Depends(get_db)):
+    rows = (
+        db.query(models.QuestionSet)
+        .filter_by(status="published", permission_status="approved")
+        .order_by(models.QuestionSet.updated_at.desc())
+        .all()
+    )
+    return [question_set_dict(row, db, public=True) for row in rows if is_public_question_set(row, db)]
+
+
+@app.get("/question-sets/{slug}")
+def public_question_set(slug: str, db: Session = Depends(get_db)):
+    row = (
+        db.query(models.QuestionSet)
+        .filter_by(slug=slug, status="published", permission_status="approved")
+        .first()
+    )
+    if not row or not is_public_question_set(row, db):
+        raise HTTPException(404, "question set not found")
+    return question_set_dict(row, db, public=True)
+
+
+@app.get("/admin/questions")
+def admin_questions(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    return [question_dict(row, include_focus_terms=True) for row in db.query(models.SampleQuestion).order_by(models.SampleQuestion.id.desc()).all()]
+
+
+@app.post("/admin/questions", status_code=201)
+def create_question(payload: SampleQuestionInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = models.SampleQuestion(**payload.model_dump())
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "این Slug سؤال قبلاً ثبت شده است.") from exc
+    db.refresh(row)
+    return question_dict(row, include_focus_terms=True)
+
+
+@app.put("/admin/questions/{question_id}")
+def update_question(question_id: int, payload: SampleQuestionInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.SampleQuestion, question_id)
+    if not row:
+        raise HTTPException(404, "question not found")
+    for key, value in payload.model_dump().items():
+        setattr(row, key, value)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "این Slug سؤال قبلاً ثبت شده است.") from exc
+    db.refresh(row)
+    return question_dict(row, include_focus_terms=True)
+
+
+@app.delete("/admin/questions/{question_id}")
+def delete_question(question_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.SampleQuestion, question_id)
+    if not row:
+        raise HTTPException(404, "question not found")
+    if db.query(models.QuestionSetItem).filter_by(question_id=question_id).first():
+        raise HTTPException(409, "ابتدا سؤال را از مجموعه‌های سؤال خارج کنید.")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
+
+
+@app.get("/admin/question-sets")
+def admin_question_sets(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    return [question_set_dict(row, db, include_focus_terms=True) for row in db.query(models.QuestionSet).order_by(models.QuestionSet.id.desc()).all()]
+
+
+def _save_question_set(row, payload: QuestionSetInput, db: Session):
+    questions = require_published_questions(db, payload.question_ids)
+    if payload.status == "published":
+        if not questions or any(q.status != "published" or q.permission_status != "approved" for q in questions):
+            raise HTTPException(422, "مجموعه منتشرشده باید حداقل یک سؤال منتشرشده با حقوق تأییدشده داشته باشد.")
+        if any(q.track != payload.track or q.field != payload.field for q in questions):
+            raise HTTPException(422, "مسیر آموزشی سؤال‌های مجموعه باید با خود مجموعه یکسان باشد.")
+    values = payload.model_dump(exclude={"question_ids"})
+    for key, value in values.items():
+        setattr(row, key, value)
+    db.flush()
+    db.query(models.QuestionSetItem).filter_by(question_set_id=row.id).delete(synchronize_session=False)
+    for position, question in enumerate(questions):
+        db.add(models.QuestionSetItem(question_set_id=row.id, question_id=question.id, position=position))
+
+
+@app.post("/admin/question-sets", status_code=201)
+def create_question_set(payload: QuestionSetInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = models.QuestionSet()
+    db.add(row)
+    try:
+        _save_question_set(row, payload, db)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "این Slug مجموعه سؤال قبلاً ثبت شده است.") from exc
+    db.refresh(row)
+    return question_set_dict(row, db, include_focus_terms=True)
+
+
+@app.put("/admin/question-sets/{set_id}")
+def update_question_set(set_id: int, payload: QuestionSetInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.QuestionSet, set_id)
+    if not row:
+        raise HTTPException(404, "question set not found")
+    try:
+        _save_question_set(row, payload, db)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "تعارض در شناسه یا ترتیب سؤال‌های مجموعه رخ داد.") from exc
+    db.refresh(row)
+    return question_set_dict(row, db, include_focus_terms=True)
+
+
+@app.delete("/admin/question-sets/{set_id}")
+def delete_question_set(set_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.QuestionSet, set_id)
+    if not row:
+        raise HTTPException(404, "question set not found")
+    db.query(models.QuestionSetItem).filter_by(question_set_id=set_id).delete(synchronize_session=False)
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
+
+
+def _public_resource_query(db: Session):
+    return db.query(models.LearningResource).filter_by(status="published", publication_permission_status="approved")
+
+
+@app.get("/resources")
+def public_resources(track: str | None = None, field: str | None = None, db: Session = Depends(get_db)):
+    query = _public_resource_query(db)
+    if track or field:
+        if not track or not field:
+            raise HTTPException(422, "فیلتر مسیر آموزشی و گروه/رشته باید هم‌زمان ارائه شوند.")
+        try:
+            validate_resource_taxonomy(track, field)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        query = query.filter_by(track=track, field=field)
+    return [resource_dict(row, public=True) for row in query.order_by(models.LearningResource.updated_at.desc()).all()]
+
+
+@app.get("/resources/{track}/{field}/items/{slug}")
+def public_resource(track: str, field: str, slug: str, db: Session = Depends(get_db)):
+    try:
+        validate_resource_taxonomy(track, field)
+    except ValueError as exc:
+        raise HTTPException(404, "resource not found") from exc
+    row = _public_resource_query(db).filter_by(slug=slug, track=track, field=field).first()
+    if not row:
+        raise HTTPException(404, "resource not found")
+    return resource_dict(row, public=True)
+
+
+def _stored_pdf_path(storage_key: str | None) -> Path | None:
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\.pdf", storage_key):
+        return None
+    return MEDIA_DIR / "resources" / storage_key
+
+
+@app.get("/resources/{slug}/download")
+def download_resource_pdf(slug: str, db: Session = Depends(get_db)):
+    row = _public_resource_query(db).filter_by(slug=slug, resource_type="pdf").first()
+    if not row:
+        raise HTTPException(404, "resource not found")
+    path = _stored_pdf_path(row.pdf_storage_key)
+    if path is None or not path.is_file():
+        raise HTTPException(404, "resource file not found")
+    return FileResponse(
+        path, media_type="application/pdf", filename=f"{row.slug}.pdf",
+        headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store"},
+    )
+
+
+@app.get("/admin/resources")
+def admin_resources(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    return [resource_dict(row, include_focus_terms=True) for row in db.query(models.LearningResource).order_by(models.LearningResource.id.desc()).all()]
+
+
+@app.post("/admin/resources", status_code=201)
+def create_resource(payload: LearningResourceInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    if payload.resource_type == "pdf" and payload.status == "published":
+        raise HTTPException(422, "ابتدا PDF را روی رکورد پیش‌نویس بارگذاری کنید و سپس آن را منتشر کنید.")
+    row = models.LearningResource(**payload.model_dump())
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "این Slug منبع قبلاً ثبت شده است.") from exc
+    db.refresh(row)
+    return resource_dict(row, include_focus_terms=True)
+
+
+@app.put("/admin/resources/{resource_id}")
+def update_resource(resource_id: int, payload: LearningResourceInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.LearningResource, resource_id)
+    if not row:
+        raise HTTPException(404, "resource not found")
+    if payload.status == "published" and payload.resource_type == "pdf":
+        stored = _stored_pdf_path(row.pdf_storage_key)
+        if stored is None or not stored.is_file():
+            raise HTTPException(422, "برای انتشار PDF ابتدا فایل معتبر آن را بارگذاری کنید.")
+    for key, value in payload.model_dump().items():
+        setattr(row, key, value)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "این Slug منبع قبلاً ثبت شده است.") from exc
+    db.refresh(row)
+    return resource_dict(row, include_focus_terms=True)
+
+
+@app.put("/admin/resources/{resource_id}/pdf", status_code=200)
+async def upload_resource_pdf(
+    resource_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    _: dict = Depends(require_admin),
+):
+    row = db.get(models.LearningResource, resource_id)
+    if not row:
+        raise HTTPException(404, "resource not found")
+    if row.resource_type != "pdf":
+        raise HTTPException(422, "فقط منبع از نوع PDF فایل می‌پذیرد.")
+    if file.content_type != "application/pdf":
+        raise HTTPException(415, "فقط فایل PDF پذیرفته می‌شود.")
+    content = await file.read(MAX_PDF_BYTES + 1)
+    if len(content) > MAX_PDF_BYTES:
+        raise HTTPException(413, "حجم PDF نباید بیشتر از ۲۵ مگابایت باشد.")
+    if not content.startswith(b"%PDF-") or b"%%EOF" not in content[-2048:]:
+        raise HTTPException(415, "ساختار فایل PDF معتبر نیست.")
+    directory = MEDIA_DIR / "resources"
+    directory.mkdir(parents=True, exist_ok=True)
+    storage_key = f"{uuid4().hex}.pdf"
+    target = directory / storage_key
+    target.write_bytes(content)
+    old_path = _stored_pdf_path(row.pdf_storage_key)
+    row.pdf_storage_key = storage_key
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        target.unlink(missing_ok=True)
+        raise
+    if old_path and old_path != target:
+        old_path.unlink(missing_ok=True)
+    db.refresh(row)
+    return {"uploaded": True, "pdf_attached": True}
+
+
+@app.delete("/admin/resources/{resource_id}")
+def delete_resource(resource_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.LearningResource, resource_id)
+    if not row:
+        raise HTTPException(404, "resource not found")
+    old_path = _stored_pdf_path(row.pdf_storage_key)
+    db.delete(row)
+    db.commit()
+    if old_path:
+        old_path.unlink(missing_ok=True)
+    return {"deleted": True}

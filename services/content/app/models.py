@@ -93,6 +93,83 @@ class Exam(SeoMetadataMixin, Base):
 
 
 
+class SampleQuestion(SeoMetadataMixin, Base):
+    """Standalone editorial question bank; deliberately separate from ExamQuestion."""
+
+    __tablename__ = "sample_questions"
+    id = Column(Integer, primary_key=True)
+    slug = Column(String(160), unique=True, nullable=False)
+    title = Column(String(240), nullable=False)
+    prompt = Column(Text, nullable=False)
+    track = Column(String(20), nullable=False)
+    field = Column(String(32), nullable=False)
+    topic = Column(String(160), nullable=False)
+    difficulty = Column(String(24), nullable=False, default="intermediate")
+    question_type = Column(String(24), nullable=False, default="short_answer")
+    year = Column(Integer, nullable=True)
+    stage = Column(String(80), nullable=True)
+    source_owner = Column(String(200), nullable=False)
+    source_reference = Column(String(1000), nullable=True)
+    permission_status = Column(String(20), nullable=False, default="unknown")
+    permission_note = Column(Text, nullable=True)
+    solution_explanation = Column(Text, nullable=True)
+    solution_status = Column(String(20), nullable=False, default="draft")
+    status = Column(String(20), nullable=False, default="draft", index=True)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class QuestionSet(SeoMetadataMixin, Base):
+    __tablename__ = "question_sets"
+    id = Column(Integer, primary_key=True)
+    slug = Column(String(160), unique=True, nullable=False)
+    title = Column(String(240), nullable=False)
+    description = Column(Text, nullable=False, default="")
+    track = Column(String(20), nullable=False)
+    field = Column(String(32), nullable=False)
+    topic = Column(String(160), nullable=True)
+    permission_status = Column(String(20), nullable=False, default="unknown")
+    permission_note = Column(Text, nullable=True)
+    status = Column(String(20), nullable=False, default="draft", index=True)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class QuestionSetItem(Base):
+    __tablename__ = "question_set_items"
+    __table_args__ = (
+        UniqueConstraint("question_set_id", "question_id", name="uq_question_set_item_question"),
+        UniqueConstraint("question_set_id", "position", name="uq_question_set_item_position"),
+    )
+    id = Column(Integer, primary_key=True)
+    question_set_id = Column(Integer, ForeignKey("question_sets.id", ondelete="CASCADE"), nullable=False, index=True)
+    question_id = Column(Integer, ForeignKey("sample_questions.id", ondelete="RESTRICT"), nullable=False, index=True)
+    position = Column(Integer, nullable=False, default=0)
+
+
+class LearningResource(SeoMetadataMixin, Base):
+    """Book/PDF catalogue item. Public download is gated by explicit rights approval."""
+
+    __tablename__ = "learning_resources"
+    id = Column(Integer, primary_key=True)
+    slug = Column(String(160), unique=True, nullable=False)
+    title = Column(String(240), nullable=False)
+    description = Column(Text, nullable=False, default="")
+    track = Column(String(20), nullable=False)
+    field = Column(String(32), nullable=False)
+    topic = Column(String(160), nullable=True)
+    resource_type = Column(String(12), nullable=False, default="book")
+    author = Column(String(200), nullable=True)
+    publisher = Column(String(200), nullable=True)
+    publication_year = Column(Integer, nullable=True)
+    isbn = Column(String(32), nullable=True)
+    language = Column(String(40), nullable=True)
+    publication_permission_status = Column(String(20), nullable=False, default="unknown")
+    permission_reference = Column(String(1000), nullable=True)
+    permission_note = Column(Text, nullable=True)
+    pdf_storage_key = Column(String(64), nullable=True)
+    status = Column(String(20), nullable=False, default="draft", index=True)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class ExamRegistration(Base):
     __tablename__ = "exam_registrations"
     __table_args__ = (

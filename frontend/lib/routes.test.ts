@@ -23,6 +23,7 @@ test("canonical path builders use the documented route families", () => {
   assert.equal(sitePaths.exam("sample-exam"), "/exams/sample-exam");
   assert.equal(sitePaths.page("about-us"), "/pages/about-us");
   assert.equal(sitePaths.tutor(12), "/tutoring/12");
+  assert.equal(sitePaths.mentor(43), "/mentorship/43");
 });
 
 

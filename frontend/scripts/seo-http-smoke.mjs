@@ -68,6 +68,22 @@ const exam = {
 const peopleServer = createServer((request, response) => {
   const pathname = new URL(request.url || "/", "http://people.test").pathname;
   response.setHeader("content-type", "application/json; charset=utf-8");
+  if (pathname === "/mentors/43") {
+    response.writeHead(200).end(JSON.stringify({
+      id: 43, first_name: "Fixture", last_name: "Mentor", field: "physics",
+      mentor_tracks: ["physics_olympiad"],
+      bio: "A truthful mentor profile", specialties: "Classical mechanics",
+      image_url: "https://cdn.example.org/mentor.webp", image_alt: "Mentor portrait alternative",
+      seo_title: "Mentor SEO fixture title",
+      seo_description: "Mentor SEO fixture description",
+      canonical_path: "/mentorship/43", robots_index: true, robots_follow: true,
+      og_title: "Mentor OG fixture title",
+      og_description: "Mentor OG fixture description",
+      og_image_url: "https://cdn.example.org/mentor-social.webp",
+      og_image_alt: "Mentor social image alternative",
+    }));
+    return;
+  }
   if (pathname === "/tutors/42") {
     response.writeHead(200).end(JSON.stringify({
       id: 42, first_name: "Fixture", last_name: "Tutor", field: "physics",
@@ -85,7 +101,7 @@ const peopleServer = createServer((request, response) => {
     }));
     return;
   }
-  response.writeHead(404).end(JSON.stringify({ detail: "tutor not found" }));
+  response.writeHead(404).end(JSON.stringify({ detail: "person not found" }));
 });
 
 const contentServer = createServer((request, response) => {
@@ -116,6 +132,67 @@ const contentServer = createServer((request, response) => {
 
   if (pathname === "/exams") {
     response.writeHead(200).end(JSON.stringify([exam]));
+    return;
+  }
+  const question = {
+    id: 31, slug: "known-question", title: "Published fixture question",
+    prompt: "Server-rendered question prompt.", track: "olympiad", field: "physics",
+    topic: "mechanics", difficulty: "intermediate", question_type: "short_answer",
+    source_owner: "Chekad test fixture", solution_explanation: "Released fixture solution.",
+    seo_title: "Question SEO fixture title",
+    seo_description: "Question SEO fixture description",
+    canonical_path: "/questions/known-question", robots_index: true, robots_follow: true,
+    og_title: "Question OG fixture title", og_description: "Question OG fixture description",
+    og_image_url: "https://cdn.example.org/question-social.webp",
+    og_image_alt: "Question social image alternative",
+  };
+  if (pathname === "/questions") {
+    response.writeHead(200).end(JSON.stringify([question]));
+    return;
+  }
+  if (pathname === "/questions/known-question") {
+    response.writeHead(200).end(JSON.stringify(question));
+    return;
+  }
+  if (pathname === "/question-sets") {
+    response.writeHead(200).end(JSON.stringify([{
+      slug: "known-set", title: "Published fixture question set", description: "Fixture set description.",
+      track: "olympiad", field: "physics", topic: "mechanics",
+    }]));
+    return;
+  }
+  if (pathname === "/question-sets/known-set") {
+    response.writeHead(200).end(JSON.stringify({
+      slug: "known-set", title: "Published fixture question set", description: "Fixture set description.",
+      track: "olympiad", field: "physics", topic: "mechanics", questions: [question],
+      seo_title: "Question set SEO fixture title",
+      seo_description: "Question set SEO fixture description",
+      canonical_path: "/question-sets/known-set", robots_index: true, robots_follow: true,
+      og_title: "Question set OG fixture title",
+      og_description: "Question set OG fixture description",
+    }));
+    return;
+  }
+  if (pathname === "/resources") {
+    response.writeHead(200).end(JSON.stringify([{
+      slug: "known-resource", title: "Published fixture resource", description: "Fixture resource description.",
+      track: "olympiad", field: "physics", resource_type: "pdf", author: "Fixture Author",
+      download_url: "/api/content/resources/known-resource/download",
+    }]));
+    return;
+  }
+  if (pathname === "/resources/olympiad/physics/items/known-resource") {
+    response.writeHead(200).end(JSON.stringify({
+      id: 51, slug: "known-resource", title: "Published fixture resource",
+      description: "Server-rendered resource description.", track: "olympiad", field: "physics",
+      resource_type: "pdf", author: "Fixture Author", publisher: "Fixture Publisher",
+      publication_year: 2026, download_url: "/api/content/resources/known-resource/download",
+      seo_title: "Resource SEO fixture title",
+      seo_description: "Resource SEO fixture description",
+      canonical_path: "/resources/olympiad/physics/items/known-resource",
+      robots_index: true, robots_follow: true,
+      og_title: "Resource OG fixture title", og_description: "Resource OG fixture description",
+    }));
     return;
   }
   if (pathname === "/redirects/resolve") {
@@ -235,6 +312,54 @@ try {
   assert.match(tutorHtml, /content="index, follow"/);
   assertCanonical(tutorHtml, "/tutoring/42");
 
+  const mentorResponse = await fetch(base + "/mentorship/43");
+  assert.equal(mentorResponse.status, 200);
+  const mentorHtml = await mentorResponse.text();
+  assert.match(mentorHtml, /Fixture Mentor/);
+  assert.match(mentorHtml, /Mentor SEO fixture title/);
+  assert.match(mentorHtml, /name="description" content="Mentor SEO fixture description"/);
+  assert.match(mentorHtml, /property="og:title" content="Mentor OG fixture title"/);
+  assert.match(mentorHtml, /property="og:image:alt" content="Mentor social image alternative"/);
+  assertCanonical(mentorHtml, "/mentorship/43");
+
+  const missingMentor = await fetch(base + "/mentorship/44", { redirect: "manual" });
+  assert.equal(missingMentor.status, 404, "private or missing mentors must return a real 404");
+  assert.match(await missingMentor.text(), /name="robots" content="noindex"/);
+
+  const questionResponse = await fetch(base + "/questions/known-question");
+  assert.equal(questionResponse.status, 200);
+  const questionHtml = await questionResponse.text();
+  assert.match(questionHtml, /Published fixture question/);
+  assert.match(questionHtml, /Server-rendered question prompt/);
+  assert.match(questionHtml, /Question SEO fixture title/);
+  assert.match(questionHtml, /property="og:title" content="Question OG fixture title"/);
+  assertCanonical(questionHtml, "/questions/known-question");
+
+  const missingQuestion = await fetch(base + "/questions/unknown-question", { redirect: "manual" });
+  assert.equal(missingQuestion.status, 404);
+  assert.match(await missingQuestion.text(), /name="robots" content="noindex"/);
+
+  const setResponse = await fetch(base + "/question-sets/known-set");
+  assert.equal(setResponse.status, 200);
+  const setHtml = await setResponse.text();
+  assert.match(setHtml, /Published fixture question set/);
+  assert.match(setHtml, /Server-rendered question prompt/);
+  assert.match(setHtml, /Question set SEO fixture title/);
+  assertCanonical(setHtml, "/question-sets/known-set");
+
+  const resourceResponse = await fetch(base + "/resources/olympiad/physics/items/known-resource");
+  assert.equal(resourceResponse.status, 200);
+  const resourceHtml = await resourceResponse.text();
+  assert.match(resourceHtml, /Published fixture resource/);
+  assert.match(resourceHtml, /Server-rendered resource description/);
+  assert.match(resourceHtml, /Resource SEO fixture title/);
+  assert.match(resourceHtml, /دریافت فایل PDF/);
+  assertCanonical(resourceHtml, "/resources/olympiad/physics/items/known-resource");
+
+  const missingResource = await fetch(base + "/resources/olympiad/physics/items/missing-resource", { redirect: "manual" });
+  assert.equal(missingResource.status, 404);
+  assert.match(await missingResource.text(), /name="robots" content="noindex"/);
+
   const examResponse = await fetch(base + "/exams/known-exam");
   assert.equal(examResponse.status, 200);
   const examHtml = await examResponse.text();
@@ -282,7 +407,7 @@ try {
   assert.doesNotMatch(unregisteredHtml, /<link rel="canonical"/);
   assert.doesNotMatch(unregisteredHtml, /attacker\\.example/);
 
-  process.stdout.write("SEO HTTP smoke tests passed: SSR content, real 404s, service-error handling, tracking cleanup, canonical metadata, and unconfirmed legacy paths.\\n");
+  process.stdout.write("SEO HTTP smoke tests passed: mentor/question/resource SSR, real 404s, service-error handling, tracking cleanup, canonical metadata, and unconfirmed legacy paths.\\n");
 } finally {
   next.kill("SIGTERM");
   await new Promise((resolve) => {

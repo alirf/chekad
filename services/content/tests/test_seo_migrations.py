@@ -45,4 +45,42 @@ def test_seo_migration_keeps_legacy_content_and_preserves_indexability(tmp_path,
             assert row["robots_follow"] in (1, True)
             terms = row["focus_terms"]
             assert (json.loads(terms) if isinstance(terms, str) else terms) == []
+
+        inspector_tables = set(connection.execute(text(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        )).scalars())
+        assert {"sample_questions", "question_sets", "question_set_items", "learning_resources"} <= inspector_tables
+        for table in ("sample_questions", "question_sets", "question_set_items", "learning_resources"):
+            assert connection.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar_one() == 0
+
+        resource_columns = {
+            row[1] for row in connection.execute(text("PRAGMA table_info(learning_resources)"))
+        }
+        assert "publication_permission_status" in resource_columns
+        connection.execute(text(
+            "INSERT INTO learning_resources (slug, title, track, field) "
+            "VALUES ('rights-default-check', 'Rights default check', 'olympiad', 'physics')"
+        ))
+        rights_default = connection.execute(text(
+            "SELECT publication_permission_status, status FROM learning_resources "
+            "WHERE slug = 'rights-default-check'"
+        )).mappings().one()
+        assert rights_default["publication_permission_status"] == "unknown"
+        assert rights_default["status"] == "draft"
+
+        connection.execute(text(
+            "INSERT INTO sample_questions "
+            "(slug, title, prompt, track, field, topic, source_owner) "
+            "VALUES ('migration-check', 'Migration check', 'Test prompt', 'olympiad', 'physics', 'mechanics', 'Test owner')"
+        ))
+        new_question = connection.execute(text(
+            "SELECT status, permission_status, robots_index, robots_follow, focus_terms "
+            "FROM sample_questions WHERE slug = 'migration-check'"
+        )).mappings().one()
+        assert new_question["status"] == "draft"
+        assert new_question["permission_status"] == "unknown"
+        assert new_question["robots_index"] in (0, False)
+        assert new_question["robots_follow"] in (1, True)
+        terms = new_question["focus_terms"]
+        assert (json.loads(terms) if isinstance(terms, str) else terms) == []
     engine.dispose()
