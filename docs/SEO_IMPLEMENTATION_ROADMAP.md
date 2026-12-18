@@ -397,7 +397,7 @@
 - Metadata پویا برای هفت Route دارای CMS Override یکپارچه شد: `/`، `/about`، `/contact`، `/privacy`، `/mentorship`، `/olympiads/physics` و `/olympiads/computer`.
 - Canonical، Robots، Open Graph، Twitter Card، تصویر و متن جایگزین از قرارداد مشترک SEO خوانده می‌شوند؛ مقادیر fallback فعلی هر Route حفظ شده‌اند.
 - تست HTTP تولیدی از یک Fixture تستی برای بررسی SSR عنوان/بدنه، Metadata، Robots و Canonical هر هفت Route استفاده می‌کند. این داده‌ها فقط در Mock Content Service تست هستند و به Production وارد نمی‌شوند.
-- نتیجه CI مربوط به آخرین Commit این نوبت هنوز در حال اجراست؛ تا اعلام نتیجه، تست نهایی این بخش تأییدشده محسوب نمی‌شود.
+- اجرای نهایی GitHub Actions برای Commit کد `16bd9e3` با موفقیت کامل شد (Run #420). در اجرای قبلی، TypeScript یک import تکراری در صفحه About را پیدا کرد و تست HTTP نیز تفاوت نمایش Canonical ریشه در Next.js را مشخص کرد؛ هر دو مورد اصلاح شدند و اجرای نهایی شامل ESLint، TypeScript، Build و SEO HTTP Smoke با موفقیت گذشت.
 - Preview امن Draft، بررسی چرخه انتشار/لغو انتشار، ممیزی کامل سایر Routeهای عمومی و بررسی HTML معنایی/تصاویر همچنان باقی است.
 
 ### معیار پذیرش
