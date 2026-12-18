@@ -238,6 +238,14 @@ def test_published_cms_page_requires_real_content():
     })
     assert response.status_code == 422
 
+    cta_only = c.post("/admin/pages", json={
+        "slug": "cta-label-only",
+        "title": "CTA label without an action",
+        "sections": [{"type": "cta", "button_label": "ادامه"}],
+        "status": "published",
+    })
+    assert cta_only.status_code == 422
+
 
 def test_page_rejects_unsafe_section_image():
     app.dependency_overrides[require_admin] = admin
