@@ -736,8 +736,8 @@ try {
   assert.equal(sitemapResponse.status, 200, "the public profile sitemap must be available");
   assert.match(sitemapResponse.headers.get("content-type") || "", /application\/xml/i);
   const sitemapXml = await sitemapResponse.text();
-  assert.match(sitemapXml, /<loc>https:\/\/chekad\.test-domain\.org\/mentorship\/43<\/loc>/);
-  assert.match(sitemapXml, /<loc>https:\/\/chekad\.test-domain\.org\/tutoring\/42<\/loc>/);
+  assert.match(sitemapXml, /<loc>https:\/\/chekad-ci\.test-domain\.org\/mentorship\/43<\/loc>/);
+  assert.match(sitemapXml, /<loc>https:\/\/chekad-ci\.test-domain\.org\/tutoring\/42<\/loc>/);
   assert.match(sitemapXml, /<lastmod>2026-12-17T10:00:00(?:\.000)?Z<\/lastmod>/);
   assert.match(sitemapXml, /<lastmod>2026-12-17T11:00:00(?:\.000)?Z<\/lastmod>/);
   assert.doesNotMatch(sitemapXml, /\/mentorship\/46|\/tutoring\/46/, "public but explicitly noindex profiles must stay out of the sitemap");
