@@ -2762,8 +2762,10 @@ def _validate_resource_category(db: Session, category_id: int | None, track: str
     category = db.get(models.ResourceCategory, category_id)
     if category is None or category.status != "active":
         raise HTTPException(422, "دسته‌بندی منبع معتبر یا فعال نیست.")
-    if category.track_scope and (category.track_scope != track or category.field_scope != field):
-        raise HTTPException(422, "دسته‌بندی به مسیر آموزشی یا گروه/رشته دیگری تعلق دارد.")
+    if category.track_scope and category.track_scope != track:
+        raise HTTPException(422, "دسته‌بندی به مسیر آموزشی دیگری تعلق دارد.")
+    if category.field_scope and category.field_scope != field:
+        raise HTTPException(422, "دسته‌بندی به گروه/رشته دیگری تعلق دارد.")
     if category.parent_id:
         parent = db.get(models.ResourceCategory, category.parent_id)
         if parent is None or parent.status != "active":
@@ -2802,7 +2804,8 @@ def public_resource_categories(
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         query = query.filter(
-            (models.ResourceCategory.track_scope.is_(None)) |
+            ((models.ResourceCategory.track_scope.is_(None)) & (models.ResourceCategory.field_scope.is_(None))) |
+            ((models.ResourceCategory.track_scope == track) & (models.ResourceCategory.field_scope.is_(None))) |
             ((models.ResourceCategory.track_scope == track) & (models.ResourceCategory.field_scope == field))
         )
     rows = query.order_by(models.ResourceCategory.sort_order, models.ResourceCategory.title).all()

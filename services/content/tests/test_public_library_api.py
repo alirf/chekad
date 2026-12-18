@@ -651,5 +651,17 @@ def test_resource_categories_are_scoped_hierarchical_and_protect_references():
     assert resource.json()["resource_kind"] == "past_exam"
     assert c.delete(f"/admin/resource-categories/{child.json()['id']}").status_code == 409
 
-    assert c.get("/resource-categories?track=olympiad&field=physics").json() == []
+    root_resource = c.post(
+        "/admin/resources",
+        json={
+            "slug": "general-olympiad-resource", "title": "منبع عمومی المپیاد", "track": "olympiad", "field": "computer",
+            "category_id": root.json()["id"], "resource_kind": "handout",
+            "publication_permission_status": "approved", "permission_note": "مجوز انتشار مستند شده است.",
+            "status": "published", "robots_index": False,
+        },
+    )
+    assert root_resource.status_code == 201, root_resource.text
+    public_categories = c.get("/resource-categories?track=olympiad&field=computer")
+    assert public_categories.status_code == 200
+    assert [item["id"] for item in public_categories.json()] == [root.json()["id"]]
     assert c.get("/admin/resource-categories").status_code == 200
