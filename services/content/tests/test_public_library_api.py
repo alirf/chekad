@@ -877,7 +877,7 @@ def test_resource_topics_multi_category_access_level_and_advanced_filters():
             "topic_ids": [mechanics_topic.json()["id"]],
             "resource_kind": "book", "level": "advanced", "audience": "high_school",
             "round": "first", "access_level": "public", "source_reference": "https://publisher.example.org/book",
-            "license_name": "مجوز ناشر", "author": "نویسنده نمونه", "publisher": "ناشر نمونه",
+            "license_name": "مجوز ناشر", "source_owner": "مالک اثر نمونه", "author": "نویسنده نمونه", "publisher": "ناشر نمونه",
             "language": "fa", "publication_permission_status": "approved",
             "permission_note": "مجوز انتشار مستند شده است.", "status": "published", "robots_index": True,
         },
@@ -885,6 +885,7 @@ def test_resource_topics_multi_category_access_level_and_advanced_filters():
     assert public_resource.status_code == 201, public_resource.text
     assert public_resource.json()["category_ids"] == [root_category.json()["id"], leaf_category.json()["id"]]
     assert public_resource.json()["topic_ids"] == [mechanics_topic.json()["id"]]
+    assert public_resource.json()["source_owner"] == "مالک اثر نمونه"
 
     related_resource = c.post(
         "/admin/resources",
