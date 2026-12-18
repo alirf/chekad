@@ -612,12 +612,11 @@ def test_resource_categories_are_scoped_hierarchical_and_protect_references():
         "/admin/resource-categories",
         json={"slug": "olympiad-library", "title": "منابع المپیاد", "track_scope": "olympiad", "field_scope": None},
     )
-    # A track-level category is allowed to be unscoped by field; provide both scopes only at field level.
-    assert root.status_code == 422
+    assert root.status_code == 201, root.text
 
     physics = c.post(
         "/admin/resource-categories",
-        json={"slug": "physics", "title": "فیزیک", "track_scope": "olympiad", "field_scope": "physics"},
+        json={"parent_id": root.json()["id"], "slug": "physics", "title": "فیزیک", "track_scope": "olympiad", "field_scope": "physics"},
     )
     assert physics.status_code == 201, physics.text
     child = c.post(

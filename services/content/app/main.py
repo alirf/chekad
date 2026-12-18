@@ -557,8 +557,8 @@ class ResourceCategoryInput(SEOInput):
 
     @model_validator(mode="after")
     def validate_category_scope(self):
-        if (self.track_scope is None) != (self.field_scope is None):
-            raise ValueError("مسیر آموزشی و گروه/رشته دسته باید با هم مشخص شوند.")
+        if self.field_scope is not None and self.track_scope is None:
+            raise ValueError("تعیین گروه/رشته بدون مسیر آموزشی مجاز نیست.")
         if self.track_scope and self.field_scope:
             validate_resource_taxonomy(self.track_scope, self.field_scope)
         return self
@@ -2776,10 +2776,10 @@ def _validate_category_parent(db: Session, payload: ResourceCategoryInput, curre
     parent = db.get(models.ResourceCategory, payload.parent_id)
     if parent is None or parent.status != "active" or parent.id == current_id:
         raise HTTPException(422, "دسته والد معتبر و فعال نیست.")
-    if parent.track_scope and payload.track_scope and (
-        parent.track_scope != payload.track_scope or parent.field_scope != payload.field_scope
-    ):
-        raise HTTPException(422, "دسته فرزند باید در Scope دسته والد قرار بگیرد.")
+    if parent.track_scope and payload.track_scope != parent.track_scope:
+        raise HTTPException(422, "دسته فرزند باید در مسیر آموزشی دسته والد قرار بگیرد.")
+    if parent.field_scope and payload.field_scope != parent.field_scope:
+        raise HTTPException(422, "دسته فرزند باید در گروه/رشته دسته والد قرار بگیرد.")
     cursor = parent
     visited: set[int] = set()
     while cursor is not None:

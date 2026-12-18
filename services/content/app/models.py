@@ -287,6 +287,7 @@ class ResourceCategory(SeoMetadataMixin, Base):
     __table_args__ = (
         CheckConstraint(
             "(track_scope IS NULL AND field_scope IS NULL) OR "
+            "(track_scope IN ('olympiad', 'konkur') AND field_scope IS NULL) OR "
             "(track_scope = 'olympiad' AND field_scope IN ('physics', 'computer')) OR "
             "(track_scope = 'konkur' AND field_scope IN ('humanities', 'mathematics', 'experimental_sciences'))",
             name="ck_resource_categories_scope",
