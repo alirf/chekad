@@ -423,6 +423,75 @@ class ResourceAttachment(Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+
+class MediaAsset(Base):
+    """Sanitized, versioned raster image stored in the shared media volume."""
+
+    __tablename__ = "media_assets"
+    __table_args__ = (
+        Index("ix_media_assets_status_created", "status", "created_at"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    storage_key = Column(String(64), nullable=False, unique=True)
+    original_filename = Column(String(255), nullable=False)
+    display_name = Column(String(240), nullable=False, default="", server_default="")
+    mime_type = Column(String(80), nullable=False)
+    size_bytes = Column(Integer, nullable=False)
+    width = Column(Integer, nullable=False)
+    height = Column(Integer, nullable=False)
+    alt_text = Column(String(250), nullable=True)
+    caption = Column(String(300), nullable=True)
+    is_decorative = Column(Boolean, nullable=False, default=False, server_default="false")
+    status = Column(String(16), nullable=False, default="draft", server_default="draft", index=True)
+    uploaded_by_admin_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class MediaAssetVariant(Base):
+    """Responsive WebP derivative; source image remains available separately."""
+
+    __tablename__ = "media_asset_variants"
+    __table_args__ = (
+        UniqueConstraint("asset_id", "width", name="uq_media_asset_variant_width"),
+        Index("ix_media_asset_variants_asset_width", "asset_id", "width"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    asset_id = Column(Integer, ForeignKey("media_assets.id", ondelete="CASCADE"), nullable=False, index=True)
+    storage_key = Column(String(80), nullable=False, unique=True)
+    mime_type = Column(String(80), nullable=False, default="image/webp", server_default="image/webp")
+    size_bytes = Column(Integer, nullable=False)
+    width = Column(Integer, nullable=False)
+    height = Column(Integer, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class MediaAssetReference(Base):
+    """Polymorphic link from an image asset to content owned by any Chekad service."""
+
+    __tablename__ = "media_asset_references"
+    __table_args__ = (
+        UniqueConstraint("owner_type", "owner_id", "purpose", "sort_order", name="uq_media_reference_owner_purpose_order"),
+        Index("ix_media_asset_references_owner", "owner_type", "owner_id"),
+        Index("ix_media_asset_references_asset_public", "asset_id", "is_public"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    asset_id = Column(Integer, ForeignKey("media_assets.id", ondelete="CASCADE"), nullable=False, index=True)
+    owner_type = Column(String(32), nullable=False)
+    owner_id = Column(String(80), nullable=False)
+    purpose = Column(String(24), nullable=False)
+    alt_text = Column(String(250), nullable=True)
+    caption = Column(String(300), nullable=True)
+    is_decorative = Column(Boolean, nullable=False, default=False, server_default="false")
+    is_public = Column(Boolean, nullable=False, default=False, server_default="false")
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class ExamRegistration(Base):
     __tablename__ = "exam_registrations"
     __table_args__ = (
