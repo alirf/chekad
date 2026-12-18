@@ -799,16 +799,7 @@ class MediaAssetUpdate(BaseModel):
         return value.strip() if value and value.strip() else None
 
 
-def image_url_is_safe(value: str | None) -> None:
-    if value is None or value == "":
-        return
-    parsed = urlsplit(value)
-    internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}\.(?:jpg|png|webp)", value))
-    safe_https = parsed.scheme == "https" and parsed.netloc and not parsed.username and not parsed.password
-    if not (internal_media or safe_https):
-        raise HTTPException(422, "نشانی تصویر باید HTTPS یا مسیر رسانه معتبر داخلی باشد.")
-
-
+def image_url_is_safe(value: str | None) -> None:,    if value is None or value == "":,        return,    parsed = urlsplit(value),    internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}\.(?:jpg|png|webp)", value)),    safe_https = parsed.scheme == "https" and parsed.netloc and not parsed.username and not parsed.password,    if not (internal_media or safe_https):,        raise HTTPException(422, "نشانی تصویر باید HTTPS یا مسیر رسانه معتبر داخلی باشد.")
 def seo_metadata_dict(row, *, include_focus_terms: bool = False):
     fields = (
         "seo_title", "seo_description", "canonical_path", "robots_index",
