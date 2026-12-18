@@ -885,7 +885,7 @@ try {
   const filteredQuestionsResponse = await fetch(base + "/questions?track=olympiad&field=physics");
   assert.equal(filteredQuestionsResponse.status, 200);
   const filteredQuestionsHtml = await filteredQuestionsResponse.text();
-  assert.match(filteredQuestionsHtml, /name="robots" content="noindex"/);
+  assert.match(filteredQuestionsHtml, /name="robots" content="noindex, follow"/);
   assertCanonical(filteredQuestionsHtml, "/questions");
 
   const questionSetsArchiveResponse = await fetch(base + "/question-sets");
