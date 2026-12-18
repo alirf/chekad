@@ -277,9 +277,12 @@ async function waitForNext() {
 function assertCanonical(html, pathname) {
   const canonicalLinks = html.match(/<link rel="canonical"[^>]*>/g) || [];
   assert.equal(canonicalLinks.length, 1, `Expected exactly one canonical link for ${pathname}`);
+  const expectedCanonical = pathname === "/"
+    ? "https://chekad-ci.test-domain.org"
+    : `https://chekad-ci.test-domain.org${pathname}`;
   assert.equal(
     canonicalLinks[0],
-    `<link rel="canonical" href="https://chekad-ci.test-domain.org${pathname}"/>`,
+    `<link rel="canonical" href="${expectedCanonical}"/>`,
   );
 }
 
