@@ -701,6 +701,11 @@ try {
   assert.equal(missingResource.status, 404);
   assert.match(await missingResource.text(), /name="robots" content="noindex"/);
 
+  const privateDashboardResponse = await fetch(base + "/dashboard/exams");
+  assert.equal(privateDashboardResponse.status, 200);
+  const privateDashboardHtml = await privateDashboardResponse.text();
+  assert.match(privateDashboardHtml, /name="robots" content="noindex,\\s*nofollow"/i);
+
   const examsArchiveResponse = await fetch(base + "/exams");
   assert.equal(examsArchiveResponse.status, 200);
   const examsArchiveHtml = await examsArchiveResponse.text();
