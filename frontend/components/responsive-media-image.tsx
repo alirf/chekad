@@ -5,6 +5,7 @@ type Props = {
   src?: string | null;
   media?: MediaAssetMetadataMap;
   alt?: string | null;
+  fallbackAlt?: string | null;
   width?: number;
   height?: number;
   sizes?: string;
@@ -21,6 +22,7 @@ export function ResponsiveMediaImage({
   src,
   media,
   alt,
+  fallbackAlt,
   width,
   height,
   sizes = "100vw",
@@ -41,7 +43,7 @@ export function ResponsiveMediaImage({
   const imageWidth = width || metadata?.width;
   const imageHeight = height || metadata?.height;
   const decorative = isDecorative ?? metadata?.is_decorative === true;
-  const resolvedAlt = decorative ? "" : (metadata?.alt_text?.trim() || alt?.trim() || "");
+  const resolvedAlt = decorative ? "" : (alt?.trim() || metadata?.alt_text?.trim() || fallbackAlt?.trim() || "");
   const style: CSSProperties = {
     ...(aspectRatio ? { aspectRatio } : {}),
     ...(metadata && Number.isFinite(metadata.focal_x) && Number.isFinite(metadata.focal_y)
