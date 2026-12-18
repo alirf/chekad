@@ -24,8 +24,8 @@ type Category = {
 };
 
 type Props = {
-  selectedCategoryId: string;
-  onSelectCategory: (id: string) => void;
+  selectedCategoryIds: string[];
+  onSelectCategories: (ids: string[]) => void;
 };
 
 const fieldsByTrack: Record<string, Array<{ value: string; label: string }>> = {
@@ -37,7 +37,7 @@ const fieldsByTrack: Record<string, Array<{ value: string; label: string }>> = {
   ],
 };
 
-export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }: Props) {
+export function ResourceCategoryManager({ selectedCategoryIds, onSelectCategories }: Props) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [parentId, setParentId] = useState("");
   const [track, setTrack] = useState("");
@@ -165,7 +165,7 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "ذخیره دسته‌بندی ناموفق بود.");
       await load();
-      if (!editingId) onSelectCategory(String(data.id));
+      if (!editingId) onSelectCategories([...new Set([...selectedCategoryIds, String(data.id)])]);
       setNotice(editingId ? "دسته‌بندی به‌روزرسانی شد." : "دسته‌بندی ایجاد شد.");
       reset();
     } catch (cause) {
@@ -215,15 +215,15 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
       {error && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
       {notice && <p role="status" className="mb-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700">{notice}</p>}
       <label className="mb-3 block text-sm font-semibold text-slate-700">
-        دسته منبع انتخاب‌شده
-        <select value={selectedCategoryId} onChange={(event) => onSelectCategory(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">
-          <option value="">بدون دسته‌بندی</option>
+        دسته‌های متصل به منبع (برای انتخاب چند مورد، Ctrl یا Command را نگه دارید)
+        <select multiple value={selectedCategoryIds} onChange={(event) => onSelectCategories(Array.from(event.currentTarget.selectedOptions, (option) => option.value))} className="mt-1 min-h-28 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">
           {categories.filter((item) => item.status === "active").map((item) => (
-            <option key={item.id} value={item.id}>
+            <option key={item.id} value={String(item.id)}>
               {item.parent_id ? "↳ " : ""}{item.title} · {item.track_scope || "عمومی"}{item.field_scope ? "/" + item.field_scope : ""}
             </option>
           ))}
         </select>
+        <span className="mt-1 block text-[11px] font-normal text-slate-500">برای پاک‌کردن همه انتخاب‌ها، تمام گزینه‌ها را از حالت انتخاب خارج کنید.</span>
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-semibold text-slate-700">مسیر آموزشی
