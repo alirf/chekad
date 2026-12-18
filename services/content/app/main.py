@@ -2828,6 +2828,16 @@ def _validate_resource_category(db: Session, category_id: int | None, track: str
 
 
 def _validate_category_parent(db: Session, payload: ResourceCategoryInput, current_id: int | None = None):
+    duplicate_query = db.query(models.ResourceCategory.id).filter_by(
+        parent_id=payload.parent_id,
+        track_scope=payload.track_scope,
+        field_scope=payload.field_scope,
+        slug=payload.slug,
+    )
+    if current_id is not None:
+        duplicate_query = duplicate_query.filter(models.ResourceCategory.id != current_id)
+    if duplicate_query.first():
+        raise HTTPException(409, "این Slug در همین شاخه دسته‌بندی قبلاً ثبت شده است.")
     if payload.parent_id is None:
         return
     parent = db.get(models.ResourceCategory, payload.parent_id)

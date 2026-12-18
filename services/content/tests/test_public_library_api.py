@@ -613,6 +613,11 @@ def test_resource_categories_are_scoped_hierarchical_and_protect_references():
         json={"slug": "olympiad-library", "title": "منابع المپیاد", "track_scope": "olympiad", "field_scope": None},
     )
     assert root.status_code == 201, root.text
+    duplicate_root = c.post(
+        "/admin/resource-categories",
+        json={"slug": "olympiad-library", "title": "منابع تکراری", "track_scope": "olympiad", "field_scope": None},
+    )
+    assert duplicate_root.status_code == 409
 
     physics = c.post(
         "/admin/resource-categories",
