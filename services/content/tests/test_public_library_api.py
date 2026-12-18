@@ -922,6 +922,7 @@ def test_resource_topics_multi_category_access_level_and_advanced_filters():
             "track": "olympiad", "field": "physics", "topic_id": mechanics_topic.json()["id"],
             "level": "advanced", "audience": "high_school", "round": "first",
             "language": "fa", "author": "نویسنده", "publisher": "ناشر",
+            "exam_organization": "کمیته ملی",
             "page": 1, "page_size": 10,
         },
     )
