@@ -35,7 +35,7 @@ const seoDefaults: Values = {
 };
 const seoFields = ["seo_title", "seo_description", "canonical_path", "robots_index", "robots_follow", "og_title", "og_description", "og_image_url", "og_image_alt", "focus_terms"];
 const defaults: Record<Kind, Values> = {
-  articles: { slug: "", title: "", excerpt: "", body: "", category: "عمومی", tags: "", cover_image_url: "", cover_image_alt: "", ...seoDefaults, status: "draft" },
+  articles: { slug: "", title: "", excerpt: "", body: "", category: "عمومی", tags: "", track: "", field: "", author_name: "", author_verified: "false", cover_image_url: "", cover_image_alt: "", ...seoDefaults, status: "draft" },
   exams: { slug: "", title: "", description: "", field: "physics", stage: "", starts_at: "", duration_minutes: "0", registration_url: "", cover_image_url: "", cover_image_alt: "", ...seoDefaults, status: "draft" },
   pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", image_alt: "", ...seoDefaults, status: "draft" },
   mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", image_alt: "", medals: "", education: "", capacity: "3", ...seoDefaults, status: "active", is_public: "true" },
@@ -67,6 +67,8 @@ const fieldNames: Record<string, string> = {
   body: "متن مقاله (Markdown)",
   category: "دسته‌بندی",
   tags: "برچسب‌ها (با کاما جدا کنید)",
+  author_name: "نام نویسنده",
+  author_verified: "تأیید انتساب نویسنده",
   cover_image_url: "تصویر شاخص",
   cover_image_alt: "متن جایگزین تصویر شاخص",
   image_alt: "متن جایگزین تصویر اصلی",
@@ -174,7 +176,8 @@ export default function AdminPage() {
   const selectedMentorTracks = useMemo(() => parseMentorTracks(values.mentor_tracks || "[]"), [values.mentor_tracks]);
   const personName = [values.first_name, values.last_name].filter(Boolean).join(" ").trim();
   const previewTitle = values.seo_title.trim() || values.title.trim() || personName;
-  const previewDescription = values.seo_description.trim() || values.excerpt.trim() || values.description.trim() || values.bio.trim() || values.specialties.trim() || values.prompt.trim();
+  const articleBodySummary = (values.body || "").replace(/```[\s\S]*?```/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_>#~-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
+  const previewDescription = values.seo_description.trim() || values.excerpt.trim() || values.description.trim() || values.bio.trim() || values.specialties.trim() || values.prompt.trim() || (kind === "articles" ? articleBodySummary : "");
   const routePath = kind === "articles" && values.slug ? "/blog/" + values.slug
     : kind === "exams" && values.slug ? "/exams/" + values.slug
     : kind === "pages" && values.slug ? pagePaths[values.slug] || "/pages/" + values.slug
@@ -196,6 +199,9 @@ export default function AdminPage() {
   const seoWarnings: string[] = [];
   if (!previewTitle) seoWarnings.push("عنوان واقعی محتوا یا پروفایل ثبت نشده است.");
   if (!previewDescription) seoWarnings.push("توضیح واقعی یا خلاصه‌ای برای نتیجه جست‌وجو موجود نیست.");
+  if (kind === "articles" && !values.seo_description.trim() && !values.excerpt.trim() && articleBodySummary) {
+    seoWarnings.push("توضیحات جست‌وجو از ابتدای متن مقاله ساخته می‌شود؛ ثبت خلاصه یا توضیح سئوی اختصاصی نتیجه دقیق‌تری می‌دهد.");
+  }
   if (!previewCanonical) seoWarnings.push(kind === "mentors" ? "ابتدا پروفایل را ذخیره کنید تا شناسه و مسیر عمومی مشخص شود." : "مسیر عمومی این رکورد هنوز مشخص نشده است.");
   if (values.canonical_path.trim() && !safePreviewCanonical(values.canonical_path.trim())) seoWarnings.push("مسیر Canonical باید مسیر داخلی عمومی معتبر باشد.");
   if (values.robots_index !== "true") seoWarnings.push("وضعیت فعلی Noindex است.");
@@ -302,6 +308,11 @@ export default function AdminPage() {
     payload.robots_index = values.robots_index === "true";
     payload.robots_follow = values.robots_follow !== "false";
     if (kind === "tutors" && !selected) payload.canonical_path = null;
+    if (kind === "articles") {
+      payload.track = values.track || null;
+      payload.field = values.field || null;
+      payload.author_verified = values.author_verified === "true";
+    }
     if (kind === "mentors") {
       const tracks = parseMentorTracks(values.mentor_tracks || "[]");
       if (values.is_public === "true" && tracks.length === 0) {
@@ -517,11 +528,15 @@ export default function AdminPage() {
                 const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "teaching_topics", "teaching_method", "prompt", "solution_explanation", "permission_note"].includes(field);
                 const choices: Record<string, string[]> = {
                   status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : ["draft", "published"],
-                  field: kind === "mentors" ? ["", "physics", "computer"] :
+                  field: kind === "articles"
+                    ? values.track === "olympiad" ? ["", "physics", "computer"]
+                      : values.track === "konkur" ? ["", "humanities", "mathematics", "experimental_sciences"] : [""]
+                    : kind === "mentors" ? ["", "physics", "computer"] :
                     ["questions", "question-sets", "resources"].includes(kind)
                       ? values.track === "konkur" ? ["humanities", "mathematics", "experimental_sciences"] : ["physics", "computer"]
                       : ["physics", "computer"],
-                  track: ["olympiad", "konkur"],
+                  track: kind === "articles" ? ["", "olympiad", "konkur"] : ["olympiad", "konkur"],
+                  author_verified: kind === "articles" ? ["false", "true"] : [],
                   difficulty: ["introductory", "intermediate", "advanced"],
                   question_type: ["short_answer", "multiple_choice", "calculation", "proof", "other"],
                   solution_status: ["draft", "published"],
@@ -540,7 +555,8 @@ export default function AdminPage() {
                     mathematics: "ریاضی",
                     experimental_sciences: "علوم تجربی",
                   },
-                  track: { olympiad: "المپیاد", konkur: "کنکور" },
+                  track: { "": "بدون اتصال آموزشی", olympiad: "المپیاد", konkur: "کنکور" },
+                  author_verified: { "false": "تأیید نشده", "true": "تأیید شده" },
                   difficulty: { introductory: "مقدماتی", intermediate: "متوسط", advanced: "پیشرفته" },
                   question_type: {
                     short_answer: "پاسخ کوتاه",
@@ -572,6 +588,9 @@ export default function AdminPage() {
                   {options ? <select value={values[field] ?? ""} onChange={(e) => setValues((v) => ({
                     ...v,
                     [field]: e.target.value,
+                    ...(field === "track" && kind === "articles"
+                      ? { field: e.target.value === "olympiad" ? "physics" : e.target.value === "konkur" ? "humanities" : "" }
+                      : {}),
                     ...(field === "track" && ["questions", "question-sets", "resources"].includes(kind)
                       ? { field: e.target.value === "konkur" ? "humanities" : "physics" }
                       : {}),
@@ -579,6 +598,7 @@ export default function AdminPage() {
                   long ? <>{field === "body" && <div className="mb-2 flex flex-wrap gap-1"><button type="button" onClick={() => formatArticle("**")} className="rounded-md border px-2 py-1 text-xs">Bold</button><button type="button" onClick={() => formatArticle("*")} className="rounded-md border px-2 py-1 text-xs">Italic</button><button type="button" onClick={() => formatArticle("\n## ")} className="rounded-md border px-2 py-1 text-xs">Heading</button><button type="button" onClick={() => formatArticle("\n- ")} className="rounded-md border px-2 py-1 text-xs">List</button></div>}<textarea ref={field === "body" ? articleBodyRef : undefined} rows={field === "body" || field === "content" ? 10 : 4} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" /></> :
                   <input type={["duration_minutes", "capacity", "year", "publication_year"].includes(field) ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
                   {field === "slug" && kind === "pages" && <p className="mt-1 text-xs leading-6 text-blue-700">شناسه‌های ویژه برای ویرایش مسیرهای فعلی: home، about، contact، mentorship، tutoring، exams، blog، privacy، terms، olympiad-physics، olympiad-computer. سایر شناسه‌ها در مسیر /pages/ نمایش داده می‌شوند.</p>}
+                  {field === "author_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">فقط زمانی «تأیید شده» را انتخاب کنید که هویت و اجازه انتساب این نام به‌عنوان نویسنده واقعاً بررسی شده باشد. نام تأییدنشده در خروجی عمومی و داده ساختاریافته نمایش داده نمی‌شود.</span>}
                   {imageField && <><input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, (url) => setValues((v) => ({ ...v, [field]: url }))); }} /><p className="mt-1 text-xs text-slate-500">JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت.</p></>}
                   {imageField && values[field] && <img src={values[field]} alt={(field === "cover_image_url" ? values.cover_image_alt : values.image_alt) || ""} className="mt-3 max-h-44 rounded-xl object-contain" />}
                 </label>;

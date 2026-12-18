@@ -22,6 +22,7 @@ type ContentMetadataOptions = {
   featureImageAlt?: string | null;
   openGraphType?: "website" | "article" | "profile";
   publishedTime?: string | null;
+  modifiedTime?: string | null;
   locale?: string;
   defaultIndex?: boolean;
 };
@@ -66,6 +67,7 @@ export function buildContentMetadata(options: ContentMetadataOptions): Metadata 
       title: ogTitle,
       description: ogDescription,
       ...(options.publishedTime ? { publishedTime: options.publishedTime } : {}),
+      ...(options.modifiedTime ? { modifiedTime: options.modifiedTime } : {}),
       ...(options.locale ? { locale: options.locale } : {}),
       images: [{ url: imageUrl, ...(imageAlt ? { alt: imageAlt } : {}) }],
     },

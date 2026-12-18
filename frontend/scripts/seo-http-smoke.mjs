@@ -13,6 +13,10 @@ const article = {
   cover_image_url: "https://cdn.example.org/article-cover.webp",
   cover_image_alt: "Article cover alternative",
   published_at: "2026-01-02T00:00:00Z",
+  updated_at: "2026-02-03T00:00:00Z",
+  track: "olympiad",
+  field: "physics",
+  author_name: "Verified Fixture Author",
   seo_title: "Article SEO fixture title",
   seo_description: "Article SEO fixture description",
   canonical_path: "/blog/known-article",
@@ -22,6 +26,24 @@ const article = {
   og_description: "Article OG fixture description",
   og_image_url: "https://cdn.example.org/article-social.webp",
   og_image_alt: "Article social image alternative",
+};
+const secondArticle = {
+  ...article, slug: "second-article", title: "Second published fixture article",
+  excerpt: "Second article metadata description.", body: "Second article server-rendered body.",
+  category: "کامپیوتر", field: "computer", author_name: null,
+  published_at: "2026-03-04T00:00:00Z", updated_at: "2026-03-05T00:00:00Z",
+  seo_title: "Second Article SEO fixture title",
+  seo_description: "Second Article SEO fixture description",
+  canonical_path: "/blog/second-article",
+  og_title: "Second Article OG fixture title",
+  og_description: "Second Article OG fixture description",
+  og_image_url: null, og_image_alt: null,
+};
+const archivePageTwoArticle = {
+  slug: "page-two-article", title: "Page two archive fixture",
+  excerpt: "Pagination fixture excerpt.", category: "ریاضی", track: null, field: null,
+  author_name: null, cover_image_url: null, cover_image_alt: null,
+  published_at: "2025-12-01T00:00:00Z", updated_at: "2025-12-01T00:00:00Z",
 };
 const page = {
   slug: "known-page",
@@ -157,9 +179,44 @@ const peopleServer = createServer((request, response) => {
 });
 
 const contentServer = createServer((request, response) => {
-  const pathname = new URL(request.url || "/", "http://content.test").pathname;
+  const requestUrl = new URL(request.url || "/", "http://content.test");
+  const pathname = requestUrl.pathname;
   response.setHeader("content-type", "application/json; charset=utf-8");
 
+  if (pathname === "/articles") {
+    if (requestUrl.searchParams.get("archive") === "true") {
+      const offset = Number(requestUrl.searchParams.get("offset") || "0");
+      response.writeHead(200).end(JSON.stringify({
+        items: offset >= 12 ? [archivePageTwoArticle] : [
+          { slug: article.slug, title: article.title, excerpt: article.excerpt, category: article.category,
+            track: article.track, field: article.field, author_name: article.author_name,
+            cover_image_url: article.cover_image_url, cover_image_alt: article.cover_image_alt,
+            published_at: article.published_at, updated_at: article.updated_at },
+          { slug: secondArticle.slug, title: secondArticle.title, excerpt: secondArticle.excerpt, category: secondArticle.category,
+            track: secondArticle.track, field: secondArticle.field, author_name: secondArticle.author_name,
+            cover_image_url: secondArticle.cover_image_url, cover_image_alt: secondArticle.cover_image_alt,
+            published_at: secondArticle.published_at, updated_at: secondArticle.updated_at },
+        ],
+        total: 13, offset, limit: 12,
+        categories: [{ name: "فیزیک", count: 8 }, { name: "کامپیوتر", count: 5 }],
+      }));
+      return;
+    }
+    response.writeHead(200).end(JSON.stringify([article, secondArticle]));
+    return;
+  }
+  if (pathname === "/articles/known-article/related") {
+    response.writeHead(200).end(JSON.stringify([{
+      slug: secondArticle.slug, title: secondArticle.title, excerpt: secondArticle.excerpt,
+      category: secondArticle.category, cover_image_url: secondArticle.cover_image_url,
+      cover_image_alt: secondArticle.cover_image_alt, published_at: secondArticle.published_at,
+    }]));
+    return;
+  }
+  if (pathname === "/articles/second-article") {
+    response.writeHead(200).end(JSON.stringify(secondArticle));
+    return;
+  }
   if (pathname === "/articles/known-article") {
     response.writeHead(200).end(JSON.stringify(article));
     return;
@@ -396,8 +453,58 @@ try {
   assert.ok(articleHtml.includes('property="og:description" content="Article OG fixture description"'));
   assert.match(articleHtml, /property="og:title" content="Article OG fixture title"/);
   assert.match(articleHtml, /property="og:image:alt" content="Article social image alternative"/);
+  assert.match(articleHtml, /property="article:modified_time" content="2026-02-03T00:00:00Z"/);
+  assert.ok(articleHtml.includes('alt="Article cover alternative"'));
   assert.match(articleHtml, /content="index, nofollow"/);
   assertCanonical(articleHtml, "/blog/known-article");
+  assert.ok(articleHtml.includes("نویسنده: <span>Verified Fixture Author</span>"));
+  assert.match(articleHtml, /مطالب مرتبط/);
+  assert.equal((articleHtml.match(/<h1/g) || []).length, 1);
+  const structuredTag = '<script type="application/ld+json">';
+  const structuredStart = articleHtml.indexOf(structuredTag);
+  assert.notEqual(structuredStart, -1, "Article detail must include JSON-LD BlogPosting");
+  const jsonStart = articleHtml.indexOf(">", structuredStart) + 1;
+  const jsonEnd = articleHtml.indexOf("</script>", jsonStart);
+  const structured = JSON.parse(articleHtml.slice(jsonStart, jsonEnd));
+  assert.equal(structured["@type"], "BlogPosting");
+  assert.equal(structured.headline, article.title);
+  assert.equal(structured.datePublished, new Date(article.published_at).toISOString());
+  assert.equal(structured.dateModified, new Date(article.updated_at).toISOString());
+  assert.equal(structured.author.name, "Verified Fixture Author");
+  assert.equal(structured.mainEntityOfPage["@id"], "https://chekad-ci.test-domain.org/blog/known-article");
+
+  const secondArticleResponse = await fetch(base + "/blog/second-article");
+  assert.equal(secondArticleResponse.status, 200);
+  const secondArticleHtml = await secondArticleResponse.text();
+  assert.match(secondArticleHtml, /Second published fixture article/);
+  assert.match(secondArticleHtml, /Second Article SEO fixture title/);
+  assert.match(secondArticleHtml, /Second Article SEO fixture description/);
+  assert.doesNotMatch(secondArticleHtml, /Verified Fixture Author/);
+  assertCanonical(secondArticleHtml, "/blog/second-article");
+
+  const archiveResponse = await fetch(base + "/blog");
+  assert.equal(archiveResponse.status, 200);
+  const archiveHtml = await archiveResponse.text();
+  assert.match(archiveHtml, /Published fixture article/);
+  assert.match(archiveHtml, /Second published fixture article/);
+  assert.match(archiveHtml, /تازه‌ترین نوشته/);
+  assert.match(archiveHtml, /صفحه بعد/);
+  assert.ok(archiveHtml.includes('href="/blog/known-article"'));
+  assertCanonical(archiveHtml, "/blog");
+
+  const filteredArchive = await fetch(base + "/blog?q=mechanics", { redirect: "manual" });
+  assert.equal(filteredArchive.status, 200);
+  const filteredHtml = await filteredArchive.text();
+  assert.match(filteredHtml, /name="robots" content="noindex, follow"/);
+  assertCanonical(filteredHtml, "/blog");
+
+  const secondArchivePage = await fetch(base + "/blog?page=2", { redirect: "manual" });
+  assert.equal(secondArchivePage.status, 200);
+  const secondArchiveHtml = await secondArchivePage.text();
+  assert.match(secondArchiveHtml, /Page two archive fixture/);
+  assert.match(secondArchiveHtml, /صفحه ۲ از ۲/);
+  assert.match(secondArchiveHtml, /name="robots" content="noindex, follow"/);
+  assertCanonical(secondArchiveHtml, "/blog");
 
   const publicDraft = await fetch(base + "/pages/draft-only", { redirect: "manual" });
   assert.equal(publicDraft.status, 404, "Draft CMS pages must stay unavailable through public routes");
@@ -621,7 +728,7 @@ try {
   assert.doesNotMatch(unregisteredHtml, /<link rel="canonical"/);
   assert.doesNotMatch(unregisteredHtml, /attacker\\.example/);
 
-  process.stdout.write("SEO HTTP smoke tests passed: authenticated noindex CMS Draft preview, public Draft isolation, mentor/question/resource SSR, real 404s, service-error handling, tracking cleanup, and canonical metadata.\\n");
+  process.stdout.write("SEO HTTP smoke tests passed: SSR article archive/detail, per-article metadata and BlogPosting JSON-LD, pagination/filter noindex, authenticated CMS Draft preview, public Draft isolation, mentor/question/resource SSR, real 404s, tracking cleanup, and canonical metadata.\\n");
 } finally {
   next.kill("SIGTERM");
   await new Promise((resolve) => {

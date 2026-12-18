@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { EmptyState } from "./site-ui";
 import { MarkdownContent } from "./markdown-content";
 import type { CmsPageData } from "../lib/cms-pages";
@@ -5,9 +6,11 @@ import type { CmsPageData } from "../lib/cms-pages";
 export function CmsPageRenderer({
   page,
   preview = false,
+  children,
 }: {
   page: CmsPageData;
   preview?: boolean;
+  children?: ReactNode;
 }) {
   const layoutClass = page.layout === "narrow"
     ? "max-w-3xl"
@@ -72,6 +75,7 @@ export function CmsPageRenderer({
         {!page.sections?.length && page.content && <MarkdownContent source={page.content} />}
         {!page.sections?.length && !page.content && <EmptyState title="محتوایی برای نمایش ثبت نشده است" description="این صفحه منتشر شده، اما محتوای قابل‌نمایشی ندارد." />}
       </article>
+      {children ? <div className="cms-page-appended-content">{children}</div> : null}
     </main>
   );
 }

@@ -41,10 +41,21 @@ def test_seo_migration_keeps_legacy_content_and_preserves_indexability(tmp_path,
                 {"slug": slug},
             ).mappings().one()
             assert row["title"].startswith("Legacy")
+            if table == "articles":
+                article_dates = connection.execute(
+                    text("SELECT published_at, updated_at FROM articles WHERE slug = :slug"),
+                    {"slug": slug},
+                ).mappings().one()
+                assert article_dates["published_at"] == article_dates["updated_at"]
             assert row["robots_index"] in (1, True)
             assert row["robots_follow"] in (1, True)
             terms = row["focus_terms"]
             assert (json.loads(terms) if isinstance(terms, str) else terms) == []
+
+        article_columns = {
+            row[1] for row in connection.execute(text("PRAGMA table_info(articles)"))
+        }
+        assert {"track", "field", "author_name", "author_verified"} <= article_columns
 
         inspector_tables = set(connection.execute(text(
             "SELECT name FROM sqlite_master WHERE type = 'table'"

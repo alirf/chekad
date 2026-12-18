@@ -10,7 +10,7 @@ import httpx
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import text
+from sqlalchemy import func, or_, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -205,13 +205,31 @@ class PageInput(SEOInput):
 class ArticleInput(SEOInput):
     slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
-    excerpt: str = ""
+    excerpt: str = Field(default="", max_length=2000)
     body: str = ""
-    category: str = "عمومی"
-    tags: str = ""
-    cover_image_url: str | None = None
+    category: str = Field(default="عمومی", min_length=1, max_length=80)
+    tags: str = Field(default="", max_length=500)
+    track: Literal["olympiad", "konkur"] | None = None
+    field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"] | None = None
+    author_name: str | None = Field(default=None, max_length=160)
+    author_verified: bool = False
+    cover_image_url: str | None = Field(default=None, max_length=1000)
     cover_image_alt: str | None = Field(default=None, max_length=250)
     status: Literal["draft", "published"] = "draft"
+
+    @field_validator("title", "category")
+    @classmethod
+    def validate_article_required_text(cls, value):
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("عنوان و دسته‌بندی مقاله نباید خالی باشند.")
+        return normalized
+
+    @field_validator("author_name")
+    @classmethod
+    def normalize_article_author(cls, value):
+        normalized = value.strip() if value else None
+        return normalized or None
 
     @model_validator(mode="after")
     def validate_article_seo(self):
@@ -219,6 +237,18 @@ class ArticleInput(SEOInput):
             raise ValueError("Canonical مقاله باید مسیر عمومی همین مقاله باشد.")
         if self.status == "draft" and self.robots_index:
             raise ValueError("مقاله پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
+        if (self.track is None) != (self.field is None):
+            raise ValueError("برای اتصال آموزشی مقاله، مسیر و گروه/رشته باید هر دو تعیین شوند.")
+        valid_fields = {
+            "olympiad": {"physics", "computer"},
+            "konkur": {"humanities", "mathematics", "experimental_sciences"},
+        }
+        if self.track and self.field not in valid_fields[self.track]:
+            raise ValueError("ترکیب مسیر آموزشی و گروه/رشته برای مقاله معتبر نیست.")
+        if self.author_verified and not self.author_name:
+            raise ValueError("تأیید نویسنده بدون ثبت نام او مجاز نیست.")
+        if self.status == "published" and not self.body.strip():
+            raise ValueError("مقاله برای انتشار باید متن اصلی داشته باشد.")
         return self
 
 
@@ -505,9 +535,59 @@ def public_page_dict(row):
     return data
 
 
+def _article_timestamp(value):
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
 def article_dict(row, *, include_focus_terms: bool = False):
-    data = {k: getattr(row, k) for k in ("id", "slug", "title", "excerpt", "body", "category", "tags", "cover_image_url", "cover_image_alt", "status", "published_at", "updated_at")}
+    data = {
+        key: getattr(row, key)
+        for key in (
+            "id", "slug", "title", "excerpt", "body", "category", "tags",
+            "track", "field", "author_name", "author_verified",
+            "cover_image_url", "cover_image_alt", "status",
+        )
+    }
+    data["published_at"] = _article_timestamp(row.published_at)
+    data["updated_at"] = _article_timestamp(row.updated_at)
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    data["seo_updated_at"] = data["updated_at"]
+    return data
+
+
+def public_article_dict(row):
+    """Expose only published article fields; author attribution requires explicit editorial approval."""
+    data = {
+        key: getattr(row, key)
+        for key in (
+            "slug", "title", "excerpt", "body", "category", "tags", "track", "field",
+            "cover_image_url", "cover_image_alt",
+        )
+    }
+    data["published_at"] = _article_timestamp(row.published_at)
+    data["updated_at"] = _article_timestamp(row.updated_at)
+    data["author_name"] = row.author_name if row.author_verified else None
+    data.update(seo_metadata_dict(row))
+    data["seo_updated_at"] = data["updated_at"]
+    return data
+
+
+def public_article_summary_dict(row):
+    """Small DTO for server-rendered archive and related-article cards."""
+    data = {
+        key: getattr(row, key)
+        for key in (
+            "slug", "title", "excerpt", "category", "track", "field",
+            "cover_image_url", "cover_image_alt",
+        )
+    }
+    data["published_at"] = _article_timestamp(row.published_at)
+    data["updated_at"] = _article_timestamp(row.updated_at)
+    data["author_name"] = row.author_name if row.author_verified else None
     return data
 
 
@@ -604,14 +684,93 @@ def public_page(slug: str, db: Session = Depends(get_db)):
 
 
 @app.get("/articles")
-def public_articles(q: str | None = None, category: str | None = None, db: Session = Depends(get_db)):
+def public_articles(
+    q: str | None = None,
+    category: str | None = None,
+    track: str | None = None,
+    field: str | None = None,
+    archive: bool = False,
+    offset: int = Query(default=0, ge=0, le=100000),
+    limit: int = Query(default=12, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    if track is not None and track not in {"olympiad", "konkur"}:
+        raise HTTPException(422, "مسیر آموزشی مقاله معتبر نیست.")
+    valid_fields = {"physics", "computer", "humanities", "mathematics", "experimental_sciences"}
+    if field is not None and field not in valid_fields:
+        raise HTTPException(422, "گروه/رشته مقاله معتبر نیست.")
+    if track == "olympiad" and field is not None and field not in {"physics", "computer"}:
+        raise HTTPException(422, "ترکیب مسیر آموزشی و گروه/رشته معتبر نیست.")
+    if track == "konkur" and field is not None and field not in {"humanities", "mathematics", "experimental_sciences"}:
+        raise HTTPException(422, "ترکیب مسیر آموزشی و گروه/رشته معتبر نیست.")
+    if category is not None and len(category) > 80:
+        raise HTTPException(422, "دسته‌بندی مقاله معتبر نیست.")
+
     query = db.query(models.Article).filter_by(status="published")
     if category:
         query = query.filter(models.Article.category == category)
-    if q:
-        pattern = "%" + q[:100] + "%"
-        query = query.filter((models.Article.title.ilike(pattern)) | (models.Article.excerpt.ilike(pattern)))
-    return [article_dict(x) for x in query.order_by(models.Article.published_at.desc(), models.Article.id.desc()).all()]
+    if track:
+        query = query.filter(models.Article.track == track)
+    if field:
+        query = query.filter(models.Article.field == field)
+    normalized_query = (q or "").strip()[:100]
+    if normalized_query:
+        escaped = normalized_query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = "%" + escaped + "%"
+        query = query.filter(or_(
+            models.Article.title.ilike(pattern, escape="\\"),
+            models.Article.excerpt.ilike(pattern, escape="\\"),
+            models.Article.body.ilike(pattern, escape="\\"),
+        ))
+
+    ordering = (models.Article.published_at.desc(), models.Article.id.desc())
+    if not archive:
+        return [public_article_dict(row) for row in query.order_by(*ordering).all()]
+
+    total = query.count()
+    rows = query.order_by(*ordering).offset(offset).limit(limit).all()
+    categories_query = db.query(
+        models.Article.category, func.count(models.Article.id)
+    ).filter_by(status="published")
+    if track:
+        categories_query = categories_query.filter(models.Article.track == track)
+    if field:
+        categories_query = categories_query.filter(models.Article.field == field)
+    categories = [
+        {"name": name, "count": count}
+        for name, count in categories_query.group_by(models.Article.category).order_by(models.Article.category).all()
+    ]
+    return {
+        "items": [public_article_summary_dict(row) for row in rows],
+        "total": total,
+        "offset": offset,
+        "limit": limit,
+        "categories": categories,
+    }
+
+
+@app.get("/articles/{slug}/related")
+def public_related_articles(
+    slug: str,
+    limit: int = Query(default=3, ge=1, le=6),
+    db: Session = Depends(get_db),
+):
+    article = db.query(models.Article).filter_by(slug=slug, status="published").first()
+    if not article:
+        raise HTTPException(404, "article not found")
+    query = db.query(models.Article).filter(
+        models.Article.status == "published",
+        models.Article.id != article.id,
+    )
+    if article.track and article.field:
+        query = query.filter(
+            models.Article.track == article.track,
+            models.Article.field == article.field,
+        )
+    else:
+        query = query.filter(models.Article.category == article.category)
+    rows = query.order_by(models.Article.published_at.desc(), models.Article.id.desc()).limit(limit).all()
+    return [public_article_summary_dict(row) for row in rows]
 
 
 @app.get("/articles/{slug}")
@@ -619,7 +778,7 @@ def public_article(slug: str, db: Session = Depends(get_db)):
     row = db.query(models.Article).filter_by(slug=slug, status="published").first()
     if not row:
         raise HTTPException(404, "article not found")
-    return article_dict(row)
+    return public_article_dict(row)
 
 
 @app.get("/exams")

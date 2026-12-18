@@ -8,6 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app import models
 from app.db import Base, get_db
 from app.main import app, require_admin, require_student
 
@@ -730,3 +731,129 @@ def test_seo_create_update_and_read_are_admin_only():
     assert c.post("/admin/articles", json=payload, headers=same_origin).status_code == 401
     assert c.put("/admin/articles/1", json=payload, headers=same_origin).status_code == 401
     assert c.get("/admin/articles").status_code == 401
+
+
+
+def _article_payload(slug, **overrides):
+    payload = {
+        "slug": slug, "title": f"عنوان {slug}", "excerpt": f"خلاصه {slug}",
+        "body": f"متن اصلی {slug}", "category": "فیزیک", "status": "published",
+        "track": "olympiad", "field": "physics", "robots_index": True,
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_article_archive_is_paginated_filtered_and_exposes_only_public_summary():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    first = c.post("/admin/articles", json=_article_payload("archive-physics-one", title="Mechanics one"))
+    second = c.post("/admin/articles", json=_article_payload("archive-physics-two", title="Mechanics two"))
+    third = c.post("/admin/articles", json=_article_payload("archive-computer", title="Algorithms", category="کامپیوتر", field="computer"))
+    draft = c.post("/admin/articles", json=_article_payload("archive-draft", status="draft", robots_index=False))
+    assert all(response.status_code == 201 for response in (first, second, third, draft))
+
+    page_one = c.get("/articles", params={"archive": "true", "limit": 2})
+    assert page_one.status_code == 200
+    payload = page_one.json()
+    assert payload["total"] == 3 and payload["offset"] == 0 and payload["limit"] == 2
+    assert len(payload["items"]) == 2
+    assert {row["name"] for row in payload["categories"]} == {"فیزیک", "کامپیوتر"}
+    assert all("id" not in row and "status" not in row and "focus_terms" not in row for row in payload["items"])
+    page_two = c.get("/articles", params={"archive": "true", "limit": 2, "offset": 2})
+    assert page_two.status_code == 200 and page_two.json()["total"] == 3 and len(page_two.json()["items"]) == 1
+    physics = c.get("/articles", params={"archive": "true", "track": "olympiad", "field": "physics"}).json()
+    assert physics["total"] == 2 and all(row["field"] == "physics" for row in physics["items"])
+    search = c.get("/articles", params={"archive": "true", "q": "Algorithms"})
+    assert search.status_code == 200 and search.json()["total"] == 1
+    assert search.json()["items"][0]["slug"] == "archive-computer"
+    legacy_array = c.get("/articles")
+    assert legacy_array.status_code == 200 and isinstance(legacy_array.json(), list)
+    assert len(legacy_array.json()) == 3
+    assert all("id" not in row and "status" not in row for row in legacy_array.json())
+    assert c.get("/articles/archive-draft").status_code == 404
+
+
+def test_article_taxonomy_and_verified_author_are_validated_and_publicly_gated():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    invalid_payloads = [
+        _article_payload("article-track-missing", field=None),
+        _article_payload("article-field-missing", track=None),
+        _article_payload("article-wrong-olympiad-field", track="olympiad", field="humanities"),
+        _article_payload("article-wrong-konkur-field", track="konkur", field="physics"),
+        _article_payload("article-author-without-name", author_verified=True, author_name=None),
+        _article_payload("article-empty-body", body="  "),
+        _article_payload("article-empty-title", title="   "),
+    ]
+    for payload in invalid_payloads:
+        response = c.post("/admin/articles", json=payload)
+        assert response.status_code == 422, (payload, response.text)
+    unverified = c.post("/admin/articles", json=_article_payload("article-unverified-author", author_name="نام ثبت‌شده اما تأییدنشده"))
+    verified = c.post("/admin/articles", json=_article_payload("article-verified-author", author_name="نویسنده تأییدشده", author_verified=True))
+    assert unverified.status_code == 201 and verified.status_code == 201
+    assert c.get("/articles/article-unverified-author").json()["author_name"] is None
+    assert c.get("/articles/article-verified-author").json()["author_name"] == "نویسنده تأییدشده"
+    assert "author_verified" not in c.get("/articles/article-verified-author").json()
+
+
+def test_article_publish_timestamp_update_and_publication_lifecycle():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    draft = _article_payload("article-publication-lifecycle", status="draft", robots_index=False)
+    created = c.post("/admin/articles", json=draft)
+    assert created.status_code == 201
+    article_id = created.json()["id"]
+    assert created.json()["published_at"] is None
+    draft["status"] = "published"
+    draft["robots_index"] = True
+    published = c.put(f"/admin/articles/{article_id}", json=draft)
+    assert published.status_code == 200
+    first_published_at = published.json()["published_at"]
+    assert first_published_at.endswith("Z")
+
+    with TestingSession() as session:
+        row = session.get(models.Article, article_id)
+        row.updated_at = datetime(2020, 1, 1, tzinfo=timezone.utc)
+        session.commit()
+    draft["title"] = "عنوان ویرایش‌شده"
+    draft["body"] = "بدنه ویرایش‌شده"
+    updated = c.put(f"/admin/articles/{article_id}", json=draft)
+    assert updated.status_code == 200
+    assert updated.json()["published_at"] == first_published_at
+    assert updated.json()["updated_at"].endswith("Z")
+    assert updated.json()["updated_at"] > "2020-01-01T00:00:00Z"
+
+    draft["status"] = "draft"
+    draft["robots_index"] = False
+    assert c.put(f"/admin/articles/{article_id}", json=draft).status_code == 200
+    assert c.get("/articles/article-publication-lifecycle").status_code == 404
+    assert c.get("/articles", params={"archive": "true"}).json()["total"] == 0
+    draft["status"] = "published"
+    draft["robots_index"] = True
+    republished = c.put(f"/admin/articles/{article_id}", json=draft)
+    assert republished.status_code == 200 and republished.json()["published_at"] == first_published_at
+    assert c.get("/articles/article-publication-lifecycle").status_code == 200
+    assert c.delete(f"/admin/articles/{article_id}").status_code == 200
+    assert c.get("/articles/article-publication-lifecycle").status_code == 404
+    assert c.get("/articles", params={"archive": "true"}).json()["total"] == 0
+
+
+def test_related_articles_use_published_taxonomy_not_random_content():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    for payload in (
+        _article_payload("related-physics-a"),
+        _article_payload("related-physics-b"),
+        _article_payload("related-computer", field="computer", category="فیزیک"),
+        _article_payload("related-other-category", track=None, field=None, category="عمومی"),
+        _article_payload("related-draft", status="draft", robots_index=False),
+    ):
+        response = c.post("/admin/articles", json=payload)
+        assert response.status_code == 201, response.text
+    related = c.get("/articles/related-physics-a/related")
+    assert related.status_code == 200
+    assert [row["slug"] for row in related.json()] == ["related-physics-b"]
+    assert related.json()[0]["field"] == "physics"
+    assert c.get("/articles/related-draft/related").status_code == 404
+    assert c.get("/articles/related-physics-a/related?limit=99").status_code == 422

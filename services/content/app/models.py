@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint
 
 from app.db import Base
 
@@ -60,6 +60,20 @@ class SitePage(SeoMetadataMixin, Base):
 
 class Article(SeoMetadataMixin, Base):
     __tablename__ = "articles"
+    __table_args__ = (
+        CheckConstraint(
+            "(track IS NULL AND field IS NULL) OR "
+            "(track = 'olympiad' AND field IN ('physics', 'computer')) OR "
+            "(track = 'konkur' AND field IN ('humanities', 'mathematics', 'experimental_sciences'))",
+            name="ck_articles_track_field_taxonomy",
+        ),
+        CheckConstraint(
+            "author_verified = false OR "
+            "(author_name IS NOT NULL AND length(trim(author_name)) > 0)",
+            name="ck_articles_verified_author_name",
+        ),
+        Index("ix_articles_status_track_field_published_at", "status", "track", "field", "published_at"),
+    )
     id = Column(Integer, primary_key=True)
     slug = Column(String(160), unique=True, nullable=False, index=True)
     title = Column(String(240), nullable=False)
@@ -67,6 +81,10 @@ class Article(SeoMetadataMixin, Base):
     body = Column(Text, default="", nullable=False)
     category = Column(String(80), default="عمومی", nullable=False, index=True)
     tags = Column(String(500), default="", nullable=False)
+    track = Column(String(20), nullable=True)
+    field = Column(String(32), nullable=True)
+    author_name = Column(String(160), nullable=True)
+    author_verified = Column(Boolean, nullable=False, default=False, server_default="false")
     cover_image_url = Column(String(1000))
     cover_image_alt = Column(String(250))
     status = Column(String(20), default="draft", nullable=False, index=True)
