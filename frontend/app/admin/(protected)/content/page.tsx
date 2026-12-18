@@ -481,7 +481,7 @@ export default function AdminPage() {
                   selectedCategoryId={values.category_id || ""}
                   onSelectCategory={(categoryId) => setValues((current) => ({ ...current, category_id: categoryId }))}
                 />
-                <ResourceAttachmentManager resourceId={selected} />
+                <ResourceAttachmentManager key={selected ?? "new"} resourceId={selected} />
               </>
             )}
             <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">

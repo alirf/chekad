@@ -165,7 +165,7 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "ذخیره دسته‌بندی ناموفق بود.");
       await load();
-      onSelectCategory(String(data.id));
+      if (!editingId) onSelectCategory(String(data.id));
       setNotice(editingId ? "دسته‌بندی به‌روزرسانی شد." : "دسته‌بندی ایجاد شد.");
       reset();
     } catch (cause) {
@@ -199,7 +199,7 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
 
   const allowedParents = categories.filter((item) =>
     item.id !== editingId &&
-    (!track || !item.track_scope || item.track_scope === track) &&
+    (!item.track_scope || item.track_scope === track) &&
     (!item.field_scope || item.field_scope === field)
   );
 
