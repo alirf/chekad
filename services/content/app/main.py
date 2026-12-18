@@ -404,6 +404,48 @@ RESOURCE_FIELDS_BY_TRACK = {
 }
 
 
+def _resource_category_subtree(db: Session, root: models.ResourceCategory) -> list[models.ResourceCategory]:
+    rows = db.query(models.ResourceCategory).all()
+    children: dict[int, list[models.ResourceCategory]] = {}
+    for item in rows:
+        if item.parent_id is not None:
+            children.setdefault(item.parent_id, []).append(item)
+    result: list[models.ResourceCategory] = []
+    stack = [root]
+    seen: set[int] = set()
+    while stack:
+        item = stack.pop()
+        if item.id in seen:
+            continue
+        seen.add(item.id)
+        result.append(item)
+        stack.extend(children.get(item.id, []))
+    return result
+
+
+def _resource_category_public_paths(db: Session, category: models.ResourceCategory) -> dict[tuple[str, str], str]:
+    tracks = [category.track_scope] if category.track_scope else list(RESOURCE_FIELDS_BY_TRACK)
+    chain: list[models.ResourceCategory] = []
+    cursor: models.ResourceCategory | None = category
+    visited: set[int] = set()
+    while cursor:
+        if cursor.id in visited:
+            break
+        visited.add(cursor.id)
+        chain.insert(0, cursor)
+        cursor = db.get(models.ResourceCategory, cursor.parent_id) if cursor.parent_id else None
+    slugs = "/".join(item.slug for item in chain)
+    paths: dict[tuple[str, str], str] = {}
+    for track in tracks:
+        if not track:
+            continue
+        fields = [category.field_scope] if category.field_scope else sorted(RESOURCE_FIELDS_BY_TRACK[track])
+        for field in fields:
+            if field in RESOURCE_FIELDS_BY_TRACK[track]:
+                paths[(track, field)] = f"/resources/{track}/{field}/categories/{slugs}"
+    return paths
+
+
 def validate_resource_taxonomy(track: str, field: str) -> None:
     if field not in RESOURCE_FIELDS_BY_TRACK.get(track, set()):
         raise ValueError("ترکیب مسیر آموزشی و گروه/رشته معتبر نیست.")
@@ -3067,8 +3109,17 @@ def update_resource_category(category_id: int, payload: ResourceCategoryInput, d
             raise HTTPException(409, "تغییر مسیر دسته با منابع متصل سازگار نیست.")
         if payload.field_scope and resource.field != payload.field_scope:
             raise HTTPException(409, "تغییر گروه/رشته دسته با منابع متصل سازگار نیست.")
+    affected_categories = _resource_category_subtree(db, row)
+    old_paths = {item.id: _resource_category_public_paths(db, item) for item in affected_categories}
     for key, value in payload.model_dump().items():
         setattr(row, key, value)
+    db.flush()
+    for item in affected_categories:
+        new_paths = _resource_category_public_paths(db, item)
+        for (track, field), source_path in old_paths[item.id].items():
+            target_path = new_paths.get((track, field), f"/resources/{track}/{field}")
+            if source_path != target_path:
+                add_url_redirect(db, source_path, target_path, flatten_existing=True)
     try:
         db.commit()
     except IntegrityError as exc:
@@ -3583,6 +3634,10 @@ def update_resource(resource_id: int, payload: LearningResourceInput, db: Sessio
         stored = _stored_pdf_path(row.pdf_storage_key)
         if stored is None or not stored.is_file():
             raise HTTPException(422, "برای انتشار PDF ابتدا فایل معتبر آن را بارگذاری کنید.")
+    old_path = f"/resources/{row.track}/{row.field}/items/{row.slug}"
+    new_path = f"/resources/{payload.track}/{payload.field}/items/{payload.slug}"
+    if old_path != new_path:
+        add_url_redirect(db, old_path, new_path, flatten_existing=True)
     for key, value in payload.model_dump(exclude={"category_ids", "topic_ids"}).items():
         setattr(row, key, value)
     _sync_resource_relations(db, row, category_ids, topic_ids)
