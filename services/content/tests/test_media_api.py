@@ -257,4 +257,39 @@ def test_published_cms_page_exposes_only_public_registered_media_metadata(tmp_pa
     assert metadata["caption"] == "توضیح مستقل رسانه"
     assert len(metadata["variants"]) == 5
 
+    second_page = c.post(
+        "/admin/pages",
+        json={
+            "slug": "media-registry-second-fixture",
+            "title": "Second media fixture",
+            "description": "Second fixture used only in automated tests.",
+            "content": "Temporary page content for the owner-scoped metadata test.",
+            "image_url": asset["url"],
+            "image_alt": "Alt متن دوم در صفحه دوم",
+            "status": "published",
+        },
+    )
+    assert second_page.status_code == 201, second_page.text
+    second_association = c.post(
+        "/admin/media/associate",
+        json={
+            "owner_type": "site_page",
+            "owner_id": str(second_page.json()["id"]),
+            "is_public": True,
+            "assets": [{
+                "url": asset["url"],
+                "purpose": "cover",
+                "alt_text": "Alt متن دوم در صفحه دوم",
+                "caption": "زیرنویس دوم",
+                "is_decorative": False,
+                "sort_order": 0,
+            }],
+        },
+    )
+    assert second_association.status_code == 200, second_association.text
+    second_public_page = c.get("/pages/media-registry-second-fixture")
+    assert second_public_page.status_code == 200
+    assert second_public_page.json()["media_assets"][asset["url"]]["alt_text"] == "Alt متن دوم در صفحه دوم"
+    assert second_public_page.json()["media_assets"][asset["url"]]["caption"] == "زیرنویس دوم"
+
     assert c.get(service_path(asset["url"])).status_code == 200
