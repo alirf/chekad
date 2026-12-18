@@ -3046,7 +3046,7 @@ def download_resource_attachment(track: str, field: str, slug: str, attachment_i
         raise HTTPException(404, "resource attachment file not found")
     return FileResponse(
         path, media_type="application/pdf", filename=attachment.original_filename,
-        headers={"X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400"},
+        headers={"X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
     )
 
 

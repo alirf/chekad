@@ -721,6 +721,19 @@ def test_resource_supports_multiple_permission_gated_attachments(tmp_path, monke
     assert resource.status_code == 201, resource.text
     resource_id = resource.json()["id"]
 
+    wrong_mime = c.post(
+        f"/admin/resources/{resource_id}/attachments",
+        data={"display_title": "فایل نامعتبر"},
+        files={"file": ("notes.txt", b"not a pdf", "text/plain")},
+    )
+    assert wrong_mime.status_code == 415
+    bad_signature = c.post(
+        f"/admin/resources/{resource_id}/attachments",
+        data={"display_title": "PDF نامعتبر"},
+        files={"file": ("broken.pdf", b"not really a pdf", "application/pdf")},
+    )
+    assert bad_signature.status_code == 415
+
     booklet = c.post(
         f"/admin/resources/{resource_id}/attachments",
         data={
@@ -797,3 +810,7 @@ def test_resource_supports_multiple_permission_gated_attachments(tmp_path, monke
     deleted = c.delete(f"/admin/resources/{resource_id}/attachments/{answer.json()['id']}")
     assert deleted.status_code == 200
     assert deleted.json() == {"deleted": True}
+
+    resource_deleted = c.delete(f"/admin/resources/{resource_id}")
+    assert resource_deleted.status_code == 200
+    assert list((tmp_path / "resources" / "attachments").glob("*.pdf")) == []
