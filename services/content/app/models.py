@@ -94,18 +94,31 @@ class Article(SeoMetadataMixin, Base):
 
 class Exam(SeoMetadataMixin, Base):
     __tablename__ = "exams"
+    __table_args__ = (
+        CheckConstraint(
+            "(track = 'olympiad' AND field IN ('physics', 'computer')) OR "
+            "(track = 'konkur' AND field IN ('humanities', 'mathematics', 'experimental_sciences'))",
+            name="ck_exams_track_field_taxonomy",
+        ),
+        Index("ix_exams_status_track_field_published_at", "status", "track", "field", "published_at"),
+    )
     id = Column(Integer, primary_key=True)
     slug = Column(String(160), unique=True, nullable=False, index=True)
     title = Column(String(240), nullable=False)
     description = Column(Text, default="", nullable=False)
-    field = Column(String(20), nullable=False, index=True)
+    track = Column(String(20), nullable=False, default="olympiad", server_default="olympiad", index=True)
+    field = Column(String(32), nullable=False, index=True)
+    exam_type = Column(String(80), nullable=True)
     stage = Column(String(80), default="", nullable=False)
+    year = Column(Integer, nullable=True)
+    session = Column(String(80), nullable=True)
     starts_at = Column(String(80), default="", nullable=False)
     duration_minutes = Column(Integer, default=0, nullable=False)
     registration_url = Column(String(1000))
     status = Column(String(20), default="draft", nullable=False, index=True)
     cover_image_url = Column(String(1000))
     cover_image_alt = Column(String(250))
+    published_at = Column(DateTime(timezone=True), nullable=True)
     results_published = Column(Boolean, default=False, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 

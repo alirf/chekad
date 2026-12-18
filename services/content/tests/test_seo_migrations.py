@@ -52,6 +52,16 @@ def test_seo_migration_keeps_legacy_content_and_preserves_indexability(tmp_path,
             terms = row["focus_terms"]
             assert (json.loads(terms) if isinstance(terms, str) else terms) == []
 
+        legacy_exam = connection.execute(text(
+            "SELECT track, field, published_at FROM exams WHERE slug = 'legacy-exam'"
+        )).mappings().one()
+        assert legacy_exam["track"] == "olympiad"
+        assert legacy_exam["field"] == "physics"
+        assert legacy_exam["published_at"] is None
+
+        exam_columns = {row[1] for row in connection.execute(text("PRAGMA table_info(exams)"))}
+        assert {"track", "field", "exam_type", "year", "session", "published_at"} <= exam_columns
+
         article_columns = {
             row[1] for row in connection.execute(text("PRAGMA table_info(articles)"))
         }

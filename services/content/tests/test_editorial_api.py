@@ -90,8 +90,42 @@ def test_exam_create_and_public_filter():
     }
     response = c.post("/admin/exams", json=payload)
     assert response.status_code == 201
-    assert len(c.get("/exams?field=physics").json()) == 1
-    assert c.get("/exams?field=computer").json() == []
+    assert response.json()["track"] == "olympiad"
+    assert response.json()["robots_index"] is True
+    assert response.json()["published_at"] is not None
+    listing = c.get("/exams?track=olympiad&field=physics")
+    assert listing.status_code == 200 and len(listing.json()) == 1
+    public = listing.json()[0]
+    assert public["slug"] == "physics-stage-one"
+    assert "id" not in public and "results_published" not in public and "focus_terms" not in public
+    detail = c.get("/exams/physics-stage-one")
+    assert detail.status_code == 200
+    assert detail.json()["title"] == "Physics stage one"
+    assert "results_published" not in detail.json() and "id" not in detail.json()
+    assert c.get("/exams?track=konkur&field=physics").status_code == 422
+    assert c.get("/exams/unknown-exam").status_code == 404
+
+    competitor = c.post("/admin/exams", json={
+        "slug": "konkur-experimental-sciences", "title": "Fixture exam",
+        "track": "konkur", "field": "experimental_sciences", "year": 1405,
+        "exam_type": "آزمایشی", "session": "نوبت اول", "status": "completed",
+    })
+    assert competitor.status_code == 201
+    competitor_public = c.get("/exams/konkur-experimental-sciences")
+    assert competitor_public.status_code == 200
+    assert competitor_public.json()["track"] == "konkur"
+    assert competitor_public.json()["field"] == "experimental_sciences"
+    assert competitor_public.json()["year"] == 1405
+    assert len(c.get("/exams?track=konkur&field=experimental_sciences&status=completed").json()) == 1
+
+    draft = c.post("/admin/exams", json={
+        "slug": "private-draft-exam", "title": "Private draft",
+        "field": "computer", "status": "draft",
+    })
+    assert draft.status_code == 201
+    assert draft.json()["robots_index"] is False
+    assert c.get("/exams/private-draft-exam").status_code == 404
+    assert all(item["slug"] != "private-draft-exam" for item in c.get("/exams").json())
 
 
 

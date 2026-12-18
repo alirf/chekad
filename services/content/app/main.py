@@ -338,17 +338,30 @@ class ExamInput(SEOInput):
     slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
     description: str = ""
-    field: Literal["physics", "computer"]
-    stage: str = ""
+    track: Literal["olympiad", "konkur"] = "olympiad"
+    field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"]
+    exam_type: str | None = Field(default=None, max_length=80)
+    stage: str = Field(default="", max_length=80)
+    year: int | None = Field(default=None, ge=1900, le=2200)
+    session: str | None = Field(default=None, max_length=80)
     starts_at: str = ""
     duration_minutes: int = Field(default=0, ge=0, le=10000)
     registration_url: str | None = None
     status: Literal["draft", "published", "upcoming", "closed", "completed"] = "draft"
     cover_image_url: str | None = None
     cover_image_alt: str | None = Field(default=None, max_length=250)
+    robots_index: bool = False
 
     @model_validator(mode="after")
     def validate_exam_seo(self):
+        valid_fields = {
+            "olympiad": {"physics", "computer"},
+            "konkur": {"humanities", "mathematics", "experimental_sciences"},
+        }
+        if self.field not in valid_fields[self.track]:
+            raise ValueError("ترکیب مسیر آموزشی و گروه/رشته آزمون معتبر نیست.")
+        if self.status != "draft" and "robots_index" not in self.model_fields_set:
+            self.robots_index = True
         if self.canonical_path and self.canonical_path != f"/exams/{self.slug}":
             raise ValueError("Canonical آزمون باید مسیر عمومی همین آزمون باشد.")
         if self.status == "draft" and self.robots_index:
@@ -592,8 +605,29 @@ def public_article_summary_dict(row):
 
 
 def exam_dict(row, *, include_focus_terms: bool = False):
-    data = {k: getattr(row, k) for k in ("id", "slug", "title", "description", "field", "stage", "starts_at", "duration_minutes", "registration_url", "status", "cover_image_url", "cover_image_alt", "results_published", "updated_at")}
+    data = {k: getattr(row, k) for k in (
+        "id", "slug", "title", "description", "track", "field", "exam_type", "stage",
+        "year", "session", "starts_at", "duration_minutes", "registration_url", "status",
+        "cover_image_url", "cover_image_alt", "published_at", "results_published", "updated_at",
+    )}
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    return data
+
+
+def public_exam_dict(row):
+    """Expose only editorially public exam details; never expose online exam data."""
+    data = {
+        key: getattr(row, key)
+        for key in (
+            "slug", "title", "description", "track", "field", "exam_type", "stage",
+            "year", "session", "starts_at", "duration_minutes", "registration_url",
+            "status", "cover_image_url", "cover_image_alt",
+        )
+    }
+    data["published_at"] = _article_timestamp(row.published_at)
+    data["updated_at"] = _article_timestamp(row.updated_at)
+    data.update(seo_metadata_dict(row))
+    data["seo_updated_at"] = data["updated_at"]
     return data
 
 
@@ -782,13 +816,39 @@ def public_article(slug: str, db: Session = Depends(get_db)):
 
 
 @app.get("/exams")
-def public_exams(field: str | None = None, status: str | None = None, db: Session = Depends(get_db)):
-    query = db.query(models.Exam).filter(models.Exam.status != "draft")
-    if field in ("physics", "computer"):
+def public_exams(
+    track: Literal["olympiad", "konkur"] | None = None,
+    field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"] | None = None,
+    status: Literal["published", "upcoming", "closed", "completed"] | None = None,
+    db: Session = Depends(get_db),
+):
+    if field and track:
+        valid_fields = {
+            "olympiad": {"physics", "computer"},
+            "konkur": {"humanities", "mathematics", "experimental_sciences"},
+        }
+        if field not in valid_fields[track]:
+            raise HTTPException(422, "ترکیب مسیر آموزشی و گروه/رشته معتبر نیست.")
+    query = db.query(models.Exam).filter(
+        models.Exam.status.in_(("published", "upcoming", "closed", "completed"))
+    )
+    if track:
+        query = query.filter(models.Exam.track == track)
+    if field:
         query = query.filter(models.Exam.field == field)
-    if status in ("published", "upcoming", "closed", "completed"):
+    if status:
         query = query.filter(models.Exam.status == status)
-    return [exam_dict(x) for x in query.order_by(models.Exam.id.desc()).all()]
+    return [public_exam_dict(row) for row in query.order_by(models.Exam.id.desc()).all()]
+
+
+@app.get("/exams/{slug}")
+def public_exam_detail(slug: str, db: Session = Depends(get_db)):
+    if len(slug) > 160 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+        raise HTTPException(404, "exam not found")
+    row = db.query(models.Exam).filter_by(slug=slug).first()
+    if row is None or row.status == "draft":
+        raise HTTPException(404, "exam not found")
+    return public_exam_dict(row)
 
 
 @app.get("/admin/pages")
@@ -909,7 +969,10 @@ def admin_exams(db: Session = Depends(get_db), _: dict = Depends(require_admin))
 def create_exam(payload: ExamInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     image_url_is_safe(payload.cover_image_url)
     if db.query(models.Exam).filter_by(slug=payload.slug).first(): raise HTTPException(409, "این شناسه آزمون قبلاً استفاده شده است.")
-    row = models.Exam(**payload.model_dump())
+    values = payload.model_dump()
+    if values["status"] != "draft":
+        values["published_at"] = datetime.now(timezone.utc)
+    row = models.Exam(**values)
     db.add(row); db.commit(); db.refresh(row)
     return exam_dict(row, include_focus_terms=True)
 
@@ -923,6 +986,8 @@ def update_exam(exam_id: int, payload: ExamInput, db: Session = Depends(get_db),
     if conflict: raise HTTPException(409, "این شناسه آزمون قبلاً استفاده شده است.")
     old_slug = row.slug
     was_public = row.status != "draft" and payload.status != "draft"
+    if row.status == "draft" and payload.status != "draft" and row.published_at is None:
+        row.published_at = datetime.now(timezone.utc)
     for key, value in payload.model_dump().items(): setattr(row, key, value)
     if was_public and old_slug != row.slug:
         add_url_redirect(db, f"/exams/{old_slug}", f"/exams/{row.slug}", flatten_existing=True)
@@ -1008,6 +1073,7 @@ def student_exams(
     exams = (
         db.query(models.Exam)
         .filter(
+            models.Exam.track == "olympiad",
             models.Exam.field == student["field"],
             models.Exam.status.in_(("published", "upcoming", "closed", "completed")),
         )
@@ -1038,7 +1104,7 @@ def register_student_for_exam(
     exam = db.get(models.Exam, exam_id)
     if exam is None or exam.status == "draft":
         raise HTTPException(404, "آزمون پیدا نشد.")
-    if exam.field != student["field"]:
+    if exam.track != "olympiad" or exam.field != student["field"]:
         raise HTTPException(403, "این آزمون برای رشته المپیاد حساب تو نیست.")
     if exam.status not in {"published", "upcoming"}:
         raise HTTPException(409, "مهلت ثبت‌نام این آزمون فعال نیست.")
@@ -1400,7 +1466,7 @@ def get_student_exam_attempt(
     exam = db.get(models.Exam, exam_id)
     if exam is None or exam.status == "draft":
         raise HTTPException(404, "آزمون پیدا نشد.")
-    if exam.field != student["field"]:
+    if exam.track != "olympiad" or exam.field != student["field"]:
         raise HTTPException(403, "این آزمون برای رشته حساب تو نیست.")
     registration = db.query(models.ExamRegistration).filter_by(
         exam_id=exam_id, student_auth_id=student["id"], status="registered"
@@ -1445,7 +1511,7 @@ def start_student_exam_attempt(
     exam = db.get(models.Exam, exam_id)
     if exam is None or exam.status == "draft":
         raise HTTPException(404, "آزمون پیدا نشد.")
-    if exam.field != student["field"]:
+    if exam.track != "olympiad" or exam.field != student["field"]:
         raise HTTPException(403, "این آزمون برای رشته حساب تو نیست.")
     registration = db.query(models.ExamRegistration).filter_by(
         exam_id=exam_id, student_auth_id=student["id"], status="registered"
