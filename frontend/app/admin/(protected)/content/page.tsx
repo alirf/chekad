@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import { MarkdownContent } from "../../../../components/markdown-content";
 import { QuestionTaxonomyManager } from "../../../../components/question-taxonomy-manager";
 import { ResourceCategoryManager } from "../../../../components/resource-category-manager";
+import { ResourceAttachmentManager } from "../../../../components/resource-attachment-manager";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 type Kind = "articles" | "exams" | "pages" | "mentors" | "tutors" | "questions" | "question-sets" | "resources";
@@ -475,10 +476,13 @@ export default function AdminPage() {
             <h2 className="mb-4 text-lg font-extrabold">{selected ? "ویرایش مورد انتخاب‌شده" : "ایجاد مورد جدید"}</h2>
             {(kind === "questions" || kind === "question-sets") && <QuestionTaxonomyManager />}
             {kind === "resources" && (
-              <ResourceCategoryManager
-                selectedCategoryId={values.category_id || ""}
-                onSelectCategory={(categoryId) => setValues((current) => ({ ...current, category_id: categoryId }))}
-              />
+              <>
+                <ResourceCategoryManager
+                  selectedCategoryId={values.category_id || ""}
+                  onSelectCategory={(categoryId) => setValues((current) => ({ ...current, category_id: categoryId }))}
+                />
+                <ResourceAttachmentManager resourceId={selected} />
+              </>
             )}
             <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2"><h3 className="border-b border-slate-100 pb-2 text-sm font-extrabold text-slate-800">اطلاعات اصلی</h3></div>
