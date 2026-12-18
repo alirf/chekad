@@ -34,10 +34,12 @@ async function getResources(q: string, page: number, resourceKind: string): Prom
 
 const kinds = [
   { value: "book", label: "کتاب", description: "کتاب‌ها و منابع مرجع" },
+  { value: "pdf", label: "فایل PDF", description: "فایل‌های آموزشی و اسناد PDF" },
   { value: "handout", label: "جزوه و درس‌نامه", description: "جزوه‌ها و محتوای آموزشی" },
   { value: "sample_question", label: "نمونه سؤال", description: "سؤال‌های آموزشی مستقل" },
   { value: "problem_set", label: "مجموعه مسئله", description: "مجموعه‌های تمرینی و مسئله" },
   { value: "past_exam", label: "آرشیو آزمون", description: "دفترچه‌های آزمون‌های سال‌های قبل" },
+  { value: "past_exam_answer", label: "پاسخ‌نامه آزمون", description: "پاسخ‌نامه‌ها و کلیدهای آزمون" },
   { value: "solution", label: "راه‌حل تشریحی", description: "حل‌ها و پاسخ‌های تشریحی" },
 ];
 
