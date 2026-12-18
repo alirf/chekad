@@ -3114,6 +3114,15 @@ def update_resource_category(category_id: int, payload: ResourceCategoryInput, d
     for key, value in payload.model_dump().items():
         setattr(row, key, value)
     db.flush()
+    if payload.canonical_path:
+        for item in affected_categories:
+            previous_paths = old_paths[item.id]
+            new_paths = _resource_category_public_paths(db, item)
+            for scope, previous_path in previous_paths.items():
+                if payload.canonical_path == previous_path:
+                    payload.canonical_path = new_paths.get(scope, f"/resources/{scope[0]}/{scope[1]}")
+                    row.canonical_path = payload.canonical_path
+                    break
     for item in affected_categories:
         new_paths = _resource_category_public_paths(db, item)
         for (track, field), source_path in old_paths[item.id].items():
@@ -3640,6 +3649,8 @@ def update_resource(resource_id: int, payload: LearningResourceInput, db: Sessio
     old_path = f"/resources/{row.track}/{row.field}/items/{row.slug}"
     new_path = f"/resources/{payload.track}/{payload.field}/items/{payload.slug}"
     if old_path != new_path:
+        if payload.canonical_path in (None, old_path):
+            payload.canonical_path = new_path
         add_url_redirect(db, old_path, new_path, flatten_existing=True)
     for key, value in payload.model_dump(exclude={"category_ids", "topic_ids"}).items():
         setattr(row, key, value)
