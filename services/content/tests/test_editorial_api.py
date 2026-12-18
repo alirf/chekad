@@ -113,6 +113,10 @@ def test_page_sections_and_layout_round_trip():
     assert public.status_code == 200
     assert public.json()["layout"] == "wide"
     assert public.json()["sections"][1]["items"] == ["Physics", "Computer"]
+    assert "id" not in public.json()
+    assert "status" not in public.json()
+    assert "id" not in c.get("/pages").json()[0]
+    assert "status" not in c.get("/pages").json()[0]
 
 
 def test_cms_preview_is_admin_only_noindex_non_cacheable_and_publicly_hidden():
@@ -154,6 +158,77 @@ def test_cms_preview_is_admin_only_noindex_non_cacheable_and_publicly_hidden():
     assert missing.status_code == 404
     malformed = c.get("/admin/pages/by-slug/Uppercase/preview")
     assert malformed.status_code == 404
+
+
+def test_cms_page_publish_update_unpublish_republish_and_delete_cycle():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    payload = {
+        "slug": "cms-lifecycle-fixture",
+        "title": "Draft lifecycle title",
+        "content": "Draft lifecycle body",
+        "seo_title": "Draft lifecycle SEO",
+        "status": "draft",
+    }
+    created = c.post("/admin/pages", json=payload)
+    assert created.status_code == 201
+    page_id = created.json()["id"]
+
+    assert c.get("/pages/cms-lifecycle-fixture").status_code == 404
+    assert all(row["slug"] != "cms-lifecycle-fixture" for row in c.get("/pages").json())
+    assert c.get("/admin/pages/by-slug/cms-lifecycle-fixture/preview").json()["title"] == "Draft lifecycle title"
+
+    payload["status"] = "published"
+    published = c.put(f"/admin/pages/{page_id}", json=payload)
+    assert published.status_code == 200
+    public = c.get("/pages/cms-lifecycle-fixture")
+    assert public.status_code == 200
+    assert public.json()["title"] == "Draft lifecycle title"
+    assert public.json()["seo_title"] == "Draft lifecycle SEO"
+    assert "id" not in public.json()
+    assert "status" not in public.json()
+
+    payload["title"] = "Updated lifecycle title"
+    payload["content"] = "Updated lifecycle body"
+    payload["seo_title"] = "Updated lifecycle SEO"
+    updated = c.put(f"/admin/pages/{page_id}", json=payload)
+    assert updated.status_code == 200
+    refreshed = c.get("/pages/cms-lifecycle-fixture")
+    assert refreshed.status_code == 200
+    assert refreshed.json()["title"] == "Updated lifecycle title"
+    assert refreshed.json()["content"] == "Updated lifecycle body"
+    assert refreshed.json()["seo_title"] == "Updated lifecycle SEO"
+
+    payload["status"] = "draft"
+    unpublished = c.put(f"/admin/pages/{page_id}", json=payload)
+    assert unpublished.status_code == 200
+    assert unpublished.json()["status"] == "draft"
+    assert c.get("/pages/cms-lifecycle-fixture").status_code == 404
+    assert all(row["slug"] != "cms-lifecycle-fixture" for row in c.get("/pages").json())
+    private_preview = c.get("/admin/pages/by-slug/cms-lifecycle-fixture/preview")
+    assert private_preview.status_code == 200
+    assert private_preview.json()["title"] == "Updated lifecycle title"
+
+    payload["status"] = "published"
+    republished = c.put(f"/admin/pages/{page_id}", json=payload)
+    assert republished.status_code == 200
+    assert c.get("/pages/cms-lifecycle-fixture").json()["seo_title"] == "Updated lifecycle SEO"
+
+    deleted = c.delete(f"/admin/pages/{page_id}")
+    assert deleted.status_code == 200
+    assert c.get("/pages/cms-lifecycle-fixture").status_code == 404
+    assert c.get("/admin/pages/by-slug/cms-lifecycle-fixture/preview").status_code == 404
+
+
+def test_published_cms_page_requires_real_content():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    response = c.post("/admin/pages", json={
+        "slug": "empty-published-page",
+        "title": "Empty page",
+        "status": "published",
+    })
+    assert response.status_code == 422
 
 
 def test_page_rejects_unsafe_section_image():
@@ -473,9 +548,9 @@ def test_published_article_slug_change_creates_permanent_redirect_and_flattens_h
 def test_published_page_and_exam_slug_changes_create_redirects():
     app.dependency_overrides[require_admin] = admin
     c = client()
-    page = c.post("/admin/pages", json={"slug": "page-before", "title": "Fixture page", "status": "published"})
+    page = c.post("/admin/pages", json={"slug": "page-before", "title": "Fixture page", "content": "Fixture page body", "status": "published"})
     assert page.status_code == 201
-    assert c.put(f"/admin/pages/{page.json()['id']}", json={"slug": "page-after", "title": "Fixture page", "status": "published"}).status_code == 200
+    assert c.put(f"/admin/pages/{page.json()['id']}", json={"slug": "page-after", "title": "Fixture page", "content": "Fixture page body", "status": "published"}).status_code == 200
     assert c.get("/redirects/resolve", params={"path": "/pages/page-before"}).json()["target_path"] == "/pages/page-after"
 
     exam = c.post("/admin/exams", json={"slug": "exam-before", "title": "Fixture exam", "field": "physics", "status": "upcoming"})
@@ -540,6 +615,7 @@ def test_shared_seo_metadata_round_trips_and_hides_focus_terms_from_public_api()
         "slug": "seo-fixture-page",
         "title": "Page title",
         "description": "A real page description",
+        "content": "Published CMS fixture page content.",
         "image_alt": "CMS cover alt",
         "status": "published",
         "seo_title": "Page SEO title",
