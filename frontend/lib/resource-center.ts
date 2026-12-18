@@ -73,51 +73,51 @@ export async function getResourceTrackPage(track: string, page = 1, pageSize = 1
 export type ResourceSitemapEntry = { url: string; lastModified?: Date };
 
 export async function getResourceSitemapEntries(): Promise<ResourceSitemapEntry[]> {
-  const response = await fetch(new URL("/resources", origin()), { cache: "no-store" });
-  if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while building resource sitemap`);
-  const resources = await response.json() as PublicResource[];
-  if (!resources.length) return [];
+  try {
+    const response = await fetch(new URL("/resources", origin()), { cache: "no-store" });
+    if (!response.ok) return [];
+    const resources = await response.json() as PublicResource[];
+    if (!resources.length) return [];
 
-  const entries: ResourceSitemapEntry[] = [{ url: "/resources" }];
-  const tracks = new Set(resources.map((item) => item.track));
-  const fields = new Set(resources.map((item) => `${item.track}/${item.field}`));
+    const entries: ResourceSitemapEntry[] = [{ url: "/resources" }];
+    const tracks = new Set(resources.map((item) => item.track));
+    const fields = new Set(resources.map((item) => `${item.track}/${item.field}`));
 
-  for (const track of tracks) {
-    entries.push({ url: `/resources/${track}` });
-  }
-  for (const scope of fields) {
-    const [track, field] = scope.split("/");
-    entries.push({ url: `/resources/${track}/${field}` });
-  }
+    for (const track of tracks) entries.push({ url: `/resources/${track}` });
+    for (const scope of fields) {
+      const [track, field] = scope.split("/");
+      entries.push({ url: `/resources/${track}/${field}` });
+    }
 
-  for (const resource of resources) {
-    if (resource.robots_index !== true) continue;
-    const updated = resource.seo_updated_at ? new Date(resource.seo_updated_at) : null;
-    entries.push({
-      url: resource.canonical_path || `/resources/${resource.track}/${resource.field}/items/${resource.slug}`,
-      ...(updated && !Number.isNaN(updated.getTime()) ? { lastModified: updated } : {}),
-    });
-  }
-
-  const fieldPairs = [...fields].map((scope) => scope.split("/") as [string, string]);
-  const categoryLists = await Promise.all(fieldPairs.map(([track, field]) => getResourceCategories(track, field)));
-  for (let index = 0; index < fieldPairs.length; index++) {
-    const [track, field] = fieldPairs[index];
-    const categories = categoryLists[index];
-    for (const category of categories) {
-      if (!category.robots_index || !category.description.trim() || !category.resource_count) continue;
-      const chain: ResourceCategory[] = [];
-      let cursor: ResourceCategory | undefined = category;
-      while (cursor) {
-        chain.unshift(cursor);
-        const parentId: number | null = cursor.parent_id;
-        cursor = parentId !== null ? categories.find((item) => item.id === parentId) : undefined;
-      }
+    for (const resource of resources) {
+      if (resource.robots_index !== true) continue;
+      const updated = resource.seo_updated_at ? new Date(resource.seo_updated_at) : null;
       entries.push({
-        url: `/resources/${track}/${field}/categories/${chain.map((item) => item.slug).join("/")}`,
+        url: resource.canonical_path || `/resources/${resource.track}/${resource.field}/items/${resource.slug}`,
+        ...(updated && !Number.isNaN(updated.getTime()) ? { lastModified: updated } : {}),
       });
     }
-  }
 
-  return [...new Map(entries.map((entry) => [entry.url, entry])).values()];
+    const fieldPairs = [...fields].map((scope) => scope.split("/") as [string, string]);
+    const categoryLists = await Promise.all(fieldPairs.map(([track, field]) => getResourceCategories(track, field).catch(() => [])));
+    for (let index = 0; index < fieldPairs.length; index++) {
+      const [track, field] = fieldPairs[index];
+      const categories = categoryLists[index];
+      for (const category of categories) {
+        if (!category.robots_index || !category.description.trim() || !category.resource_count) continue;
+        const chain: ResourceCategory[] = [];
+        let cursor: ResourceCategory | undefined = category;
+        while (cursor) {
+          chain.unshift(cursor);
+          const parentId: number | null = cursor.parent_id;
+          cursor = parentId !== null ? categories.find((item) => item.id === parentId) : undefined;
+        }
+        entries.push({ url: `/resources/${track}/${field}/categories/${chain.map((item) => item.slug).join("/")}` });
+      }
+    }
+    return [...new Map(entries.map((entry) => [entry.url, entry])).values()];
+  } catch {
+    // Resource pages are additive: an unavailable content service must not take down the whole sitemap.
+    return [];
+  }
 }
