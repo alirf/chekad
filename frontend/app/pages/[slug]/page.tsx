@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { MarkdownContent } from "../../../components/markdown-content";
 import { EmptyState } from "../../../components/site-ui";
 import { buildContentMetadata } from "../../../lib/content-seo";
-import { getCmsPage, type CmsPageData } from "../../../lib/cms-pages";
+import { getCmsPage } from "../../../lib/cms-pages";
 import { isValidContentSlug } from "../../../lib/routes";
 
 export async function generateMetadata({
