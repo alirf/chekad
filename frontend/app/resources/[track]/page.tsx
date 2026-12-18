@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RESOURCE_TRACKS, isResourceTrack } from "../../../lib/resource-center";
+import { getResourceTrackPage, RESOURCE_TRACKS, isResourceTrack } from "../../../lib/resource-center";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,8 @@ export async function generateMetadata({ params }: { params: Promise<{ track: st
   const { track } = await params;
   if (!isResourceTrack(track)) return { title: "مسیر منابع پیدا نشد", robots: { index: false, follow: false } };
   const entry = RESOURCE_TRACKS[track];
-  return { title: `منابع آموزشی ${entry.title} | چکاد`, description: `دسته‌بندی منابع آموزشی مسیر ${entry.title} در مرکز منابع چکاد.`, alternates: { canonical: `/resources/${track}` }, robots: { index: false, follow: true } };
+  const page = await getResourceTrackPage(track, 1, 1);
+  return { title: `منابع آموزشی ${entry.title} | چکاد`, description: `دسته‌بندی منابع آموزشی مسیر ${entry.title} در مرکز منابع چکاد.`, alternates: { canonical: `/resources/${track}` }, robots: { index: page.pagination.total > 0, follow: true } };
 }
 
 export default async function ResourceTrackPage({ params }: { params: Promise<{ track: string }> }) {

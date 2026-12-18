@@ -6,6 +6,7 @@ export type ResourceCategory = {
   seo_title?: string | null; seo_description?: string | null; canonical_path?: string | null;
   robots_index?: boolean | null; robots_follow?: boolean | null; og_title?: string | null;
   og_description?: string | null; og_image_url?: string | null; og_image_alt?: string | null;
+  resource_count?: number;
 };
 
 export type PublicResource = {
@@ -13,6 +14,7 @@ export type PublicResource = {
   topic?: string | null; category_id?: number | null; resource_kind?: string; resource_type: "book" | "pdf";
   year?: number | null; stage?: string | null; author?: string | null; publisher?: string | null;
   publication_year?: number | null; isbn?: string | null; language?: string | null; download_url?: string | null;
+  canonical_path?: string | null; robots_index?: boolean | null; seo_updated_at?: string | null;
 };
 
 export type ResourcePage = {
@@ -49,4 +51,66 @@ export async function getResourcePage(params: { track: string; field: string; ca
   const response = await fetch(new URL(`/resources?${query.toString()}`, origin()), { cache: "no-store" });
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing resources`);
   return await response.json() as ResourcePage;
+}
+
+
+
+export async function getResourceTrackPage(track: string, page = 1, pageSize = 1): Promise<ResourcePage> {
+  if (!isResourceTrack(track)) return { items: [], pagination: { page: 1, page_size: pageSize, total: 0, pages: 0 } };
+  const query = new URLSearchParams({ track, page: String(page), page_size: String(pageSize) });
+  const response = await fetch(new URL(`/resources?${query.toString()}`, origin()), { cache: "no-store" });
+  if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing track resources`);
+  return await response.json() as ResourcePage;
+}
+
+export type ResourceSitemapEntry = { url: string; lastModified?: Date };
+
+export async function getResourceSitemapEntries(): Promise<ResourceSitemapEntry[]> {
+  const response = await fetch(new URL("/resources", origin()), { cache: "no-store" });
+  if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while building resource sitemap`);
+  const resources = await response.json() as PublicResource[];
+  if (!resources.length) return [];
+
+  const entries: ResourceSitemapEntry[] = [{ url: "/resources" }];
+  const tracks = new Set(resources.map((item) => item.track));
+  const fields = new Set(resources.map((item) => `${item.track}/${item.field}`));
+
+  for (const track of tracks) {
+    entries.push({ url: `/resources/${track}` });
+  }
+  for (const scope of fields) {
+    const [track, field] = scope.split("/");
+    entries.push({ url: `/resources/${track}/${field}` });
+  }
+
+  for (const resource of resources) {
+    if (resource.robots_index !== true) continue;
+    const updated = resource.seo_updated_at ? new Date(resource.seo_updated_at) : null;
+    entries.push({
+      url: resource.canonical_path || `/resources/${resource.track}/${resource.field}/items/${resource.slug}`,
+      ...(updated && !Number.isNaN(updated.getTime()) ? { lastModified: updated } : {}),
+    });
+  }
+
+  const fieldPairs = [...fields].map((scope) => scope.split("/") as [string, string]);
+  const categoryLists = await Promise.all(fieldPairs.map(([track, field]) => getResourceCategories(track, field)));
+  for (let index = 0; index < fieldPairs.length; index++) {
+    const [track, field] = fieldPairs[index];
+    const categories = categoryLists[index];
+    for (const category of categories) {
+      if (!category.robots_index || !category.description.trim() || !category.resource_count) continue;
+      const chain: ResourceCategory[] = [];
+      let cursor: ResourceCategory | undefined = category;
+      while (cursor) {
+        chain.unshift(cursor);
+        const parentId = cursor.parent_id;
+        cursor = parentId ? categories.find((item) => item.id === parentId) : undefined;
+      }
+      entries.push({
+        url: `/resources/${track}/${field}/categories/${chain.map((item) => item.slug).join("/")}`,
+      });
+    }
+  }
+
+  return [...new Map(entries.map((entry) => [entry.url, entry])).values()];
 }

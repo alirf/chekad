@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { canonicalUrl } from "../lib/public-seo";
 import { fetchPublicPeopleSitemapEntries } from "../lib/server-people";
+import { getResourceSitemapEntries } from "../lib/resource-center";
 import {
   getQuestionSetSitemapEntries,
   getQuestionSitemapEntries,
@@ -18,10 +19,11 @@ function sitemapEntry(item: QuestionSitemapEntry): MetadataRoute.Sitemap[number]
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [profiles, questions, questionSets] = await Promise.all([
+  const [profiles, questions, questionSets, resources] = await Promise.all([
     fetchPublicPeopleSitemapEntries(),
     getQuestionSitemapEntries(),
     getQuestionSetSitemapEntries(),
+    getResourceSitemapEntries(),
   ]);
 
   return [
@@ -33,5 +35,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...questions.items.map(sitemapEntry),
     ...(questionSets.total >= 3 ? [{ url: canonicalUrl("/question-sets") }] : []),
     ...questionSets.items.map(sitemapEntry),
+    ...resources.map((item) => ({
+      url: canonicalUrl(item.url),
+      ...(item.lastModified ? { lastModified: item.lastModified } : {}),
+    })),
   ];
 }
