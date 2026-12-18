@@ -255,11 +255,10 @@ export function EditorialList({ kind, initialItems }: { kind: "articles" | "exam
               const trackLabel = item.track === "konkur" ? "کنکور" : "المپیاد";
               const statusLabel = examStatusLabels[item.status] || "اطلاعات آزمون";
               const statusClass = ["published", "upcoming", "closed", "completed"].includes(item.status) ? item.status : "unknown";
-              const actionLabel = item.status === "completed"
-                ? "پیگیری وضعیت و کارنامه"
-                : item.status === "closed"
-                  ? "بررسی وضعیت در پنل"
-                  : "ثبت‌نام و ورود به پنل";
+              const actionHref = item.track === "konkur" ? "/contact" : "/dashboard/exams";
+              const actionLabel = item.track === "konkur"
+                ? "ارتباط با چکاد"
+                : item.status === "closed" ? "بررسی وضعیت در پنل" : "ورود به پنل دانش‌آموزی";
 
               return (
                 <article className={"exam-catalog-card exam-catalog-card-" + (isPhysics ? "physics" : "computer")} key={item.slug}>
@@ -298,7 +297,7 @@ export function EditorialList({ kind, initialItems }: { kind: "articles" | "exam
                       <Link className="exam-card-primary" href={"/exams/" + item.slug}>
                         مشاهده جزئیات<span aria-hidden="true">←</span>
                       </Link>
-                      <Link className="exam-card-notice" href="/dashboard/exams">{actionLabel}</Link>
+                      <Link className="exam-card-notice" href={actionHref}>{actionLabel}</Link>
                     </div>
                   </div>
                 </article>

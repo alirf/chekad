@@ -71,6 +71,8 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
   const eventLabel = exam.track === "olympiad"
     ? (exam.stage?.trim() || exam.exam_type?.trim())
     : (exam.exam_type?.trim() || "آزمون کنکور");
+  const actionHref = exam.track === "olympiad" ? "/dashboard/exams" : "/contact";
+  const actionLabel = exam.track === "olympiad" ? "ورود به پنل آزمون‌ها" : "ارتباط با چکاد";
 
   return (
     <main id="main-content" className="content-section">
@@ -98,8 +100,8 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
             {exam.updated_at ? <div><dt className="text-xs text-slate-500">آخرین به‌روزرسانی</dt><dd className="mt-1 font-bold"><time dateTime={exam.updated_at}>{displayDate(exam.updated_at)}</time></dd></div> : null}
           </dl>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/dashboard/exams" className="inline-flex items-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
-              {exam.status === "completed" ? "پیگیری نتیجه در پنل دانش‌آموزی" : "ورود به پنل آزمون‌ها"}
+            <Link href={actionHref} className="inline-flex items-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
+              {actionLabel}
             </Link>
             <Link href="/exams" className="inline-flex items-center rounded-xl px-4 py-3 text-sm font-bold text-slate-600">بازگشت به فهرست آزمون‌ها</Link>
           </div>
