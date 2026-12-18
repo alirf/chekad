@@ -62,36 +62,34 @@ def upgrade() -> None:
         ["subject_id", "status", "sort_order"],
     )
 
-    op.add_column(
-        "sample_questions",
-        sa.Column("subject_id", sa.Integer(), sa.ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=True),
-    )
-    op.add_column(
-        "sample_questions",
-        sa.Column("topic_id", sa.Integer(), sa.ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True),
-    )
-    op.add_column("sample_questions", sa.Column("options", sa.JSON(), nullable=True))
-    op.add_column("sample_questions", sa.Column("image_url", sa.String(1000), nullable=True))
-    op.add_column("sample_questions", sa.Column("image_alt", sa.String(250), nullable=True))
-    op.add_column("sample_questions", sa.Column("image_caption", sa.String(300), nullable=True))
-    op.add_column("sample_questions", sa.Column("image_width", sa.Integer(), nullable=True))
-    op.add_column("sample_questions", sa.Column("image_height", sa.Integer(), nullable=True))
-    op.add_column("sample_questions", sa.Column("attachment_storage_key", sa.String(40), nullable=True))
-    op.add_column("sample_questions", sa.Column("attachment_name", sa.String(255), nullable=True))
-    op.add_column("sample_questions", sa.Column("attachment_size_bytes", sa.Integer(), nullable=True))
+    with op.batch_alter_table("sample_questions") as batch:
+        batch.add_column(
+            sa.Column("subject_id", sa.Integer(), sa.ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=True)
+        )
+        batch.add_column(
+            sa.Column("topic_id", sa.Integer(), sa.ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True)
+        )
+        batch.add_column(sa.Column("options", sa.JSON(), nullable=True))
+        batch.add_column(sa.Column("image_url", sa.String(1000), nullable=True))
+        batch.add_column(sa.Column("image_alt", sa.String(250), nullable=True))
+        batch.add_column(sa.Column("image_caption", sa.String(300), nullable=True))
+        batch.add_column(sa.Column("image_width", sa.Integer(), nullable=True))
+        batch.add_column(sa.Column("image_height", sa.Integer(), nullable=True))
+        batch.add_column(sa.Column("attachment_storage_key", sa.String(40), nullable=True))
+        batch.add_column(sa.Column("attachment_name", sa.String(255), nullable=True))
+        batch.add_column(sa.Column("attachment_size_bytes", sa.Integer(), nullable=True))
     op.create_index("ix_sample_questions_subject_id", "sample_questions", ["subject_id"])
     op.create_index("ix_sample_questions_topic_id", "sample_questions", ["topic_id"])
     op.create_index("ix_sample_questions_subject_topic", "sample_questions", ["subject_id", "topic_id"])
 
-    op.add_column(
-        "question_sets",
-        sa.Column("subject_id", sa.Integer(), sa.ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=True),
-    )
-    op.add_column(
-        "question_sets",
-        sa.Column("topic_id", sa.Integer(), sa.ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True),
-    )
-    op.add_column("question_sets", sa.Column("difficulty", sa.String(24), nullable=True))
+    with op.batch_alter_table("question_sets") as batch:
+        batch.add_column(
+            sa.Column("subject_id", sa.Integer(), sa.ForeignKey("question_subjects.id", ondelete="RESTRICT"), nullable=True)
+        )
+        batch.add_column(
+            sa.Column("topic_id", sa.Integer(), sa.ForeignKey("question_topics.id", ondelete="RESTRICT"), nullable=True)
+        )
+        batch.add_column(sa.Column("difficulty", sa.String(24), nullable=True))
     op.create_index("ix_question_sets_subject_id", "question_sets", ["subject_id"])
     op.create_index("ix_question_sets_topic_id", "question_sets", ["topic_id"])
     op.create_index("ix_question_sets_subject_topic", "question_sets", ["subject_id", "topic_id"])
