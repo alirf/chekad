@@ -3049,10 +3049,18 @@ def update_resource_category(category_id: int, payload: ResourceCategoryInput, d
     children = db.query(models.ResourceCategory).filter_by(parent_id=category_id).all()
     if payload.status == "inactive":
         active_children = [child for child in children if child.status == "active"]
-        published_resources = db.query(models.LearningResource.id).filter_by(
+        linked_published = db.query(models.LearningResourceCategory.resource_id).join(
+            models.LearningResource, models.LearningResource.id == models.LearningResourceCategory.resource_id
+        ).filter(
+            models.LearningResourceCategory.category_id == category_id,
+            models.LearningResource.status == "published",
+            models.LearningResource.publication_permission_status == "approved",
+            models.LearningResource.access_level == "public",
+        ).first()
+        legacy_published = db.query(models.LearningResource.id).filter_by(
             category_id=category_id, status="published", publication_permission_status="approved"
         ).first()
-        if active_children or published_resources:
+        if active_children or linked_published or legacy_published:
             raise HTTPException(409, "برای غیرفعال‌کردن دسته، ابتدا زیر‌دسته‌های فعال و منابع منتشرشده را تعیین تکلیف کنید.")
     for child in children:
         if payload.track_scope and child.track_scope != payload.track_scope:
@@ -3089,6 +3097,143 @@ def delete_resource_category(category_id: int, db: Session = Depends(get_db), _:
     has_resources = db.query(models.LearningResourceCategory.resource_id).filter_by(category_id=category_id).first() or db.query(models.LearningResource.id).filter_by(category_id=category_id).first()
     if has_children or has_resources:
         raise HTTPException(409, "دسته دارای زیر‌دسته یا منبع است؛ ابتدا وابستگی‌ها را منتقل کنید.")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
+
+
+def _topic_dict(row: models.ResourceTopic):
+    return {
+        "id": row.id, "parent_topic_id": row.parent_topic_id,
+        "track_scope": row.track_scope, "field_scope": row.field_scope,
+        "slug": row.slug, "title": row.title, "description": row.description,
+        "status": row.status, "sort_order": row.sort_order,
+    }
+
+
+def _validate_topic_parent(db: Session, payload: ResourceTopicInput, current_id: int | None = None):
+    duplicate = db.query(models.ResourceTopic.id).filter_by(
+        parent_topic_id=payload.parent_topic_id, track_scope=payload.track_scope,
+        field_scope=payload.field_scope, slug=payload.slug,
+    )
+    if current_id is not None:
+        duplicate = duplicate.filter(models.ResourceTopic.id != current_id)
+    if duplicate.first():
+        raise HTTPException(409, "این شناسه مبحث در همین شاخه قبلاً ثبت شده است.")
+    if payload.parent_topic_id is None:
+        return
+    parent = db.get(models.ResourceTopic, payload.parent_topic_id)
+    if parent is None or parent.status != "active" or parent.id == current_id:
+        raise HTTPException(422, "مبحث والد معتبر و فعال نیست.")
+    if parent.track_scope and payload.track_scope != parent.track_scope:
+        raise HTTPException(422, "مبحث فرزند باید در مسیر آموزشی مبحث والد باشد.")
+    if parent.field_scope and payload.field_scope != parent.field_scope:
+        raise HTTPException(422, "مبحث فرزند باید در گروه/رشته مبحث والد باشد.")
+    cursor = parent
+    visited: set[int] = set()
+    while cursor:
+        if cursor.id in visited or cursor.id == current_id:
+            raise HTTPException(422, "ایجاد چرخه در ساختار مباحث مجاز نیست.")
+        visited.add(cursor.id)
+        cursor = db.get(models.ResourceTopic, cursor.parent_topic_id) if cursor.parent_topic_id else None
+
+
+@app.get("/resource-topics")
+def public_resource_topics(track: str | None = None, field: str | None = None, db: Session = Depends(get_db)):
+    query = db.query(models.ResourceTopic).filter_by(status="active")
+    if track or field:
+        if not track or track not in {"olympiad", "konkur"}:
+            raise HTTPException(422, "مسیر آموزشی معتبر نیست.")
+        if field:
+            try:
+                validate_resource_taxonomy(track, field)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            query = query.filter(
+                ((models.ResourceTopic.track_scope.is_(None)) & (models.ResourceTopic.field_scope.is_(None))) |
+                ((models.ResourceTopic.track_scope == track) & (models.ResourceTopic.field_scope.is_(None))) |
+                ((models.ResourceTopic.track_scope == track) & (models.ResourceTopic.field_scope == field))
+            )
+        else:
+            query = query.filter(
+                ((models.ResourceTopic.track_scope.is_(None)) & (models.ResourceTopic.field_scope.is_(None))) |
+                ((models.ResourceTopic.track_scope == track) & (models.ResourceTopic.field_scope.is_(None)))
+            )
+    rows = query.order_by(models.ResourceTopic.sort_order, models.ResourceTopic.title).all()
+    counts = dict(
+        db.query(models.LearningResourceTopic.topic_id, func.count(models.LearningResourceTopic.resource_id))
+        .join(models.LearningResource, models.LearningResource.id == models.LearningResourceTopic.resource_id)
+        .filter(
+            models.LearningResource.status == "published",
+            models.LearningResource.publication_permission_status == "approved",
+            models.LearningResource.access_level == "public",
+        ).group_by(models.LearningResourceTopic.topic_id).all()
+    )
+    visible = set(counts)
+    by_id = {row.id: row for row in rows}
+    keep = set(visible)
+    for topic_id in list(visible):
+        cursor = by_id.get(topic_id)
+        while cursor and cursor.parent_topic_id:
+            keep.add(cursor.parent_topic_id)
+            cursor = by_id.get(cursor.parent_topic_id)
+    descendants = dict(counts)
+    for topic_id, count in counts.items():
+        cursor = by_id.get(topic_id)
+        while cursor and cursor.parent_topic_id:
+            descendants[cursor.parent_topic_id] = descendants.get(cursor.parent_topic_id, 0) + count
+            cursor = by_id.get(cursor.parent_topic_id)
+    return [{**_topic_dict(row), "resource_count": descendants.get(row.id, 0)} for row in rows if row.id in keep]
+
+
+@app.get("/admin/resource-topics")
+def admin_resource_topics(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    return [_topic_dict(row) for row in db.query(models.ResourceTopic).order_by(models.ResourceTopic.sort_order, models.ResourceTopic.id).all()]
+
+
+@app.post("/admin/resource-topics", status_code=201)
+def create_resource_topic(payload: ResourceTopicInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    _validate_topic_parent(db, payload)
+    row = models.ResourceTopic(**payload.model_dump())
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "این شناسه مبحث در همین شاخه قبلاً ثبت شده است.") from exc
+    db.refresh(row)
+    return _topic_dict(row)
+
+
+@app.put("/admin/resource-topics/{topic_id}")
+def update_resource_topic(topic_id: int, payload: ResourceTopicInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.ResourceTopic, topic_id)
+    if row is None:
+        raise HTTPException(404, "مبحث پیدا نشد.")
+    _validate_topic_parent(db, payload, current_id=topic_id)
+    children = db.query(models.ResourceTopic).filter_by(parent_topic_id=topic_id).all()
+    linked = db.query(models.LearningResourceTopic.resource_id).filter_by(topic_id=topic_id).first()
+    if payload.status == "inactive" and (any(item.status == "active" for item in children) or linked):
+        raise HTTPException(409, "ابتدا زیرمبحث‌ها و منابع متصل را تعیین تکلیف کنید.")
+    for child in children:
+        if payload.track_scope and child.track_scope != payload.track_scope:
+            raise HTTPException(409, "تغییر مسیر مبحث با زیرمبحث‌ها سازگار نیست.")
+        if payload.field_scope and child.field_scope != payload.field_scope:
+            raise HTTPException(409, "تغییر گروه/رشته مبحث با زیرمبحث‌ها سازگار نیست.")
+    for key, value in payload.model_dump().items():
+        setattr(row, key, value)
+    db.commit()
+    db.refresh(row)
+    return _topic_dict(row)
+
+
+@app.delete("/admin/resource-topics/{topic_id}")
+def delete_resource_topic(topic_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.ResourceTopic, topic_id)
+    if row is None:
+        raise HTTPException(404, "مبحث پیدا نشد.")
+    if db.query(models.ResourceTopic.id).filter_by(parent_topic_id=topic_id).first() or db.query(models.LearningResourceTopic.resource_id).filter_by(topic_id=topic_id).first():
+        raise HTTPException(409, "مبحث دارای زیرمبحث یا منبع متصل است.")
     db.delete(row)
     db.commit()
     return {"deleted": True}
