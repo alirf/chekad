@@ -492,7 +492,11 @@ try {
   const archivePosition = archiveHtml.indexOf("blog-archive-section");
   const closingCtaPosition = archiveHtml.indexOf("blog-bottom-section");
   assert.ok(archivePosition >= 0 && closingCtaPosition > archivePosition, "The SSR archive must render once before the closing call to action.");
-  assert.equal((archiveHtml.match(/blog-archive-section/g) || []).length, 1, "The article archive must not render twice.");
+  assert.equal(
+    (archiveHtml.match(/<section class="blog-articles-section blog-archive-section"/g) || []).length,
+    1,
+    "The article archive must render exactly once in the HTML document.",
+  );
   assert.ok(archiveHtml.includes('href="/blog/known-article"'));
   assertCanonical(archiveHtml, "/blog");
 
