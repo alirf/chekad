@@ -1,12 +1,11 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { ApiError, fetchPublicTutor, type PublicPerson } from "../lib/api";
+import type { PublicPerson } from "../lib/api";
+import { PersonStructuredData } from "./person-structured-data";
 
 function lines(value?: string | null) {
   return (value || "").split(/[\n,;]+/).map((part) => part.trim()).filter(Boolean);
 }
+
 function safeHttps(value?: string | null): string | null {
   if (!value) return null;
   try {
@@ -16,13 +15,18 @@ function safeHttps(value?: string | null): string | null {
     return null;
   }
 }
-function TutorProfileContent({ tutor }: { tutor: PublicPerson }) {
+
+/** Render a public tutor profile on the server so its teaching details exist in initial HTML. */
+export function TutorProfile({ tutor }: { tutor: PublicPerson }) {
   const name = (tutor.first_name + " " + tutor.last_name).trim();
   const fieldLabel = tutor.field === "physics" ? "المپیاد فیزیک" : "المپیاد کامپیوتر";
-  const topics = useMemo(() => lines(tutor.teaching_topics), [tutor.teaching_topics]);
+  const topics = lines(tutor.teaching_topics);
   const sampleUrl = safeHttps(tutor.sample_lesson_url);
+
   return (
-    <main id="main-content" className="tutor-profile-page">
+    <>
+      <PersonStructuredData person={tutor} kind="tutor" />
+      <main id="main-content" className="tutor-profile-page">
       <section className="tutor-profile-hero">
         <div className="tutor-profile-container">
           <nav className="tutor-profile-breadcrumb" aria-label="مسیر صفحه">
@@ -30,13 +34,16 @@ function TutorProfileContent({ tutor }: { tutor: PublicPerson }) {
           </nav>
           <div className="tutor-profile-identity">
             <div className="tutor-profile-avatar">
-              {tutor.image_url ? <img src={tutor.image_url} alt={tutor.image_alt || ""} /> : <span aria-hidden="true">{tutor.first_name.slice(0, 1) || "م"}</span>}
+              {tutor.image_url ? <img src={tutor.image_url} alt={tutor.image_alt?.trim() || ("تصویر " + name)} /> : <span aria-hidden="true">{tutor.first_name.slice(0, 1) || "م"}</span>}
             </div>
             <div className="tutor-profile-intro">
               <span className="tutor-profile-field">{fieldLabel}</span>
               <h1>{name}</h1>
               {tutor.specialties && <p className="tutor-profile-specialties">{tutor.specialties}</p>}
-              <p className="tutor-profile-bio">{tutor.bio || "اطلاعات معرفی این مدرس هنوز تکمیل نشده است."}</p>
+              <Link href={tutor.field === "physics" ? "/olympiads/physics" : "/olympiads/computer"} className="mt-3 inline-flex text-sm font-bold text-blue-700 hover:text-blue-900">
+                آشنایی با مسیر {fieldLabel} <span className="mr-2" aria-hidden="true">←</span>
+              </Link>
+              {tutor.bio && <p className="tutor-profile-bio">{tutor.bio}</p>}
               <div className="tutor-profile-actions">
                 <Link href="/tutoring#tutor-request" className="tutor-profile-primary">درخواست کلاس خصوصی <span aria-hidden="true">←</span></Link>
                 <Link href="/tutoring#tutor-directory" className="tutor-profile-secondary">بازگشت به فهرست مدرسان</Link>
@@ -84,13 +91,6 @@ function TutorProfileContent({ tutor }: { tutor: PublicPerson }) {
               <a href={sampleUrl} target="_blank" rel="noopener noreferrer">مشاهده نمونه تدریس <span aria-hidden="true">↗</span></a>
             </article>
           )}
-
-          {!tutor.education && !tutor.experience && !tutor.medals && topics.length === 0 && !tutor.teaching_method && !sampleUrl && (
-            <article className="tutor-profile-panel tutor-profile-incomplete">
-              <h2>اطلاعات تکمیلی در حال آماده‌سازی است.</h2>
-              <p>اطلاعاتی که در پروفایل ثبت و برای نمایش عمومی منتشر شود، در همین صفحه نمایش داده خواهد شد.</p>
-            </article>
-          )}
         </section>
 
         <aside className="tutor-profile-aside">
@@ -107,26 +107,6 @@ function TutorProfileContent({ tutor }: { tutor: PublicPerson }) {
         </aside>
       </div>
     </main>
+    </>
   );
-}
-
-export function TutorProfile({ id }: { id: number }) {
-  const [tutor, setTutor] = useState<PublicPerson | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    let active = true;
-    fetchPublicTutor(id)
-      .then((result) => { if (active) setTutor(result); })
-      .catch((cause: unknown) => {
-        if (!active) return;
-        setError(cause instanceof ApiError ? cause.message : "دریافت پروفایل مدرس ممکن نشد.");
-      })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [id]);
-
-  if (loading) return <main className="tutor-profile-state"><span className="tutor-profile-state-mark">چ</span><p>در حال دریافت پروفایل مدرس...</p></main>;
-  if (error || !tutor) return <main className="tutor-profile-state"><span className="tutor-profile-state-mark">!</span><h1>پروفایل مدرس در دسترس نیست.</h1><p>{error || "این پروفایل وجود ندارد یا برای نمایش عمومی منتشر نشده است."}</p><Link href="/tutoring">بازگشت به صفحه مدرسان</Link></main>;
-  return <TutorProfileContent tutor={tutor} />;
 }

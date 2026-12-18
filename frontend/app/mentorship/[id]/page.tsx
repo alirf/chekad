@@ -1,25 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
+import { buildContentMetadata } from "../../../lib/content-seo";
+import { fetchPublicMentorProfile } from "../../../lib/server-people";
+import { PersonStructuredData } from "../../../components/person-structured-data";
 
 export const dynamic = "force-dynamic";
-
-type MentorProfile = {
-  id: number;
-  first_name: string;
-  last_name: string;
-  field?: "physics" | "computer" | null;
-  mentor_tracks?: string[];
-  bio?: string | null;
-  achievements?: string | null;
-  specialties?: string | null;
-  experience?: string | null;
-  image_url?: string | null;
-  image_alt?: string | null;
-  medals?: string | null;
-  education?: string | null;
-} & SEORecord;
 
 const trackLabels: Record<string, string> = {
   entrance_exam: "مشاوره کنکور",
@@ -27,20 +13,13 @@ const trackLabels: Record<string, string> = {
   computer_olympiad: "المپیاد کامپیوتر",
 };
 
-async function readMentor(id: number): Promise<MentorProfile | null> {
-  const base = (process.env.PEOPLE_INTERNAL_URL || "http://people-service:8000").replace(/\/$/, "");
-  try {
-    const response = await fetch(base + "/mentors/" + id, { cache: "no-store" });
-    if (!response.ok) return null;
-    const value = await response.json() as MentorProfile;
-    if (value.id !== id || !value.first_name || !value.last_name) return null;
-    return value;
-  } catch {
-    return null;
-  }
+function parseProfileId(value: string): number | null {
+  if (!/^[1-9][0-9]*$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-function mentorName(mentor: MentorProfile): string {
+function mentorName(mentor: { first_name: string; last_name: string }): string {
   return [mentor.first_name, mentor.last_name].filter(Boolean).join(" ").trim();
 }
 
@@ -50,13 +29,16 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  if (!/^[1-9][0-9]*$/.test(id)) {
+  const mentorId = parseProfileId(id);
+  if (mentorId === null) {
     return { title: "پروفایل مشاور | چکاد", robots: { index: false, follow: true } };
   }
-  const mentor = await readMentor(Number(id));
+
+  const mentor = await fetchPublicMentorProfile(mentorId);
   if (!mentor) {
     return { title: "پروفایل مشاور | چکاد", robots: { index: false, follow: true } };
   }
+
   const name = mentorName(mentor);
   const title = name ? name + " | مشاور چکاد" : "پروفایل مشاور چکاد";
   const trackDescription = (mentor.mentor_tracks || [])
@@ -64,11 +46,12 @@ export async function generateMetadata({
     .filter(Boolean)
     .join("، ");
   const description = mentor.bio || mentor.specialties || trackDescription;
+
   return buildContentMetadata({
     record: mentor,
     title,
     description,
-    pathname: "/mentorship/" + id,
+    pathname: "/mentorship/" + mentorId,
     featureImageUrl: mentor.image_url,
     featureImageAlt: mentor.image_alt,
     openGraphType: "profile",
@@ -92,14 +75,21 @@ export default async function MentorProfilePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  if (!/^[1-9][0-9]*$/.test(id)) notFound();
-  const mentor = await readMentor(Number(id));
+  const mentorId = parseProfileId(id);
+  if (mentorId === null) notFound();
+
+  const mentor = await fetchPublicMentorProfile(mentorId);
   if (!mentor) notFound();
 
   const name = mentorName(mentor);
-  const tracks = (mentor.mentor_tracks || []).map((track) => trackLabels[track]).filter(Boolean);
+  const tracks = (mentor.mentor_tracks || [])
+    .map((track) => trackLabels[track])
+    .filter(Boolean);
+
   return (
-    <main className="mx-auto min-h-screen w-full max-w-5xl px-4 py-12" dir="rtl">
+    <>
+      <PersonStructuredData person={mentor} kind="mentor" />
+      <main className="mx-auto min-h-screen w-full max-w-5xl px-4 py-12" dir="rtl">
       <nav aria-label="مسیر صفحه" className="mb-8 text-sm text-slate-500">
         <Link href="/mentorship" className="hover:text-blue-700">مشاوران</Link>
         <span className="mx-2" aria-hidden="true">/</span>
@@ -125,6 +115,11 @@ export default async function MentorProfilePage({
               </ul>
             ) : null}
             {mentor.specialties ? <p className="mt-5 text-sm leading-8 text-slate-600">{mentor.specialties}</p> : null}
+            {mentor.field && (
+              <Link href={mentor.field === "physics" ? "/olympiads/physics" : "/olympiads/computer"} className="mt-5 inline-flex text-sm font-bold text-blue-700 hover:text-blue-900">
+                آشنایی با مسیر {mentor.field === "physics" ? "المپیاد فیزیک" : "المپیاد کامپیوتر"} <span className="mr-2" aria-hidden="true">←</span>
+              </Link>
+            )}
           </div>
         </header>
         <div className="grid gap-4 border-t border-slate-100 bg-slate-50 p-6 sm:grid-cols-2 sm:p-8">
@@ -140,6 +135,7 @@ export default async function MentorProfilePage({
           </Link>
         </footer>
       </article>
-    </main>
+      </main>
+    </>
   );
 }

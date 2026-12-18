@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { ApiError, searchPublicMentors, type MentorTrack, type PublicPerson } from "../lib/api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ApiError, searchPublicMentors, type MentorSearchResult, type MentorTrack, type PublicPerson } from "../lib/api";
 
 type TrackFilter = "all" | MentorTrack;
 type MentorFacets = Record<TrackFilter, number>;
@@ -110,17 +110,20 @@ function MentorCard({ person }: { person: PublicPerson }) {
   );
 }
 
-export function MentorDirectory() {
-  const [people, setPeople] = useState<PublicPerson[]>([]);
+export function MentorDirectory({ initialResult = null }: { initialResult?: MentorSearchResult | null } = {}) {
+  const skipInitialFetch = useRef(initialResult !== null);
+  const [people, setPeople] = useState<PublicPerson[]>(initialResult?.items ?? []);
   const [selectedTrack, setSelectedTrack] = useState<TrackFilter>("all");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [facets, setFacets] = useState<MentorFacets>(EMPTY_FACETS);
-  const [total, setTotal] = useState(0);
+  const [facets, setFacets] = useState<MentorFacets>(initialResult?.facets ?? EMPTY_FACETS);
+  const [total, setTotal] = useState(initialResult?.total ?? 0);
   const [page, setPage] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [failure, setFailure] = useState<{ message: string; status?: number } | null>(null);
+  const [loading, setLoading] = useState(initialResult === null);
+  const [failed, setFailed] = useState(initialResult === null);
+  const [failure, setFailure] = useState<{ message: string; status?: number } | null>(
+    initialResult === null ? { message: "دریافت اولیه فهرست مشاوران از سرویس اطلاعات ممکن نشد." } : null,
+  );
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -129,7 +132,14 @@ export function MentorDirectory() {
   }, [query]);
 
   useEffect(() => {
+    if (skipInitialFetch.current) {
+      skipInitialFetch.current = false;
+      return;
+    }
     let active = true;
+    setLoading(true);
+    setFailed(false);
+    setFailure(null);
     searchPublicMentors({
       track: selectedTrack === "all" ? undefined : selectedTrack,
       query: debouncedQuery,

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, fetchPublicPeople, type OlympiadField, type PublicPerson } from "../lib/api";
 
 type FieldFilter = "all" | OlympiadField;
@@ -34,16 +34,23 @@ function TutorCard({ tutor }: { tutor: PublicPerson }) {
     </article>
   );
 }
-export function TutorDirectory() {
-  const [tutors, setTutors] = useState<PublicPerson[]>([]);
+export function TutorDirectory({ initialTutors = null }: { initialTutors?: PublicPerson[] | null } = {}) {
+  const skipInitialFetch = useRef(initialTutors !== null);
+  const [tutors, setTutors] = useState<PublicPerson[]>(initialTutors ?? []);
   const [filter, setFilter] = useState<FieldFilter>("all");
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialTutors === null);
   const [failed, setFailed] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    if (skipInitialFetch.current) {
+      skipInitialFetch.current = false;
+      return;
+    }
     let active = true;
+    setLoading(true);
+    setFailed(false);
     fetchPublicPeople("tutors").then((result) => { if (active) setTutors(result); })
       .catch((error: unknown) => {
         if (!active) return;

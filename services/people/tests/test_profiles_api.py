@@ -404,3 +404,65 @@ def test_public_mentor_profile_exposes_seo_but_not_operational_fields():
     assert admin_row["capacity"] == 4
     assert admin_row["status"] == "active"
     assert admin_row["focus_terms"] == ["منتور المپیاد"]
+
+
+def test_public_profile_collections_and_details_filter_unpublished_profiles_and_hide_operational_fields():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+
+    public_mentor = c.post("/admin/mentors", json={
+        "first_name": "Visible", "last_name": "Mentor",
+        "mentor_tracks": ["physics_olympiad"], "field": "physics",
+        "bio": "Public mentor biography", "capacity": 7, "is_public": True, "status": "active",
+    })
+    inactive_mentor = c.post("/admin/mentors", json={
+        "first_name": "Inactive", "last_name": "Mentor",
+        "mentor_tracks": ["physics_olympiad"], "is_public": True, "status": "inactive",
+    })
+    private_mentor = c.post("/admin/mentors", json={
+        "first_name": "Private", "last_name": "Mentor",
+        "mentor_tracks": ["physics_olympiad"], "is_public": False, "status": "active",
+    })
+    assert public_mentor.status_code == 201
+    assert inactive_mentor.status_code == 201
+    assert private_mentor.status_code == 201
+
+    public_tutor = c.post("/admin/tutors", json={
+        "first_name": "Visible", "last_name": "Tutor", "field": "computer",
+        "bio": "Public tutor biography", "capacity": 9, "is_public": True, "status": "active",
+    })
+    inactive_tutor = c.post("/admin/tutors", json={
+        "first_name": "Inactive", "last_name": "Tutor", "field": "physics",
+        "is_public": True, "status": "inactive",
+    })
+    private_tutor = c.post("/admin/tutors", json={
+        "first_name": "Private", "last_name": "Tutor", "field": "physics",
+        "is_public": False, "status": "active",
+    })
+    assert public_tutor.status_code == 201
+    assert inactive_tutor.status_code == 201
+    assert private_tutor.status_code == 201
+
+    mentor_id = public_mentor.json()["id"]
+    tutor_id = public_tutor.json()["id"]
+    public_mentors = c.get("/mentors").json()
+    public_tutors = c.get("/tutors").json()
+
+    assert [row["id"] for row in public_mentors] == [mentor_id]
+    assert [row["id"] for row in public_tutors] == [tutor_id]
+    assert c.get("/mentors/" + str(inactive_mentor.json()["id"])).status_code == 404
+    assert c.get("/mentors/" + str(private_mentor.json()["id"])).status_code == 404
+    assert c.get("/tutors/" + str(inactive_tutor.json()["id"])).status_code == 404
+    assert c.get("/tutors/" + str(private_tutor.json()["id"])).status_code == 404
+
+    for public_row in [public_mentors[0], public_tutors[0],
+                       c.get("/mentors/" + str(mentor_id)).json(),
+                       c.get("/tutors/" + str(tutor_id)).json()]:
+        for private_field in ("capacity", "current_load", "status", "is_public", "focus_terms"):
+            assert private_field not in public_row
+
+    mentor_search = c.get("/mentors/search").json()
+    assert mentor_search["total"] == 1
+    assert mentor_search["facets"]["all"] == 1
+    assert len(c.get("/admin/mentors").json()) == 3
+    assert len(c.get("/admin/tutors").json()) == 3

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { TutorDirectory } from "../../components/tutor-directory";
+import { fetchPublicTutors } from "../../lib/server-people";
 import { RequestForm } from "../../components/request-form";
 import { isPublicApplicationIntakeEnabled } from "../../lib/public-intake";
 import "./tutoring.css";
@@ -55,8 +56,9 @@ const steps = [
 ];
 function Arrow() { return <span aria-hidden="true">←</span>; }
 
-export default function TutoringPage() {
+export default async function TutoringPage() {
   const intakeEnabled = isPublicApplicationIntakeEnabled();
+  const initialTutors = await fetchPublicTutors();
   return (
     <main id="main-content" className="tutors-page">
       <section className="tutors-hero">
@@ -131,7 +133,7 @@ export default function TutoringPage() {
 
       <section className="tutors-directory-section" id="tutor-directory"><div className="container">
         <header className="tutors-section-heading tutors-directory-heading"><div><span className="tutors-kicker">MEET THE TUTORS</span><h2>مدرسان چکاد را بشناس</h2><p>تخصص، سوابق و شیوه تدریس هر مدرس را بررسی کن و بعد درباره کلاس تصمیم بگیر.</p></div><span className="tutors-directory-note">فقط پروفایل‌های عمومی و فعال نمایش داده می‌شوند.</span></header>
-        <TutorDirectory />
+        <TutorDirectory initialTutors={initialTutors} />
       </div></section>
 
       <section className="tutors-profile-guide"><div className="container tutors-profile-guide-layout">

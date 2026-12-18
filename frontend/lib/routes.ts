@@ -56,6 +56,7 @@ export const ROUTE_REGISTRY = [
   { path: "/admin/retention", access: "admin", description: "نگهداشت داده" },
   { path: "/admin/mentor-accounts", access: "admin", description: "حساب منتورها" },
   { path: "/admin/teacher-accounts", access: "admin", description: "حساب مدرسان" },
+  { path: "/admin/profiles", access: "admin", description: "مدیریت پروفایل مشاوران و مدرسان" },
   { path: "/admin/exams", access: "admin", description: "مدیریت آزمون" },
   { path: "/admin/exam-registrations", access: "admin", description: "ثبت‌نام آزمون" },
   { path: "/admin/invoices", access: "admin", description: "فاکتورها" },

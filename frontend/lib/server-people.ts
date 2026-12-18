@@ -1,0 +1,164 @@
+import "server-only";
+
+import type { MentorSearchResult, MentorTrack, PublicPerson, OlympiadField } from "./api";
+
+type PersonKind = "mentors" | "tutors";
+type JsonObject = Record<string, unknown>;
+
+const mentorTracks = new Set<MentorTrack>([
+  "entrance_exam",
+  "physics_olympiad",
+  "computer_olympiad",
+]);
+
+function isObject(value: unknown): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function optionalText(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+function optionalBoolean(value: unknown): boolean | undefined {
+  return typeof value === "boolean" ? value : undefined;
+}
+
+/**
+ * Copy only fields allowed on public people endpoints. This is intentionally
+ * narrower than the admin profile representation so an accidental API
+ * response expansion cannot serialize operational fields into the page.
+ */
+function toPublicPerson(value: unknown, kind: PersonKind): PublicPerson | null {
+  if (!isObject(value)) return null;
+
+  const id = value.id;
+  const firstName = value.first_name;
+  const lastName = value.last_name;
+  const rawField = value.field;
+
+  if (
+    !Number.isSafeInteger(id) ||
+    (id as number) < 1 ||
+    typeof firstName !== "string" ||
+    !firstName.trim() ||
+    typeof lastName !== "string" ||
+    !lastName.trim()
+  ) {
+    return null;
+  }
+
+  const field: OlympiadField | null =
+    rawField === "physics" || rawField === "computer" ? rawField : null;
+  if (kind === "tutors" && field === null) return null;
+  if (kind === "mentors" && rawField !== null && rawField !== undefined && field === null) return null;
+
+  const rawTracks = Array.isArray(value.mentor_tracks) ? value.mentor_tracks : [];
+  const tracks = rawTracks.filter(
+    (track): track is MentorTrack => typeof track === "string" && mentorTracks.has(track as MentorTrack),
+  );
+  const rawLegacyTrack = value.mentor_track;
+  const legacyTrack =
+    typeof rawLegacyTrack === "string" && mentorTracks.has(rawLegacyTrack as MentorTrack)
+      ? (rawLegacyTrack as MentorTrack)
+      : null;
+
+  return {
+    id: id as number,
+    first_name: firstName,
+    last_name: lastName,
+    field,
+    mentor_track: legacyTrack,
+    mentor_tracks: tracks,
+    bio: optionalText(value.bio),
+    achievements: optionalText(value.achievements),
+    specialties: optionalText(value.specialties),
+    experience: optionalText(value.experience),
+    image_url: optionalText(value.image_url),
+    image_alt: optionalText(value.image_alt),
+    medals: optionalText(value.medals),
+    seo_title: optionalText(value.seo_title),
+    seo_description: optionalText(value.seo_description),
+    canonical_path: optionalText(value.canonical_path),
+    robots_index: optionalBoolean(value.robots_index),
+    robots_follow: optionalBoolean(value.robots_follow),
+    og_title: optionalText(value.og_title),
+    og_description: optionalText(value.og_description),
+    og_image_url: optionalText(value.og_image_url),
+    og_image_alt: optionalText(value.og_image_alt),
+    seo_updated_at: optionalText(value.seo_updated_at),
+    education: optionalText(value.education),
+    teaching_topics: optionalText(value.teaching_topics),
+    teaching_method: optionalText(value.teaching_method),
+    sample_lesson_title: optionalText(value.sample_lesson_title),
+    sample_lesson_url: optionalText(value.sample_lesson_url),
+  };
+}
+
+async function readPeopleService(path: string): Promise<unknown | null> {
+  const origin = (process.env.PEOPLE_INTERNAL_URL || "http://people-service:8000").replace(/\/+$/, "");
+  try {
+    const response = await fetch(new URL(path, origin), {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    return await response.json() as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function nonNegativeInteger(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+/** Fetch the first page of public mentors for server-rendered HTML. */
+export async function fetchPublicMentorSearch(): Promise<MentorSearchResult | null> {
+  const payload = await readPeopleService("/mentors/search?offset=0&limit=12");
+  if (!isObject(payload) || !Array.isArray(payload.items) || !isObject(payload.facets)) return null;
+
+  const items = payload.items
+    .map((item) => toPublicPerson(item, "mentors"))
+    .filter((item): item is PublicPerson => item !== null);
+  const all = nonNegativeInteger(payload.facets.all);
+  const entranceExam = nonNegativeInteger(payload.facets.entrance_exam);
+  const physics = nonNegativeInteger(payload.facets.physics_olympiad);
+  const computer = nonNegativeInteger(payload.facets.computer_olympiad);
+  const total = nonNegativeInteger(payload.total);
+  if (all === null || entranceExam === null || physics === null || computer === null || total === null) return null;
+
+  return {
+    items,
+    total,
+    facets: {
+      all,
+      entrance_exam: entranceExam,
+      physics_olympiad: physics,
+      computer_olympiad: computer,
+    },
+    offset: 0,
+    limit: 12,
+  };
+}
+
+/** Fetch all currently public tutors for server-rendered HTML. */
+export async function fetchPublicTutors(): Promise<PublicPerson[] | null> {
+  const payload = await readPeopleService("/tutors");
+  if (!Array.isArray(payload)) return null;
+  return payload
+    .map((item) => toPublicPerson(item, "tutors"))
+    .filter((item): item is PublicPerson => item !== null);
+}
+
+/** Fetch one currently public mentor; private and inactive profiles resolve to null. */
+export async function fetchPublicMentorProfile(id: number): Promise<PublicPerson | null> {
+  if (!Number.isSafeInteger(id) || id < 1) return null;
+  return toPublicPerson(await readPeopleService("/mentors/" + id), "mentors");
+}
+
+/** Fetch one currently public tutor; private and inactive profiles resolve to null. */
+export async function fetchPublicTutorProfile(id: number): Promise<PublicPerson | null> {
+  if (!Number.isSafeInteger(id) || id < 1) return null;
+  return toPublicPerson(await readPeopleService("/tutors/" + id), "tutors");
+}

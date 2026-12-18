@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { getCmsPageMetadata } from "../../lib/cms-pages";
 import Link from "next/link";
-import { CmsPageOverride } from "../../components/cms-page-override";
+import { CmsPageRenderer } from "../../components/cms-page-renderer";
+import { getCmsPage } from "../../lib/cms-pages";
+import type { MentorSearchResult } from "../../lib/api";
+import { fetchPublicMentorSearch } from "../../lib/server-people";
 import { MentorDirectory } from "../../components/mentor-directory";
 import { MentorshipPlans } from "../../components/mentorship-plans";
 import "./mentorship.css";
@@ -89,9 +92,39 @@ function Arrow() {
   return <span aria-hidden="true">←</span>;
 }
 
-export default function MentorshipPage() {
+function MentorDirectorySection({ initialResult }: { initialResult: MentorSearchResult | null }) {
   return (
-    <CmsPageOverride slug="mentorship">
+    <section className="mentorship-directory-section" id="mentor-directory">
+      <div className="container">
+        <div className="mentorship-directory-heading">
+          <div>
+            <span className="mentorship-section-kicker">FIND YOUR ADVISOR</span>
+            <h2>دنبال چه نوع مشاوری هستی؟</h2>
+            <p>زمینه موردنظرت را انتخاب کن یا نام و تخصص مشاور را جست‌وجو کن.</p>
+          </div>
+          <span className="mentorship-directory-aside">پروفایل‌های منتشرشده در چکاد</span>
+        </div>
+        <MentorDirectory initialResult={initialResult} />
+      </div>
+    </section>
+  );
+}
+
+export default async function MentorshipPage() {
+  const [initialResult, cmsPage] = await Promise.all([
+    fetchPublicMentorSearch(),
+    getCmsPage("mentorship").catch(() => null),
+  ]);
+
+  if (cmsPage) {
+    return (
+      <CmsPageRenderer page={cmsPage}>
+        <MentorDirectorySection initialResult={initialResult} />
+      </CmsPageRenderer>
+    );
+  }
+
+  return (
       <main id="main-content" className="mentorship-page">
         <section className="mentorship-hero">
           <div className="mentorship-hero-grid" aria-hidden="true" />
@@ -132,19 +165,7 @@ export default function MentorshipPage() {
           </div>
         </section>
 
-        <section className="mentorship-directory-section" id="mentor-directory">
-          <div className="container">
-            <div className="mentorship-directory-heading">
-              <div>
-                <span className="mentorship-section-kicker">FIND YOUR ADVISOR</span>
-                <h2>دنبال چه نوع مشاوری هستی؟</h2>
-                <p>زمینه موردنظرت را انتخاب کن یا نام و تخصص مشاور را جست‌وجو کن.</p>
-              </div>
-              <span className="mentorship-directory-aside">پروفایل‌های منتشرشده در چکاد</span>
-            </div>
-            <MentorDirectory />
-          </div>
-        </section>
+        <MentorDirectorySection initialResult={initialResult} />
 
         <section className="mentorship-benefits-section">
           <div className="container">
@@ -221,6 +242,5 @@ export default function MentorshipPage() {
           </div>
         </section>
       </main>
-    </CmsPageOverride>
   );
 }

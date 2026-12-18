@@ -142,42 +142,61 @@ const exam = {
   og_image_alt: "Exam OG alt",
 };
 
+const publicMentorFixture = {
+  id: 43, first_name: "Fixture", last_name: "Mentor", field: "physics",
+  mentor_tracks: ["physics_olympiad"], bio: "A truthful mentor profile",
+  specialties: "Classical mechanics", education: "Verified education",
+  experience: "Verified mentoring experience", achievements: "Verified public achievement",
+  image_url: "https://cdn.example.org/mentor.webp", image_alt: "Mentor portrait alternative",
+  seo_title: "Mentor SEO fixture title", seo_description: "Mentor SEO fixture description",
+  canonical_path: "/mentorship/43", robots_index: true, robots_follow: true,
+  og_title: "Mentor OG fixture title", og_description: "Mentor OG fixture description",
+  og_image_url: "https://cdn.example.org/mentor-social.webp",
+  og_image_alt: "Mentor social image alternative",
+};
+const publicTutorFixture = {
+  id: 42, first_name: "Fixture", last_name: "Tutor", field: "physics",
+  bio: "A truthful tutor bio", specialties: "Mechanics and electromagnetism",
+  education: "Verified tutor education", experience: "Verified tutoring experience",
+  medals: "Verified public medal", teaching_topics: "Mechanics\nElectromagnetism",
+  teaching_method: "Concept-first explanations followed by guided problem solving.",
+  sample_lesson_title: "Introduction to mechanics",
+  sample_lesson_url: "https://cdn.example.org/sample-lesson",
+  image_url: "https://cdn.example.org/tutor.webp", image_alt: "Tutor portrait alternative",
+  seo_title: "Tutor SEO fixture title", seo_description: "Tutor SEO fixture description",
+  canonical_path: "/tutoring/42", robots_index: true, robots_follow: true,
+  og_title: "Tutor OG fixture title", og_description: "Tutor OG fixture description",
+  og_image_url: "https://cdn.example.org/tutor-social.webp",
+  og_image_alt: "Tutor social image alternative",
+};
+
 const peopleServer = createServer((request, response) => {
   const pathname = new URL(request.url || "/", "http://people.test").pathname;
   response.setHeader("content-type", "application/json; charset=utf-8");
-  if (pathname === "/mentors/43") {
+
+  if (pathname === "/mentors/search") {
     response.writeHead(200).end(JSON.stringify({
-      id: 43, first_name: "Fixture", last_name: "Mentor", field: "physics",
-      mentor_tracks: ["physics_olympiad"],
-      bio: "A truthful mentor profile", specialties: "Classical mechanics",
-      image_url: "https://cdn.example.org/mentor.webp", image_alt: "Mentor portrait alternative",
-      seo_title: "Mentor SEO fixture title",
-      seo_description: "Mentor SEO fixture description",
-      canonical_path: "/mentorship/43", robots_index: true, robots_follow: true,
-      og_title: "Mentor OG fixture title",
-      og_description: "Mentor OG fixture description",
-      og_image_url: "https://cdn.example.org/mentor-social.webp",
-      og_image_alt: "Mentor social image alternative",
+      items: [publicMentorFixture],
+      total: 1,
+      facets: { all: 1, entrance_exam: 0, physics_olympiad: 1, computer_olympiad: 0 },
+      offset: 0,
+      limit: 12,
     }));
+    return;
+  }
+  if (pathname === "/tutors") {
+    response.writeHead(200).end(JSON.stringify([publicTutorFixture]));
+    return;
+  }
+  if (pathname === "/mentors/43") {
+    response.writeHead(200).end(JSON.stringify(publicMentorFixture));
     return;
   }
   if (pathname === "/tutors/42") {
-    response.writeHead(200).end(JSON.stringify({
-      id: 42, first_name: "Fixture", last_name: "Tutor", field: "physics",
-      bio: "A truthful tutor bio", image_url: "https://cdn.example.org/tutor.webp",
-      image_alt: "Tutor portrait alternative",
-      seo_title: "Tutor SEO fixture title",
-      seo_description: "Tutor SEO fixture description",
-      canonical_path: "/tutoring/42",
-      robots_index: true,
-      robots_follow: true,
-      og_title: "Tutor OG fixture title",
-      og_description: "Tutor OG fixture description",
-      og_image_url: "https://cdn.example.org/tutor-social.webp",
-      og_image_alt: "Tutor social image alternative",
-    }));
+    response.writeHead(200).end(JSON.stringify(publicTutorFixture));
     return;
   }
+
   response.writeHead(404).end(JSON.stringify({ detail: "person not found" }));
 });
 
@@ -643,6 +662,21 @@ try {
   assert.doesNotMatch(failedOverrideHtml, /CMS-managed About title|CMS about SEO title/);
   aboutOverrideMode = "published";
 
+  const mentorshipDirectoryResponse = await fetch(base + "/mentorship");
+  assert.equal(mentorshipDirectoryResponse.status, 200);
+  const mentorshipDirectoryHtml = await mentorshipDirectoryResponse.text();
+  assert.match(mentorshipDirectoryHtml, /Fixture Mentor/);
+  assert.match(mentorshipDirectoryHtml, /A truthful mentor profile/);
+  assert.doesNotMatch(mentorshipDirectoryHtml, /current_load|capacity/);
+
+  const tutoringDirectoryResponse = await fetch(base + "/tutoring");
+  assert.equal(tutoringDirectoryResponse.status, 200);
+  const tutoringDirectoryHtml = await tutoringDirectoryResponse.text();
+  assert.match(tutoringDirectoryHtml, /Fixture Tutor/);
+  assert.match(tutoringDirectoryHtml, /A truthful tutor bio/);
+  assert.match(tutoringDirectoryHtml, /Mechanics and electromagnetism/);
+  assert.doesNotMatch(tutoringDirectoryHtml, /current_load|capacity/);
+
   const tutorResponse = await fetch(base + "/tutoring/42");
   assert.equal(tutorResponse.status, 200);
   const tutorHtml = await tutorResponse.text();
@@ -651,7 +685,18 @@ try {
   assert.match(tutorHtml, /property="og:title" content="Tutor OG fixture title"/);
   assert.match(tutorHtml, /property="og:image:alt" content="Tutor social image alternative"/);
   assert.match(tutorHtml, /content="index, follow"/);
+  assert.match(tutorHtml, /A truthful tutor bio/);
+  assert.match(tutorHtml, /Mechanics and electromagnetism/);
+  assert.match(tutorHtml, /Introduction to mechanics/);
+  assert.match(tutorHtml, /"@type":"Person"/);
+  assert.match(tutorHtml, /"jobTitle":"مدرس"/);
+  assert.match(tutorHtml, /آشنایی با مسیر المپیاد فیزیک/);
+  assert.doesNotMatch(tutorHtml, /در حال دریافت پروفایل مدرس/);
   assertCanonical(tutorHtml, "/tutoring/42");
+
+  const missingTutor = await fetch(base + "/tutoring/44", { redirect: "manual" });
+  assert.equal(missingTutor.status, 404, "private or missing tutors must return a real 404");
+  assert.match(await missingTutor.text(), /name="robots" content="noindex"/);
 
   const mentorResponse = await fetch(base + "/mentorship/43");
   assert.equal(mentorResponse.status, 200);
@@ -661,6 +706,9 @@ try {
   assert.match(mentorHtml, /name="description" content="Mentor SEO fixture description"/);
   assert.match(mentorHtml, /property="og:title" content="Mentor OG fixture title"/);
   assert.match(mentorHtml, /property="og:image:alt" content="Mentor social image alternative"/);
+  assert.match(mentorHtml, /"@type":"Person"/);
+  assert.match(mentorHtml, /"jobTitle":"مشاور آموزشی"/);
+  assert.match(mentorHtml, /آشنایی با مسیر/);
   assertCanonical(mentorHtml, "/mentorship/43");
 
   const missingMentor = await fetch(base + "/mentorship/44", { redirect: "manual" });
