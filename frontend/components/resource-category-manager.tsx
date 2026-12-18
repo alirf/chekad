@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Category = {
   id: number;
@@ -66,8 +66,6 @@ export function ResourceCategoryManager({ selectedCategoryId, onSelectCategory }
       .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "خطای ارتباط"); });
     return () => { active = false; };
   }, []);
-
-  const byId = useMemo(() => new Map(categories.map((item) => [item.id, item])), [categories]);
 
   function reset() {
     setEditingId(null);
