@@ -1,3 +1,5 @@
+import { ResponsiveMediaImage } from "../../../components/responsive-media-image";
+import type { MediaAssetMetadataMap } from "../../../lib/media";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
@@ -13,11 +15,12 @@ type Article = {
   slug: string; title: string; excerpt: string; body: string; category: string;
   track?: "olympiad" | "konkur" | null; field?: string | null; author_name?: string | null;
   cover_image_url?: string | null; cover_image_alt?: string | null;
+  media_assets?: MediaAssetMetadataMap;
   published_at?: string | null; updated_at?: string | null;
 } & SEORecord;
 type RelatedArticle = {
   slug: string; title: string; excerpt: string; category: string;
-  cover_image_url?: string | null; cover_image_alt?: string | null; published_at?: string | null;
+  cover_image_url?: string | null; cover_image_alt?: string | null; media_assets?: MediaAssetMetadataMap; published_at?: string | null;
 };
 const getArticle = cache(async (slug: string): Promise<Article | null> => {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
@@ -103,8 +106,8 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
           <h1>{article.title}</h1>
           {article.author_name ? <p className="blog-article-byline">نویسنده: <span>{article.author_name}</span></p> : null}
           {description ? <p className="blog-article-lead">{description}</p> : null}
-          {article.cover_image_url ? <img src={article.cover_image_url} alt={article.cover_image_alt || article.title}
-            width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" fetchPriority="high" className="blog-detail-cover" /> : null}
+          {article.cover_image_url ? <ResponsiveMediaImage src={article.cover_image_url} media={article.media_assets} alt={article.cover_image_alt || article.title}
+            width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority className="blog-detail-cover" /> : null}
           <MarkdownContent source={article.body} />
           <footer className="blog-article-footer"><Link href="/blog">بازگشت به مجله چکاد</Link><Link href="/about">درباره چکاد</Link></footer>
         </div>
@@ -114,7 +117,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
           <div className="container">
             <header><span className="blog-eyebrow">RELATED ARTICLES</span><h2>مطالب مرتبط</h2><p>این مقاله‌ها بر اساس مسیر آموزشی و رشته یا دسته‌بندی مشترک انتخاب شده‌اند.</p></header>
             <div className="blog-related-grid">{related.map((item) => <article className="blog-related-card" key={item.slug}>
-              {item.cover_image_url ? <img src={item.cover_image_url} alt={item.cover_image_alt || item.title} width={480} height={270} loading="lazy" /> : null}
+              {item.cover_image_url ? <ResponsiveMediaImage src={item.cover_image_url} media={item.media_assets} alt={item.cover_image_alt || item.title} width={480} height={270} sizes="(max-width: 780px) 100vw, 480px" loading="lazy" className="h-auto w-full" /> : null}
               <div><span>{item.category}</span><h3><Link href={"/blog/" + item.slug}>{item.title}</Link></h3><p>{item.excerpt}</p>
                 <Link href={"/blog/" + item.slug}>مطالعه مقاله <b aria-hidden="true">←</b></Link></div>
             </article>)}</div>

@@ -10,6 +10,7 @@ type Props = {
   sizes?: string;
   className?: string;
   fit?: "cover" | "contain";
+  isDecorative?: boolean;
   priority?: boolean;
   loading?: "eager" | "lazy";
   fallbackSrc?: string;
@@ -25,6 +26,7 @@ export function ResponsiveMediaImage({
   sizes = "100vw",
   className,
   fit = "cover",
+  isDecorative,
   priority = false,
   loading,
   fallbackSrc = "/chekad-logo.svg",
@@ -38,7 +40,7 @@ export function ResponsiveMediaImage({
   const srcSet = variants.map((variant) => `${variant.url} ${variant.width}w`).join(", ");
   const imageWidth = width || metadata?.width;
   const imageHeight = height || metadata?.height;
-  const decorative = metadata?.is_decorative === true;
+  const decorative = isDecorative ?? metadata?.is_decorative === true;
   const resolvedAlt = decorative ? "" : (alt?.trim() || metadata?.alt_text?.trim() || "");
   const style: CSSProperties = {
     ...(aspectRatio ? { aspectRatio } : {}),

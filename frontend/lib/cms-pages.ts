@@ -1,3 +1,4 @@
+import type { MediaAssetMetadataMap } from "./media";
 import "server-only";
 
 import { cache } from "react";
@@ -10,6 +11,7 @@ export type CmsSection = {
   body?: string;
   image_url?: string;
   image_alt?: string;
+  is_decorative?: boolean;
   items?: string[];
   button_label?: string;
   url?: string;
@@ -24,6 +26,7 @@ export type CmsPageData = {
   layout?: "standard" | "wide" | "narrow" | "split" | string;
   image_url?: string | null;
   image_alt?: string | null;
+  media_assets?: MediaAssetMetadataMap;
 } & SEORecord;
 
 /** Read published CMS pages and deduplicate metadata/page fetches per render. */

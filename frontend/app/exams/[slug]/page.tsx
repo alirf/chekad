@@ -1,3 +1,5 @@
+import { ResponsiveMediaImage } from "../../../components/responsive-media-image";
+import type { MediaAssetMetadataMap } from "../../../lib/media";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
@@ -13,7 +15,7 @@ type PublicExam = {
   exam_type?: string | null; stage?: string | null; year?: number | null; session?: string | null;
   starts_at?: string | null; duration_minutes: number;
   status: "published" | "upcoming" | "closed" | "completed";
-  cover_image_url?: string | null; cover_image_alt?: string | null;
+  cover_image_url?: string | null; cover_image_alt?: string | null; media_assets?: MediaAssetMetadataMap;
   published_at?: string | null; updated_at?: string | null;
 } & SEORecord;
 
@@ -88,8 +90,8 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
           </div>
           <h1 className="section-heading mt-5">{exam.title}</h1>
           {exam.description ? <p className="mt-4 whitespace-pre-wrap text-base leading-9 text-slate-700">{exam.description}</p> : null}
-          {exam.cover_image_url ? <img src={exam.cover_image_url} alt={exam.cover_image_alt || exam.title}
-            width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" fetchPriority="high"
+          {exam.cover_image_url ? <ResponsiveMediaImage src={exam.cover_image_url} media={exam.media_assets} alt={exam.cover_image_alt || exam.title}
+            width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority
             className="my-7 w-full rounded-2xl object-cover" /> : null}
           <dl className="mt-7 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:grid-cols-2">
             {exam.year ? <div><dt className="text-xs text-slate-500">سال آزمون</dt><dd className="mt-1 font-bold">{exam.year.toLocaleString("fa-IR")}</dd></div> : null}
