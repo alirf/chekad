@@ -57,8 +57,8 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
   let cursor: ResourceCategory | undefined = category;
   while (cursor) {
     chain.unshift(cursor);
-    const parentId = cursor.parent_id;
-    cursor = parentId ? categories.find((item) => item.id === parentId) : undefined;
+    const parentId: number | null = cursor.parent_id;
+    cursor = parentId !== null ? categories.find((item) => item.id === parentId) : undefined;
   }
   const crumbs = chain.map((item, index) => ({
     href: `/resources/${track}/${field}/categories/${chain.slice(0, index + 1).map((part) => part.slug).join("/")}`,
