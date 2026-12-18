@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getCmsPageMetadata } from "../../lib/cms-pages";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { MentorDirectory } from "../../components/mentor-directory";
@@ -6,7 +7,7 @@ import { MentorshipPlans } from "../../components/mentorship-plans";
 import "./mentorship.css";
 import "./mentor-directory-additions.css";
 
-export const metadata: Metadata = {
+const fallbackMetadata: Metadata = {
   title: "مشاوران کنکور و المپیاد | چکاد",
   description:
     "مشاور مناسب مسیرت را پیدا کن؛ فهرست مشاوران کنکور، المپیاد فیزیک و المپیاد کامپیوتر چکاد را جست‌وجو و بررسی کن.",
@@ -17,6 +18,10 @@ export const metadata: Metadata = {
     locale: "fa_IR",
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getCmsPageMetadata({ slug: "mentorship", pathname: "/mentorship", fallback: fallbackMetadata });
+}
 
 const benefits = [
   {
