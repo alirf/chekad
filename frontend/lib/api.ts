@@ -17,6 +17,7 @@ export interface PublicPerson {
   experience?: string | null;
   image_url?: string | null;
   image_alt?: string | null;
+  media_assets?: MediaAssetMetadataMap;
   medals?: string | null;
   seo_title?: string | null;
   seo_description?: string | null;
