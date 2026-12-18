@@ -61,6 +61,14 @@ const endpoints: Record<Kind, string> = {
   resources: "/api/content/admin/resources",
 };
 const pagePaths: Record<string, string> = {
+  resources: "/resources",
+  "resources-olympiad": "/resources/olympiad",
+  "resources-konkur": "/resources/konkur",
+  "resources-olympiad-physics": "/resources/olympiad/physics",
+  "resources-olympiad-computer": "/resources/olympiad/computer",
+  "resources-konkur-humanities": "/resources/konkur/humanities",
+  "resources-konkur-mathematics": "/resources/konkur/mathematics",
+  "resources-konkur-experimental-sciences": "/resources/konkur/experimental_sciences",
   home: "/", about: "/about", contact: "/contact", mentorship: "/mentorship",
   tutoring: "/tutoring", exams: "/exams", blog: "/blog", privacy: "/privacy",
   terms: "/terms", "olympiad-physics": "/olympiads/physics",

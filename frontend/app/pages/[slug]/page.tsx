@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CmsPageRenderer } from "../../../components/cms-page-renderer";
 import { buildContentMetadata } from "../../../lib/content-seo";
 import { getCmsPage } from "../../../lib/cms-pages";
@@ -32,6 +32,17 @@ export default async function CmsPage({
 }) {
   const { slug } = await params;
   if (!isValidContentSlug(slug, 120)) notFound();
+  const resourceLandingPaths: Record<string, string> = {
+    resources: "/resources",
+    "resources-olympiad": "/resources/olympiad",
+    "resources-konkur": "/resources/konkur",
+    "resources-olympiad-physics": "/resources/olympiad/physics",
+    "resources-olympiad-computer": "/resources/olympiad/computer",
+    "resources-konkur-humanities": "/resources/konkur/humanities",
+    "resources-konkur-mathematics": "/resources/konkur/mathematics",
+    "resources-konkur-experimental-sciences": "/resources/konkur/experimental_sciences",
+  };
+  if (resourceLandingPaths[slug]) redirect(resourceLandingPaths[slug]);
   const page = await getCmsPage(slug);
   if (!page) notFound();
 

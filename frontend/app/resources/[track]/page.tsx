@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ track: st
   const count = pages.reduce((sum, page) => sum + page.pagination.total, 0);
   const canIndex = count > 0 && cmsPage?.robots_index !== false;
   return buildContentMetadata({
-    record: { ...(cmsPage || {}), robots_index: canIndex },
+    record: { ...(cmsPage || {}), canonical_path: `/resources/${track}`, robots_index: canIndex },
     title: cmsPage?.title || `منابع آموزشی ${entry.title} | چکاد`,
     description: cmsPage?.description || `دسته‌بندی منابع آموزشی مسیر ${entry.title} در مرکز منابع چکاد.`,
     pathname: `/resources/${track}`,
