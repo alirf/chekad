@@ -206,7 +206,20 @@ export default function AdminPage() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [questionSubjects, setQuestionSubjects] = useState<AdminQuestionSubject[]>([]);
   const articleBodyRef = useRef<HTMLTextAreaElement>(null);
-  const fields = useMemo(() => Object.keys(defaults[kind]), [kind]);
+  const fields = useMemo(() => {
+    const allFields = Object.keys(defaults[kind]);
+    if (kind !== "resources") return allFields;
+    const resourceKind = values.resource_kind || "book";
+    const isPastExam = ["past_exam", "past_exam_answer"].includes(resourceKind);
+    const isBookLike = ["book", "pdf", "handout"].includes(resourceKind);
+    const isPractice = ["sample_question", "problem_set", "solution", "past_exam_answer"].includes(resourceKind);
+    return allFields.filter((field) => {
+      if (["year", "stage", "exam_organization", "round"].includes(field)) return isPastExam;
+      if (["author", "publisher", "publication_year", "isbn", "translator", "edition", "page_count"].includes(field)) return isBookLike || isPastExam;
+      if (field === "topic") return isPractice || isBookLike || isPastExam;
+      return true;
+    });
+  }, [kind, values.resource_kind]);
   const sections = useMemo(() => parseSections(values.sections || "[]"), [values.sections]);
   const selectedMentorTracks = useMemo(() => parseMentorTracks(values.mentor_tracks || "[]"), [values.mentor_tracks]);
   const personName = [values.first_name, values.last_name].filter(Boolean).join(" ").trim();
@@ -229,7 +242,7 @@ export default function AdminPage() {
     : (kind === "questions" || kind === "question-sets")
       ? values.status === "published" && values.permission_status === "approved"
       : values.status !== "draft" && (
-        kind === "resources" ? values.publication_permission_status === "approved" : true
+        kind === "resources" ? values.publication_permission_status === "approved" && values.access_level !== "restricted" : true
       );
   const seoWarnings: string[] = [];
   if (!previewTitle) seoWarnings.push("عنوان واقعی محتوا یا پروفایل ثبت نشده است.");
