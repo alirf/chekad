@@ -177,7 +177,7 @@ class PageInput(SEOInput):
                 )
                 or (
                     block.get("type") in {"heading", "text", "cta"}
-                    and any(has_text(block.get(key)) for key in ("title", "body", "button_label"))
+                    and any(has_text(block.get(key)) for key in ("title", "body"))
                 )
                 for block in self.sections
             )
