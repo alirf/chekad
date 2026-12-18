@@ -96,17 +96,16 @@ function toPublicPerson(value: unknown, kind: PersonKind): PublicPerson | null {
 
 async function readPeopleService(path: string): Promise<unknown | null> {
   const origin = (process.env.PEOPLE_INTERNAL_URL || "http://people-service:8000").replace(/\/+$/, "");
-  try {
-    const response = await fetch(new URL(path, origin), {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!response.ok) return null;
-    return await response.json() as unknown;
-  } catch {
-    return null;
+  const response = await fetch(new URL(path, origin), {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`People Service returned HTTP ${response.status} for ${path}`);
   }
+  return await response.json() as unknown;
 }
 
 function nonNegativeInteger(value: unknown): number | null {
@@ -115,7 +114,7 @@ function nonNegativeInteger(value: unknown): number | null {
 
 /** Fetch the first page of public mentors for server-rendered HTML. */
 export async function fetchPublicMentorSearch(): Promise<MentorSearchResult | null> {
-  const payload = await readPeopleService("/mentors/search?offset=0&limit=12");
+  const payload = await readPeopleService("/mentors/search?offset=0&limit=12").catch(() => null);
   if (!isObject(payload) || !Array.isArray(payload.items) || !isObject(payload.facets)) return null;
 
   const items = payload.items
@@ -144,7 +143,7 @@ export async function fetchPublicMentorSearch(): Promise<MentorSearchResult | nu
 
 /** Fetch all currently public tutors for server-rendered HTML. */
 export async function fetchPublicTutors(): Promise<PublicPerson[] | null> {
-  const payload = await readPeopleService("/tutors");
+  const payload = await readPeopleService("/tutors").catch(() => null);
   if (!Array.isArray(payload)) return null;
   return payload
     .map((item) => toPublicPerson(item, "tutors"))

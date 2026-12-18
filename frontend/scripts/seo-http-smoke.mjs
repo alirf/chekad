@@ -196,6 +196,10 @@ const peopleServer = createServer((request, response) => {
     response.writeHead(200).end(JSON.stringify(publicTutorFixture));
     return;
   }
+  if (pathname === "/tutors/45") {
+    response.writeHead(503).end(JSON.stringify({ detail: "people service unavailable" }));
+    return;
+  }
 
   response.writeHead(404).end(JSON.stringify({ detail: "person not found" }));
 });
@@ -697,6 +701,9 @@ try {
   const missingTutor = await fetch(base + "/tutoring/44", { redirect: "manual" });
   assert.equal(missingTutor.status, 404, "private or missing tutors must return a real 404");
   assert.match(await missingTutor.text(), /name="robots" content="noindex"/);
+
+  const tutorServiceFailure = await fetch(base + "/tutoring/45", { redirect: "manual" });
+  assert.equal(tutorServiceFailure.status, 500, "People Service failures must not be misreported as missing profiles");
 
   const mentorResponse = await fetch(base + "/mentorship/43");
   assert.equal(mentorResponse.status, 200);
