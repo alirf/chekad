@@ -603,3 +603,54 @@ def test_question_subject_and_topic_references_cannot_be_deleted_while_in_use():
     assert created.status_code == 201, created.text
     assert c.delete(f"/admin/question-topics/{topic.json()['id']}").status_code == 409
     assert c.delete(f"/admin/question-subjects/{subject.json()['id']}").status_code == 409
+
+
+
+def test_resource_categories_are_scoped_hierarchical_and_protect_references():
+    c = client()
+    root = c.post(
+        "/admin/resource-categories",
+        json={"slug": "olympiad-library", "title": "منابع المپیاد", "track_scope": "olympiad", "field_scope": None},
+    )
+    # A track-level category is allowed to be unscoped by field; provide both scopes only at field level.
+    assert root.status_code == 422
+
+    physics = c.post(
+        "/admin/resource-categories",
+        json={"slug": "physics", "title": "فیزیک", "track_scope": "olympiad", "field_scope": "physics"},
+    )
+    assert physics.status_code == 201, physics.text
+    child = c.post(
+        "/admin/resource-categories",
+        json={"parent_id": physics.json()["id"], "slug": "past-exams", "title": "آزمون‌های سال‌های قبل", "track_scope": "olympiad", "field_scope": "physics"},
+    )
+    assert child.status_code == 201, child.text
+    cycle = c.put(
+        f"/admin/resource-categories/{physics.json()['id']}",
+        json={"parent_id": child.json()["id"], "slug": "physics", "title": "فیزیک", "track_scope": "olympiad", "field_scope": "physics"},
+    )
+    assert cycle.status_code == 422
+
+    wrong_scope = c.post(
+        "/admin/resources",
+        json={
+            "slug": "wrong-category-resource", "title": "منبع نامعتبر", "track": "konkur", "field": "mathematics",
+            "category_id": child.json()["id"], "status": "draft", "robots_index": False,
+        },
+    )
+    assert wrong_scope.status_code == 422
+
+    resource = c.post(
+        "/admin/resources",
+        json={
+            "slug": "physics-past-paper", "title": "دفترچه آزمون فیزیک", "track": "olympiad", "field": "physics",
+            "category_id": child.json()["id"], "resource_kind": "past_exam", "year": 1404, "stage": "مرحله اول",
+            "status": "draft", "robots_index": False,
+        },
+    )
+    assert resource.status_code == 201, resource.text
+    assert resource.json()["resource_kind"] == "past_exam"
+    assert c.delete(f"/admin/resource-categories/{child.json()['id']}").status_code == 409
+
+    assert c.get("/resource-categories?track=olympiad&field=physics").json() == []
+    assert c.get("/admin/resource-categories").status_code == 200

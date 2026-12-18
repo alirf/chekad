@@ -545,6 +545,25 @@ class QuestionTopicInput(BaseModel):
     sort_order: int = Field(default=0, ge=0, le=100000)
 
 
+class ResourceCategoryInput(SEOInput):
+    parent_id: int | None = Field(default=None, ge=1)
+    track_scope: Literal["olympiad", "konkur"] | None = None
+    field_scope: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"] | None = None
+    slug: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    title: str = Field(min_length=1, max_length=160)
+    description: str = Field(default="", max_length=5000)
+    status: Literal["active", "inactive"] = "active"
+    sort_order: int = Field(default=0, ge=0, le=100000)
+
+    @model_validator(mode="after")
+    def validate_category_scope(self):
+        if (self.track_scope is None) != (self.field_scope is None):
+            raise ValueError("مسیر آموزشی و گروه/رشته دسته باید با هم مشخص شوند.")
+        if self.track_scope and self.field_scope:
+            validate_resource_taxonomy(self.track_scope, self.field_scope)
+        return self
+
+
 class LearningResourceInput(SEOInput):
     slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
@@ -552,6 +571,16 @@ class LearningResourceInput(SEOInput):
     track: Literal["olympiad", "konkur"]
     field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"]
     topic: str | None = Field(default=None, max_length=160)
+    category_id: int | None = Field(default=None, ge=1)
+    resource_kind: Literal["book", "pdf", "handout", "sample_question", "problem_set", "past_exam", "past_exam_answer", "solution"] = "book"
+    year: int | None = Field(default=None, ge=1300, le=2200)
+    stage: str | None = Field(default=None, max_length=80)
+    exam_organization: str | None = Field(default=None, max_length=160)
+    translator: str | None = Field(default=None, max_length=200)
+    edition: str | None = Field(default=None, max_length=80)
+    page_count: int | None = Field(default=None, ge=1, le=100000)
+    cover_image_url: str | None = Field(default=None, max_length=1000)
+    cover_image_alt: str | None = Field(default=None, max_length=250)
     resource_type: Literal["book", "pdf"] = "book"
     author: str | None = Field(default=None, max_length=200)
     publisher: str | None = Field(default=None, max_length=200)
@@ -2122,8 +2151,10 @@ def question_set_dict(
 
 def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = False, public: bool = False):
     keys = (
-        "id", "slug", "title", "description", "track", "field", "topic", "resource_type",
-        "author", "publisher", "publication_year", "isbn", "language", "status",
+        "id", "slug", "title", "description", "track", "field", "topic", "category_id", "resource_kind",
+        "year", "stage", "exam_organization", "translator", "edition", "page_count",
+        "cover_image_url", "cover_image_alt", "resource_type", "author", "publisher",
+        "publication_year", "isbn", "language", "status",
     )
     data = {key: getattr(row, key) for key in keys}
     if not public:
@@ -2715,8 +2746,143 @@ def _public_resource_query(db: Session):
     return db.query(models.LearningResource).filter_by(status="published", publication_permission_status="approved")
 
 
+def _category_dict(row, *, include_focus_terms: bool = False):
+    data = {
+        "id": row.id, "parent_id": row.parent_id, "track_scope": row.track_scope,
+        "field_scope": row.field_scope, "slug": row.slug, "title": row.title,
+        "description": row.description, "status": row.status, "sort_order": row.sort_order,
+    }
+    data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    return data
+
+
+def _validate_resource_category(db: Session, category_id: int | None, track: str, field: str):
+    if category_id is None:
+        return
+    category = db.get(models.ResourceCategory, category_id)
+    if category is None or category.status != "active":
+        raise HTTPException(422, "دسته‌بندی منبع معتبر یا فعال نیست.")
+    if category.track_scope and (category.track_scope != track or category.field_scope != field):
+        raise HTTPException(422, "دسته‌بندی به مسیر آموزشی یا گروه/رشته دیگری تعلق دارد.")
+    if category.parent_id:
+        parent = db.get(models.ResourceCategory, category.parent_id)
+        if parent is None or parent.status != "active":
+            raise HTTPException(422, "دسته والد فعال نیست.")
+
+
+def _validate_category_parent(db: Session, payload: ResourceCategoryInput, current_id: int | None = None):
+    if payload.parent_id is None:
+        return
+    parent = db.get(models.ResourceCategory, payload.parent_id)
+    if parent is None or parent.status != "active" or parent.id == current_id:
+        raise HTTPException(422, "دسته والد معتبر و فعال نیست.")
+    if parent.track_scope and payload.track_scope and (
+        parent.track_scope != payload.track_scope or parent.field_scope != payload.field_scope
+    ):
+        raise HTTPException(422, "دسته فرزند باید در Scope دسته والد قرار بگیرد.")
+    cursor = parent
+    visited: set[int] = set()
+    while cursor is not None:
+        if cursor.id in visited or cursor.id == current_id:
+            raise HTTPException(422, "ایجاد چرخه در ساختار دسته‌بندی مجاز نیست.")
+        visited.add(cursor.id)
+        cursor = db.get(models.ResourceCategory, cursor.parent_id) if cursor.parent_id else None
+
+
+@app.get("/resource-categories")
+def public_resource_categories(
+    track: str | None = None, field: str | None = None, db: Session = Depends(get_db)
+):
+    query = db.query(models.ResourceCategory).filter_by(status="active")
+    if track or field:
+        if not track or not field:
+            raise HTTPException(422, "فیلتر مسیر آموزشی و گروه/رشته باید هم‌زمان ارائه شوند.")
+        try:
+            validate_resource_taxonomy(track, field)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        query = query.filter(
+            (models.ResourceCategory.track_scope.is_(None)) |
+            ((models.ResourceCategory.track_scope == track) & (models.ResourceCategory.field_scope == field))
+        )
+    rows = query.order_by(models.ResourceCategory.sort_order, models.ResourceCategory.title).all()
+    visible_ids = {
+        row.category_id for row in _public_resource_query(db).filter(models.LearningResource.category_id.is_not(None)).all()
+    }
+    # Empty leaf categories are omitted from public discovery; parents remain when a visible descendant exists.
+    by_id = {row.id: row for row in rows}
+    keep = set(visible_ids)
+    for category_id in list(visible_ids):
+        cursor = by_id.get(category_id)
+        while cursor and cursor.parent_id:
+            keep.add(cursor.parent_id)
+            cursor = by_id.get(cursor.parent_id)
+    return [_category_dict(row) for row in rows if row.id in keep]
+
+
+@app.get("/admin/resource-categories")
+def admin_resource_categories(db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    return [_category_dict(row, include_focus_terms=True) for row in db.query(models.ResourceCategory).order_by(models.ResourceCategory.sort_order, models.ResourceCategory.id).all()]
+
+
+@app.post("/admin/resource-categories", status_code=201)
+def create_resource_category(payload: ResourceCategoryInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    _validate_category_parent(db, payload)
+    row = models.ResourceCategory(**payload.model_dump())
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "این Slug در همین شاخه دسته‌بندی قبلاً ثبت شده است.") from exc
+    db.refresh(row)
+    return _category_dict(row, include_focus_terms=True)
+
+
+@app.put("/admin/resource-categories/{category_id}")
+def update_resource_category(category_id: int, payload: ResourceCategoryInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.ResourceCategory, category_id)
+    if row is None:
+        raise HTTPException(404, "دسته‌بندی پیدا نشد.")
+    _validate_category_parent(db, payload, current_id=category_id)
+    for key, value in payload.model_dump().items():
+        setattr(row, key, value)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "این Slug در همین شاخه دسته‌بندی قبلاً ثبت شده است.") from exc
+    db.refresh(row)
+    return _category_dict(row, include_focus_terms=True)
+
+
+@app.delete("/admin/resource-categories/{category_id}")
+def delete_resource_category(category_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    row = db.get(models.ResourceCategory, category_id)
+    if row is None:
+        raise HTTPException(404, "دسته‌بندی پیدا نشد.")
+    has_children = db.query(models.ResourceCategory.id).filter_by(parent_id=category_id).first()
+    has_resources = db.query(models.LearningResource.id).filter_by(category_id=category_id).first()
+    if has_children or has_resources:
+        raise HTTPException(409, "دسته دارای زیر‌دسته یا منبع است؛ ابتدا وابستگی‌ها را منتقل کنید.")
+    db.delete(row)
+    db.commit()
+    return {"deleted": True}
+
+
 @app.get("/resources")
-def public_resources(track: str | None = None, field: str | None = None, db: Session = Depends(get_db)):
+def public_resources(
+    track: str | None = None,
+    field: str | None = None,
+    category_id: int | None = Query(default=None, ge=1),
+    resource_kind: str | None = None,
+    year: int | None = Query(default=None, ge=1300, le=2200),
+    stage: str | None = None,
+    q: str | None = Query(default=None, min_length=1, max_length=120),
+    page: int | None = Query(default=None, ge=1),
+    page_size: int | None = Query(default=None, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
     query = _public_resource_query(db)
     if track or field:
         if not track or not field:
@@ -2726,7 +2892,33 @@ def public_resources(track: str | None = None, field: str | None = None, db: Ses
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         query = query.filter_by(track=track, field=field)
-    return [resource_dict(row, public=True) for row in query.order_by(models.LearningResource.updated_at.desc()).all()]
+    if category_id is not None:
+        category = db.get(models.ResourceCategory, category_id)
+        if category is None or category.status != "active":
+            raise HTTPException(404, "category not found")
+        query = query.filter_by(category_id=category_id)
+    if resource_kind:
+        if resource_kind not in {"book", "pdf", "handout", "sample_question", "problem_set", "past_exam", "past_exam_answer", "solution"}:
+            raise HTTPException(422, "نوع منبع معتبر نیست.")
+        query = query.filter_by(resource_kind=resource_kind)
+    if year is not None:
+        query = query.filter_by(year=year)
+    if stage:
+        query = query.filter(models.LearningResource.stage == stage.strip()[:80])
+    if q:
+        term = f"%{q.strip()}%"
+        query = query.filter(or_(models.LearningResource.title.ilike(term), models.LearningResource.description.ilike(term), models.LearningResource.topic.ilike(term)))
+    query = query.order_by(models.LearningResource.updated_at.desc(), models.LearningResource.id.desc())
+    if page is not None or page_size is not None:
+        current_page = page or 1
+        current_size = page_size or 20
+        total = query.count()
+        rows = query.offset((current_page - 1) * current_size).limit(current_size).all()
+        return {
+            "items": [resource_dict(row, public=True) for row in rows],
+            "pagination": {"page": current_page, "page_size": current_size, "total": total, "pages": (total + current_size - 1) // current_size},
+        }
+    return [resource_dict(row, public=True) for row in query.all()]
 
 
 @app.get("/resources/{track}/{field}/items/{slug}")
@@ -2770,6 +2962,7 @@ def admin_resources(db: Session = Depends(get_db), _: dict = Depends(require_adm
 def create_resource(payload: LearningResourceInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
     if payload.resource_type == "pdf" and payload.status == "published":
         raise HTTPException(422, "ابتدا PDF را روی رکورد پیش‌نویس بارگذاری کنید و سپس آن را منتشر کنید.")
+    _validate_resource_category(db, payload.category_id, payload.track, payload.field)
     row = models.LearningResource(**payload.model_dump())
     db.add(row)
     try:
@@ -2786,6 +2979,7 @@ def update_resource(resource_id: int, payload: LearningResourceInput, db: Sessio
     row = db.get(models.LearningResource, resource_id)
     if not row:
         raise HTTPException(404, "resource not found")
+    _validate_resource_category(db, payload.category_id, payload.track, payload.field)
     if payload.status == "published" and payload.resource_type == "pdf":
         stored = _stored_pdf_path(row.pdf_storage_key)
         if stored is None or not stored.is_file():

@@ -280,6 +280,33 @@ class QuestionSetItem(Base):
     position = Column(Integer, nullable=False, default=0)
 
 
+class ResourceCategory(SeoMetadataMixin, Base):
+    """Managed hierarchical category scoped to an educational track/field."""
+
+    __tablename__ = "resource_categories"
+    __table_args__ = (
+        CheckConstraint(
+            "(track_scope IS NULL AND field_scope IS NULL) OR "
+            "(track_scope = 'olympiad' AND field_scope IN ('physics', 'computer')) OR "
+            "(track_scope = 'konkur' AND field_scope IN ('humanities', 'mathematics', 'experimental_sciences'))",
+            name="ck_resource_categories_scope",
+        ),
+        UniqueConstraint("parent_id", "track_scope", "field_scope", "slug", name="uq_resource_category_parent_scope_slug"),
+        Index("ix_resource_categories_scope_order", "track_scope", "field_scope", "status", "sort_order"),
+    )
+    id = Column(Integer, primary_key=True)
+    parent_id = Column(Integer, ForeignKey("resource_categories.id", ondelete="RESTRICT"), nullable=True, index=True)
+    track_scope = Column(String(20), nullable=True)
+    field_scope = Column(String(32), nullable=True)
+    slug = Column(String(100), nullable=False)
+    title = Column(String(160), nullable=False)
+    description = Column(Text, nullable=False, default="")
+    status = Column(String(16), nullable=False, default="active", server_default="active", index=True)
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class LearningResource(SeoMetadataMixin, Base):
     """Book/PDF catalogue item. Public download is gated by explicit rights approval."""
 
@@ -291,6 +318,16 @@ class LearningResource(SeoMetadataMixin, Base):
     track = Column(String(20), nullable=False)
     field = Column(String(32), nullable=False)
     topic = Column(String(160), nullable=True)
+    category_id = Column(Integer, ForeignKey("resource_categories.id", ondelete="RESTRICT"), nullable=True, index=True)
+    resource_kind = Column(String(32), nullable=False, default="book", server_default="book")
+    year = Column(Integer, nullable=True)
+    stage = Column(String(80), nullable=True)
+    exam_organization = Column(String(160), nullable=True)
+    translator = Column(String(200), nullable=True)
+    edition = Column(String(80), nullable=True)
+    page_count = Column(Integer, nullable=True)
+    cover_image_url = Column(String(1000), nullable=True)
+    cover_image_alt = Column(String(250), nullable=True)
     resource_type = Column(String(12), nullable=False, default="book")
     author = Column(String(200), nullable=True)
     publisher = Column(String(200), nullable=True)
