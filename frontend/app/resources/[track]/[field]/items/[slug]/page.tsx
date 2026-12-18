@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "../../../../../../components/site-ui";
 import { buildContentMetadata, type SEORecord } from "../../../../../../lib/content-seo";
+import { getResourceCategories, type ResourceCategory } from "../../../../../../lib/resource-center";
 import { isValidContentSlug, isValidResourceTrackField } from "../../../../../../lib/routes";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,17 @@ type PublicResource = {
   track: string;
   field: string;
   resource_type: "book" | "pdf";
+  resource_kind?: string;
+  year?: number | null;
+  stage?: string | null;
+  exam_organization?: string | null;
+  translator?: string | null;
+  edition?: string | null;
+  page_count?: number | null;
+  topic?: string | null;
+  category_id?: number | null;
+  cover_image_url?: string | null;
+  cover_image_alt?: string | null;
   author?: string | null;
   publisher?: string | null;
   publication_year?: number | null;
@@ -61,22 +73,50 @@ export default async function ResourceDetailPage({
   if (!isValidResourceTrackField(track, field) || !isValidContentSlug(slug, 160)) notFound();
   const resource = await getResource(track, field, slug);
   if (!resource) notFound();
+  const categories = resource.category_id ? await getResourceCategories(track, field) : [];
+  const categoryChain: ResourceCategory[] = [];
+  let category = categories.find((item) => item.id === resource.category_id);
+  while (category) {
+    categoryChain.unshift(category);
+    const parentId = category.parent_id;
+    category = parentId ? categories.find((item) => item.id === parentId) : undefined;
+  }
+  const kindLabels: Record<string, string> = {
+    book: "کتاب", pdf: "فایل PDF", handout: "جزوه و درس‌نامه",
+    sample_question: "نمونه سؤال", problem_set: "مجموعه مسئله",
+    past_exam: "آزمون سال‌های گذشته", past_exam_answer: "پاسخ‌نامه آزمون",
+    solution: "راه‌حل تشریحی",
+  };
   return (
     <main id="main-content" className="content-section">
       <div className="container content-narrow" dir="rtl">
         <Breadcrumbs items={[
           { href: "/", label: "خانه" },
           { href: "/resources", label: "مرکز منابع" },
+          { href: `/resources/${track}`, label: track === "olympiad" ? "المپیاد" : "کنکور" },
+          { href: `/resources/${track}/${field}`, label: field },
+          ...categoryChain.map((item, index) => ({
+            href: `/resources/${track}/${field}/categories/${categoryChain.slice(0, index + 1).map((part) => part.slug).join("/")}`,
+            label: item.title,
+          })),
           { label: resource.title },
         ]} />
         <article className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-9">
-          <p className="eyebrow">{resource.resource_type === "pdf" ? "فایل PDF" : "کتاب"} · {resource.field}</p>
+          <p className="eyebrow">{kindLabels[resource.resource_kind || resource.resource_type] || "منبع آموزشی"} · {resource.field}</p>
           <h1 className="section-heading">{resource.title}</h1>
+          {resource.cover_image_url ? <img src={resource.cover_image_url} alt={resource.cover_image_alt || ""} className="mb-6 max-h-80 w-full rounded-2xl object-contain" /> : null}
           {resource.description ? <p className="whitespace-pre-line leading-8 text-slate-700">{resource.description}</p> : null}
+          {resource.topic ? <p className="mt-4 text-sm text-slate-600">مبحث: <span className="font-bold text-slate-800">{resource.topic}</span></p> : null}
           <dl className="mt-7 grid gap-3 sm:grid-cols-2">
             {resource.author ? <div><dt className="text-xs text-slate-500">نویسنده</dt><dd className="mt-1 font-bold">{resource.author}</dd></div> : null}
+            {resource.translator ? <div><dt className="text-xs text-slate-500">مترجم</dt><dd className="mt-1 font-bold">{resource.translator}</dd></div> : null}
             {resource.publisher ? <div><dt className="text-xs text-slate-500">ناشر</dt><dd className="mt-1 font-bold">{resource.publisher}</dd></div> : null}
+            {resource.edition ? <div><dt className="text-xs text-slate-500">ویرایش</dt><dd className="mt-1 font-bold">{resource.edition}</dd></div> : null}
             {resource.publication_year ? <div><dt className="text-xs text-slate-500">سال انتشار</dt><dd className="mt-1 font-bold">{resource.publication_year}</dd></div> : null}
+            {resource.year ? <div><dt className="text-xs text-slate-500">سال آزمون / آرشیو</dt><dd className="mt-1 font-bold">{resource.year}</dd></div> : null}
+            {resource.stage ? <div><dt className="text-xs text-slate-500">مرحله / نوبت</dt><dd className="mt-1 font-bold">{resource.stage}</dd></div> : null}
+            {resource.exam_organization ? <div><dt className="text-xs text-slate-500">برگزارکننده</dt><dd className="mt-1 font-bold">{resource.exam_organization}</dd></div> : null}
+            {resource.page_count ? <div><dt className="text-xs text-slate-500">تعداد صفحه</dt><dd className="mt-1 font-bold">{resource.page_count}</dd></div> : null}
             {resource.isbn ? <div><dt className="text-xs text-slate-500">ISBN</dt><dd className="mt-1 font-bold" dir="ltr">{resource.isbn}</dd></div> : null}
             {resource.language ? <div><dt className="text-xs text-slate-500">زبان</dt><dd className="mt-1 font-bold">{resource.language}</dd></div> : null}
           </dl>
