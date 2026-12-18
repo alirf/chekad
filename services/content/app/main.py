@@ -342,7 +342,7 @@ class ExamInput(SEOInput):
     field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"]
     exam_type: str | None = Field(default=None, max_length=80)
     stage: str = Field(default="", max_length=80)
-    year: int | None = Field(default=None, ge=1900, le=2200)
+    year: int | None = Field(default=None, ge=1300, le=2200)
     session: str | None = Field(default=None, max_length=80)
     starts_at: str = ""
     duration_minutes: int = Field(default=0, ge=0, le=10000)
