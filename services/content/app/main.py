@@ -264,12 +264,20 @@ def is_allowed_public_route_path(value: str) -> bool:
         return True
     if value in {"/resources/physics", "/resources/computer"}:
         return True
+    if re.fullmatch(r"/resources/(?:olympiad|konkur)", value):
+        return True
+    resource_scope = r"(?:olympiad/(?:physics|computer)|konkur/(?:humanities|mathematics|experimental_sciences))"
+    if re.fullmatch(rf"/resources/{resource_scope}", value):
+        return True
+    if re.fullmatch(rf"/resources/{resource_scope}/past-exams", value):
+        return True
+    if re.fullmatch(rf"/resources/{resource_scope}/items/[a-z0-9]+(?:-[a-z0-9]+)*", value):
+        return True
+    if re.fullmatch(rf"/resources/{resource_scope}/categories/[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*", value):
+        return True
     if re.fullmatch(r"/(?:tutoring|mentorship)/[1-9][0-9]*", value):
         return True
-    return bool(re.fullmatch(
-        r"/resources/(?:olympiad/(?:physics|computer)|konkur/(?:humanities|mathematics|experimental_sciences))/items/[a-z0-9]+(?:-[a-z0-9]+)*",
-        value,
-    ))
+    return False
 
 
 def page_path_for_slug(slug: str) -> str:
@@ -277,7 +285,14 @@ def page_path_for_slug(slug: str) -> str:
         "home": "/", "about": "/about", "contact": "/contact",
         "mentorship": "/mentorship", "tutoring": "/tutoring",
         "exams": "/exams", "blog": "/blog", "privacy": "/privacy",
-        "terms": "/terms", "olympiad-physics": "/olympiads/physics",
+        "terms": "/terms", "resources": "/resources",
+        "resources-olympiad": "/resources/olympiad", "resources-konkur": "/resources/konkur",
+        "resources-olympiad-physics": "/resources/olympiad/physics",
+        "resources-olympiad-computer": "/resources/olympiad/computer",
+        "resources-konkur-humanities": "/resources/konkur/humanities",
+        "resources-konkur-mathematics": "/resources/konkur/mathematics",
+        "resources-konkur-experimental-sciences": "/resources/konkur/experimental_sciences",
+        "olympiad-physics": "/olympiads/physics",
         "olympiad-computer": "/olympiads/computer",
     }
     return special_paths.get(slug, f"/pages/{slug}")
