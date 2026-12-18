@@ -695,7 +695,7 @@ try {
   assert.match(tutorHtml, /"@type":"Person"/);
   assert.match(tutorHtml, /"jobTitle":"مدرس"/);
   assert.match(tutorHtml, /آشنایی با مسیر/);
-  assert.match(tutorHtml, /href="\\/olympiads\\/physics"/);
+  assert.ok(tutorHtml.includes('href="/olympiads/physics"'));
   assert.doesNotMatch(tutorHtml, /در حال دریافت پروفایل مدرس/);
   assertCanonical(tutorHtml, "/tutoring/42");
 
