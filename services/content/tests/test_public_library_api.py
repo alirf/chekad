@@ -665,3 +665,40 @@ def test_resource_categories_are_scoped_hierarchical_and_protect_references():
     assert public_categories.status_code == 200
     assert [item["id"] for item in public_categories.json()] == [root.json()["id"]]
     assert c.get("/admin/resource-categories").status_code == 200
+
+
+
+def test_resource_listing_supports_track_level_filters_search_and_server_pagination():
+    c = client()
+    for slug, title, kind, year in [
+        ("physics-archive-a", "آزمون فیزیک مرحله اول", "past_exam", 1403),
+        ("physics-archive-b", "آزمون فیزیک مرحله دوم", "past_exam", 1404),
+    ]:
+        created = c.post(
+            "/admin/resources",
+            json={
+                "slug": slug, "title": title, "description": "آرشیو آزمون فیزیک",
+                "track": "olympiad", "field": "physics", "resource_kind": kind,
+                "year": year, "stage": "مرحله اول",
+                "publication_permission_status": "approved",
+                "permission_note": "مجوز انتشار مستند شده است.",
+                "status": "published", "robots_index": True,
+            },
+        )
+        assert created.status_code == 201, created.text
+
+    track_page = c.get("/resources", params={"track": "olympiad", "page": 1, "page_size": 1})
+    assert track_page.status_code == 200, track_page.text
+    assert track_page.json()["pagination"]["total"] == 2
+    assert len(track_page.json()["items"]) == 1
+
+    filtered = c.get(
+        "/resources",
+        params={"track": "olympiad", "field": "physics", "resource_kind": "past_exam", "year": 1404, "q": "مرحله دوم", "page": 1, "page_size": 10},
+    )
+    assert filtered.status_code == 200, filtered.text
+    assert filtered.json()["pagination"]["total"] == 1
+    assert filtered.json()["items"][0]["slug"] == "physics-archive-b"
+
+    invalid_track = c.get("/resources", params={"track": "physics"})
+    assert invalid_track.status_code == 422

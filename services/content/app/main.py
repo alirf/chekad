@@ -2797,17 +2797,23 @@ def public_resource_categories(
 ):
     query = db.query(models.ResourceCategory).filter_by(status="active")
     if track or field:
-        if not track or not field:
-            raise HTTPException(422, "فیلتر مسیر آموزشی و گروه/رشته باید هم‌زمان ارائه شوند.")
-        try:
-            validate_resource_taxonomy(track, field)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        query = query.filter(
-            ((models.ResourceCategory.track_scope.is_(None)) & (models.ResourceCategory.field_scope.is_(None))) |
-            ((models.ResourceCategory.track_scope == track) & (models.ResourceCategory.field_scope.is_(None))) |
-            ((models.ResourceCategory.track_scope == track) & (models.ResourceCategory.field_scope == field))
-        )
+        if not track or track not in {"olympiad", "konkur"}:
+            raise HTTPException(422, "مسیر آموزشی معتبر نیست.")
+        if field:
+            try:
+                validate_resource_taxonomy(track, field)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            query = query.filter(
+                ((models.ResourceCategory.track_scope.is_(None)) & (models.ResourceCategory.field_scope.is_(None))) |
+                ((models.ResourceCategory.track_scope == track) & (models.ResourceCategory.field_scope.is_(None))) |
+                ((models.ResourceCategory.track_scope == track) & (models.ResourceCategory.field_scope == field))
+            )
+        else:
+            query = query.filter(
+                ((models.ResourceCategory.track_scope.is_(None)) & (models.ResourceCategory.field_scope.is_(None))) |
+                ((models.ResourceCategory.track_scope == track) & (models.ResourceCategory.field_scope.is_(None)))
+            )
     rows = query.order_by(models.ResourceCategory.sort_order, models.ResourceCategory.title).all()
     visible_ids = {
         row.category_id for row in _public_resource_query(db).filter(models.LearningResource.category_id.is_not(None)).all()
@@ -2820,7 +2826,20 @@ def public_resource_categories(
         while cursor and cursor.parent_id:
             keep.add(cursor.parent_id)
             cursor = by_id.get(cursor.parent_id)
-    return [_category_dict(row) for row in rows if row.id in keep]
+    counts = dict(
+        db.query(models.LearningResource.category_id, func.count(models.LearningResource.id))
+        .filter(
+            models.LearningResource.status == "published",
+            models.LearningResource.publication_permission_status == "approved",
+            models.LearningResource.category_id.is_not(None),
+        )
+        .group_by(models.LearningResource.category_id)
+        .all()
+    )
+    return [
+        {**_category_dict(row), "resource_count": counts.get(row.id, 0)}
+        for row in rows if row.id in keep
+    ]
 
 
 @app.get("/admin/resource-categories")
@@ -2888,13 +2907,16 @@ def public_resources(
 ):
     query = _public_resource_query(db)
     if track or field:
-        if not track or not field:
-            raise HTTPException(422, "فیلتر مسیر آموزشی و گروه/رشته باید هم‌زمان ارائه شوند.")
-        try:
-            validate_resource_taxonomy(track, field)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        query = query.filter_by(track=track, field=field)
+        if not track or track not in {"olympiad", "konkur"}:
+            raise HTTPException(422, "مسیر آموزشی معتبر نیست.")
+        if field:
+            try:
+                validate_resource_taxonomy(track, field)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            query = query.filter_by(track=track, field=field)
+        else:
+            query = query.filter_by(track=track)
     if category_id is not None:
         category = db.get(models.ResourceCategory, category_id)
         if category is None or category.status != "active":
