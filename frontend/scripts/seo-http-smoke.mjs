@@ -87,6 +87,7 @@ const draftPage = {
   robots_follow: true,
 };
 let aboutOverrideMode = "published";
+let peopleServiceUnavailable = false;
 const cmsOverrideFixtures = {
   about: { pathname: "/about", title: "CMS-managed About title" },
   home: { pathname: "/", title: "CMS-managed Home title" },
@@ -153,6 +154,7 @@ const publicMentorFixture = {
   og_title: "Mentor OG fixture title", og_description: "Mentor OG fixture description",
   og_image_url: "https://cdn.example.org/mentor-social.webp",
   og_image_alt: "Mentor social image alternative",
+  seo_updated_at: "2026-12-17T10:00:00Z",
 };
 const publicTutorFixture = {
   id: 42, first_name: "Fixture", last_name: "Tutor", field: "physics",
@@ -168,6 +170,7 @@ const publicTutorFixture = {
   og_title: "Tutor OG fixture title", og_description: "Tutor OG fixture description",
   og_image_url: "https://cdn.example.org/tutor-social.webp",
   og_image_alt: "Tutor social image alternative",
+  seo_updated_at: "2026-12-17T11:00:00Z",
 };
 
 const publicNoIndexMentorFixture = {
@@ -204,6 +207,10 @@ const publicFallbackTutorFixture = {
 const peopleServer = createServer((request, response) => {
   const pathname = new URL(request.url || "/", "http://people.test").pathname;
   response.setHeader("content-type", "application/json; charset=utf-8");
+  if (peopleServiceUnavailable) {
+    response.writeHead(503).end(JSON.stringify({ detail: "people service unavailable" }));
+    return;
+  }
 
   if (pathname === "/mentors/search") {
     response.writeHead(200).end(JSON.stringify({
@@ -215,8 +222,12 @@ const peopleServer = createServer((request, response) => {
     }));
     return;
   }
+  if (pathname === "/mentors") {
+    response.writeHead(200).end(JSON.stringify([publicMentorFixture, publicNoIndexMentorFixture]));
+    return;
+  }
   if (pathname === "/tutors") {
-    response.writeHead(200).end(JSON.stringify([publicTutorFixture]));
+    response.writeHead(200).end(JSON.stringify([publicTutorFixture, publicNoIndexTutorFixture]));
     return;
   }
   if (pathname === "/mentors/43") {
@@ -720,6 +731,22 @@ try {
   assert.match(mentorshipDirectoryHtml, /A truthful mentor profile/);
   assert.ok(mentorshipDirectoryHtml.includes('alt="Mentor portrait alternative"'));
   assert.doesNotMatch(mentorshipDirectoryHtml, /current_load|capacity/);
+
+  const sitemapResponse = await fetch(base + "/sitemap.xml");
+  assert.equal(sitemapResponse.status, 200, "the public profile sitemap must be available");
+  assert.match(sitemapResponse.headers.get("content-type") || "", /application\/xml/i);
+  const sitemapXml = await sitemapResponse.text();
+  assert.match(sitemapXml, /<loc>https:\/\/chekad\.test-domain\.org\/mentorship\/43<\/loc>/);
+  assert.match(sitemapXml, /<loc>https:\/\/chekad\.test-domain\.org\/tutoring\/42<\/loc>/);
+  assert.match(sitemapXml, /<lastmod>2026-12-17T10:00:00(?:\.000)?Z<\/lastmod>/);
+  assert.match(sitemapXml, /<lastmod>2026-12-17T11:00:00(?:\.000)?Z<\/lastmod>/);
+  assert.doesNotMatch(sitemapXml, /\/mentorship\/46|\/tutoring\/46/, "public but explicitly noindex profiles must stay out of the sitemap");
+  assert.doesNotMatch(sitemapXml, /\/admin|\/dashboard|\?/);
+
+  peopleServiceUnavailable = true;
+  const unavailableSitemap = await fetch(base + "/sitemap.xml", { redirect: "manual" });
+  assert.equal(unavailableSitemap.status, 500, "a People Service failure must not emit a partial sitemap");
+  peopleServiceUnavailable = false;
 
   const tutoringDirectoryResponse = await fetch(base + "/tutoring");
   assert.equal(tutoringDirectoryResponse.status, 200);

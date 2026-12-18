@@ -162,3 +162,54 @@ export async function fetchPublicTutorProfile(id: number): Promise<PublicPerson 
   if (!Number.isSafeInteger(id) || id < 1) return null;
   return toPublicPerson(await readPeopleService("/tutors/" + id), "tutors");
 }
+
+export type PublicPeopleSitemapEntry = {
+  url: string;
+  lastModified?: Date;
+};
+
+function personSitemapEntry(person: PublicPerson, kind: PersonKind): PublicPeopleSitemapEntry | null {
+  if (person.robots_index === false) return null;
+
+  const pathname = (kind === "mentors" ? "/mentorship/" : "/tutoring/") + person.id;
+  const configuredCanonical = person.canonical_path?.trim();
+  if (configuredCanonical && configuredCanonical !== pathname) return null;
+
+  const entry: PublicPeopleSitemapEntry = { url: pathname };
+  if (person.seo_updated_at) {
+    const modifiedAt = new Date(person.seo_updated_at);
+    if (!Number.isNaN(modifiedAt.getTime())) entry.lastModified = modifiedAt;
+  }
+  return entry;
+}
+
+/**
+ * Return only public, active, indexable people profiles for the dynamic sitemap.
+ * The People Service owns publication filtering; a failed or malformed service
+ * response throws so the route never emits a misleading partial sitemap.
+ */
+export async function fetchPublicPeopleSitemapEntries(): Promise<PublicPeopleSitemapEntry[]> {
+  const [mentorPayload, tutorPayload] = await Promise.all([
+    readPeopleService("/mentors"),
+    readPeopleService("/tutors"),
+  ]);
+
+  if (!Array.isArray(mentorPayload) || !Array.isArray(tutorPayload)) {
+    throw new Error("People Service returned an invalid public profile collection for sitemap generation");
+  }
+
+  const mentors = mentorPayload
+    .map((item) => toPublicPerson(item, "mentors"))
+    .filter((item): item is PublicPerson => item !== null)
+    .map((person) => personSitemapEntry(person, "mentors"))
+    .filter((entry): entry is PublicPeopleSitemapEntry => entry !== null);
+  const tutors = tutorPayload
+    .map((item) => toPublicPerson(item, "tutors"))
+    .filter((item): item is PublicPerson => item !== null)
+    .map((person) => personSitemapEntry(person, "tutors"))
+    .filter((entry): entry is PublicPeopleSitemapEntry => entry !== null);
+
+  const unique = new Map<string, PublicPeopleSitemapEntry>();
+  for (const entry of [...mentors, ...tutors]) unique.set(entry.url, entry);
+  return [...unique.values()].sort((left, right) => left.url.localeCompare(right.url));
+}
