@@ -1,13 +1,33 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
+import { buildContentMetadata } from "../../lib/content-seo";
+import { getCmsPage } from "../../lib/cms-pages";
 import { Breadcrumbs } from "../../components/site-ui";
 import "./about.css";
 
-export const metadata: Metadata = {
+const fallbackMetadata: Metadata = {
   title: "درباره چکاد | همراه مسیر المپیاد",
   description: "با نگاه چکاد به یادگیری المپیادی و خدمات منتورینگ و کلاس خصوصی فیزیک و کامپیوتر آشنا شو.",
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  let page;
+  try {
+    page = await getCmsPage("about");
+  } catch {
+    return fallbackMetadata;
+  }
+  if (!page) return fallbackMetadata;
+  return buildContentMetadata({
+    record: page,
+    title: page.title,
+    description: page.description,
+    pathname: "/about",
+    featureImageUrl: page.image_url,
+    featureImageAlt: page.image_alt,
+  });
+}
 
 const principles = [
   {
