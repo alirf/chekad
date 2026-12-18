@@ -196,7 +196,7 @@ def test_media_admin_api_requires_authentication_and_legacy_uuid_images_remain_r
     monkeypatch.setattr(content_main, "MEDIA_DIR", tmp_path)
     c = TestClient(app)
     assert c.get("/admin/media").status_code == 401
-    assert c.post("/admin/media", files={"file": ("x.png", image_bytes(), "image/png")}).status_code == 401
+    assert c.post("/admin/media", files={"file": ("x.png", image_bytes(), "image/png")}).status_code == 403
 
     legacy_key = f"{uuid4().hex}.jpg"
     (tmp_path / legacy_key).write_bytes(b"legacy-image-bytes")

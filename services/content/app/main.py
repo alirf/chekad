@@ -2641,7 +2641,7 @@ def validate_question_taxonomy(
 
 
 def _question_attachment_path(storage_key: str | None) -> Path | None:
-    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\.(?:jpg|png|webp)", storage_key):
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\\.pdf", storage_key):
         return None
     return MEDIA_DIR / "questions" / storage_key
 
@@ -3898,7 +3898,7 @@ def public_resource(track: str, field: str, slug: str, db: Session = Depends(get
 
 
 def _stored_attachment_path(storage_key: str | None) -> Path | None:
-    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\.(?:jpg|png|webp)", storage_key):
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\\.pdf", storage_key):
         return None
     return MEDIA_DIR / "resources" / "attachments" / storage_key
 
@@ -3941,7 +3941,7 @@ def download_resource_attachment(track: str, field: str, slug: str, attachment_i
 
 
 def _stored_pdf_path(storage_key: str | None) -> Path | None:
-    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\.(?:jpg|png|webp)", storage_key):
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\\.pdf", storage_key):
         return None
     return MEDIA_DIR / "resources" / storage_key
 

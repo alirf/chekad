@@ -352,6 +352,22 @@ def test_authenticated_png_upload_is_saved_and_publicly_readable(tmp_path, monke
     assert response.status_code == 201
     url = response.json()["url"]
     assert url.startswith("/api/content/media/")
+    association = c.post(
+        "/admin/media/associate",
+        json={
+            "owner_type": "site_page",
+            "owner_id": "42",
+            "is_public": True,
+            "assets": [{
+                "url": url,
+                "purpose": "cover",
+                "alt_text": "تصویر آزمایشی صفحه",
+                "is_decorative": False,
+                "sort_order": 0,
+            }],
+        },
+    )
+    assert association.status_code == 200, association.text
     filename = url.rsplit("/", 1)[-1]
     stored = c.get("/media/" + filename)
     assert stored.status_code == 200
