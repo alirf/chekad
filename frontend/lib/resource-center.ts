@@ -16,8 +16,10 @@ export type PublicResource = {
   resource_kind?: string; resource_type: "book" | "pdf";
   year?: number | null; stage?: string | null; level?: string | null; audience?: string | null;
   round?: string | null; access_level?: "public" | "restricted"; source_reference?: string | null;
-  license_name?: string | null; author?: string | null; publisher?: string | null;
-  publication_year?: number | null; isbn?: string | null; language?: string | null; download_url?: string | null;
+  source_owner?: string | null; license_name?: string | null; author?: string | null; publisher?: string | null;
+  publication_year?: number | null; isbn?: string | null; language?: string | null; translator?: string | null;
+  edition?: string | null; page_count?: number | null; exam_organization?: string | null;
+  cover_image_url?: string | null; cover_image_alt?: string | null; download_url?: string | null;
   canonical_path?: string | null; robots_index?: boolean | null; seo_updated_at?: string | null;
 };
 
