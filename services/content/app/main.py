@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta, timezone
+from io import BytesIO
 import os
 from pathlib import Path
 import re
+import warnings
 from typing import Literal
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -9,6 +11,7 @@ from uuid import uuid4
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
+from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func, or_, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -747,13 +750,63 @@ class ResourceAttachmentInput(BaseModel):
         return self
 
 
+class MediaReferenceInput(BaseModel):
+    url: str = Field(min_length=1, max_length=1000)
+    purpose: Literal["cover", "avatar", "pdf_cover", "question", "cms_image", "og_image"]
+    alt_text: str | None = Field(default=None, max_length=250)
+    caption: str | None = Field(default=None, max_length=300)
+    is_decorative: bool = False
+    sort_order: int = Field(default=0, ge=0, le=100000)
+
+    @field_validator("url")
+    @classmethod
+    def validate_media_reference_url(cls, value):
+        image_url_is_safe(value)
+        return value
+
+
+class MediaAssociationInput(BaseModel):
+    owner_type: Literal["site_page", "article", "exam", "mentor", "tutor", "sample_question", "learning_resource"]
+    owner_id: str = Field(min_length=1, max_length=80, pattern=r"^[1-9][0-9]*$")
+    is_public: bool = False
+    assets: list[MediaReferenceInput] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def unique_media_reference_positions(self):
+        keys = [(item.purpose, item.sort_order) for item in self.assets]
+        if len(set(keys)) != len(keys):
+            raise ValueError("جایگاه و نقش هر تصویر در یک محتوا باید یکتا باشد.")
+        return self
+
+
+class MediaAssetUpdate(BaseModel):
+    display_name: str = Field(min_length=1, max_length=240)
+    alt_text: str | None = Field(default=None, max_length=250)
+    caption: str | None = Field(default=None, max_length=300)
+    is_decorative: bool = False
+
+    @field_validator("display_name")
+    @classmethod
+    def normalize_display_name(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("نام نمایشی رسانه الزامی است.")
+        return value
+
+    @field_validator("alt_text", "caption")
+    @classmethod
+    def normalize_media_copy(cls, value):
+        return value.strip() if value and value.strip() else None
+
+
 def image_url_is_safe(value: str | None) -> None:
     if value is None or value == "":
         return
     parsed = urlsplit(value)
-    internal_media = value.startswith("/api/content/media/") and ".." not in value and "\\\\" not in value
-    if not internal_media and (parsed.scheme not in ("https",) or not parsed.netloc or parsed.username or parsed.password):
-        raise HTTPException(422, "نشانی تصویر باید HTTPS یا مسیر رسانه داخلی باشد.")
+    internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}\\.(?:jpg|png|webp)", value))
+    safe_https = parsed.scheme == "https" and parsed.netloc and not parsed.username and not parsed.password
+    if not (internal_media or safe_https):
+        raise HTTPException(422, "نشانی تصویر باید HTTPS یا مسیر رسانه معتبر داخلی باشد.")
 
 
 def seo_metadata_dict(row, *, include_focus_terms: bool = False):
@@ -774,13 +827,21 @@ def page_dict(row, *, include_focus_terms: bool = False):
     return data
 
 
-def public_page_dict(row):
+def public_page_dict(row, db: Session | None = None):
     """Expose only fields required to render a published CMS page."""
     data = {
         key: getattr(row, key)
         for key in ("slug", "title", "description", "content", "sections", "layout", "image_url", "image_alt")
     }
     data.update(seo_metadata_dict(row))
+    if db is not None:
+        image_urls = [row.image_url, row.og_image_url]
+        image_urls.extend(
+            section.get("image_url")
+            for section in (row.sections or [])
+            if isinstance(section, dict) and section.get("type") == "image"
+        )
+        data["media_assets"] = media_metadata_for_urls(db, image_urls)
     return data
 
 
@@ -808,7 +869,7 @@ def article_dict(row, *, include_focus_terms: bool = False):
     return data
 
 
-def public_article_dict(row):
+def public_article_dict(row, db: Session | None = None):
     """Expose only published article fields; author attribution requires explicit editorial approval."""
     data = {
         key: getattr(row, key)
@@ -822,10 +883,12 @@ def public_article_dict(row):
     data["author_name"] = row.author_name if row.author_verified else None
     data.update(seo_metadata_dict(row))
     data["seo_updated_at"] = data["updated_at"]
+    if db is not None:
+        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url])
     return data
 
 
-def public_article_summary_dict(row):
+def public_article_summary_dict(row, db: Session | None = None):
     """Small DTO for server-rendered archive and related-article cards."""
     data = {
         key: getattr(row, key)
@@ -837,6 +900,8 @@ def public_article_summary_dict(row):
     data["published_at"] = _article_timestamp(row.published_at)
     data["updated_at"] = _article_timestamp(row.updated_at)
     data["author_name"] = row.author_name if row.author_verified else None
+    if db is not None:
+        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url])
     return data
 
 
@@ -850,7 +915,7 @@ def exam_dict(row, *, include_focus_terms: bool = False):
     return data
 
 
-def public_exam_dict(row):
+def public_exam_dict(row, db: Session | None = None):
     """Expose only editorially public exam details; never expose online exam data."""
     data = {
         key: getattr(row, key)
@@ -864,6 +929,8 @@ def public_exam_dict(row):
     data["updated_at"] = _article_timestamp(row.updated_at)
     data.update(seo_metadata_dict(row))
     data["seo_updated_at"] = data["updated_at"]
+    if db is not None:
+        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url])
     return data
 
 
@@ -942,7 +1009,7 @@ def delete_url_redirect(redirect_id: int, db: Session = Depends(get_db), _: dict
 
 @app.get("/pages")
 def public_pages(db: Session = Depends(get_db)):
-    return [public_page_dict(x) for x in db.query(models.SitePage).filter_by(status="published").order_by(models.SitePage.title).all()]
+    return [public_page_dict(x, db=db) for x in db.query(models.SitePage).filter_by(status="published").order_by(models.SitePage.title).all()]
 
 
 @app.get("/pages/{slug}")
@@ -950,7 +1017,7 @@ def public_page(slug: str, db: Session = Depends(get_db)):
     row = db.query(models.SitePage).filter_by(slug=slug, status="published").first()
     if not row:
         raise HTTPException(404, "page not found")
-    return public_page_dict(row)
+    return public_page_dict(row, db=db)
 
 
 @app.get("/articles")
@@ -995,7 +1062,7 @@ def public_articles(
 
     ordering = (models.Article.published_at.desc(), models.Article.id.desc())
     if not archive:
-        return [public_article_dict(row) for row in query.order_by(*ordering).all()]
+        return [public_article_dict(row, db=db) for row in query.order_by(*ordering).all()]
 
     total = query.count()
     rows = query.order_by(*ordering).offset(offset).limit(limit).all()
@@ -1011,7 +1078,7 @@ def public_articles(
         for name, count in categories_query.group_by(models.Article.category).order_by(models.Article.category).all()
     ]
     return {
-        "items": [public_article_summary_dict(row) for row in rows],
+        "items": [public_article_summary_dict(row, db=db) for row in rows],
         "total": total,
         "offset": offset,
         "limit": limit,
@@ -1040,7 +1107,7 @@ def public_related_articles(
     else:
         query = query.filter(models.Article.category == article.category)
     rows = query.order_by(models.Article.published_at.desc(), models.Article.id.desc()).limit(limit).all()
-    return [public_article_summary_dict(row) for row in rows]
+    return [public_article_summary_dict(row, db=db) for row in rows]
 
 
 @app.get("/articles/{slug}")
@@ -1048,7 +1115,7 @@ def public_article(slug: str, db: Session = Depends(get_db)):
     row = db.query(models.Article).filter_by(slug=slug, status="published").first()
     if not row:
         raise HTTPException(404, "article not found")
-    return public_article_dict(row)
+    return public_article_dict(row, db=db)
 
 
 @app.get("/exams")
@@ -1074,7 +1141,7 @@ def public_exams(
         query = query.filter(models.Exam.field == field)
     if status:
         query = query.filter(models.Exam.status == status)
-    return [public_exam_dict(row) for row in query.order_by(models.Exam.id.desc()).all()]
+    return [public_exam_dict(row, db=db) for row in query.order_by(models.Exam.id.desc()).all()]
 
 
 @app.get("/exams/{slug}")
@@ -1084,7 +1151,7 @@ def public_exam_detail(slug: str, db: Session = Depends(get_db)):
     row = db.query(models.Exam).filter_by(slug=slug).first()
     if row is None or row.status not in {"published", "upcoming", "closed", "completed"}:
         raise HTTPException(404, "exam not found")
-    return public_exam_dict(row)
+    return public_exam_dict(row, db=db)
 
 
 @app.get("/admin/pages")
@@ -2212,6 +2279,8 @@ def question_dict(
             parent = db.get(models.QuestionTopic, topic.parent_topic_id)
             data["parent_topic_title"] = parent.title if parent else None
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    if db is not None:
+        data["media_assets"] = media_metadata_for_urls(db, [row.image_url, row.og_image_url])
     return data
 
 
@@ -2307,6 +2376,8 @@ def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = F
     elif row.resource_type == "pdf" and row.pdf_storage_key:
         data["download_url"] = f"/api/content/resources/{row.slug}/download"
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
+    if db is not None:
+        data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url])
     return data
 
 
