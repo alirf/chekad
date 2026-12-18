@@ -78,7 +78,7 @@ const fieldNames: Record<string, string> = {
   audience: "مخاطب",
   round: "نوبت / دور",
   access_level: "سطح دسترسی",
-  source_reference: "منبع اصلی (HTTPS)",
+
   license_name: "نام مجوز / License",
   tags: "برچسب‌ها (با کاما جدا کنید)",
   author_name: "نام نویسنده",

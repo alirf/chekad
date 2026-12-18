@@ -187,7 +187,7 @@ export function ResourceCategoryManager({ selectedCategoryIds, onSelectCategorie
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "حذف دسته‌بندی ناموفق بود.");
-      if (selectedCategoryId === String(category.id)) onSelectCategory("");
+      if (selectedCategoryIds.includes(String(category.id))) onSelectCategories(selectedCategoryIds.filter((id) => id !== String(category.id)));
       await load();
       setNotice("دسته‌بندی حذف شد.");
     } catch (cause) {
