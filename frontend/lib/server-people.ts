@@ -61,6 +61,7 @@ function toPublicPerson(value: unknown, kind: PersonKind): PublicPerson | null {
     typeof rawLegacyTrack === "string" && mentorTracks.has(rawLegacyTrack as MentorTrack)
       ? (rawLegacyTrack as MentorTrack)
       : null;
+  const normalizedTracks = tracks.length > 0 ? tracks : legacyTrack ? [legacyTrack] : [];
 
   return {
     id: id as number,
@@ -68,7 +69,7 @@ function toPublicPerson(value: unknown, kind: PersonKind): PublicPerson | null {
     last_name: lastName,
     field,
     mentor_track: legacyTrack,
-    mentor_tracks: tracks,
+    mentor_tracks: kind === "mentors" ? normalizedTracks : tracks,
     bio: optionalText(value.bio),
     achievements: optionalText(value.achievements),
     specialties: optionalText(value.specialties),

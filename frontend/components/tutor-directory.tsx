@@ -25,7 +25,7 @@ function TutorCard({ tutor }: { tutor: PublicPerson }) {
   return (
     <article className="tutors-card">
       <div className="tutors-card-head">
-        <div className="tutors-card-avatar">{tutor.image_url && !imageFailed ? <img src={tutor.image_url} alt={"تصویر " + name} loading="lazy" onError={() => setImageFailed(true)} /> : <span aria-hidden="true">{tutor.first_name.trim().slice(0, 1) || "م"}</span>}</div>
+        <div className="tutors-card-avatar">{tutor.image_url && !imageFailed ? <img src={tutor.image_url} alt={tutor.image_alt?.trim() || ("تصویر " + name)} loading="lazy" onError={() => setImageFailed(true)} /> : <span aria-hidden="true">{tutor.first_name.trim().slice(0, 1) || "م"}</span>}</div>
         <div className="tutors-card-identity"><span className="tutors-card-field">{fieldLabel}</span><h3>{name}</h3>{tutor.specialties && <p>{tutor.specialties}</p>}</div>
       </div>
       {tutor.bio && <p className="tutors-card-bio">{tutor.bio}</p>}

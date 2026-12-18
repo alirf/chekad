@@ -45,7 +45,13 @@ export async function generateMetadata({
     .map((track) => trackLabels[track])
     .filter(Boolean)
     .join("، ");
-  const description = mentor.bio || mentor.specialties || trackDescription;
+  const fieldDescription = mentor.field === "physics"
+    ? "المپیاد فیزیک"
+    : mentor.field === "computer"
+      ? "المپیاد کامپیوتر"
+      : "";
+  const description = mentor.bio || mentor.specialties || trackDescription ||
+    (fieldDescription ? "مشاور آموزشی در زمینه " + fieldDescription + " در چکاد." : "پروفایل مشاور آموزشی در چکاد.");
 
   return buildContentMetadata({
     record: mentor,

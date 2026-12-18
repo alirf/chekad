@@ -144,7 +144,7 @@ const exam = {
 
 const publicMentorFixture = {
   id: 43, first_name: "Fixture", last_name: "Mentor", field: null,
-  mentor_tracks: ["physics_olympiad"], bio: "A truthful mentor profile",
+  mentor_tracks: [], mentor_track: "physics_olympiad", bio: "A truthful mentor profile",
   specialties: "Classical mechanics", education: "Verified education",
   experience: "Verified mentoring experience", achievements: "Verified public achievement",
   image_url: "https://cdn.example.org/mentor.webp", image_alt: "Mentor portrait alternative",
@@ -182,6 +182,22 @@ const publicNoIndexTutorFixture = {
   canonical_path: null,
   robots_index: false,
 };
+const publicFallbackMentorFixture = {
+  ...publicMentorFixture,
+  id: 47,
+  bio: null,
+  specialties: null,
+  seo_description: null,
+};
+const publicFallbackTutorFixture = {
+  ...publicTutorFixture,
+  id: 47,
+  bio: null,
+  specialties: null,
+  teaching_topics: "Advanced algorithms",
+  teaching_method: null,
+  seo_description: null,
+};
 
 const peopleServer = createServer((request, response) => {
   const pathname = new URL(request.url || "/", "http://people.test").pathname;
@@ -209,12 +225,20 @@ const peopleServer = createServer((request, response) => {
     response.writeHead(200).end(JSON.stringify(publicNoIndexMentorFixture));
     return;
   }
+  if (pathname === "/mentors/47") {
+    response.writeHead(200).end(JSON.stringify(publicFallbackMentorFixture));
+    return;
+  }
   if (pathname === "/tutors/42") {
     response.writeHead(200).end(JSON.stringify(publicTutorFixture));
     return;
   }
   if (pathname === "/tutors/46") {
     response.writeHead(200).end(JSON.stringify(publicNoIndexTutorFixture));
+    return;
+  }
+  if (pathname === "/tutors/47") {
+    response.writeHead(200).end(JSON.stringify(publicFallbackTutorFixture));
     return;
   }
   if (pathname === "/tutors/45") {
@@ -692,6 +716,7 @@ try {
   const mentorshipDirectoryHtml = await mentorshipDirectoryResponse.text();
   assert.match(mentorshipDirectoryHtml, /Fixture Mentor/);
   assert.match(mentorshipDirectoryHtml, /A truthful mentor profile/);
+  assert.ok(mentorshipDirectoryHtml.includes('alt="Mentor portrait alternative"'));
   assert.doesNotMatch(mentorshipDirectoryHtml, /current_load|capacity/);
 
   const tutoringDirectoryResponse = await fetch(base + "/tutoring");
@@ -700,6 +725,7 @@ try {
   assert.match(tutoringDirectoryHtml, /Fixture Tutor/);
   assert.match(tutoringDirectoryHtml, /A truthful tutor bio/);
   assert.match(tutoringDirectoryHtml, /Mechanics and electromagnetism/);
+  assert.ok(tutoringDirectoryHtml.includes('alt="Tutor portrait alternative"'));
   assert.doesNotMatch(tutoringDirectoryHtml, /current_load|capacity/);
 
   const tutorResponse = await fetch(base + "/tutoring/42");
@@ -707,6 +733,7 @@ try {
   const tutorHtml = await tutorResponse.text();
   assert.match(tutorHtml, /Tutor SEO fixture title/);
   assert.match(tutorHtml, /name="description" content="Tutor SEO fixture description"/);
+  assert.match(tutorHtml, /alt="Tutor portrait alternative"/);
   assert.match(tutorHtml, /property="og:title" content="Tutor OG fixture title"/);
   assert.match(tutorHtml, /property="og:image:alt" content="Tutor social image alternative"/);
   assert.match(tutorHtml, /content="index, follow"/);
@@ -720,6 +747,12 @@ try {
   assert.ok(tutorHtml.includes('href="/olympiads/physics"'));
   assert.doesNotMatch(tutorHtml, /در حال دریافت پروفایل مدرس/);
   assertCanonical(tutorHtml, "/tutoring/42");
+
+  const fallbackTutorResponse = await fetch(base + "/tutoring/47");
+  assert.equal(fallbackTutorResponse.status, 200);
+  const fallbackTutorHtml = await fallbackTutorResponse.text();
+  assert.match(fallbackTutorHtml, /name="description" content="Advanced algorithms"/);
+  assertCanonical(fallbackTutorHtml, "/tutoring/47");
 
   const noIndexTutorResponse = await fetch(base + "/tutoring/46");
   assert.equal(noIndexTutorResponse.status, 200);
@@ -740,6 +773,8 @@ try {
   assert.match(mentorHtml, /Fixture Mentor/);
   assert.match(mentorHtml, /Mentor SEO fixture title/);
   assert.match(mentorHtml, /name="description" content="Mentor SEO fixture description"/);
+  assert.match(mentorHtml, /alt="Mentor portrait alternative"/);
+  assert.match(mentorHtml, /"knowsAbout":\["المپیاد فیزیک","Classical mechanics"\]/);
   assert.match(mentorHtml, /property="og:title" content="Mentor OG fixture title"/);
   assert.match(mentorHtml, /property="og:image:alt" content="Mentor social image alternative"/);
   assert.match(mentorHtml, /"@type":"Person"/);
@@ -749,6 +784,13 @@ try {
   assert.ok(mentorHtml.includes('href="/olympiads/physics"'), "a mentor's declared physics track must link to the physics specialty page even when field is unset");
   assert.match(mentorHtml, /<dl class="grid gap-4/);
   assertCanonical(mentorHtml, "/mentorship/43");
+
+  const fallbackMentorResponse = await fetch(base + "/mentorship/47");
+  assert.equal(fallbackMentorResponse.status, 200);
+  const fallbackMentorHtml = await fallbackMentorResponse.text();
+  assert.match(fallbackMentorHtml, /name="description" content="المپیاد فیزیک"/);
+  assert.match(fallbackMentorHtml, /href="\/olympiads\/physics"/);
+  assertCanonical(fallbackMentorHtml, "/mentorship/47");
 
   const noIndexMentorResponse = await fetch(base + "/mentorship/46");
   assert.equal(noIndexMentorResponse.status, 200);

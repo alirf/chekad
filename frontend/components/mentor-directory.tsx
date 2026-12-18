@@ -50,7 +50,7 @@ function MentorCard({ person }: { person: PublicPerson }) {
           {person.image_url && !imageFailed ? (
             <img
               src={person.image_url}
-              alt={"تصویر " + name}
+              alt={person.image_alt?.trim() || ("تصویر " + name)}
               loading="lazy"
               onError={() => setImageFailed(true)}
             />

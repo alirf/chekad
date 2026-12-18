@@ -30,11 +30,13 @@ export async function generateMetadata({
 
   const name = [tutor.first_name, tutor.last_name].filter(Boolean).join(" ").trim();
   const fieldLabel = tutor.field === "physics" ? "المپیاد فیزیک" : "المپیاد کامپیوتر";
+  const description = tutor.bio || tutor.specialties || tutor.teaching_topics || tutor.teaching_method ||
+    "مدرس " + fieldLabel + " در چکاد.";
 
   return buildContentMetadata({
     record: tutor,
     title: name ? name + " | مدرس " + fieldLabel : "پروفایل مدرس",
-    description: tutor.bio || tutor.specialties,
+    description,
     pathname: "/tutoring/" + tutorId,
     featureImageUrl: tutor.image_url,
     featureImageAlt: tutor.image_alt,
