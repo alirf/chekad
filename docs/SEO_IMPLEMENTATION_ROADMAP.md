@@ -400,6 +400,16 @@
 - اجرای نهایی GitHub Actions برای Commit کد `16bd9e3` با موفقیت کامل شد (Run #420). در اجرای قبلی، TypeScript یک import تکراری در صفحه About را پیدا کرد و تست HTTP نیز تفاوت نمایش Canonical ریشه در Next.js را مشخص کرد؛ هر دو مورد اصلاح شدند و اجرای نهایی شامل ESLint، TypeScript، Build و SEO HTTP Smoke با موفقیت گذشت.
 - Preview امن Draft، بررسی چرخه انتشار/لغو انتشار، ممیزی کامل سایر Routeهای عمومی و بررسی HTML معنایی/تصاویر همچنان باقی است.
 
+### پیشرفت پیاده‌سازی — نوبت سوم: Preview امن صفحه CMS
+
+- در Content Service، مسیر مدیریتی `GET /admin/pages/by-slug/{slug}/preview` اضافه شد. این مسیر از همان `require_admin` استفاده می‌کند، Slug را اعتبارسنجی می‌کند و رکورد را فقط پس از احراز هویت مدیر می‌خواند؛ مسیر عمومی `GET /pages/{slug}` و فهرست عمومی همچنان فقط Published را برمی‌گردانند.
+- پاسخ Preview با `Cache-Control: private, no-store`، `Pragma: no-cache`، `Vary: Cookie`، `X-Robots-Tag: noindex, nofollow, noarchive` و `Referrer-Policy: no-referrer` ارسال می‌شود. `focus_terms` مدیریتی در پاسخ Preview نیز منتشر نمی‌شود.
+- در Frontend، مسیر `/admin/content/preview/[slug]` به‌صورت Dynamic و با `revalidate = 0` ساخته شد. دسترسی فقط از طریق کوکی نشست مدیر `chekad_access_token` انجام می‌شود؛ Server فقط همین کوکی را به Content Service داخلی فوروارد می‌کند. نشست ناشناس یا نامعتبر به `/admin/login` هدایت می‌شود و Slug ناموجود 404 می‌دهد.
+- Metadata مسیر Preview صریحاً `noindex, nofollow` است و Canonical ندارد. صفحه از Renderer مشترک CMS استفاده می‌کند و برچسب بصری «پیش‌نمایش مدیریتی» دارد؛ صفحه عمومی نیز همان Renderer را برای جلوگیری از دوگانگی رندر استفاده می‌کند.
+- تست Backend برای 401 ناشناس، عدم نمایش Draft در Public API، دریافت مجاز Preview، عدم افشای `focus_terms` و هدرهای ضدکش/ضدایندکس اضافه شد. تست HTTP روی Build تولیدی Frontend، Redirect ناشناس و نشست نامعتبر، SSR پیش‌نویس مجاز، Noindex، نبود Canonical و عدم افشای Token را بررسی می‌کند. Fixtureهای این تست فقط در محیط تست هستند و هیچ محتوایی به Production اضافه نشده است.
+- **نتیجه CI:** Content and People API، اجرای #84 با موفقیت کامل: https://github.com/alirf/chekad/actions/runs/50279057049 ؛ CHEKAD quality checks، اجرای #431 با موفقیت کامل (Lint، TypeScript، Build و HTTP Smoke به‌همراه Jobهای Auth، Application، PostgreSQL و Gateway): https://github.com/alirf/chekad/actions/runs/50279348470 .
+- Preview در حال حاضر از مسیر مدیریتی `/admin/content/preview/{slug}` قابل دسترسی است؛ افزودن کنترل/پیوند مستقیم آن در رابط ویرایشگر محتوا، در صورت نیاز به جریان یک‌کلیکی، هنوز انجام نشده است. چرخه کامل Publish/Unpublish، ممیزی سایر Routeها، HTML معنایی و Alt تصاویر نیز همچنان باز هستند.
+
 ### معیار پذیرش
 
 هیچ صفحه CMS عمومی برای نمایش عنوان و متن اصلی به اجرای `useEffect` یا Fetch سمت مرورگر وابسته نباشد.
