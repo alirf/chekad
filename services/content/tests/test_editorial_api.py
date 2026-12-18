@@ -115,6 +115,47 @@ def test_page_sections_and_layout_round_trip():
     assert public.json()["sections"][1]["items"] == ["Physics", "Computer"]
 
 
+def test_cms_preview_is_admin_only_noindex_non_cacheable_and_publicly_hidden():
+    c = client()
+    payload = {
+        "slug": "private-draft-preview",
+        "title": "Private draft title",
+        "description": "Private draft description",
+        "content": "Private draft preview body",
+        "status": "draft",
+        "focus_terms": ["internal-only-term"],
+    }
+
+    # The preview endpoint is not a public read path.
+    anonymous = c.get("/admin/pages/by-slug/private-draft-preview/preview")
+    assert anonymous.status_code == 401
+
+    app.dependency_overrides[require_admin] = admin
+    created = c.post("/admin/pages", json=payload)
+    assert created.status_code == 201
+    assert created.json()["status"] == "draft"
+
+    # Public CMS reads must continue to hide Draft content.
+    public = c.get("/pages/private-draft-preview")
+    assert public.status_code == 404
+    assert c.get("/pages").json() == []
+
+    preview = c.get("/admin/pages/by-slug/private-draft-preview/preview")
+    assert preview.status_code == 200
+    assert preview.json()["title"] == "Private draft title"
+    assert preview.json()["content"] == "Private draft preview body"
+    assert preview.json()["status"] == "draft"
+    assert "focus_terms" not in preview.json()
+    assert preview.headers["cache-control"] == "private, no-store, max-age=0"
+    assert preview.headers["x-robots-tag"] == "noindex, nofollow, noarchive"
+    assert preview.headers["referrer-policy"] == "no-referrer"
+
+    missing = c.get("/admin/pages/by-slug/missing-draft/preview")
+    assert missing.status_code == 404
+    malformed = c.get("/admin/pages/by-slug/../admin/preview")
+    assert malformed.status_code in {404, 422}
+
+
 def test_page_rejects_unsafe_section_image():
     app.dependency_overrides[require_admin] = admin
     payload = {
