@@ -330,7 +330,7 @@
 
 ### وضعیت پیاده‌سازی فعلی (به‌روزرسانی 2026-12-18)
 
-**وضعیت: IN_PROGRESS — پیاده‌سازی و تست CI این بخش در حال تکمیل است.**
+**وضعیت: IN_PROGRESS — قرارداد و اتصال SEO برای مدل‌ها و Routeهای موجود پیاده‌سازی شده و CI آن موفق است؛ وابستگی‌های انواع محتوای آینده همچنان باز هستند.**
 
 - مدل‌های SitePage، Article و Exam در Content Service و Mentor و Tutor در People Service فیلدهای یکسان seo_title، seo_description، canonical_path، robots_index، robots_follow، og_title، og_description، og_image_url، og_image_alt و focus_terms را دارند. زمان seo_updated_at از updated_at واقعی رکورد خوانده می‌شود و ستون تکراری ندارد.
 - متن جایگزین مستقل image_alt، cover_image_alt و og_image_alt از Caption یا عنوان رکورد جدا شده است.
@@ -339,6 +339,7 @@
 - APIهای Create/Update/Read مدیریتی و APIهای عمومی موجود فیلدهای قابل انتشار را می‌خوانند؛ focus_terms در خروجی عمومی حذف می‌شود. فرم مدیریت RTL بخش‌های اطلاعات اصلی، SEO و انتشار، Preview راهنما، شمارنده نویسه و هشدارهای قابل اصلاح را در همان فرم فراهم می‌کند.
 - صفحات SSR موجود مقاله، CMS، آزمون و پروفایل مدرس از تابع مشترک Metadata استفاده می‌کنند؛ Canonical، Robots، OG/Twitter و تصویر/Alt با fallbackهای واقعی رکورد و سپس لوگوی برند تولید می‌شوند. تست HTTP ساخت واقعی برای این چهار نوع صفحه افزوده شده است.
 - مدل‌های مستقل Book/PDF و Question مطابق قرارداد بالا برای مراحل 08 و 09 تعریف شده‌اند، اما هنوز ایجاد نشده‌اند تا محدوده مرحله‌های بعدی حفظ شود. SEO مشاور در مدل/API/فرم ذخیره می‌شود ولی تا ایجاد Route جزئیات عمومی مشاور، در HTML صفحه مستقلی ندارد.
+- **شواهد CI آخرین Commit پیاده‌سازی (`a9cbe1f`):** Content and people API: `https://github.com/alirf/chekad/actions/runs/50254952818` — success؛ CHEKAD quality checks: `https://github.com/alirf/chekad/actions/runs/50254952860` — success. این نتایج، فقط تست‌های انواع محتوای موجود و زیرساخت جاری را تأیید می‌کنند؛ وابستگی‌های Book/PDF، Question و صفحه عمومی مشاور را پوشش نمی‌دهند.
 
 ---
 
