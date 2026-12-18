@@ -3342,6 +3342,8 @@ def public_resources(
         query = query.filter(models.LearningResource.author.ilike(f"%{author.strip()[:200]}%"))
     if publisher:
         query = query.filter(models.LearningResource.publisher.ilike(f"%{publisher.strip()[:200]}%"))
+    if exam_organization:
+        query = query.filter(models.LearningResource.exam_organization.ilike(f"%{exam_organization.strip()[:160]}%"))
     if q:
         term = f"%{q.strip()}%"
         topic_matches = db.query(models.LearningResourceTopic.resource_id).join(

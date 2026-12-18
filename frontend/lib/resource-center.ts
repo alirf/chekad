@@ -65,7 +65,7 @@ export async function getResourceTopics(track: string, field: string): Promise<R
 export async function getResourcePage(params: {
   track?: string; field?: string; categoryId?: number; page?: number; pageSize?: number;
   q?: string; resourceKind?: string; year?: number; stage?: string; topicId?: number;
-  level?: string; audience?: string; round?: string; language?: string; author?: string; publisher?: string;
+  level?: string; audience?: string; round?: string; language?: string; author?: string; publisher?: string; examOrganization?: string;
 }): Promise<ResourcePage> {
   if ((params.track && !isResourceTrack(params.track)) || (params.field && (!params.track || !isValidResourceTrackField(params.track, params.field)))) {
     return { items: [], pagination: { page: 1, page_size: 20, total: 0, pages: 0 } };
@@ -85,6 +85,7 @@ export async function getResourcePage(params: {
   if (params.language) query.set("language", params.language);
   if (params.author) query.set("author", params.author);
   if (params.publisher) query.set("publisher", params.publisher);
+  if (params.examOrganization) query.set("exam_organization", params.examOrganization);
   const response = await fetch(new URL(`/resources?${query.toString()}`, origin()), { cache: "no-store" });
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing resources`);
   return await response.json() as ResourcePage;
