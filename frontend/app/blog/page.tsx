@@ -56,7 +56,6 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
           <div><span className="blog-eyebrow">A PLACE FOR IDEAS</span><h2>یادگیری با یک پاسخ تمام نمی‌شود.</h2>
             <p>گاهی یک توضیح دقیق، تجربه‌ای کوتاه یا زاویه دید تازه کمک می‌کند مسئله‌ای را بهتر بفهمی. مجله چکاد برای جمع‌آوری همین محتواهای مفید و قابل‌استفاده است؛ مطالبی که پس از انتشار، می‌توانی هر زمان به آن‌ها برگردی.</p></div>
         </div></section>
-        <ArticleArchive searchParams={searchParams} />
         <section className="blog-bottom-section"><div className="container blog-bottom-panel">
           <div><span>KEEP MOVING FORWARD</span><h2>مطالعه، بخشی از مسیر است؛ نه تمام آن.</h2><p>برای همراهی در برنامه‌ریزی مسیر یا یادگیری یک مبحث، با خدمات چکاد بیشتر آشنا شو.</p></div>
           <div className="blog-bottom-actions"><Link href="/mentorship">منتورینگ <b>←</b></Link><Link href="/tutoring">کلاس خصوصی <b>←</b></Link></div><strong aria-hidden="true">C.</strong>

@@ -502,7 +502,7 @@ try {
   assert.equal(secondArchivePage.status, 200);
   const secondArchiveHtml = await secondArchivePage.text();
   assert.match(secondArchiveHtml, /Page two archive fixture/);
-  assert.match(secondArchiveHtml, /صفحه ۲ از ۲/);
+  assert.match(secondArchiveHtml, /aria-current="page">صفحه <!-- -->۲<!-- -->/);
   assert.match(secondArchiveHtml, /name="robots" content="noindex, follow"/);
   assertCanonical(secondArchiveHtml, "/blog");
 
