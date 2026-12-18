@@ -12,12 +12,7 @@ const fallbackMetadata: Metadata = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  let page;
-  try {
-    page = await getCmsPage("about");
-  } catch {
-    return fallbackMetadata;
-  }
+  const page = await getCmsPage("about").catch(() => null);
   if (!page) return fallbackMetadata;
   return buildContentMetadata({
     record: page,
