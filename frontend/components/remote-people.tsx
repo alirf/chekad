@@ -1,3 +1,4 @@
+import { ResponsiveMediaImage } from "./responsive-media-image";
 "use client";
 
 import Link from "next/link";
@@ -86,7 +87,7 @@ export function RemotePeople({
 
         return (
           <article className="person-card" key={person.id}>
-            {person.image_url ? <img src={person.image_url} alt={"تصویر " + name} className="person-avatar-image" loading="lazy" /> : <div className="person-avatar" aria-hidden="true">{person.first_name.slice(0, 1)}</div>}
+            {person.image_url ? <ResponsiveMediaImage src={person.image_url} media={person.media_assets} alt={person.image_alt?.trim() || ("تصویر " + name)} width={160} height={160} sizes="80px" className="person-avatar-image" loading="lazy" /> : <div className="person-avatar" aria-hidden="true">{person.first_name.slice(0, 1)}</div>}
             <div className="person-content">
               <span className="person-field">{fieldLabel}</span>
               <h3>{name}</h3>

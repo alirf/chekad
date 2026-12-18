@@ -579,11 +579,14 @@ export default function AdminPage() {
       const response = await fetch(endpoints[kind] + "/" + selected, { method: "DELETE", credentials: "same-origin" });
       if (!response.ok) throw new Error("حذف مورد انجام نشد.");
       const ownerType = mediaOwnerType();
+      let mediaCleanupWarning = false;
       if (ownerType) {
         const mediaCleanup = await fetch(`/api/content/admin/media/owner/${ownerType}/${selected}`, { method: "DELETE", credentials: "same-origin" });
-        if (!mediaCleanup.ok) setMessage("محتوا حذف شد؛ اتصال رسانه‌ها نیازمند پاک‌سازی دستی در کتابخانه رسانه است.");
+        mediaCleanupWarning = !mediaCleanup.ok;
       }
-      setPdfFile(null); setSelected(null); setSavedPageSlug(null); setValues(defaults[kind]); if (!ownerType) setMessage("مورد حذف شد."); await load(kind);
+      setPdfFile(null); setSelected(null); setSavedPageSlug(null); setValues(defaults[kind]);
+      setMessage(mediaCleanupWarning ? "محتوا حذف شد؛ اتصال رسانه‌ها نیازمند پاک‌سازی دستی در کتابخانه رسانه است." : "مورد حذف شد.");
+      await load(kind);
     } catch (e) { setError(e instanceof Error ? e.message : "خطای ارتباط"); }
     finally { setBusy(false); }
   }
