@@ -29,7 +29,7 @@ test("builds absolute canonical URLs without query strings or fragments", () => 
 });
 
 test("recognizes public canonical routes and excludes private route families", () => {
-  for (const path of ["/", "/about", "/blog/sample-article", "/pages/about-us", "/exams/sample-exam", "/tutoring/12", "/mentorship/43", "/questions/spring-force", "/question-sets/mechanics", "/resources/olympiad/physics/items/kinematics-book"]) {
+  for (const path of ["/", "/about", "/blog/sample-article", "/pages/about-us", "/exams/sample-exam", "/tutoring/12", "/mentorship/43", "/questions/spring-force", "/question-sets/mechanics", "/resources/olympiad/physics/items/kinematics-book", "/resources/olympiad", "/resources/konkur", "/resources/olympiad/physics", "/resources/konkur/experimental_sciences", "/resources/olympiad/physics/categories/mechanics/classical"]) {
     assert.equal(isPublicCanonicalPath(path), true, path);
   }
   for (const path of ["/dashboard", "/admin/content", "/api/content/articles", "/resources/physics"]) {
