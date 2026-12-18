@@ -783,7 +783,7 @@ try {
   const sitemapLocations = [...sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
   assert.ok(sitemapLocations.length >= 6, "the sitemap must contain eligible people, question archive/details, question-set archive/details and any eligible resource pages");
   const resourceLocations = sitemapLocations.filter((url) => url.includes("/resources"));
-  assert.ok(resourceLocations.every((url) => /^https:\\/\\/chekad-ci\\.test-domain\\.org\\/resources\\//.test(url)), "resource sitemap entries must use the canonical resource origin and route prefix");
+  assert.ok(resourceLocations.every((url) => url.startsWith("https://chekad-ci.test-domain.org/resources/")), "resource sitemap entries must use the canonical resource origin and route prefix");
   assert.ok(sitemapLocations.includes("https://chekad-ci.test-domain.org/questions"));
   assert.ok(sitemapLocations.includes("https://chekad-ci.test-domain.org/questions/known-question"));
   assert.ok(sitemapLocations.includes("https://chekad-ci.test-domain.org/question-sets"));
