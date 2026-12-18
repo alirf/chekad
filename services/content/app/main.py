@@ -24,6 +24,33 @@ from app import models
 app = FastAPI(title=f"Chekad {settings.service_name}", version="0.3.0")
 
 
+def is_allowed_image_url(value: str | None) -> bool:
+    """Accept owned media or HTTPS images hosted by an explicitly configured exact hostname."""
+    if value is None or value == "":
+        return True
+    if re.fullmatch(r"/api/content/media/[a-f0-9]{32}[.](?:jpg|png|webp)", value):
+        return True
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+    except ValueError:
+        return False
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+    ):
+        return False
+    allowed_hosts = {
+        host.strip().lower().rstrip(".")
+        for host in os.getenv("MEDIA_ALLOWED_EXTERNAL_HOSTS", "").split(",")
+        if host.strip()
+    }
+    return parsed.hostname.lower().rstrip(".") in allowed_hosts
+
+
 async def require_admin(request: Request) -> dict:
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         origin = request.headers.get("origin")
@@ -197,8 +224,24 @@ class PageInput(SEOInput):
                 raise ValueError("ساختار یکی از بخش‌های صفحه معتبر نیست.")
             for key in ("image_url", "url"):
                 link = block.get(key)
-                if link and not (isinstance(link, str) and ((key == "url" and link.startswith("/") and not link.startswith("//") and "\\\\" not in link) or (link.startswith("/api/content/media/") and ".." not in link) or (urlsplit(link).scheme == "https" and urlsplit(link).netloc and not urlsplit(link).username and not urlsplit(link).password))):
-                    raise ValueError("نشانی رسانه باید HTTPS یا مسیر رسانه داخلی باشد.")
+                if not link:
+                    continue
+                if key == "image_url":
+                    valid_link = isinstance(link, str) and is_allowed_image_url(link)
+                else:
+                    parsed_link = urlsplit(link) if isinstance(link, str) else None
+                    valid_link = isinstance(link, str) and (
+                        (link.startswith("/") and not link.startswith("//") and "\\" not in link)
+                        or (
+                            parsed_link is not None
+                            and parsed_link.scheme == "https"
+                            and parsed_link.netloc
+                            and not parsed_link.username
+                            and not parsed_link.password
+                        )
+                    )
+                if not valid_link:
+                    raise ValueError("تصویر باید رسانه داخلی یا HTTPS روی دامنه مجاز باشد و مقصد پیوند معتبر باشد.")
             image_alt = block.get("image_alt")
             if image_alt is not None and (not isinstance(image_alt, str) or len(image_alt) > 250):
                 raise ValueError("متن جایگزین تصویر باید حداکثر ۲۵۰ نویسه باشد.")
@@ -802,13 +845,8 @@ class MediaAssetUpdate(BaseModel):
 
 
 def image_url_is_safe(value: str | None) -> None:
-    if value is None or value == "":
-        return
-    parsed = urlsplit(value)
-    internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}[.](?:jpg|png|webp)", value))
-    safe_https = parsed.scheme == "https" and parsed.netloc and not parsed.username and not parsed.password
-    if not (internal_media or safe_https):
-        raise HTTPException(422, "نشانی تصویر باید HTTPS یا مسیر رسانه معتبر داخلی باشد.")
+    if not is_allowed_image_url(value):
+        raise HTTPException(422, "نشانی تصویر باید رسانه داخلی یا HTTPS روی دامنه مجاز باشد.")
 def seo_metadata_dict(row, *, include_focus_terms: bool = False):
     fields = (
         "seo_title", "seo_description", "canonical_path", "robots_index",
@@ -1325,18 +1363,21 @@ def update_admin_media(asset_id: int, payload: MediaAssetUpdate, db: Session = D
     if asset is None:
         raise HTTPException(404, "media asset not found")
     references = db.query(models.MediaAssetReference).filter_by(asset_id=asset_id, is_public=True).all()
-    if any(not payload.is_decorative and not (payload.alt_text or "").strip() for _ in references):
-        raise HTTPException(422, "برای تصویر محتوایی عمومی متن جایگزین توصیفی لازم است؛ در غیر این صورت آن را صریحاً تزئینی علامت بزنید.")
+    if any(
+        not reference.is_decorative
+        and not (reference.alt_text or "").strip()
+        and not (payload.alt_text or "").strip()
+        for reference in references
+    ):
+        raise HTTPException(422, "برای هر اتصال عمومیِ غیرتزئینی باید Alt اختصاصی یا متن جایگزین پیش‌فرض ثبت شود.")
+    # These are asset-level defaults. Per-content Alt, Caption and decorative state
+    # remain on MediaAssetReference and must not be overwritten when the asset changes.
     asset.display_name = payload.display_name
     asset.alt_text = payload.alt_text
     asset.caption = payload.caption
     asset.is_decorative = payload.is_decorative
     asset.focal_x = payload.focal_x
     asset.focal_y = payload.focal_y
-    for reference in db.query(models.MediaAssetReference).filter_by(asset_id=asset_id).all():
-        reference.alt_text = payload.alt_text
-        reference.caption = payload.caption
-        reference.is_decorative = payload.is_decorative
     db.commit()
     db.refresh(asset)
     return _media_asset_admin_dict(asset, db)

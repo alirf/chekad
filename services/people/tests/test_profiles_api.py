@@ -1,5 +1,6 @@
 import os
 os.environ.setdefault("DB_URL", "sqlite://")
+os.environ.setdefault("MEDIA_ALLOWED_EXTERNAL_HOSTS", "cdn.example.org,example.com")
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -466,3 +467,54 @@ def test_public_profile_collections_and_details_filter_unpublished_profiles_and_
     assert mentor_search["facets"]["all"] == 1
     assert len(c.get("/admin/mentors").json()) == 3
     assert len(c.get("/admin/tutors").json()) == 3
+
+
+def test_profile_images_require_exact_https_host_allowlist(monkeypatch):
+    app.dependency_overrides[require_admin] = admin
+    monkeypatch.setenv("MEDIA_ALLOWED_EXTERNAL_HOSTS", "cdn.example.org")
+    c = client()
+
+    allowed = c.post(
+        "/admin/tutors",
+        json={
+            "first_name": "Allowlisted",
+            "last_name": "Image",
+            "field": "physics",
+            "image_url": "https://cdn.example.org/tutor.webp",
+            "image_alt": "تصویر نمونه مدرس",
+            "og_image_url": "https://cdn.example.org/tutor-social.webp",
+            "og_image_alt": "تصویر اجتماعی مدرس",
+        },
+    )
+    assert allowed.status_code == 201, allowed.text
+
+    rejected_urls = [
+        "http://cdn.example.org/tutor.webp",
+        "https://evil.example/tutor.webp",
+        "https://sub.cdn.example.org/tutor.webp",
+        "https://cdn.example.org:8443/tutor.webp",
+        "https://user@cdn.example.org/tutor.webp",
+    ]
+    for index, image_url in enumerate(rejected_urls):
+        response = c.post(
+            "/admin/tutors",
+            json={
+                "first_name": "Blocked",
+                "last_name": f"Image{index}",
+                "field": "physics",
+                "image_url": image_url,
+                "image_alt": "Alt text",
+            },
+        )
+        assert response.status_code == 422, (image_url, response.text)
+
+    rejected_og = c.post(
+        "/admin/tutors",
+        json={
+            "first_name": "Blocked",
+            "last_name": "Social",
+            "field": "physics",
+            "og_image_url": "https://evil.example/tutor-social.webp",
+        },
+    )
+    assert rejected_og.status_code == 422

@@ -52,10 +52,7 @@ export function CmsPageRenderer({
                 </>
               )}
               {section.type === "image" && section.image_url && (
-                <figure>
-                  <ResponsiveMediaImage src={section.image_url} media={page.media_assets} alt={section.image_alt ?? undefined} fallbackAlt={section.title} isDecorative={section.is_decorative} className="w-full rounded-2xl object-cover" width={1200} height={675} sizes="(max-width: 780px) 100vw, 1024px" />
-                  {section.title && <figcaption className="mt-2 text-center text-xs text-slate-500">{section.title}</figcaption>}
-                </figure>
+                <ResponsiveMediaImage src={section.image_url} media={page.media_assets} alt={section.image_alt ?? undefined} fallbackAlt={section.title} caption={section.title} isDecorative={section.is_decorative} className="w-full rounded-2xl object-cover" width={1200} height={675} sizes="(max-width: 780px) 100vw, 1024px" />
               )}
               {section.type === "features" && (
                 <>

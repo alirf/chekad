@@ -52,6 +52,12 @@ export function MediaLibraryManager() {
   }, []);
 
   const asset = assets.find((item) => item.id === selected) || null;
+  const requiresDefaultAlt = Boolean(asset?.references.some(
+    (reference) => reference.is_public && !reference.is_decorative && !(reference.alt_text || "").trim(),
+  ));
+  const previewAlt = decorative ? "" : altText.trim() || asset?.references.find(
+    (reference) => reference.is_public && !reference.is_decorative && reference.alt_text?.trim(),
+  )?.alt_text || "";
 
   function choose(item: MediaAsset) {
     setSelected(item.id);
@@ -85,7 +91,7 @@ export function MediaLibraryManager() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "ذخیره مشخصات رسانه ناموفق بود.");
       await load();
-      setNotice("مشخصات، متن جایگزین و نقطه کانونی ذخیره شد.");
+      setNotice("پیش‌فرض‌های رسانه ذخیره شد؛ Alt و زیرنویس اختصاصی هر محتوا حفظ شدند.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "خطای ارتباط");
     } finally { setBusy(false); }
@@ -137,7 +143,7 @@ export function MediaLibraryManager() {
               {asset ? <>
                 <div className="mb-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
                   <div className="aspect-video overflow-hidden">
-                    <img src={asset.preview_url} alt={decorative ? "" : altText} className="h-full w-full object-cover" style={{ objectPosition: `${focalX}% ${focalY}%` }} />
+                    <img src={asset.preview_url} alt={previewAlt} className="h-full w-full object-cover" style={{ objectPosition: `${focalX}% ${focalY}%` }} />
                   </div>
                   <p className="border-t border-slate-200 bg-white p-2 text-[11px] text-slate-500">پیش‌نمایش برش Responsive با نقطه کانونی انتخاب‌شده</p>
                 </div>
@@ -150,7 +156,7 @@ export function MediaLibraryManager() {
                   <label className="text-xs font-semibold text-slate-700">نقطه کانونی عمودی: {focalY}%<input type="range" min={0} max={100} value={focalY} onChange={(event) => setFocalY(Number(event.target.value))} className="mt-2 w-full" /></label>
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs"><div><dt className="text-slate-500">نوع</dt><dd className="mt-1 font-bold" dir="ltr">{asset.mime_type}</dd></div><div><dt className="text-slate-500">حجم</dt><dd className="mt-1 font-bold">{bytesLabel(asset.size_bytes)}</dd></div><div><dt className="text-slate-500">ابعاد اصلی</dt><dd className="mt-1 font-bold">{asset.width}×{asset.height}</dd></div><div><dt className="text-slate-500">نسخه Responsive</dt><dd className="mt-1 font-bold">{asset.variants.length} نسخه</dd></div></dl>
-                <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy || !displayName.trim() || (!decorative && !altText.trim())} onClick={() => void save()} className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "در حال ذخیره…" : "ذخیره تنظیمات"}</button><button type="button" disabled={busy} onClick={() => void remove()} className="rounded-lg border border-red-200 px-4 py-2.5 text-xs font-bold text-red-700 disabled:opacity-50">حذف رسانه</button></div>
+                <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy || !displayName.trim() || (!decorative && !altText.trim() && requiresDefaultAlt)} onClick={() => void save()} className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "در حال ذخیره…" : "ذخیره تنظیمات"}</button><button type="button" disabled={busy} onClick={() => void remove()} className="rounded-lg border border-red-200 px-4 py-2.5 text-xs font-bold text-red-700 disabled:opacity-50">حذف رسانه</button></div>
                 {asset.references.length ? <div className="mt-5 border-t border-slate-200 pt-4"><h3 className="mb-2 text-sm font-extrabold">اتصال‌های محتوا</h3><ul className="space-y-2">{asset.references.map((reference,index) => <li key={index} className="rounded-lg bg-slate-50 p-3 text-xs"><strong>{reference.owner_type} · #{reference.owner_id}</strong><span className="mr-2 text-slate-500">{reference.purpose}</span><p className="mt-1 text-slate-500">{reference.is_public ? "نمایش عمومی" : "خصوصی"}{reference.alt_text ? " · Alt اختصاصی ثبت شده" : ""}</p></li>)}</ul></div> : null}
               </> : <p className="rounded-xl bg-slate-50 p-5 text-sm leading-7 text-slate-500">یک رسانه را از فهرست انتخاب کنید تا پیش‌نمایش، نسخه‌ها، Metadata و اتصال‌های آن نمایش داده شود.</p>}
             </section>

@@ -17,7 +17,14 @@ assert.match(image, /focal_x[\s\S]*focal_y/, "the focal point must affect the cr
 assert.match(image, /decorative \? ""/, "decorative images must have an empty alternative");
 assert.match(image, /metadata\?\.alt_text/, "registered descriptive alternative text must be consumed");
 assert.match(image, /fallbackSrc = "\/chekad-logo\.svg"/, "a brand fallback must be configured");
-assert.match(image, /data\.fallbackApplied/, "fallback handling must avoid an error loop");
+assert.match(image, /dataset\.fallbackApplied/, "fallback handling must avoid an error loop");
+assert.match(image, /metadata\?\.width \?\? width/, "registered intrinsic image width must take precedence over presentation defaults");
+assert.match(image, /metadata\?\.height \?\? height/, "registered intrinsic image height must take precedence over presentation defaults");
+assert.match(image, /resolvedCaption[\s\S]*metadata\?\.caption/, "registered caption metadata must be rendered when no explicit caption is supplied");
+assert.match(image, /<figcaption/, "image captions must be exposed as semantic figure captions");
+const cms = await read("components/cms-page-renderer.tsx");
+assert.match(cms, /caption=\{section\.title\}/, "CMS section captions must flow through the shared image renderer");
+assert.doesNotMatch(cms, /<figure>[\s\S]*<ResponsiveMediaImage/, "the shared renderer must own figure semantics and avoid nested figures");
 
 const responsivePages = [
   "components/cms-page-renderer.tsx",

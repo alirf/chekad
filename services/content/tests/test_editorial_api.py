@@ -1,5 +1,6 @@
 import os
 os.environ.setdefault("DB_URL", "sqlite://")
+os.environ.setdefault("MEDIA_ALLOWED_EXTERNAL_HOSTS", "cdn.example.org")
 
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
@@ -930,3 +931,57 @@ def test_related_articles_use_published_taxonomy_not_random_content():
     assert related.json()[0]["field"] == "physics"
     assert c.get("/articles/related-draft/related").status_code == 404
     assert c.get("/articles/related-physics-a/related?limit=99").status_code == 422
+
+
+def test_external_image_urls_require_exact_https_host_allowlist(monkeypatch):
+    app.dependency_overrides[require_admin] = admin
+    monkeypatch.setenv("MEDIA_ALLOWED_EXTERNAL_HOSTS", "cdn.example.org")
+    c = client()
+
+    allowed = c.post(
+        "/admin/pages",
+        json={
+            "slug": "allowlisted-media-fixture",
+            "title": "Allowlisted media fixture",
+            "content": "Temporary fixture content.",
+            "image_url": "https://cdn.example.org/cover.webp",
+            "image_alt": "تصویر نمونه مجاز",
+            "og_image_url": "https://cdn.example.org/social.webp",
+            "og_image_alt": "تصویر شبکه اجتماعی نمونه",
+            "status": "draft",
+        },
+    )
+    assert allowed.status_code == 201, allowed.text
+
+    rejected_urls = [
+        "http://cdn.example.org/cover.webp",
+        "https://evil.example/cover.webp",
+        "https://sub.cdn.example.org/cover.webp",
+        "https://cdn.example.org:8443/cover.webp",
+        "https://user@cdn.example.org/cover.webp",
+    ]
+    for index, image_url in enumerate(rejected_urls):
+        response = c.post(
+            "/admin/pages",
+            json={
+                "slug": f"blocked-media-fixture-{index}",
+                "title": "Blocked media fixture",
+                "content": "Temporary fixture content.",
+                "image_url": image_url,
+                "image_alt": "Alt text",
+                "status": "draft",
+            },
+        )
+        assert response.status_code == 422, (image_url, response.text)
+
+    rejected_og = c.post(
+        "/admin/pages",
+        json={
+            "slug": "blocked-og-media-fixture",
+            "title": "Blocked social image fixture",
+            "content": "Temporary fixture content.",
+            "og_image_url": "https://evil.example/social.webp",
+            "status": "draft",
+        },
+    )
+    assert rejected_og.status_code == 422

@@ -1,4 +1,5 @@
 import httpx
+import os
 import re
 from urllib.parse import urlsplit
 
@@ -113,6 +114,33 @@ def is_allowed_canonical_path(value: str) -> bool:
     return bool(re.fullmatch(r"/(?:tutoring|mentorship)/[1-9][0-9]*", value))
 
 
+def is_allowed_image_url(value: str | None) -> bool:
+    """Accept owned media or HTTPS images hosted by an explicitly configured exact hostname."""
+    if value is None or value == "":
+        return True
+    if re.fullmatch(r"/api/content/media/[a-f0-9]{32}[.](?:jpg|png|webp)", value):
+        return True
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+    except ValueError:
+        return False
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+    ):
+        return False
+    allowed_hosts = {
+        host.strip().lower().rstrip(".")
+        for host in os.getenv("MEDIA_ALLOWED_EXTERNAL_HOSTS", "").split(",")
+        if host.strip()
+    }
+    return parsed.hostname.lower().rstrip(".") in allowed_hosts
+
+
 class SEOInput(BaseModel):
     seo_title: str | None = Field(default=None, max_length=240)
     seo_description: str | None = Field(default=None, max_length=320)
@@ -154,11 +182,8 @@ class SEOInput(BaseModel):
         value = value.strip()
         if not value:
             return None
-        parsed = urlsplit(value)
-        internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}[.](?:jpg|png|webp)", value))
-        safe_https = parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password
-        if not (internal_media or safe_https):
-            raise ValueError("تصویر شبکه اجتماعی باید HTTPS یا رسانه معتبر داخلی چکاد باشد.")
+        if not is_allowed_image_url(value):
+            raise ValueError("تصویر شبکه اجتماعی باید رسانه داخلی یا HTTPS روی دامنه مجاز باشد.")
         return value
 
     @field_validator("focus_terms")
@@ -263,11 +288,8 @@ class MentorInput(PersonInput):
 
 
 def safe_image(value):
-    if value:
-        parsed = urlsplit(value)
-        internal_media = value.startswith("/api/content/media/") and ".." not in value
-        if not internal_media and (parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password):
-            raise HTTPException(422, "نشانی تصویر باید HTTPS معتبر یا رسانه بارگذاری‌شده چکاد باشد.")
+    if not is_allowed_image_url(value):
+        raise HTTPException(422, "نشانی تصویر باید رسانه داخلی یا HTTPS روی دامنه مجاز باشد.")
 
 
 def safe_external_url(value: str | None):

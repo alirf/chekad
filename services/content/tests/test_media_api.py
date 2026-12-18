@@ -160,8 +160,9 @@ def test_media_association_requires_descriptive_alt_or_explicit_decorative_and_c
     )
     assert decorative.status_code == 200, decorative.text
     refreshed_metadata = c.get("/media/metadata", params=[("url", asset["url"])]).json()[asset["url"]]
-    assert refreshed_metadata["is_decorative"] is True
-    assert refreshed_metadata["alt_text"] is None
+    assert refreshed_metadata["is_decorative"] is False
+    assert refreshed_metadata["alt_text"] == "نمودار یک مسئله آموزشی"
+    assert refreshed_metadata["caption"] == "زیرنویس جداگانه"
     assert refreshed_metadata["focal_x"] == 0.25
     assert refreshed_metadata["focal_y"] == 0.75
 
@@ -291,5 +292,28 @@ def test_published_cms_page_exposes_only_public_registered_media_metadata(tmp_pa
     assert second_public_page.status_code == 200
     assert second_public_page.json()["media_assets"][asset["url"]]["alt_text"] == "Alt متن دوم در صفحه دوم"
     assert second_public_page.json()["media_assets"][asset["url"]]["caption"] == "زیرنویس دوم"
+
+    defaults_update = c.put(
+        f"/admin/media/{asset['id']}",
+        json={
+            "display_name": "پیش‌فرض رسانه",
+            "alt_text": "Alt پیش‌فرض رسانه",
+            "caption": "زیرنویس پیش‌فرض رسانه",
+            "is_decorative": True,
+            "focal_x": 0.4,
+            "focal_y": 0.6,
+        },
+    )
+    assert defaults_update.status_code == 200, defaults_update.text
+    first_after_default_update = c.get("/pages/media-registry-fixture").json()["media_assets"][asset["url"]]
+    second_after_default_update = c.get("/pages/media-registry-second-fixture").json()["media_assets"][asset["url"]]
+    assert first_after_default_update["alt_text"] == "تصویر شاخص آزمایشی"
+    assert first_after_default_update["caption"] == "توضیح مستقل رسانه"
+    assert first_after_default_update["is_decorative"] is False
+    assert second_after_default_update["alt_text"] == "Alt متن دوم در صفحه دوم"
+    assert second_after_default_update["caption"] == "زیرنویس دوم"
+    assert second_after_default_update["is_decorative"] is False
+    assert first_after_default_update["focal_x"] == 0.4
+    assert first_after_default_update["focal_y"] == 0.6
 
     assert c.get(service_path(asset["url"])).status_code == 200

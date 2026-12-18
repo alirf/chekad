@@ -16,6 +16,7 @@ type Props = {
   loading?: "eager" | "lazy";
   fallbackSrc?: string;
   aspectRatio?: string;
+  caption?: string | null;
 };
 
 export function ResponsiveMediaImage({
@@ -33,6 +34,7 @@ export function ResponsiveMediaImage({
   loading,
   fallbackSrc = "/chekad-logo.svg",
   aspectRatio,
+  caption,
 }: Props) {
   if (!src) return null;
   const metadata = media?.[src];
@@ -40,10 +42,11 @@ export function ResponsiveMediaImage({
     .filter((variant) => variant.mime_type === "image/webp" && variant.width > 0 && variant.url)
     .sort((a, b) => a.width - b.width);
   const srcSet = variants.map((variant) => `${variant.url} ${variant.width}w`).join(", ");
-  const imageWidth = width || metadata?.width;
-  const imageHeight = height || metadata?.height;
+  const imageWidth = metadata?.width ?? width;
+  const imageHeight = metadata?.height ?? height;
   const decorative = isDecorative ?? metadata?.is_decorative === true;
   const resolvedAlt = decorative ? "" : (alt?.trim() || metadata?.alt_text?.trim() || fallbackAlt?.trim() || "");
+  const resolvedCaption = caption?.trim() || metadata?.caption?.trim() || "";
   const style: CSSProperties = {
     ...(aspectRatio ? { aspectRatio } : {}),
     ...(metadata && Number.isFinite(metadata.focal_x) && Number.isFinite(metadata.focal_y)
@@ -52,7 +55,7 @@ export function ResponsiveMediaImage({
     objectFit: fit,
   };
 
-  return (
+  const picture = (
     <picture className="block min-w-0 max-w-full">
       {srcSet ? <source type="image/webp" srcSet={srcSet} sizes={sizes} /> : null}
       <img
@@ -78,4 +81,11 @@ export function ResponsiveMediaImage({
       />
     </picture>
   );
+
+  return resolvedCaption ? (
+    <figure className="block min-w-0 max-w-full">
+      {picture}
+      <figcaption className="mt-2 text-center text-xs leading-6 text-slate-500">{resolvedCaption}</figcaption>
+    </figure>
+  ) : picture;
 }
