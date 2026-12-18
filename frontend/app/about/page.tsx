@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getCmsPageMetadata } from "../../lib/cms-pages";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
-import { getCmsPageMetadata } from "../../lib/cms-pages";
 import { Breadcrumbs } from "../../components/site-ui";
 import "./about.css";
 
