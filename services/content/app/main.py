@@ -2966,57 +2966,31 @@ def public_resource_categories(
                 ((models.ResourceCategory.track_scope == track) & (models.ResourceCategory.field_scope.is_(None)))
             )
     rows = query.order_by(models.ResourceCategory.sort_order, models.ResourceCategory.title).all()
-    visible_ids = {
-        row.category_id for row in db.query(models.LearningResourceCategory.category_id)
+    by_id = {row.id: row for row in rows}
+    pairs = set(
+        (item.resource_id, item.category_id)
+        for item in db.query(models.LearningResourceCategory.resource_id, models.LearningResourceCategory.category_id)
         .join(models.LearningResource, models.LearningResource.id == models.LearningResourceCategory.resource_id)
         .filter(
             models.LearningResource.status == "published",
             models.LearningResource.publication_permission_status == "approved",
             models.LearningResource.access_level == "public",
         ).all()
-    }
-    visible_ids.update(
-        row.category_id for row in _public_resource_query(db)
+    )
+    pairs.update(
+        (item.id, item.category_id) for item in _public_resource_query(db)
         .filter(models.LearningResource.category_id.is_not(None)).all()
     )
-    # Empty leaf categories are omitted from public discovery; parents remain when a visible descendant exists.
-    by_id = {row.id: row for row in rows}
-    keep = set(visible_ids)
-    for category_id in list(visible_ids):
+    descendant_resource_ids: dict[int, set[int]] = {}
+    keep: set[int] = set()
+    for resource_id, category_id in pairs:
         cursor = by_id.get(category_id)
-        while cursor and cursor.parent_id:
-            keep.add(cursor.parent_id)
-            cursor = by_id.get(cursor.parent_id)
-    counts = dict(
-        db.query(models.LearningResourceCategory.category_id, func.count(models.LearningResourceCategory.resource_id))
-        .join(models.LearningResource, models.LearningResource.id == models.LearningResourceCategory.resource_id)
-        .filter(
-            models.LearningResource.status == "published",
-            models.LearningResource.publication_permission_status == "approved",
-            models.LearningResource.access_level == "public",
-        )
-        .group_by(models.LearningResourceCategory.category_id)
-        .all()
-    )
-    legacy_counts = dict(
-        db.query(models.LearningResource.category_id, func.count(models.LearningResource.id))
-        .filter(
-            models.LearningResource.status == "published",
-            models.LearningResource.publication_permission_status == "approved",
-            models.LearningResource.access_level == "public",
-            models.LearningResource.category_id.is_not(None),
-        ).group_by(models.LearningResource.category_id).all()
-    )
-    for category_id, count in legacy_counts.items():
-        counts[category_id] = max(counts.get(category_id, 0), count)
-    descendant_counts = dict(counts)
-    for category_id, count in counts.items():
-        cursor = by_id.get(category_id)
-        while cursor and cursor.parent_id:
-            descendant_counts[cursor.parent_id] = descendant_counts.get(cursor.parent_id, 0) + count
-            cursor = by_id.get(cursor.parent_id)
+        while cursor:
+            keep.add(cursor.id)
+            descendant_resource_ids.setdefault(cursor.id, set()).add(resource_id)
+            cursor = by_id.get(cursor.parent_id) if cursor.parent_id else None
     return [
-        {**_category_dict(row), "resource_count": descendant_counts.get(row.id, 0)}
+        {**_category_dict(row), "resource_count": len(descendant_resource_ids.get(row.id, set()))}
         for row in rows if row.id in keep
     ]
 
@@ -3111,7 +3085,7 @@ def _topic_dict(row: models.ResourceTopic):
     }
 
 
-def _validate_topic_parent(db: Session, payload: ResourceTopicInput, current_id: int | None = None):
+def _validate_resource_topic_parent(db: Session, payload: ResourceTopicInput, current_id: int | None = None):
     duplicate = db.query(models.ResourceTopic.id).filter_by(
         parent_topic_id=payload.parent_topic_id, track_scope=payload.track_scope,
         field_scope=payload.field_scope, slug=payload.slug,
@@ -3160,30 +3134,26 @@ def public_resource_topics(track: str | None = None, field: str | None = None, d
                 ((models.ResourceTopic.track_scope == track) & (models.ResourceTopic.field_scope.is_(None)))
             )
     rows = query.order_by(models.ResourceTopic.sort_order, models.ResourceTopic.title).all()
-    counts = dict(
-        db.query(models.LearningResourceTopic.topic_id, func.count(models.LearningResourceTopic.resource_id))
-        .join(models.LearningResource, models.LearningResource.id == models.LearningResourceTopic.resource_id)
-        .filter(
-            models.LearningResource.status == "published",
-            models.LearningResource.publication_permission_status == "approved",
-            models.LearningResource.access_level == "public",
-        ).group_by(models.LearningResourceTopic.topic_id).all()
-    )
-    visible = set(counts)
     by_id = {row.id: row for row in rows}
-    keep = set(visible)
-    for topic_id in list(visible):
+    pairs = db.query(models.LearningResourceTopic.resource_id, models.LearningResourceTopic.topic_id).join(
+        models.LearningResource, models.LearningResource.id == models.LearningResourceTopic.resource_id
+    ).filter(
+        models.LearningResource.status == "published",
+        models.LearningResource.publication_permission_status == "approved",
+        models.LearningResource.access_level == "public",
+    ).all()
+    descendant_resource_ids: dict[int, set[int]] = {}
+    keep: set[int] = set()
+    for resource_id, topic_id in pairs:
         cursor = by_id.get(topic_id)
-        while cursor and cursor.parent_topic_id:
-            keep.add(cursor.parent_topic_id)
-            cursor = by_id.get(cursor.parent_topic_id)
-    descendants = dict(counts)
-    for topic_id, count in counts.items():
-        cursor = by_id.get(topic_id)
-        while cursor and cursor.parent_topic_id:
-            descendants[cursor.parent_topic_id] = descendants.get(cursor.parent_topic_id, 0) + count
-            cursor = by_id.get(cursor.parent_topic_id)
-    return [{**_topic_dict(row), "resource_count": descendants.get(row.id, 0)} for row in rows if row.id in keep]
+        while cursor:
+            keep.add(cursor.id)
+            descendant_resource_ids.setdefault(cursor.id, set()).add(resource_id)
+            cursor = by_id.get(cursor.parent_topic_id) if cursor.parent_topic_id else None
+    return [
+        {**_topic_dict(row), "resource_count": len(descendant_resource_ids.get(row.id, set()))}
+        for row in rows if row.id in keep
+    ]
 
 
 @app.get("/admin/resource-topics")
@@ -3193,7 +3163,7 @@ def admin_resource_topics(db: Session = Depends(get_db), _: dict = Depends(requi
 
 @app.post("/admin/resource-topics", status_code=201)
 def create_resource_topic(payload: ResourceTopicInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-    _validate_topic_parent(db, payload)
+    _validate_resource_topic_parent(db, payload)
     row = models.ResourceTopic(**payload.model_dump())
     db.add(row)
     try:
@@ -3210,7 +3180,7 @@ def update_resource_topic(topic_id: int, payload: ResourceTopicInput, db: Sessio
     row = db.get(models.ResourceTopic, topic_id)
     if row is None:
         raise HTTPException(404, "مبحث پیدا نشد.")
-    _validate_topic_parent(db, payload, current_id=topic_id)
+    _validate_resource_topic_parent(db, payload, current_id=topic_id)
     children = db.query(models.ResourceTopic).filter_by(parent_topic_id=topic_id).all()
     linked = db.query(models.LearningResourceTopic.resource_id).filter_by(topic_id=topic_id).first()
     if payload.status == "inactive" and (any(item.status == "active" for item in children) or linked):
