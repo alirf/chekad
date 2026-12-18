@@ -25,9 +25,18 @@ type PublicResource = {
   page_count?: number | null;
   topic?: string | null;
   category_id?: number | null;
+  category_ids?: number[];
+  topic_ids?: number[];
+  topics?: Array<{ id: number; slug: string; title: string }>;
+  level?: string | null;
+  audience?: string | null;
+  round?: string | null;
+  access_level?: "public" | "restricted";
+  source_reference?: string | null;
+  license_name?: string | null;
   cover_image_url?: string | null;
   cover_image_alt?: string | null;
-  attachments?: Array<{ id: number; display_title: string; description: string; attachment_kind: "booklet" | "answer_key" | "solution" | "supplement"; size_bytes: number; download_url: string }>;
+  attachments?: Array<{ id: number; display_title: string; description: string; attachment_kind: "booklet" | "answer_key" | "solution" | "supplement"; size_bytes: number; download_url: string; pdf_title?: string | null; pdf_author?: string | null; pdf_subject?: string | null; pdf_keywords?: string[]; pdf_language?: string | null }>;
   author?: string | null;
   publisher?: string | null;
   publication_year?: number | null;
@@ -111,6 +120,8 @@ export default async function ResourceDetailPage({
           {resource.cover_image_url ? <img src={resource.cover_image_url} alt={resource.cover_image_alt || ""} className="mb-6 max-h-80 w-full rounded-2xl object-contain" /> : null}
           {resource.description ? <p className="whitespace-pre-line leading-8 text-slate-700">{resource.description}</p> : null}
           {resource.topic ? <p className="mt-4 text-sm text-slate-600">مبحث: <span className="font-bold text-slate-800">{resource.topic}</span></p> : null}
+          {resource.topics?.length ? <div className="mt-4 flex flex-wrap gap-2">{resource.topics.map((topic) => <span key={topic.id} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">{topic.title}</span>)}</div> : null}
+          {resource.category_ids?.length ? <p className="mt-3 text-xs text-slate-500">این منبع در {resource.category_ids.length} دسته‌بندی ثبت شده است.</p> : null}
           <dl className="mt-7 grid gap-3 sm:grid-cols-2">
             {resource.author ? <div><dt className="text-xs text-slate-500">نویسنده</dt><dd className="mt-1 font-bold">{resource.author}</dd></div> : null}
             {resource.translator ? <div><dt className="text-xs text-slate-500">مترجم</dt><dd className="mt-1 font-bold">{resource.translator}</dd></div> : null}
@@ -123,6 +134,11 @@ export default async function ResourceDetailPage({
             {resource.page_count ? <div><dt className="text-xs text-slate-500">تعداد صفحه</dt><dd className="mt-1 font-bold">{resource.page_count}</dd></div> : null}
             {resource.isbn ? <div><dt className="text-xs text-slate-500">ISBN</dt><dd className="mt-1 font-bold" dir="ltr">{resource.isbn}</dd></div> : null}
             {resource.language ? <div><dt className="text-xs text-slate-500">زبان</dt><dd className="mt-1 font-bold">{resource.language}</dd></div> : null}
+            {resource.level ? <div><dt className="text-xs text-slate-500">سطح</dt><dd className="mt-1 font-bold">{resource.level}</dd></div> : null}
+            {resource.audience ? <div><dt className="text-xs text-slate-500">مخاطب</dt><dd className="mt-1 font-bold">{resource.audience}</dd></div> : null}
+            {resource.round ? <div><dt className="text-xs text-slate-500">دور / نوبت</dt><dd className="mt-1 font-bold">{resource.round}</dd></div> : null}
+            {resource.license_name ? <div><dt className="text-xs text-slate-500">مجوز</dt><dd className="mt-1 font-bold">{resource.license_name}</dd></div> : null}
+            {resource.source_reference ? <div><dt className="text-xs text-slate-500">منبع</dt><dd className="mt-1 break-all font-bold" dir="ltr">{resource.source_reference}</dd></div> : null}
           </dl>
           {resource.download_url ? (
             <a href={resource.download_url} rel="noreferrer" className="mt-8 inline-flex rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">دریافت فایل PDF</a>
@@ -136,6 +152,8 @@ export default async function ResourceDetailPage({
                     <p className="font-bold text-slate-800">{attachment.display_title}</p>
                     {attachment.description ? <p className="mt-1 text-sm leading-6 text-slate-600">{attachment.description}</p> : null}
                     <p className="mt-2 text-xs text-slate-500">{attachment.attachment_kind === "booklet" ? "دفترچه" : attachment.attachment_kind === "answer_key" ? "پاسخ‌نامه" : attachment.attachment_kind === "solution" ? "راه‌حل تشریحی" : "ضمیمه"} · {(attachment.size_bytes / 1024 / 1024).toFixed(2)} MB</p>
+                    {(attachment.pdf_title || attachment.pdf_author || attachment.pdf_subject || attachment.pdf_language) && <p className="mt-2 text-xs leading-6 text-slate-500">{[attachment.pdf_title, attachment.pdf_author, attachment.pdf_subject, attachment.pdf_language].filter(Boolean).join(" · ")}</p>}
+                    {attachment.pdf_keywords?.length ? <p className="mt-1 text-[11px] text-slate-400">کلیدواژه‌ها: {attachment.pdf_keywords.join("، ")}</p> : null}
                     <a href={attachment.download_url} rel="noreferrer" className="mt-3 inline-flex text-sm font-bold text-blue-700">دریافت فایل</a>
                   </li>
                 ))}
