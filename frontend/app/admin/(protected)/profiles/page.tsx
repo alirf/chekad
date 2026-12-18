@@ -191,7 +191,8 @@ export default function AdminProfilesPage() {
   }, []);
 
   useEffect(() => {
-    void load();
+    // Defer the initial async request beyond the synchronous effect phase.
+    void Promise.resolve().then(load);
   }, [load]);
 
   function changeKind(next: ProfileKind) {
