@@ -1,5 +1,6 @@
-import { ResponsiveMediaImage } from "./responsive-media-image";
 "use client";
+
+import { ResponsiveMediaImage } from "./responsive-media-image";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
