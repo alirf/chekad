@@ -650,6 +650,11 @@ def test_resource_categories_are_scoped_hierarchical_and_protect_references():
     assert resource.status_code == 201, resource.text
     assert resource.json()["resource_kind"] == "past_exam"
     assert c.delete(f"/admin/resource-categories/{child.json()['id']}").status_code == 409
+    incompatible_scope = c.put(
+        f"/admin/resource-categories/{root.json()['id']}",
+        json={"slug": "olympiad-library", "title": "منابع", "track_scope": "konkur", "field_scope": None},
+    )
+    assert incompatible_scope.status_code == 409
 
     root_resource = c.post(
         "/admin/resources",

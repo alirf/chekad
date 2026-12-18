@@ -2922,6 +2922,18 @@ def update_resource_category(category_id: int, payload: ResourceCategoryInput, d
     if row is None:
         raise HTTPException(404, "دسته‌بندی پیدا نشد.")
     _validate_category_parent(db, payload, current_id=category_id)
+    children = db.query(models.ResourceCategory).filter_by(parent_id=category_id).all()
+    for child in children:
+        if payload.track_scope and child.track_scope != payload.track_scope:
+            raise HTTPException(409, "تغییر Scope دسته باعث ناسازگاری زیر‌دسته‌ها می‌شود.")
+        if payload.field_scope and child.field_scope != payload.field_scope:
+            raise HTTPException(409, "تغییر Scope دسته باعث ناسازگاری زیر‌دسته‌ها می‌شود.")
+    attached_resources = db.query(models.LearningResource).filter_by(category_id=category_id).all()
+    for resource in attached_resources:
+        if payload.track_scope and resource.track != payload.track_scope:
+            raise HTTPException(409, "تغییر مسیر دسته با منابع متصل سازگار نیست.")
+        if payload.field_scope and resource.field != payload.field_scope:
+            raise HTTPException(409, "تغییر گروه/رشته دسته با منابع متصل سازگار نیست.")
     for key, value in payload.model_dump().items():
         setattr(row, key, value)
     try:
