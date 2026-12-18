@@ -105,7 +105,7 @@
 | 01 | پیکربندی دامنه، محیط‌ها و هویت عمومی سایت | SKIPPED |
 | 02 | موجودی مسیرها، سیاست URL و مدیریت Redirect | DONE |
 | 03 | قرارداد مرکزی SEO و فرم‌های سئو در پنل مدیریت | DONE |
-| 04 | SSR صفحات CMS و صفحات محتوایی عمومی | IN_PROGRESS |
+| 04 | SSR صفحات CMS و صفحات محتوایی عمومی | DONE |
 | 05 | SSR و SEO کامل مجله و مقالات | PENDING |
 | 06 | SSR و SEO کامل آزمون‌ها و جزئیات آزمون | PENDING |
 | 07 | SSR و SEO پروفایل مشاوران و مدرسان | PENDING |
@@ -408,7 +408,37 @@
 - Metadata مسیر Preview صریحاً `noindex, nofollow` است و Canonical ندارد. صفحه از Renderer مشترک CMS استفاده می‌کند و برچسب بصری «پیش‌نمایش مدیریتی» دارد؛ صفحه عمومی نیز همان Renderer را برای جلوگیری از دوگانگی رندر استفاده می‌کند.
 - تست Backend برای 401 ناشناس، عدم نمایش Draft در Public API، دریافت مجاز Preview، عدم افشای `focus_terms` و هدرهای ضدکش/ضدایندکس اضافه شد. تست HTTP روی Build تولیدی Frontend، Redirect ناشناس و نشست نامعتبر، SSR پیش‌نویس مجاز، Noindex، نبود Canonical و عدم افشای Token را بررسی می‌کند. Fixtureهای این تست فقط در محیط تست هستند و هیچ محتوایی به Production اضافه نشده است.
 - **نتیجه CI:** Content and People API، اجرای #84 با موفقیت کامل: https://github.com/alirf/chekad/actions/runs/50279057049 ؛ CHEKAD quality checks، اجرای #431 با موفقیت کامل (Lint، TypeScript، Build و HTTP Smoke به‌همراه Jobهای Auth، Application، PostgreSQL و Gateway): https://github.com/alirf/chekad/actions/runs/50279348470 .
-- Preview در حال حاضر از مسیر مدیریتی `/admin/content/preview/{slug}` قابل دسترسی است؛ افزودن کنترل/پیوند مستقیم آن در رابط ویرایشگر محتوا، در صورت نیاز به جریان یک‌کلیکی، هنوز انجام نشده است. چرخه کامل Publish/Unpublish، ممیزی سایر Routeها، HTML معنایی و Alt تصاویر نیز همچنان باز هستند.
+- Preview از مسیر مدیریتی `/admin/content/preview/{slug}` قابل دسترسی است و اکنون دکمهٔ «پیش‌نمایش نسخهٔ ذخیره‌شده» نیز در ویرایشگر صفحات CMS وجود دارد. Preview فقط نسخهٔ ذخیره‌شده را نمایش می‌دهد؛ برای مشاهده تغییرات جدید، ابتدا باید صفحه ذخیره شود.
+
+### نتیجه نهایی و پذیرش مرحله ۰۴ — 2026-12-18
+
+**وضعیت: DONE.** پیاده‌سازی، کنترل دسترسی، رفتار انتشار، خروجی SSR/Metadata و تست‌های خودکار مرحله ۰۴ تکمیل شد. هیچ محتوای آزمایشی به Production اضافه نشده و هیچ Migration یا تغییری روی داده/Volumeهای Production لازم نبوده است.
+
+#### پوشش نهایی معیارها
+
+- **SSR و Data Access:** خواندن CMS در Server Component و ماژول سمت سرور انجام می‌شود. `GET`های CMS با `cache: "no-store"` اجرا می‌شوند و `React cache` فقط خواندن Metadata و بدنه را در همان چرخه رندر تجمیع می‌کند؛ نتیجه برای درخواست بعدی از Cache قدیمی Next.js استفاده نمی‌کند.
+- **صفحات ثابت دارای Override:** هفت مسیر `/`، `/about`، `/contact`، `/privacy`، `/mentorship`، `/olympiads/physics` و `/olympiads/computer` Metadata و محتوای Published را از قرارداد مشترک CMS می‌گیرند. در صورت نبود رکورد یا خطای Content Service، Metadata و محتوای ثابت مالک Route حفظ می‌شود.
+- **صفحات Slugدار:** `/pages/[slug]` یک Server Component است و متن، Sections و Metadata را پیش از ارسال HTML می‌سازد. Slug ناموجود، Draft، محتوای حذف‌شده یا منتشرنشده پاسخ HTTP 404 واقعی با `noindex` می‌گیرد؛ خطای سرویس به 404 جعلی تبدیل نمی‌شود.
+- **مرز عمومی/مدیریتی:** API عمومی صفحات فقط Published را می‌خواند و DTO عمومی دیگر `id`، `status` یا `focus_terms` مدیریتی را بازنمی‌گرداند. جزئیات Draft فقط از Endpoint مدیریتی Preview و پس از احراز هویت مدیر قابل دریافت است.
+- **Preview امن:** مسیر `/admin/content/preview/[slug]` نشست مدیر را در سمت سرور می‌خواند؛ فقط همان کوکی نشست برای اعتبارسنجی به Content Service داخلی ارسال می‌شود. Preview دارای Metadata `noindex, nofollow`، Headerهای `X-Robots-Tag`، `Cache-Control: private, no-store` و `Referrer-Policy: no-referrer` است و Canonical عمومی ندارد. نشست ناشناس/نامعتبر به ورود مدیر هدایت و Slug ناموجود 404 می‌شود. ویرایشگر CMS نیز لینک مستقیم Preview نسخه ذخیره‌شده را ارائه می‌کند.
+- **چرخه انتشار:** تست‌های Content Service ایجاد Draft، عدم نمایش در Public API، Preview مدیر، Publish، ویرایش بدنه و SEO، Unpublish، Republish و Delete را پوشش می‌دهند. انتشار صفحه بدون محتوای قابل‌نمایش رد می‌شود؛ CTA بدون عنوان/متن/مقصد نیز به‌تنهایی محتوای کافی برای انتشار محسوب نمی‌شود.
+- **HTML معنایی و تصاویر:** Renderer مشترک مسیر ثابت و Slugدار از `main#main-content`، یک H1 اصلی و Headingهای فرعی شرطی استفاده می‌کند. Page Section تصویر دارای `image_alt` مستقل و Caption اختیاری است؛ Alt خالی برای تصویر واقعاً تزئینی مجاز و طول Alt بیش از ۲۵۰ نویسه رد می‌شود.
+- **Canonical و Metadata:** Canonical از مسیر معتبر همان صفحه و Origin تنظیم‌شده تولید می‌شود؛ Robots، Description، Open Graph، Twitter Card، تصویر و Alt از Metadata API مشترک می‌آیند. تست HTTP تغییر عنوان و SEO Description در درخواست بعدی را بدون Cache قدیمی بررسی می‌کند.
+- **عدم تولید داده:** Fixtureهای مربوط به Draft، چرخه انتشار، تصاویر و محتوای صفحات فقط در Mock Content Service یا Test Database وجود دارند و به Production انتقال داده نشده‌اند.
+
+#### تست و CI نهایی
+
+- Content and People API — اجرا `#89`: Migration و `pytest -q` برای هر دو سرویس موفق.
+- CHEKAD quality checks — اجرا `#442`: ESLint، TypeScript، Next.js production build، SEO HTTP Smoke، Auth، Application، PostgreSQL و TLS Gateway همگی موفق.
+- CI قبلی `#440` نیز برای همین دامنه تغییرات موفق بود؛ اجرای `#442` پس از اصلاح نهایی اعتبارسنجی محتوای Sectionها دوباره اجرا شد.
+
+#### مرز وابستگی‌ها و محدودیت‌های خارج از این مرحله
+
+- در درخت فعلی Frontend هنوز `sitemap.ts` یا `robots.ts` وجود ندارد؛ بنابراین خروجی Sitemap فعالی برای آزمون وجود ندارد که Draft در آن ظاهر شود. پیاده‌سازی Sitemap/Robots و تضمین فهرست‌شدن فقط URLهای Published در **مرحله ۱۲** انجام و همان‌جا آزمون خواهد شد. Route Preview در Route Registry عمومی یا خانواده Canonical عمومی قرار ندارد.
+- تست‌های CI، Build و HTML اولیه را روی سرور تولیدی و Fixtureهای کنترل‌شده بررسی می‌کنند. بازبینی بصری دستی در مرورگر واقعی روی اندازه‌های موبایل و Desktop انجام نشده است؛ کلاس‌های responsive و RTL در کد حفظ شده‌اند، اما Build/HTTP جایگزین تأیید بصری انسانی نیست.
+- هیچ Migration جدید، عملیات دیتابیس Production، پاک‌سازی فایل یا دست‌کاری Docker Volume انجام نشد.
+
+**جمع‌بندی:** معیار فنی مرحله ۰۴ در کد و CI تکمیل شده است. وابستگی Sitemap به مرحله ۱۲ منتقل می‌شود و مرحله ۰۵ تا دستور جداگانه شروع نمی‌شود.
 
 ### معیار پذیرش
 
