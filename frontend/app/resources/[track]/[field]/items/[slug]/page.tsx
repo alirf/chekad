@@ -39,6 +39,7 @@ type PublicResource = {
   cover_image_url?: string | null;
   cover_image_alt?: string | null;
   attachments?: Array<{ id: number; display_title: string; description: string; attachment_kind: "booklet" | "answer_key" | "solution" | "supplement"; size_bytes: number; download_url: string; pdf_title?: string | null; pdf_author?: string | null; pdf_subject?: string | null; pdf_keywords?: string[]; pdf_language?: string | null }>;
+  related_resources?: Array<{ id: number; slug: string; title: string; description: string; resource_kind: string; resource_type: "book" | "pdf"; year?: number | null; author?: string | null }>;
   author?: string | null;
   publisher?: string | null;
   publication_year?: number | null;
@@ -171,6 +172,14 @@ export default async function ResourceDetailPage({
                     <a href={attachment.download_url} rel="noreferrer" className="mt-3 inline-flex text-sm font-bold text-blue-700">دریافت فایل</a>
                   </li>
                 ))}
+              </ul>
+            </section>
+          ) : null}
+          {resource.related_resources?.length ? (
+            <section className="mt-8 border-t border-slate-200 pt-6">
+              <h2 className="mb-3 text-lg font-extrabold text-slate-900">منابع مرتبط</h2>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {resource.related_resources.map((item) => <li key={item.id} className="rounded-xl border border-slate-200 bg-white p-4"><Link href={`/resources/${track}/${field}/items/${item.slug}`} className="font-bold text-slate-900 hover:text-blue-700">{item.title}</Link><p className="mt-2 text-xs text-slate-500">{item.author || ""}{item.year ? ` · ${item.year}` : ""}</p>{item.description && <p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p>}</li>)}
               </ul>
             </section>
           ) : null}
