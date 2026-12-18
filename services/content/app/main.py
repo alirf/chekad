@@ -3291,6 +3291,7 @@ def public_resources(
     language: str | None = Query(default=None, max_length=40),
     author: str | None = Query(default=None, max_length=200),
     publisher: str | None = Query(default=None, max_length=200),
+    exam_organization: str | None = Query(default=None, max_length=160),
     q: str | None = Query(default=None, min_length=1, max_length=120),
     page: int | None = Query(default=None, ge=1),
     page_size: int | None = Query(default=None, ge=1, le=100),
