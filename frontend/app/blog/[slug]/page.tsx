@@ -23,7 +23,7 @@ const getArticle = cache(async (slug: string): Promise<Article | null> => {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
   const response = await fetch(new URL("/articles/" + encodeURIComponent(slug), origin), { cache: "no-store" });
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error(\`Content service returned HTTP \${response.status} for article \${slug}\`);
+  if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} for article ${slug}`);
   const payload: unknown = await response.json();
   if (!payload || typeof payload !== "object" || (payload as Article).slug !== slug) throw new Error("Invalid article payload.");
   return payload as Article;
@@ -39,8 +39,8 @@ const getRelatedArticles = cache(async (slug: string): Promise<RelatedArticle[]>
     && typeof item.excerpt === "string" && typeof item.category === "string");
 });
 function plainText(value: string): string {
-  return value.replace(/\`\`\`[\s\S]*?\`\`\`/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[\`*_>#~-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
+  return value.replace(/```[\s\S]*?```/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[`*_>#~-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
 }
 function safeDescription(article: Article): string {
   return article.seo_description?.trim() || article.excerpt?.trim() || plainText(article.body);
