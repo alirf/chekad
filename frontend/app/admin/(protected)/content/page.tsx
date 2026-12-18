@@ -398,7 +398,7 @@ export default function AdminPage() {
       }
       payload.question_ids = ids;
     }
-    for (const numericField of ["year", "publication_year", "image_width", "image_height"]) {
+    for (const numericField of ["category_id", "year", "publication_year", "page_count", "image_width", "image_height"]) {
       if (numericField in values) payload[numericField] = values[numericField].trim() ? Number(values[numericField]) : null;
     }
     if (kind === "exams" || kind === "mentors" || kind === "tutors") payload.capacity = Number(values.capacity || (kind === "exams" ? 0 : 3));
