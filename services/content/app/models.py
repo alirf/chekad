@@ -378,6 +378,7 @@ class LearningResource(SeoMetadataMixin, Base):
 
 class LearningResourceCategory(Base):
     __tablename__ = "learning_resource_categories"
+    __table_args__ = (Index("ix_learning_resource_categories_category_id", "category_id"),)
     resource_id = Column(Integer, ForeignKey("learning_resources.id", ondelete="CASCADE"), primary_key=True)
     category_id = Column(Integer, ForeignKey("resource_categories.id", ondelete="RESTRICT"), primary_key=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
@@ -385,6 +386,7 @@ class LearningResourceCategory(Base):
 
 class LearningResourceTopic(Base):
     __tablename__ = "learning_resource_topics"
+    __table_args__ = (Index("ix_learning_resource_topics_topic_id", "topic_id"),)
     resource_id = Column(Integer, ForeignKey("learning_resources.id", ondelete="CASCADE"), primary_key=True)
     topic_id = Column(Integer, ForeignKey("resource_topics.id", ondelete="RESTRICT"), primary_key=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
