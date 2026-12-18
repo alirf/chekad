@@ -54,6 +54,7 @@ export function isPublicCanonicalPath(pathname: string): boolean {
   if (new RegExp("^/resources/(?:olympiad|konkur)$").test(pathname)) return true;
   if (new RegExp("^/resources/(?:olympiad/(?:physics|computer)|konkur/(?:humanities|mathematics|experimental_sciences))$").test(pathname)) return true;
   if (new RegExp("^/resources/(?:olympiad/(?:physics|computer)|konkur/(?:humanities|mathematics|experimental_sciences))/categories/[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*$").test(pathname)) return true;
+  if (new RegExp("^/resources/(?:olympiad/(?:physics|computer)|konkur/(?:humanities|mathematics|experimental_sciences))/past-exams$").test(pathname)) return true;
   if (/^\/resources\/(?:olympiad\/(?:physics|computer)|konkur\/(?:humanities|mathematics|experimental_sciences))\/items\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) return true;
   return /^\/(?:tutoring|mentorship)\/[1-9][0-9]*$/.test(pathname);
 }

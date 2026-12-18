@@ -87,6 +87,9 @@ export async function getResourceSitemapEntries(): Promise<ResourceSitemapEntry[
     for (const scope of fields) {
       const [track, field] = scope.split("/");
       entries.push({ url: `/resources/${track}/${field}` });
+      if (resources.some((item) => item.track === track && item.field === field && item.resource_kind === "past_exam")) {
+        entries.push({ url: `/resources/${track}/${field}/past-exams` });
+      }
     }
 
     for (const resource of resources) {

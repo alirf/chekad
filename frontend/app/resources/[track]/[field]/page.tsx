@@ -35,9 +35,10 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
   const pageNumber = Math.max(1, Math.min(10000, Number(first(search.page) || "1") || 1));
   const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
   const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || "منابع آموزشی";
-  const [categories, page] = await Promise.all([
+  const [categories, page, archive] = await Promise.all([
     getResourceCategories(track, field),
     getResourcePage({ track, field, q, resourceKind, year, stage, page: pageNumber, pageSize: 20 }),
+    getResourcePage({ track, field, resourceKind: "past_exam", page: 1, pageSize: 1 }),
   ]);
   const roots = categories.filter((category) => category.parent_id === null);
   const query = new URLSearchParams();
@@ -58,6 +59,7 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
         <label className="text-sm font-semibold">مرحله / نوبت<input name="stage" defaultValue={stage} maxLength={80} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
         <div className="sm:col-span-2 flex gap-2"><button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white">اعمال فیلتر</button><Link href={`/resources/${track}/${field}`} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-bold">پاک‌کردن</Link></div>
       </form>
+      {archive.pagination.total > 0 && <p className="mb-6"><Link href={`/resources/${track}/${field}/past-exams`} className="inline-flex rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-800">مشاهده آرشیو آزمون‌های سال‌های قبل ({archive.pagination.total})</Link></p>}
       {roots.length > 0 && <section className="mb-8"><h2 className="mb-3 text-lg font-extrabold">دسته‌بندی‌ها</h2><ul className="grid gap-3 sm:grid-cols-2">{roots.map((category) => <li key={category.id}><Link href={`/resources/${track}/${field}/categories/${category.slug}`} className="block rounded-xl border border-slate-200 bg-white p-4 font-bold hover:border-blue-400">{category.title}</Link></li>)}</ul></section>}
       <section><h2 className="mb-3 text-lg font-extrabold">منابع منتشرشده</h2>{page.items.length ? <ul className="grid gap-3">{page.items.map((item) => <li key={item.id} className="rounded-xl border border-slate-200 bg-white p-4"><Link href={`/resources/${track}/${field}/items/${item.slug}`} className="font-bold text-slate-900 hover:text-blue-700">{item.title}</Link>{item.description && <p className="mt-2 text-sm leading-7 text-slate-600">{item.description}</p>}{item.year && <p className="mt-2 text-xs text-slate-500">{item.year}{item.stage ? ` · ${item.stage}` : ""}</p>}</li>)}</ul> : <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">منبع منطبق با فیلترها پیدا نشد.</p>}</section>
       {page.pagination.pages > 1 && <nav aria-label="صفحه‌بندی منابع" className="mt-7 flex items-center justify-between"><span className="text-xs text-slate-500">صفحه {page.pagination.page} از {page.pagination.pages} · {page.pagination.total} منبع</span><div className="flex gap-2">{pageNumber > 1 && <Link href={`?page=${pageNumber - 1}${querySuffix}`} className="rounded-lg border px-3 py-2 text-sm font-bold">قبلی</Link>}{pageNumber < page.pagination.pages && <Link href={`?page=${pageNumber + 1}${querySuffix}`} className="rounded-lg border px-3 py-2 text-sm font-bold">بعدی</Link>}</div></nav>}
