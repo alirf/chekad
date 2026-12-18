@@ -13,6 +13,7 @@
     "prestart": "npm run validate:site-origin",
     "test:routes": "node --experimental-strip-types --test lib/routes.test.ts",
     "test:public-seo": "node --experimental-strip-types --test lib/public-seo.test.ts",
+    "test:media": "node scripts/media-component-contract.mjs",
     "test:seo-http": "node scripts/seo-http-smoke.mjs"
   },
   "dependencies": {

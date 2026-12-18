@@ -39,6 +39,8 @@ jobs:
         run: npm run test:routes
       - name: Canonical and tracking URL policy tests
         run: npm run test:public-seo
+      - name: Responsive media and accessibility contract tests
+        run: npm run test:media
       - name: ESLint
         run: npm run lint
       - name: TypeScript validation

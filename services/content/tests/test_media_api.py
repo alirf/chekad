@@ -154,12 +154,16 @@ def test_media_association_requires_descriptive_alt_or_explicit_decorative_and_c
             "alt_text": None,
             "caption": None,
             "is_decorative": True,
+            "focal_x": 0.25,
+            "focal_y": 0.75,
         },
     )
     assert decorative.status_code == 200, decorative.text
     refreshed_metadata = c.get("/media/metadata", params=[("url", asset["url"])]).json()[asset["url"]]
     assert refreshed_metadata["is_decorative"] is True
     assert refreshed_metadata["alt_text"] is None
+    assert refreshed_metadata["focal_x"] == 0.25
+    assert refreshed_metadata["focal_y"] == 0.75
 
     removed = c.post(
         "/admin/media/associate",
@@ -204,3 +208,53 @@ def test_media_admin_api_requires_authentication_and_legacy_uuid_images_remain_r
     assert legacy.status_code == 200
     assert legacy.headers["content-type"] == "image/jpeg"
     assert legacy.content == b"legacy-image-bytes"
+
+
+
+def test_published_cms_page_exposes_only_public_registered_media_metadata(tmp_path, monkeypatch):
+    monkeypatch.setattr(content_main, "MEDIA_DIR", tmp_path)
+    c = client()
+    asset = upload(c, alt_text="تصویر شاخص آزمایشی").json()
+
+    page = c.post(
+        "/admin/pages",
+        json={
+            "slug": "media-registry-fixture",
+            "title": "Media registry fixture",
+            "description": "Fixture used only in automated tests.",
+            "content": "Temporary page content for the media API test.",
+            "image_url": asset["url"],
+            "image_alt": "تصویر شاخص آزمایشی",
+            "status": "published",
+        },
+    )
+    assert page.status_code == 201, page.text
+
+    association = c.post(
+        "/admin/media/associate",
+        json={
+            "owner_type": "site_page",
+            "owner_id": str(page.json()["id"]),
+            "is_public": True,
+            "assets": [{
+                "url": asset["url"],
+                "purpose": "cover",
+                "alt_text": "تصویر شاخص آزمایشی",
+                "caption": "توضیح مستقل رسانه",
+                "is_decorative": False,
+                "sort_order": 0,
+            }],
+        },
+    )
+    assert association.status_code == 200, association.text
+
+    public_page = c.get("/pages/media-registry-fixture")
+    assert public_page.status_code == 200, public_page.text
+    metadata = public_page.json()["media_assets"][asset["url"]]
+    assert metadata["width"] == 1800
+    assert metadata["height"] == 900
+    assert metadata["alt_text"] == "تصویر شاخص آزمایشی"
+    assert metadata["caption"] == "توضیح مستقل رسانه"
+    assert len(metadata["variants"]) == 5
+
+    assert c.get(service_path(asset["url"])).status_code == 200

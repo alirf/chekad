@@ -35,5 +35,5 @@ def test_media_migration_adds_registry_without_changing_existing_content(tmp_pat
         for table in ("media_assets", "media_asset_variants", "media_asset_references"):
             assert connection.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar_one() == 0
         columns = {row[1] for row in connection.execute(text("PRAGMA table_info(media_assets)"))}
-        assert {"storage_key", "mime_type", "size_bytes", "width", "height", "alt_text", "caption", "is_decorative", "status"} <= columns
+        assert {"storage_key", "mime_type", "size_bytes", "width", "height", "alt_text", "caption", "is_decorative", "focal_x", "focal_y", "status"} <= columns
     engine.dispose()
