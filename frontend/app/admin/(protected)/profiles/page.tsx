@@ -172,12 +172,12 @@ export default function AdminProfilesPage() {
   const profiles = useMemo(() => kind === "mentors" ? mentors : tutors, [kind, mentors, tutors]);
 
   const load = useCallback(async () => {
-    setError("");
     try {
       const [mentorRows, tutorRows] = await Promise.all([
         requestJson<AdminProfile[]>("/api/people/admin/mentors"),
         requestJson<AdminProfile[]>("/api/people/admin/tutors"),
       ]);
+      setError("");
       if (!Array.isArray(mentorRows) || !Array.isArray(tutorRows)) {
         throw new Error("ساختار فهرست پروفایل‌ها معتبر نیست.");
       }
