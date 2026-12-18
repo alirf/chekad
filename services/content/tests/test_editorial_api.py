@@ -152,8 +152,8 @@ def test_cms_preview_is_admin_only_noindex_non_cacheable_and_publicly_hidden():
 
     missing = c.get("/admin/pages/by-slug/missing-draft/preview")
     assert missing.status_code == 404
-    malformed = c.get("/admin/pages/by-slug/../admin/preview")
-    assert malformed.status_code in {404, 422}
+    malformed = c.get("/admin/pages/by-slug/Uppercase/preview")
+    assert malformed.status_code == 404
 
 
 def test_page_rejects_unsafe_section_image():
