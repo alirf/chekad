@@ -121,7 +121,7 @@ class SEOInput(BaseModel):
         if not value:
             return None
         parsed = urlsplit(value)
-        internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}[.](?:jpg|png|webp)", value))
+    internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}\.(?:jpg|png|webp)", value))
         safe_https = parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password
         if not (internal_media or safe_https):
             raise ValueError("تصویر شبکه اجتماعی باید HTTPS یا رسانه معتبر داخلی چکاد باشد.")
@@ -803,7 +803,7 @@ def image_url_is_safe(value: str | None) -> None:
     if value is None or value == "":
         return
     parsed = urlsplit(value)
-    internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}\\.(?:jpg|png|webp)", value))
+    internal_media = bool(re.fullmatch(r"/api/content/media/[a-f0-9]{32}\.(?:jpg|png|webp)", value))
     safe_https = parsed.scheme == "https" and parsed.netloc and not parsed.username and not parsed.password
     if not (internal_media or safe_https):
         raise HTTPException(422, "نشانی تصویر باید HTTPS یا مسیر رسانه معتبر داخلی باشد.")
@@ -951,12 +951,12 @@ IMAGE_FORMATS = {
 def _image_key_from_url(value: str | None) -> str | None:
     if not value:
         return None
-    match = re.fullmatch(r"/api/content/media/([a-f0-9]{32}\\.(?:jpg|png|webp))", value)
+    match = re.fullmatch(r"/api/content/media/([a-f0-9]{32}\.(?:jpg|png|webp))", value)
     return match.group(1) if match else None
 
 
 def _media_file_path(storage_key: str | None) -> Path | None:
-    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\\.(?:jpg|png|webp)", storage_key):
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\.(?:jpg|png|webp)", storage_key):
         return None
     return MEDIA_DIR / storage_key
 
@@ -1160,8 +1160,8 @@ async def upload_media(
     if len(content) > MAX_IMAGE_BYTES:
         raise HTTPException(413, "حجم تصویر نباید بیشتر از ۵ مگابایت باشد.")
     normalized = _normalize_uploaded_image(content, file.content_type)
-    raw_name = re.split(r"[\\\\/]", file.filename or "image")[ -1]
-    original_filename = re.sub(r"[\\x00-\\x1f\\x7f]", "", raw_name).strip()[:255] or "image"
+    raw_name = Path((file.filename or "image").replace("\\", "/")).name
+    original_filename = re.sub(r"[\x00-\x1f\x7f]", "", raw_name).strip()[:255] or "image"
     display = (display_name or Path(original_filename).stem).strip()[:240] or "تصویر"
     storage_key = f"{uuid4().hex}.{normalized['extension']}"
     variant_keys = []
@@ -1252,7 +1252,7 @@ def public_media_metadata(
 
 @app.get("/media/{filename}")
 def get_media(filename: str, db: Session = Depends(get_db)):
-    if not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\\.(jpg|png|webp)", filename):
+    if not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\.(jpg|png|webp)", filename):
         raise HTTPException(404, "media not found")
     asset = db.query(models.MediaAsset).filter_by(storage_key=filename).first()
     variant = None
@@ -1266,7 +1266,7 @@ def get_media(filename: str, db: Session = Depends(get_db)):
         media_type = variant.mime_type if variant else asset.mime_type
     else:
         # Legacy, UUID-named files remain readable during the registry rollout.
-        if not re.fullmatch(r"[a-f0-9]{32}\\.(jpg|png|webp)", filename):
+        if not re.fullmatch(r"[a-f0-9]{32}\.(jpg|png|webp)", filename):
             raise HTTPException(404, "media not found")
         media_type = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[filename.rsplit(".", 1)[1]]
     path = _media_file_path(filename)
@@ -2643,7 +2643,7 @@ def validate_question_taxonomy(
 
 
 def _question_attachment_path(storage_key: str | None) -> Path | None:
-    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\.pdf", storage_key):
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\.(?:jpg|png|webp)", storage_key):
         return None
     return MEDIA_DIR / "questions" / storage_key
 
@@ -3900,7 +3900,7 @@ def public_resource(track: str, field: str, slug: str, db: Session = Depends(get
 
 
 def _stored_attachment_path(storage_key: str | None) -> Path | None:
-    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\.pdf", storage_key):
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\.(?:jpg|png|webp)", storage_key):
         return None
     return MEDIA_DIR / "resources" / "attachments" / storage_key
 
@@ -3943,7 +3943,7 @@ def download_resource_attachment(track: str, field: str, slug: str, attachment_i
 
 
 def _stored_pdf_path(storage_key: str | None) -> Path | None:
-    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}\.pdf", storage_key):
+    if not storage_key or not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\.(?:jpg|png|webp)", storage_key):
         return None
     return MEDIA_DIR / "resources" / storage_key
 
