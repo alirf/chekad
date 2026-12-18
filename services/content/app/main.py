@@ -1323,6 +1323,32 @@ def public_media_metadata(
     return media_metadata_for_urls(db, urls)
 
 
+@app.get("/media/metadata/owners")
+def public_people_media_metadata(
+    owner_type: Literal["mentor", "tutor"],
+    owner_id: list[int] = Query(default=[]),
+    urls: list[str] = Query(default=[], alias="url"),
+    db: Session = Depends(get_db),
+):
+    """Return media metadata separately for each public mentor/tutor owner."""
+    if (
+        not owner_id
+        or len(owner_id) > 50
+        or any(value < 1 for value in owner_id)
+        or len(set(owner_id)) != len(owner_id)
+    ):
+        raise HTTPException(422, "فهرست شناسه مالکان رسانه معتبر نیست.")
+    if len(urls) > 40:
+        raise HTTPException(422, "تعداد نشانی‌های رسانه بیش از حد مجاز است.")
+    unique_urls = list(dict.fromkeys(urls))
+    return {
+        str(identifier): media_metadata_for_urls(
+            db, unique_urls, owner_type=owner_type, owner_id=str(identifier)
+        )
+        for identifier in owner_id
+    }
+
+
 @app.get("/media/{filename}")
 def get_media(filename: str, db: Session = Depends(get_db)):
     if not re.fullmatch(r"[a-f0-9]{32}(?:-w[1-9][0-9]{1,4})?\.(jpg|png|webp)", filename):

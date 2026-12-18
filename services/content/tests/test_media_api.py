@@ -317,3 +317,58 @@ def test_published_cms_page_exposes_only_public_registered_media_metadata(tmp_pa
     assert first_after_default_update["focal_y"] == 0.6
 
     assert c.get(service_path(asset["url"])).status_code == 200
+
+
+def test_people_media_metadata_batch_is_scoped_to_each_owner(tmp_path, monkeypatch):
+    monkeypatch.setattr(content_main, "MEDIA_DIR", tmp_path)
+    c = client()
+    asset = upload(c).json()
+
+    for owner_id, alt_text, caption in [
+        ("101", "Alt اختصاصی مشاور اول", "زیرنویس مشاور اول"),
+        ("202", "Alt اختصاصی مشاور دوم", "زیرنویس مشاور دوم"),
+    ]:
+        associated = c.post(
+            "/admin/media/associate",
+            json={
+                "owner_type": "mentor",
+                "owner_id": owner_id,
+                "is_public": True,
+                "assets": [{
+                    "url": asset["url"],
+                    "purpose": "avatar",
+                    "alt_text": alt_text,
+                    "caption": caption,
+                    "is_decorative": False,
+                    "sort_order": 0,
+                }],
+            },
+        )
+        assert associated.status_code == 200, associated.text
+
+    response = c.get(
+        "/media/metadata/owners",
+        params=[
+            ("owner_type", "mentor"),
+            ("owner_id", "101"),
+            ("owner_id", "202"),
+            ("url", asset["url"]),
+        ],
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["101"][asset["url"]]["alt_text"] == "Alt اختصاصی مشاور اول"
+    assert result["101"][asset["url"]]["caption"] == "زیرنویس مشاور اول"
+    assert result["202"][asset["url"]]["alt_text"] == "Alt اختصاصی مشاور دوم"
+    assert result["202"][asset["url"]]["caption"] == "زیرنویس مشاور دوم"
+
+    no_access = c.get(
+        "/media/metadata/owners",
+        params=[
+            ("owner_type", "mentor"),
+            ("owner_id", "303"),
+            ("url", asset["url"]),
+        ],
+    )
+    assert no_access.status_code == 200
+    assert no_access.json() == {"303": {}}

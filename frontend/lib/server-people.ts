@@ -110,23 +110,35 @@ async function readPeopleService(path: string): Promise<unknown | null> {
   return await response.json() as unknown;
 }
 
-async function attachPeopleMediaAssets(items: PublicPerson[]): Promise<PublicPerson[]> {
-  const urls = [...new Set(items.flatMap((person) => [person.image_url, person.og_image_url]).filter((url): url is string => Boolean(url)))];
-  if (!urls.length) return items;
-  try {
-    const origin = (process.env.CONTENT_INTERNAL_URL || "http://content-service:8000").replace(/\/+$/, "");
-    const params = new URLSearchParams();
-    for (const url of urls) params.append("url", url);
-    const response = await fetch(new URL("/media/metadata?" + params.toString(), origin), {
-      headers: { Accept: "application/json" }, cache: "no-store",
-    });
-    if (!response.ok) return items;
-    const metadata = await response.json() as MediaAssetMetadataMap;
-    return items.map((person) => ({ ...person, media_assets: metadata }));
-  } catch {
-    // The profile remains available if the optional image metadata request is unavailable.
-    return items;
-  }
+async function attachPeopleMediaAssets(items: PublicPerson[], kind: PersonKind): Promise<PublicPerson[]> {
+  const ownerType = kind === "mentors" ? "mentor" : "tutor";
+  const metadataByOwner = new Map<number, MediaAssetMetadataMap>();
+  const batches: PublicPerson[][] = [];
+  for (let offset = 0; offset < items.length; offset += 20) batches.push(items.slice(offset, offset + 20));
+
+  const origin = (process.env.CONTENT_INTERNAL_URL || "http://content-service:8000").replace(/\/+$/, "");
+  await Promise.all(batches.map(async (batch) => {
+    const urls = [...new Set(batch.flatMap((person) => [person.image_url, person.og_image_url]).filter((url): url is string => Boolean(url)))];
+    if (!urls.length) {
+      for (const person of batch) metadataByOwner.set(person.id, {});
+      return;
+    }
+    try {
+      const params = new URLSearchParams({ owner_type: ownerType });
+      for (const person of batch) params.append("owner_id", String(person.id));
+      for (const url of urls) params.append("url", url);
+      const response = await fetch(new URL("/media/metadata/owners?" + params.toString(), origin), {
+        headers: { Accept: "application/json" }, cache: "no-store",
+      });
+      if (!response.ok) return;
+      const metadata = await response.json() as Record<string, MediaAssetMetadataMap>;
+      for (const person of batch) metadataByOwner.set(person.id, metadata[String(person.id)] || {});
+    } catch {
+      // A profile remains available without optional responsive metadata.
+    }
+  }));
+
+  return items.map((person) => ({ ...person, media_assets: metadataByOwner.get(person.id) || {} }));
 }
 
 function nonNegativeInteger(value: unknown): number | null {
@@ -149,7 +161,7 @@ export async function fetchPublicMentorSearch(): Promise<MentorSearchResult | nu
   if (all === null || entranceExam === null || physics === null || computer === null || total === null) return null;
 
   return {
-    items: await attachPeopleMediaAssets(items),
+    items: await attachPeopleMediaAssets(items, "mentors"),
     total,
     facets: {
       all,
@@ -169,7 +181,7 @@ export async function fetchPublicTutors(): Promise<PublicPerson[] | null> {
   const tutors = payload
     .map((item) => toPublicPerson(item, "tutors"))
     .filter((item): item is PublicPerson => item !== null);
-  return attachPeopleMediaAssets(tutors);
+  return attachPeopleMediaAssets(tutors, "tutors");
 }
 
 /** Fetch one currently public mentor; private and inactive profiles resolve to null. */
@@ -177,7 +189,7 @@ export async function fetchPublicMentorProfile(id: number): Promise<PublicPerson
   if (!Number.isSafeInteger(id) || id < 1) return null;
   const person = toPublicPerson(await readPeopleService("/mentors/" + id), "mentors");
   if (!person) return null;
-  return (await attachPeopleMediaAssets([person]))[0];
+  return (await attachPeopleMediaAssets([person], "mentors"))[0];
 }
 
 /** Fetch one currently public tutor; private and inactive profiles resolve to null. */
@@ -185,7 +197,7 @@ export async function fetchPublicTutorProfile(id: number): Promise<PublicPerson 
   if (!Number.isSafeInteger(id) || id < 1) return null;
   const person = toPublicPerson(await readPeopleService("/tutors/" + id), "tutors");
   if (!person) return null;
-  return (await attachPeopleMediaAssets([person]))[0];
+  return (await attachPeopleMediaAssets([person], "tutors"))[0];
 }
 
 export type PublicPeopleSitemapEntry = {

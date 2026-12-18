@@ -70,8 +70,10 @@ assert.doesNotMatch(admin, /URL\.createObjectURL/, "image dimensions must be det
 assert.doesNotMatch(admin, /naturalWidth/, "the browser must not determine authoritative image dimensions");
 
 const people = await read("lib/server-people.ts");
-assert.match(people, /\/media\/metadata/);
+assert.match(people, /\/media\/metadata\/owners/);
+assert.match(people, /owner_id/);
 const publicPeopleApi = await read("lib/api.ts");
-assert.match(publicPeopleApi, /\/content\/media\/metadata/);
+assert.match(publicPeopleApi, /\/content\/media\/metadata\/owners/);
+assert.match(publicPeopleApi, /owner_id/);
 
 console.log("Responsive media contract checks passed.");
