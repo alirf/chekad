@@ -185,6 +185,7 @@ const publicNoIndexTutorFixture = {
 const publicFallbackMentorFixture = {
   ...publicMentorFixture,
   id: 47,
+  canonical_path: null,
   bio: null,
   specialties: null,
   seo_description: null,
@@ -192,6 +193,7 @@ const publicFallbackMentorFixture = {
 const publicFallbackTutorFixture = {
   ...publicTutorFixture,
   id: 47,
+  canonical_path: null,
   bio: null,
   specialties: null,
   teaching_topics: "Advanced algorithms",
