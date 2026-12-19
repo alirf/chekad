@@ -12,7 +12,7 @@
 - فناوری‌های مشاهده‌شده در مخزن: Next.js App Router 16، TypeScript، React، FastAPI، SQLAlchemy، PostgreSQL، Nginx و Docker Compose.
 - زبان اصلی وب‌سایت: فارسی؛ ویژگی‌های سند و صفحات عمومی باید با `lang="fa"`، `dir="rtl"` و تنظیمات محلی فارسی سازگار باشند.
 - تاریخ تدوین: 2026-12-18
-- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08، 09، 11 و 12 تکمیل شده‌اند؛ مراحل 01 و 10 بنا به دستور مالک SKIPPED هستند؛ مرحله 13 در حال تکمیل و اعتبارسنجی است.**
+- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08، 09، 11، 12 و 13 تکمیل شده‌اند؛ مراحل 01 و 10 بنا به دستور مالک SKIPPED هستند.**
 
 ---
 
@@ -114,7 +114,7 @@
 | 10 | معماری رسانه، تصویر، متن جایگزین و فایل‌ها | SKIPPED |
 | 11 | داده‌های ساختاریافته و JSON-LD | DONE |
 | 12 | Sitemap، Robots و سیاست ایندکس | DONE |
-| 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | IN_PROGRESS |
+| 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | DONE |
 | 14 | جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش | PENDING |
 | 15 | عملکرد، Cache و Core Web Vitals | PENDING |
 | 16 | دسترس‌پذیری، HTML معنایی و کیفیت طراحی RTL | PENDING |
@@ -1250,37 +1250,54 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س�
 ---
 
 
-### گزارش اجرای مرحله ۱۳ — IN_PROGRESS — 2026-12-19
+### گزارش نهایی اجرای مرحله ۱۳ — DONE — 2026-12-19
 
-**محدوده اجرا:** فقط مرحله ۱۳. مرحله‌های ۹، ۱۱ و ۱۲ بدون اجرای مجدد حفظ شدند. مرحله ۱۰ مطابق دستور مالک `SKIPPED` شد و هیچ‌یک از وظایف اجرایی آن در این نوبت انجام نشد.
+**نتیجه:** مرحله ۱۳ پس از تکمیل اصلاحات باقیمانده، اجرای تست‌های قراردادی و Crawl زنده در محیط CI و تأیید تمام Jobهای لازم، تکمیل شد.
 
-**پیاده‌سازی انجام‌شده:**
+**کارهای انجام‌شده و موارد نهایی‌شده:**
 
-1. رجیستری مشترک مسیرهای آموزشی و پنج گروه/رشته در Frontend ایجاد شد و مسیرهای منابع، سؤال‌ها و Breadcrumb از همان واژگان استفاده می‌کنند.
-2. Header و Footer به مسیرهای مرکز منابع، بانک سؤال، مجموعه سؤال‌ها و هر پنج گروه هدف لینک مستقیم دارند.
-3. برای صفحات جزئیات مقاله، آزمون، سؤال و منبع، لینک‌های HTML واقعی به منابع و سؤال‌های همان مسیر آموزشی اضافه شد.
-4. در جزئیات آزمون، مقاله‌های منتشرشده‌ی همان مسیر آموزشی به‌عنوان محتوای مرتبط نمایش داده می‌شوند؛ در صورت نبود رابطه/محتوای واقعی، بخش Related نمایش داده نمی‌شود.
-5. Breadcrumbهای صفحات مرکز منابع، مسیر آموزشی، گروه/رشته، دسته و جزئیات منبع از یک قرارداد مشترک ساخته می‌شوند. فهرست آیتم‌ها به‌صورت هم‌زمان به Breadcrumb UI و Breadcrumb Schema داده می‌شود.
-6. صفحات فهرست بانک سؤال و مجموعه سؤال‌ها نیز Breadcrumb قابل مشاهده دارند.
-7. نرمال‌سازی برچسب‌های فارسی/عربی، فاصله و نیم‌فاصله به سرویس Content اضافه شد. برچسب‌های مقاله در ورودی پاک‌سازی و موارد تکراری پس از نرمال‌سازی حذف می‌شوند.
-8. کنترل عنوان تکراری برای دسته‌ها، مباحث منابع، درس‌ها و مباحث بانک سؤال با مقایسه‌ی نرمال‌شده اضافه شد؛ Scope و والد همچنان در تعیین یکتایی لحاظ می‌شوند.
-9. تست قراردادی لینک‌های ثابت داخلی اضافه شد تا مقصدهای Header/Footer و لینک‌های literal در صفحات و کامپوننت‌ها با Route Registry تطبیق داده شوند.
-10. Migration جدید لازم نبود؛ ساختار فعلی داده و مالکیت جدول‌ها حفظ شد.
+1. رجیستری Taxonomy مسیرهای آموزشی و پنج گروه/رشتهٔ مورد پشتیبانی حفظ و با نوع‌های محدودشدهٔ `ResourceTrack` و `ResourceField` اعتبارسنجی شد؛ آزمون TypeScript آن اصلاح شد.
+2. تست‌های `test:taxonomy` و `test:internal-links` که قبلاً در `package.json` وجود داشتند، به Workflow فرانت‌اند متصل شدند تا در هر اجرا به‌صورت خودکار اجرا شوند.
+3. نرمال‌سازی برچسب‌های فارسی و عربی، حروف هم‌ارز، اعراب، فاصله و نیم‌فاصله و جلوگیری از ثبت عنوان تکراری در Scope/والد یکسان مطابق پیاده‌سازی موجود حفظ شد.
+4. لینک‌های Header و Footer به مسیرهای اصلی، مرکز منابع، بانک و مجموعه سؤال‌ها و پنج گروه هدف بررسی شدند. تست قراردادی، لینک‌های ثابت داخلی را با Route Registry فعال Next.js تطبیق می‌دهد.
+5. Breadcrumb در صفحات دسته و جزئیات منابع اصلاح شد: مسیر گروه/رشته در صفحات پایین‌دستی به مقصد واقعی خود لینک دارد؛ دسته‌های والد قابل پیمایش‌اند و دسته/منبع جاری به‌عنوان آیتم پایانی بدون لینک نمایش داده می‌شود.
+6. Breadcrumb بصری و `BreadcrumbList` از همان آرایهٔ آیتم‌ها تولید می‌شوند. تست HTTP ساختار و ترتیب نام/URL آیتم‌ها را با HTML اولیه مقایسه می‌کند.
+7. Crawl داخلی به تست SEO/HTTP اضافه شد: پیمایش از صفحهٔ اصلی آغاز می‌شود، Anchorهای واقعی HTML را دنبال می‌کند و اطمینان می‌یابد تمام URLهای indexable در Sitemap از گراف لینک داخلی قابل کشف‌اند. صفحهٔ چرخهٔ CMS که صرفاً Fixture آزمون است، مقصد ناوبری Production محسوب نشده و از این بررسی کنار گذاشته می‌شود.
+8. لینک‌های Related موجود بر اساس مسیر آموزشی، رشته، درس/مبحث یا دسته‌بندی واقعی محدود می‌مانند؛ محتوای مرتبط تصادفی ساخته نمی‌شود و در صورت نبود رابطهٔ واقعی، بخش مرتبط خالی می‌ماند.
+9. لینک‌های Pagination از Anchor واقعی با `rel="prev"` و `rel="next"` استفاده می‌کنند. لینک‌های ثابت و مقاصد داخلی در قرارداد Route بررسی می‌شوند.
+10. سیاست Index دسته‌ها و Canonical آن‌ها حفظ شد؛ دسته‌های دارای فیلتر، کم‌محتوا، فاقد توضیح معتبر یا دارای Canonical ناسازگار به‌صورت خودکار Index نمی‌شوند.
+11. هیچ Migration جدیدی لازم نبود. مدل‌ها، جداول، داده‌های کاربران، محتوا، رسانه‌ها و Volumeهای Docker دست‌کاری یا بازسازی نشدند. هیچ محتوای واقعی یا ساختگی به Production افزوده نشد.
 
-**شواهد تست:**
+**شواهد تست و CI:**
 
-- `pytest tests/test_taxonomy_normalization.py tests/test_public_library_api.py tests/test_editorial_api.py`: تعداد 49 تست موفق.
-- `node --experimental-strip-types --test lib/taxonomy.test.ts`: تعداد 2 تست موفق.
-- `node scripts/internal-links-contract.mjs`: موفق.
-- `node --experimental-strip-types --test lib/routes.test.ts`: تعداد 4 تست موفق.
-- `node --experimental-strip-types --test lib/public-seo.test.ts`: تعداد 13 تست موفق.
-- `node --experimental-strip-types --test lib/site-config.test.ts`: تعداد 10 تست موفق.
-- اجرای کل تست‌های Content Service: 58 موفق و 1 ناموفق. تست ناموفق `test_media_api.py::test_media_admin_api_requires_authentication_and_legacy_uuid_images_remain_readable` به خطای موجود نبودن جدول `media_assets` در SQLite تست منجر شد؛ این مسیر متعلق به زیرساخت رسانه‌ی مرحله ۱۰ است و در محدوده‌ی این نوبت اصلاح نشد.
-- Build، Lint و Type Check فرانت‌اند اجرا نشدند: محیط دارای Node `v22.16.0` است، در حالی که `frontend/package.json` نسخه‌ی `>=26.0.0` را الزام می‌کند؛ نصب وابستگی‌ها با `npm ci` نیز در محیط اجرا به Timeout رسید. در نتیجه TypeScript Build و Crawl زنده‌ی HTTP هنوز تأیید نشده‌اند.
+- GitHub Actions نهایی: `50530936930` — نتیجهٔ کل Workflow: `success`.
+- Frontend CI با Node.js `26.15.0` و Next.js `16.4.6`: تنظیمات Origin و Startup، Route Registry، Taxonomy/Breadcrumb، Internal Link Contract، Canonical/Tracking، Media/Accessibility، ESLint، TypeScript و Next.js Production Build همگی موفق.
+- تست HTTP زنده با Next.js Production Build موفق شد؛ Crawl گزارش داد: **29 URL ایندکس‌پذیر از Sitemap از طریق 30 صفحهٔ مرتبط قابل کشف بودند**. تمام مسیرهای مورد انتظار با پاسخ HTTP موفق و Canonical/Robots معتبر بررسی شدند.
+- گزارش نهایی Smoke Test: `SEO HTTP smoke tests passed`؛ شامل SSR مقاله‌ها، صفحات سؤال و منبع، جداسازی پیش‌نمایش CMS، دادهٔ ساختاریافته، Sitemap، 404 واقعی، Pagination/Noindex، حذف Tracking Query و Canonical.
+- Jobهای Authentication API و Migration، Application API و Migration، تست‌های PostgreSQL concurrency/mentorship و پیکربندی Production TLS در Workflow نهایی همگی موفق شدند.
+- Workflow مستقل Content و People API با شناسهٔ `50528163783` برای تغییرات سرویس Taxonomy نیز با نتیجهٔ `success` پایان یافته بود.
+- تست‌های مستقیم قبلی این مرحله: 49 تست قراردادی/سرویس Content، 2 تست Taxonomy، 4 تست Route Registry، 13 تست Public SEO و 10 تست Site Config موفق بودند. یک اجرای محلی کامل Content Service در نوبت قبلی یک تست رسانه با خطای نبود جدول `media_assets` در SQLite داشت؛ این تست متعلق به زیرساخت رسانهٔ مرحلهٔ ۱۰ (SKIPPED) بود و تغییری در آن اعمال نشد. Workflow مستقل Content/People API برای همان تغییرات با موفقیت کامل شد.
 
-**فایل‌های اصلی تغییرکرده:** `services/content/app/main.py`، `services/content/app/taxonomy.py`، `services/content/tests/test_taxonomy_normalization.py`، `frontend/lib/taxonomy.ts`، `frontend/lib/taxonomy.test.ts`، `frontend/components/learning-path-links.tsx`، `frontend/scripts/internal-links-contract.mjs`، صفحات منابع/مقاله/آزمون/سؤال، Header، Footer، CSS و `frontend/package.json`.
+**فایل‌های تغییرکرده در تکمیل این مرحله:**
 
-**معیارهای پذیرش:** مسیرهای داخلی و لینک‌های ثابت با Route Registry تطبیق داده شدند؛ Breadcrumb مشترک UI/Schema در کد تضمین شده است؛ ارتباطات Related بر اساس Track/Field یا Topic/Category موجود استفاده می‌شوند. با این حال، به دلیل نبود Runtime و وابستگی‌های Frontend سازگار، Build/Type Check و Crawl زنده انجام نشده‌اند؛ بنابراین مرحله فعلاً `IN_PROGRESS` باقی می‌ماند و `DONE` اعلام نمی‌شود.
+- `.github/workflows/frontend-ci.yml`
+- `frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx`
+- `frontend/app/resources/[track]/[field]/items/[slug]/page.tsx`
+- `frontend/lib/taxonomy.test.ts`
+- `frontend/lib/taxonomy.ts`
+- `frontend/scripts/seo-http-smoke.mjs`
+- `docs/SEO_IMPLEMENTATION_ROADMAP.md` (همین گزارش و وضعیت مرحله)
+
+**Migration و API:** در تکمیل این نوبت Migration جدیدی ایجاد نشد. APIهای موجود برای Taxonomy و Related Content بدون تغییر قرارداد و بدون افزودن دادهٔ Production استفاده شدند.
+
+**Commitهای تکمیل مرحله روی شاخهٔ `main`:**
+
+- `e078812579d6c5796dc257430082aaa1e1fbe0da` — اصلاح نوع‌های تست Taxonomy و افزودن تست‌ها به CI.
+- `4b3ec9b6d54c51e9c6a9e226b01f09f072ecc1e7` — هم‌تراز کردن Breadcrumb صفحات دسته/منبع با Schema.
+- `3d6fcdb2bd49ad6ad4cfea89b7026fbfff19f21c` — افزودن تست Crawl داخلی.
+- `41f7d9910fe1a241daa7835983d2656bd67edfce` — اصلاح parser لینک‌های HTML در Crawl؛ این آخرین Commit کد مرحله و مبنای CI سبز نهایی است.
+
+**معیار پذیرش:** لینک‌های داخلی قابل خزش‌اند؛ Crawl داخلی تمام 29 URL ایندکس‌پذیر Sitemap را کشف کرد؛ مقصدهای Crawl شده پاسخ HTTP موفق دادند؛ UI و Schema مربوط به Breadcrumb از یک منبع مشترک تأیید شدند؛ Related Content به Taxonomy واقعی محدود است. مرحله ۱۳ تکمیل و وضعیت آن `DONE` شد.
 
 ---
 
