@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# Prevent multiple expensive production-build/Lighthouse runs for successive
+# commits on the same ref from competing for the runner's CPU and memory.
+concurrency:
+  group: chekad-quality-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   frontend:
     name: Frontend lint, types and production build
