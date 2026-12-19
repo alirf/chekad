@@ -1105,6 +1105,7 @@ try {
   assert.ok(sitemapLocations.every((url) => !/\/admin|\/dashboard|\?/.test(url)), "sitemap URLs must not contain private paths or query parameters");
 
   sitemapMode = "noindex";
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:cms-pages"]);
   assert.ok(!parseSitemap(await (await fetch(base + "/sitemap.xml")).text(), "urlset").includes(origin + "/about"));
   assert.match(await (await fetch(base + "/about")).text(), /name="robots" content="noindex/);
   for (sitemapMode of ["offline", "malformed", "invalid"]) {
