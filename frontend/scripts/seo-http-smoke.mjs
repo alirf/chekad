@@ -1471,7 +1471,9 @@ try {
       assert.ok(lighthouseBin, "Could not resolve the pinned Lighthouse package from npx");
       const lighthouseRoot = join(lighthouseBin, "..", "lighthouse");
       const lighthouseRequire = createRequire(join(lighthouseRoot, "package.json"));
-      const lighthouse = lighthouseRequire(".");
+      const lighthouseModule = lighthouseRequire(".");
+      const lighthouse = typeof lighthouseModule === "function" ? lighthouseModule : lighthouseModule.default;
+      assert.equal(typeof lighthouse, "function", "Pinned Lighthouse package must expose its runner API");
       const chromeLauncher = lighthouseRequire("chrome-launcher");
       const desktopConfig = lighthouseRequire("./core/config/desktop-config.js");
       const chrome = await chromeLauncher.launch({
