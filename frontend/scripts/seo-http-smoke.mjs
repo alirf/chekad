@@ -948,6 +948,7 @@ try {
   }
 
   aboutOverrideMode = "missing";
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:cms-pages"]);
   const missingOverride = await fetch(base + "/about");
   assert.equal(missingOverride.status, 200, "a missing static override must retain its route-owned fallback");
   const missingOverrideHtml = await missingOverride.text();
@@ -955,13 +956,16 @@ try {
   assert.equal((missingOverrideHtml.match(/<h1(?:\s|>)/g) || []).length, 1);
 
   aboutOverrideMode = "error";
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:cms-pages"]);
   const failedOverride = await fetch(base + "/about");
   assert.equal(failedOverride.status, 200, "a CMS outage must retain the static route fallback");
   const failedOverrideHtml = await failedOverride.text();
   assert.doesNotMatch(failedOverrideHtml, /CMS-managed About title|CMS about SEO title/);
   aboutOverrideMode = "published";
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:cms-pages"]);
 
   showOverrides = false;
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:cms-pages"]);
   for (const { pathname } of Object.values(cmsOverrideFixtures)) {
     const response = await fetch(base + pathname);
     assert.equal(response.status, 200);
@@ -970,6 +974,7 @@ try {
     assert.equal(Boolean(fallback.breadcrumbs), pathname !== "/");
   }
   showOverrides = true;
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:cms-pages"]);
   const mentorshipDirectoryResponse = await fetch(base + "/mentorship");
   assert.equal(mentorshipDirectoryResponse.status, 200);
   const mentorshipDirectoryHtml = await mentorshipDirectoryResponse.text();
