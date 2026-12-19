@@ -454,7 +454,29 @@ const contentServer = createServer((request, response) => {
     return;
   }
   if (pathname === "/exams") {
-    response.writeHead(200).end(JSON.stringify([exam]));
+    const computerExam = {
+      ...exam,
+      slug: "computer-practice",
+      title: "Published fixture computer exam",
+      field: "computer",
+      status: "published",
+    };
+    let rows = [exam, computerExam];
+    const track = requestUrl.searchParams.get("track");
+    const field = requestUrl.searchParams.get("field");
+    const status = requestUrl.searchParams.get("status");
+    const query = (requestUrl.searchParams.get("q") || "").trim().toLocaleLowerCase("fa");
+    if (track) rows = rows.filter((item) => item.track === track);
+    if (field) rows = rows.filter((item) => item.field === field);
+    if (status === "registering") rows = rows.filter((item) => item.status === "published" || item.status === "upcoming");
+    else if (status) rows = rows.filter((item) => item.status === status);
+    if (query) rows = rows.filter((item) => [item.title, item.description, item.stage].some((value) => value?.toLocaleLowerCase("fa").includes(query)));
+    const page = Number(requestUrl.searchParams.get("page") || "1");
+    const pageSize = Number(requestUrl.searchParams.get("page_size") || "20");
+    const total = rows.length;
+    const pages = Math.ceil(total / pageSize);
+    rows = rows.slice((page - 1) * pageSize, page * pageSize);
+    response.writeHead(200).end(JSON.stringify({ items: rows, total, page, page_size: pageSize, pages }));
     return;
   }
   const question = {
@@ -485,7 +507,9 @@ const contentServer = createServer((request, response) => {
     prompt: "Related server-rendered prompt.",
     canonical_path: "/questions/related-question",
   };
-  const paginatedQuestions = { items: [question, relatedQuestion], total: 3, page: 1, page_size: 20, pages: 1 };
+  const paginatedQuestions = (page) => page === 2
+    ? { items: [relatedQuestion], total: 21, page: 2, page_size: 20, pages: 2 }
+    : { items: [question, relatedQuestion], total: 3, page: 1, page_size: 20, pages: 1 };
   const questionSet = {
     slug: "known-set", title: "Published fixture question set", description: "Fixture set description.",
     track: "olympiad", field: "physics", topic: "mechanics", subject_title: "Mechanics",
@@ -516,7 +540,8 @@ const contentServer = createServer((request, response) => {
     return;
   }
   if (pathname === "/questions") {
-    response.writeHead(200).end(JSON.stringify(paginatedQuestions));
+    const page = Number(requestUrl.searchParams.get("page") || "1");
+    response.writeHead(200).end(JSON.stringify(paginatedQuestions(page)));
     return;
   }
   if (pathname === "/questions/known-question") {
@@ -949,10 +974,16 @@ try {
     const result = await fetch(base + path, { redirect: "manual" });
     assert.match(result.headers.get("x-robots-tag") || "", /noindex, nofollow/, path);
   }
-  for (const path of ["/exams?field=physics", "/blog?sort=date", "/questions?page=2",
+  const unknownListParameter = await fetch(base + "/blog?sort=date", { redirect: "manual" });
+  assert.equal(unknownListParameter.status, 308, "unsupported list parameters must redirect to the normalized URL");
+  assert.equal(unknownListParameter.headers.get("x-robots-tag"), "noindex, follow");
+  assert.equal(new URL(unknownListParameter.headers.get("location"), base).pathname, "/blog");
+
+  for (const path of ["/exams?field=physics", "/questions?page=2",
     "/resources?q=term", "/question-sets/known-set?page=2", landing + "/categories/primary/nested?year=1403",
     "/mentorship?mentor_track=physics_olympiad&q=fixture", "/tutoring?field=physics&q=fixture"]) {
     const result = await fetch(base + path, { redirect: "manual" });
+    assert.equal(result.status, 200, path);
     assert.equal(result.headers.get("x-robots-tag"), "noindex, follow", path);
     assertCanonical(await result.text(), path.split("?")[0]);
   }
