@@ -39,7 +39,7 @@ function isArchiveResponse(value: unknown): value is ArticleArchiveResponse {
     && data.items.every((item) => !!item && typeof item.slug === "string"
       && typeof item.title === "string" && typeof item.excerpt === "string" && typeof item.category === "string");
 }
-async function fetchArticleArchive(params: { q: string; category: string; track: string; field: string; page: number }): Promise<ArticleArchiveResponse> {
+export async function fetchArticleArchive(params: { q: string; category: string; track: string; field: string; page: number }): Promise<ArticleArchiveResponse> {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
   const query = new URLSearchParams({ archive: "true", offset: String((params.page - 1) * PAGE_SIZE), limit: String(PAGE_SIZE) });
   if (params.q) query.set("q", params.q);

@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
-import { ArticleArchive, articleArchiveBreadcrumbs } from "../../components/article-archive";
+import { ArticleArchive, articleArchiveBreadcrumbs, fetchArticleArchive } from "../../components/article-archive";
+import { getCmsPage } from "../../lib/cms-pages";
 import "./blog.css";
 
 type SearchParams = Record<string, string | string[] | undefined>;
-function first(value: string | string[] | undefined): string { return Array.isArray(value) ? value[0] || "" : value || ""; }
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
   const params = await searchParams;
-  const hasFilters = ["q", "category", "track", "field"].some((key) => Boolean(first(params[key]).trim()));
-  const hasPagination = Boolean(first(params.page).trim());
+  const [cms, archive] = await Promise.all([
+    getCmsPage("blog").catch(() => null),
+    Object.keys(params).length ? null :
+      fetchArticleArchive({ q: "", category: "", track: "", field: "", page: 1 }).catch(() => null),
+  ]);
   return {
     title: "مجله چکاد | مقاله‌ها و تجربه‌های المپیاد",
     description: "یادداشت‌ها، راهنماها و تجربه‌های منتشرشده درباره مسیر المپیاد فیزیک و کامپیوتر.",
     alternates: { canonical: "/blog" },
-    robots: hasFilters || hasPagination ? { index: false, follow: true } : { index: true, follow: true },
+    robots: { index: Boolean(archive?.items.length) && cms?.robots_index !== false, follow: cms?.robots_follow ?? true },
   };
 }
 function JournalArtwork() {

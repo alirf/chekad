@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { assertGraph, assertNoGraph } from "./structured-data-contract.mjs";
 import { createServer } from "node:http";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 
 const appPort = 3187;
@@ -99,6 +99,14 @@ const scriptText = "Fixture </script><script>window.unexpected = true</script> &
 let articleOverrides = {};
 let bookOverrides = {};
 let peopleServiceUnavailable = false;
+let sitemapMode = "normal";
+const resourcePath = "/resources/olympiad/physics/items/known-resource";
+const landing = "/resources/konkur/humanities";
+const discoveryPaths = [
+  "/blog", "/blog/known-article", "/blog/second-article", "/exams", "/exams/known-exam",
+  "/resources", "/resources/olympiad", "/resources/olympiad/physics", resourcePath,
+  "/resources/konkur", landing, landing + "/items/known-book", landing + "/categories/primary/nested",
+];
 const cmsOverrideFixtures = {
   about: { pathname: "/about", title: "CMS-managed About title" },
   home: { pathname: "/", title: "CMS-managed Home title" },
@@ -278,6 +286,20 @@ const contentServer = createServer((request, response) => {
   const pathname = requestUrl.pathname;
   response.setHeader("content-type", "application/json; charset=utf-8");
 
+  if (pathname === "/sitemap") {
+    assert.equal(request.headers.cookie, undefined);
+    if (sitemapMode === "offline") return response.writeHead(503).end("{}");
+    if (sitemapMode === "malformed") return response.writeHead(200).end("{}");
+    const items = discoveryPaths.map((url) => ({ url, last_modified: url === article.canonical_path ? article.updated_at : null }));
+    if (lifecycleStatus === "published") items.push({ url: lifecyclePage.canonical_path });
+    if (sitemapMode === "invalid") items.push({ url: "/pages/draft?token=PRIVATE_SENTINEL" });
+    if (sitemapMode === "large") {
+      for (let i = 0; i < 50000; i++) items.push({ url: "/blog/bulk-" + i });
+    }
+    const overrides = [{ url: "/about", indexable: sitemapMode !== "noindex" }];
+    response.writeHead(200).end(JSON.stringify({ items, overrides }));
+    return;
+  }
   if (pathname === wrongType.slice("/api/content".length)) {
     response.writeHead(200, { "content-type": "text/html" }).end("Fixture");
     return;
@@ -394,7 +416,7 @@ const contentServer = createServer((request, response) => {
         seo_title: `CMS ${slug} SEO title`,
         seo_description: `CMS ${slug} SEO description.`,
         canonical_path: fixture.pathname,
-        robots_index: true,
+        robots_index: slug !== "about" || sitemapMode !== "noindex",
         robots_follow: true,
       }));
       return;
@@ -448,7 +470,7 @@ const contentServer = createServer((request, response) => {
     prompt: "Related server-rendered prompt.",
     canonical_path: "/questions/related-question",
   };
-  const paginatedQuestions = { items: [question, relatedQuestion], total: 2, page: 1, page_size: 20, pages: 1 };
+  const paginatedQuestions = { items: [question, relatedQuestion], total: 3, page: 1, page_size: 20, pages: 1 };
   const questionSet = {
     slug: "known-set", title: "Published fixture question set", description: "Fixture set description.",
     track: "olympiad", field: "physics", topic: "mechanics", subject_title: "Mechanics",
@@ -467,6 +489,7 @@ const contentServer = createServer((request, response) => {
     return;
   }
   if (pathname === "/question-sets/sitemap") {
+    assert.equal(requestUrl.searchParams.get("min_questions"), "3");
     response.writeHead(200).end(JSON.stringify({
       total: 3,
       items: [{ url: "/question-sets/known-set", last_modified: "2026-12-17T08:00:00Z" }],
@@ -489,7 +512,7 @@ const contentServer = createServer((request, response) => {
   }
   if (pathname === "/question-sets") {
     response.writeHead(200).end(JSON.stringify({
-      items: [questionSet], total: 1, page: 1, page_size: 20, pages: 1,
+      items: [questionSet], total: 3, page: 1, page_size: 20, pages: 1,
     }));
     return;
   }
@@ -502,7 +525,7 @@ const contentServer = createServer((request, response) => {
   if (pathname === "/resource-categories") {
     response.writeHead(200).end(JSON.stringify([
       { id: 1, slug: "primary", parent_id: null, title: "Parent", status: "active", description: "Parent description" },
-      { id: 2, slug: "nested", parent_id: 1, title: "Child", status: "active", description: "Nested description" },
+      { id: 2, slug: "nested", parent_id: 1, title: "Child", status: "active", description: "Nested description", robots_index: true, resource_count: 1 },
     ]));
     return;
   }
@@ -511,15 +534,17 @@ const contentServer = createServer((request, response) => {
     return;
   }
   if (pathname === "/resources") {
-    if (requestUrl.searchParams.has("page")) {
-      response.writeHead(200).end(JSON.stringify({ items: [], pagination: { page: 1, page_size: 20, total: 0, pages: 0 } }));
-      return;
-    }
-    response.writeHead(200).end(JSON.stringify([{
-      slug: "known-resource", title: "Published fixture resource", description: "Fixture resource description.",
-      track: "olympiad", field: "physics", resource_type: "pdf", author: "Fixture Author",
-      download_url: "/api/content/resources/known-resource/download",
-    }]));
+    const rows = [
+      { id: 51, slug: "known-resource", title: "Published fixture resource", description: "Fixture resource description.",
+        track: "olympiad", field: "physics", resource_type: "pdf", resource_kind: "pdf", author: "Fixture Author" },
+      { id: 52, slug: "known-book", title: "Book fixture", description: "Visible book description", category_id: 2,
+        track: "konkur", field: "humanities", resource_kind: "book", resource_type: "book" },
+    ];
+    const items = rows.filter((row) => ["track", "field", "category_id", "resource_kind"].every((key) =>
+      !requestUrl.searchParams.has(key) || requestUrl.searchParams.get(key) === String(row[key])));
+    response.writeHead(200).end(JSON.stringify(requestUrl.searchParams.has("page")
+      ? { items, pagination: { page: 1, page_size: 20, total: items.length, pages: Number(items.length > 0) } }
+      : items));
     return;
   }
   if (pathname === "/resources/konkur/humanities/items/known-book") {
@@ -528,7 +553,7 @@ const contentServer = createServer((request, response) => {
       track: "konkur", field: "humanities", resource_kind: "book", resource_type: "book",
       author: "Book author", publisher: "Book publisher", translator: "Book translator", language: "fa",
       edition: "2", page_count: 81, isbn: "978-0-306-40615-7", category_id: 2,
-      publication_year: 1500, status: "published", access_level: "public", permission_note: "PRIVATE_SENTINEL",
+      publication_year: 1500, robots_index: true, status: "published", access_level: "public", permission_note: "PRIVATE_SENTINEL",
       ...bookOverrides,
     }));
     return;
@@ -595,6 +620,23 @@ async function waitForNext() {
     await delay(500);
   }
   throw new Error("Next.js production server did not become ready in 45 seconds");
+}
+
+// Use a real XML parser from the Python standard library (available on the CI runner).
+function parseSitemap(xml, rootName) {
+  assert.ok(Buffer.byteLength(xml) <= 52428800);
+  const parsed = execFileSync("python3", ["-c", `
+import json, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.stdin).getroot()
+ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+assert root.tag == ns + sys.argv[1]
+assert 0 < len(root) <= 50000
+for entry in root:
+    assert entry.tag == ns + ("url" if sys.argv[1] == "urlset" else "sitemap")
+    assert len(entry.findall(ns + "loc")) == 1
+print(json.dumps([entry.findtext(ns + "loc") for entry in root]))
+`, rootName], { input: xml, maxBuffer: 64 * 1024 * 1024 });
+  return JSON.parse(parsed);
 }
 
 function assertCanonical(html, pathname) {
@@ -786,6 +828,7 @@ try {
   assert.doesNotMatch(lifecycleUpdatedHtml, /CMS lifecycle initial title/);
 
   lifecycleStatus = "draft";
+  assert.equal((await (await fetch(base + "/sitemap.xml")).text()).includes(lifecyclePage.canonical_path), false);
   const lifecycleUnpublished = await fetch(base + "/pages/lifecycle-page", { redirect: "manual" });
   assert.equal(lifecycleUnpublished.status, 404);
   const lifecycleUnpublishedHtml = await lifecycleUnpublished.text();
@@ -794,6 +837,7 @@ try {
   assert.match(lifecycleUnpublishedHtml, /name="robots" content="noindex"/);
 
   lifecycleStatus = "published";
+  assert.equal((await (await fetch(base + "/sitemap.xml")).text()).includes(lifecyclePage.canonical_path), true);
   lifecycleTitle = "CMS lifecycle republished title";
   lifecycleSeoTitle = "CMS lifecycle republished SEO title";
   const lifecycleRepublished = await fetch(base + "/pages/lifecycle-page");
@@ -803,8 +847,10 @@ try {
   assert.match(lifecycleRepublishedHtml, /CMS lifecycle republished SEO title/);
 
   lifecycleStatus = "deleted";
+  assert.equal((await (await fetch(base + "/sitemap.xml")).text()).includes(lifecyclePage.canonical_path), false);
   assert.equal((await fetch(base + "/pages/lifecycle-page", { redirect: "manual" })).status, 404);
   lifecycleStatus = "published";
+  assert.equal((await (await fetch(base + "/sitemap.xml")).text()).includes(lifecyclePage.canonical_path), true);
   lifecycleTitle = "CMS lifecycle initial title";
   lifecycleSeoTitle = "CMS lifecycle initial SEO title";
 
@@ -870,7 +916,31 @@ try {
   assert.ok(mentorshipDirectoryHtml.includes('alt="Mentor portrait alternative"'));
   assert.doesNotMatch(mentorshipDirectoryHtml, /current_load|capacity/);
 
-  const sitemapResponse = await fetch(base + "/sitemap.xml");
+  const spoofedHeaders = { "x-forwarded-host": "fake.invalid", "x-chekad-canonical-url": "https://fake.invalid",
+    cookie: "session=PRIVATE_SENTINEL" };
+  const robots = await fetch(base + "/robots.txt", { headers: spoofedHeaders });
+  assert.equal(robots.status, 200);
+  assert.match(robots.headers.get("content-type"), /text\/plain/);
+  const rules = await robots.text();
+  assert.ok(rules.includes("Sitemap: " + origin + "/sitemap.xml"));
+  assert.match(rules, /^Allow: \/$/m);
+  assert.doesNotMatch(rules, /fake\.invalid|localhost|PRIVATE_SENTINEL|Disallow: \/(?:_next|api\/$|api\/content\/media|mentor$)/m);
+  for (const portal of ["/admin", "/mentor", "/teacher", "/dashboard"]) {
+    assert.ok(rules.includes("Disallow: " + portal + "/"));
+    assert.ok(rules.includes("Disallow: " + portal + "$"));
+  }
+  for (const path of ["/login", "/register", "/verify", "/dashboard", "/dashboard/messages", "/admin",
+    "/admin/login", "/mentor", "/mentor/login", "/teacher", "/teacher/login", "/admin/content/resources/15/preview"]) {
+    const result = await fetch(base + path, { redirect: "manual" });
+    assert.match(result.headers.get("x-robots-tag") || "", /noindex, nofollow/, path);
+  }
+  for (const path of ["/exams?field=physics", "/blog?sort=date", "/questions?page=2",
+    "/resources?q=term", "/question-sets/known-set?page=2", landing + "/categories/primary/nested?year=1403"]) {
+    const result = await fetch(base + path, { redirect: "manual" });
+    assert.equal(result.headers.get("x-robots-tag"), "noindex, follow", path);
+    assertCanonical(await result.text(), path.split("?")[0]);
+  }
+  const sitemapResponse = await fetch(base + "/sitemap.xml", { headers: spoofedHeaders });
   assert.equal(sitemapResponse.status, 200, "the public profile sitemap must be available");
   assert.match(sitemapResponse.headers.get("content-type") || "", /application\/xml/i);
   const sitemapXml = await sitemapResponse.text();
@@ -882,7 +952,27 @@ try {
   assert.match(sitemapXml, /<lastmod>2026-12-17T08:00:00(?:\.000)?Z<\/lastmod>/);
   assert.doesNotMatch(sitemapXml, /\/mentorship\/46|\/tutoring\/46/, "public but explicitly noindex profiles must stay out of the sitemap");
   assert.doesNotMatch(sitemapXml, /\/questions\/noindex-question/, "noindex question records must stay out of the sitemap");
-  const sitemapLocations = [...sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
+  const sitemapLocations = parseSitemap(sitemapXml, "urlset");
+  assert.doesNotMatch(sitemapXml, /fake\.invalid|localhost|PRIVATE_SENTINEL|download|draft-only|known-page|<loc>[^<]*\?/);
+  assert.ok(sitemapXml.includes("<lastmod>" + new Date(article.updated_at).toISOString() + "</lastmod>"));
+  assert.equal(new Set(sitemapLocations).size, sitemapLocations.length);
+  assert.equal(sitemapXml, await (await fetch(base + "/sitemap.xml")).text());
+  for (const path of [...discoveryPaths, lifecyclePage.canonical_path, "/about", "/terms", "/privacy", "/mentorship", "/tutoring"]) {
+    assert.ok(sitemapLocations.includes(origin + path), path);
+  }
+  assert.ok(sitemapLocations.includes(origin));
+  for (const href of sitemapLocations) {
+    const parsed = new URL(href);
+    assert.equal(parsed.origin, origin);
+    assert.ok(!parsed.search && !parsed.hash && !parsed.username && !parsed.password);
+    const result = await fetch(base + parsed.pathname, { redirect: "manual" });
+    assert.equal(result.status, 200, href);
+    assert.doesNotMatch(result.headers.get("x-robots-tag") || "", /noindex/, href);
+    const html = await result.text();
+    assert.doesNotMatch(html, /name="robots" content="[^"]*noindex/, href);
+    assertCanonical(html, parsed.pathname);
+  }
+  console.log("Verified XML, status, robots and canonical for", sitemapLocations.length, "URLs");
   assert.ok(sitemapLocations.length >= 6, "the sitemap must contain eligible people, question archive/details, question-set archive/details and any eligible resource pages");
   const resourceLocations = sitemapLocations.filter((url) => url.includes("/resources"));
   assert.ok(resourceLocations.every((url) => {
@@ -895,9 +985,32 @@ try {
   assert.ok(sitemapLocations.includes("https://chekad-ci.test-domain.org/question-sets/known-set"));
   assert.ok(sitemapLocations.every((url) => !/\/admin|\/dashboard|\?/.test(url)), "sitemap URLs must not contain private paths or query parameters");
 
+  sitemapMode = "noindex";
+  assert.ok(!parseSitemap(await (await fetch(base + "/sitemap.xml")).text(), "urlset").includes(origin + "/about"));
+  assert.match(await (await fetch(base + "/about")).text(), /name="robots" content="noindex/);
+  for (sitemapMode of ["offline", "malformed", "invalid"]) {
+    const failure = await fetch(base + "/sitemap.xml");
+    assert.equal(failure.status, 503);
+    assert.equal(failure.headers.get("retry-after"), "60");
+    assert.match(failure.headers.get("cache-control"), /no-store/);
+    assert.doesNotMatch(await failure.text(), /<loc>|PRIVATE_SENTINEL/);
+  }
+  sitemapMode = "large";
+  const parts = parseSitemap(await (await fetch(base + "/sitemap.xml")).text(), "sitemapindex");
+  assert.deepEqual(parts, [origin + "/sitemap-1.xml", origin + "/sitemap-2.xml"]);
+  const all = [];
+  for (const part of parts) {
+    const result = await fetch(base + new URL(part).pathname);
+    assert.equal(result.status, 200, part);
+    all.push(...parseSitemap(await result.text(), "urlset"));
+  }
+  assert.equal(new Set(all).size, 50000 + sitemapLocations.length);
+  assert.equal(all.length, new Set(all).size);
+  sitemapMode = "normal";
+  assert.equal((await fetch(base + "/sitemap-2.xml")).status, 404);
   peopleServiceUnavailable = true;
   const unavailableSitemap = await fetch(base + "/sitemap.xml", { redirect: "manual" });
-  assert.equal(unavailableSitemap.status, 500, "a People Service failure must not emit a partial sitemap");
+  assert.equal(unavailableSitemap.status, 503, "a People Service failure must not emit a partial sitemap");
   peopleServiceUnavailable = false;
 
   const tutoringDirectoryResponse = await fetch(base + "/tutoring");

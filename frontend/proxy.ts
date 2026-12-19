@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { canonicalUrl, isRootCanonicalPath, normalizeCanonicalPath, removeTrackingParameters } from "./lib/public-seo";
+import { canonicalUrl, indexingHeader, isRootCanonicalPath, normalizeCanonicalPath, removeTrackingParameters } from "./lib/public-seo";
 
 const redirectablePath = /^\/(?:blog|exams|pages)\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$|^\/resources\/(?:physics|computer)\/?$/;
 const cmsPreviewPath = /^\/admin\/content\/preview\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function continueRequest(request: NextRequest, url: URL, mustNormalizeUrl: boolean) {
-  if (mustNormalizeUrl) return NextResponse.redirect(url, 308);
+  const robots = indexingHeader(url);
+  if (mustNormalizeUrl) {
+    const redirect = NextResponse.redirect(url, 308);
+    if (robots) redirect.headers.set("X-Robots-Tag", robots);
+    return redirect;
+  }
 
   const requestHeaders = new Headers(request.headers);
   // Never trust a client-supplied internal metadata header.
@@ -16,8 +21,8 @@ function continueRequest(request: NextRequest, url: URL, mustNormalizeUrl: boole
   }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
+  if (robots) response.headers.set("X-Robots-Tag", robots);
   if (cmsPreviewPath.test(url.pathname)) {
-    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
     response.headers.set("Cache-Control", "private, no-store, max-age=0");
     response.headers.set("Referrer-Policy", "no-referrer");
   }

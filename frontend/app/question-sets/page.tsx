@@ -2,6 +2,7 @@ import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  MIN_INDEXABLE_QUESTIONS,
   difficultyLabel,
   fieldLabel,
   getPublicQuestionSets,
@@ -26,7 +27,7 @@ export async function generateMetadata({
     title: "مجموعه سؤال‌های چکاد",
     description: "مجموعه‌های موضوعی بانک سؤال چکاد؛ فقط مجموعه‌های دارای مجوز و سؤال‌های تأییدشده نمایش داده می‌شوند.",
     alternates: { canonical: "/question-sets" },
-    robots: { index: !hasQuestionFilters(filters, true) && result.total >= 3, follow: true },
+    robots: { index: !hasQuestionFilters(filters, true) && result.total >= MIN_INDEXABLE_QUESTIONS, follow: true },
   };
 }
 

@@ -167,21 +167,22 @@ function contentOrigin(): string {
   return process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
 }
 
-async function contentJson<T>(path: string): Promise<T> {
-  const response = await fetch(new URL(path, contentOrigin()), { cache: "no-store" });
+async function contentJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(new URL(path, contentOrigin()), { cache: "no-store", signal });
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} for ${path}`);
   return await response.json() as T;
 }
 
+export const MIN_INDEXABLE_QUESTIONS = 3;
 export type QuestionSitemapEntry = { url: string; last_modified?: string | null };
 export type QuestionSitemapResponse = { total: number; items: QuestionSitemapEntry[] };
 
-export async function getQuestionSitemapEntries(): Promise<QuestionSitemapResponse> {
-  return contentJson<QuestionSitemapResponse>("/questions/sitemap");
+export async function getQuestionSitemapEntries(signal: AbortSignal): Promise<QuestionSitemapResponse> {
+  return contentJson<QuestionSitemapResponse>("/questions/sitemap", signal);
 }
 
-export async function getQuestionSetSitemapEntries(): Promise<QuestionSitemapResponse> {
-  return contentJson<QuestionSitemapResponse>("/question-sets/sitemap");
+export async function getQuestionSetSitemapEntries(signal: AbortSignal): Promise<QuestionSitemapResponse> {
+  return contentJson<QuestionSitemapResponse>(`/question-sets/sitemap?min_questions=${MIN_INDEXABLE_QUESTIONS}`, signal);
 }
 
 export async function getRelatedQuestions(question: PublicQuestion, limit = 6): Promise<PublicQuestion[]> {

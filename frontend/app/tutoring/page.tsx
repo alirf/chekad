@@ -1,3 +1,4 @@
+import { getCmsPage } from "../../lib/cms-pages";
 import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,11 +11,16 @@ import "./tutoring.css";
 import "./tutoring-redesign.css";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد",
   description: "مدرسان تخصصی المپیاد فیزیک و کامپیوتر چکاد را بشناسید؛ سوابق، زمینه‌های تدریس و شیوه آموزش هر مدرس را بررسی و درخواست کلاس خصوصی ثبت کنید.",
   openGraph: { title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد", description: "شناخت مدرس، بررسی تخصص و ثبت درخواست کلاس خصوصی برای المپیاد فیزیک و کامپیوتر.", type: "website", locale: "fa_IR" },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getCmsPage("tutoring").catch(() => null);
+  return { ...metadata, robots: { index: cms?.robots_index ?? true, follow: cms?.robots_follow ?? true } };
+}
 
 const faqs = [
   { question: "کلاس خصوصی چکاد برای چه کسانی مناسب است؟", answer: "برای دانش‌آموزانی که در مسیر المپیاد فیزیک یا کامپیوتر به یادگیری عمیق‌تر یک مبحث، حل مسئله یا رفع اشکال نیاز دارند. هنگام ثبت درخواست، سطح و موضوع موردنظرت را توضیح بده تا امکان بررسی دقیق‌تر وجود داشته باشد." },

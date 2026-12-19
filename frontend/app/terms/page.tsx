@@ -1,11 +1,17 @@
+import { getCmsPage } from "../../lib/cms-pages";
 import type { Metadata } from "next";
 import { PageBreadcrumbs } from "../../components/structured-data";
 import "./terms.css";
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: "قوانین استفاده از خدمات | چکاد",
   description: "شرایط ساده و شفاف استفاده از خدمات آموزشی، منتورینگ و کلاس خصوصی چکاد.",
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getCmsPage("terms").catch(() => null);
+  return { ...metadata, robots: { index: cms?.robots_index ?? true, follow: cms?.robots_follow ?? true } };
+}
 
 const sections = [
   {

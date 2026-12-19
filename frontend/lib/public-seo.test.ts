@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { canonicalUrl, isPublicCanonicalPath, isRootCanonicalPath, isTrackingParameter, normalizeCanonicalPath, removeTrackingParameters } from "./public-seo.ts";
+import { getSitemapOrigin } from "./site-config.ts";
+import { sitemapDocument } from "./sitemap-xml.ts";
+import { indexingHeader, isPrivatePath, canonicalUrl, isPublicCanonicalPath, isRootCanonicalPath, isTrackingParameter, normalizeCanonicalPath, removeTrackingParameters } from "./public-seo.ts";
 import { RESOURCE_ROUTE_PATTERNS, ROUTE_REGISTRY, isValidResourceTrack, isValidResourceTrackField, resourcePaths } from "./routes.ts";
 
 test("identifies UTM and common click-attribution parameters case-insensitively", () => {
@@ -114,4 +116,55 @@ test("root canonical fallback excludes editorial details that own content-aware 
   for (const path of ["/blog/unknown-article", "/pages/unknown-page", "/exams/unknown-exam", "/tutoring/not-a-number", "/dashboard"]) {
     assert.equal(isRootCanonicalPath(path), false, path);
   }
+});
+
+test("every registered portal and identity page receives noindex without hiding mentorship", () => {
+  for (const route of ROUTE_REGISTRY) {
+    const privateRoute = route.access !== "public" || /\/(login|register|verify)$/.test(route.path);
+    assert.equal(isPrivatePath(route.path), privateRoute, route.path);
+    const header = indexingHeader(new URL(route.path, "https://chekad-ci.test-domain.org"));
+    assert.equal(header, privateRoute ? "noindex, nofollow, noarchive" : undefined, route.path);
+  }
+  for (const query of ["?q=test", "?sort=date", "?page=2", "?track=konkur", "?unrecognized=1"]) {
+    assert.equal(indexingHeader(new URL("https://chekad-ci.test-domain.org/blog" + query)), "noindex, follow");
+  }
+  assert.equal(indexingHeader(new URL("https://chekad-ci.test-domain.org/blog?_rsc=abc")), undefined);
+});
+
+test("discovery cannot opt into loopback, HTTP or placeholders, even on local production", () => {
+  for (const value of ["", "http://localhost:8080", "http://chekad-ci.test-domain.org", "https://example.com",
+    "https://preview.example.com", "https://localhost.", "https://site.test.", "https://127.0.0.1"]) {
+    assert.throws(() => getSitemapOrigin({ PUBLIC_SITE_ORIGIN: value, ALLOW_LOCAL_PRODUCTION_ORIGIN: "true" }));
+  }
+});
+
+test("sitemap uses only real timestamps, escapes XML and rejects noncanonical URLs", () => {
+  const origin = getSitemapOrigin({ PUBLIC_SITE_ORIGIN: "https://chekad-ci.test-domain.org" });
+  const result = sitemapDocument(origin, [
+    { url: "/" }, { url: "/about", last_modified: "2026-02-31T12:30:12Z" },
+    { url: "/one&two", last_modified: "2026-02-12T03:30:00+03:30" },
+  ]);
+  assert.ok(result?.includes("/one&amp;two</loc><lastmod>2026-02-12T00:00:00.000Z</lastmod>"));
+  assert.equal(result?.match(/<lastmod>/g)?.length, 1);
+  for (const url of ["//other.invalid/path", "/a/../b", "/a?q=b", "/a#b", "/" + "a".repeat(2048)]) {
+    assert.throws(() => sitemapDocument(origin, [{ url }]));
+  }
+});
+
+test("uncompressed XML size splits parts even with fewer than 50,000 entries", () => {
+  const origin = getSitemapOrigin({ PUBLIC_SITE_ORIGIN: "https://chekad-ci.test-domain.org" });
+  function* rows() {
+    const prefix = "/resources/olympiad/physics/categories/" + ("a".repeat(95) + "/").repeat(20);
+    for (let i = 0; i < 27000; i++) yield { url: prefix + i };
+  }
+  const index = sitemapDocument(origin, rows());
+  assert.equal(index?.match(/<sitemap>/g)?.length, 2);
+  let entries = 0;
+  for (const part of [1, 2]) {
+    const xml = sitemapDocument(origin, rows(), part);
+    assert.ok(xml && Buffer.byteLength(xml) <= 52428800);
+    entries += xml.match(/<url>/g)?.length ?? 0;
+  }
+  assert.equal(entries, 27000);
+  assert.equal(sitemapDocument(origin, [{ url: "/" }], 1), null);
 });

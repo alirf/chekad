@@ -288,6 +288,9 @@ def test_published_resource_requires_documented_rights_and_pdf_is_attachment_onl
 
     public = c.get("/resources/olympiad/physics/items/mechanics-pdf")
     assert public.status_code == 200
+    feed = c.get("/sitemap")
+    assert "/resources/olympiad/physics/items/mechanics-pdf" in {item["url"] for item in feed.json()["items"]}
+    assert "/download" not in feed.text and "permission_reference" not in feed.text
     assert public.json()["download_url"] == "/api/content/resources/mechanics-pdf/download"
     assert "publication_permission_status" not in public.json()
     assert "permission_reference" not in public.json()
@@ -311,6 +314,7 @@ def test_published_resource_requires_documented_rights_and_pdf_is_attachment_onl
     revoked = c.put(f"/admin/resources/{resource_id}", json=revoked_payload)
     assert revoked.status_code == 200
     assert c.get("/resources/olympiad/physics/items/mechanics-pdf").status_code == 404
+    assert "mechanics-pdf" not in c.get("/sitemap").text
     assert c.get("/resources/mechanics-pdf/download").status_code == 404
 
 
@@ -814,6 +818,9 @@ def test_resource_supports_multiple_permission_gated_attachments(tmp_path, monke
     assert published.status_code == 200, published.text
     public = c.get("/resources/olympiad/physics/items/archive-exam-1404")
     assert public.status_code == 200
+    feed = c.get("/sitemap")
+    assert "/resources/olympiad/physics/items/archive-exam-1404" in {item["url"] for item in feed.json()["items"]}
+    assert "/attachments/" not in feed.text and "/download" not in feed.text
     assert [item["attachment_kind"] for item in public.json()["attachments"]] == ["booklet", "answer_key"]
     assert public.json()["attachments"][0]["pdf_title"] == "دفترچه آزمون فیزیک"
     assert public.json()["attachments"][0]["pdf_keywords"] == ["physics", "olympiad", "exam"]
@@ -980,3 +987,66 @@ def test_resource_topics_multi_category_access_level_and_advanced_filters():
     )
     assert topic_in_use.status_code == 409
     assert c.delete(f"/admin/resource-topics/{mechanics_topic.json()['id']}").status_code == 409
+
+
+def test_sitemap_requires_three_members_for_indexable_sets_and_tracks_revocation():
+    c = client()
+    approval = dict(permission_status="approved", permission_note="Test only", status="published", robots_index=True)
+    ids = []
+    for i in range(3):
+        data = question_payload(slug=f"member-{i}", **approval)
+        result = c.post("/admin/questions", json=data)
+        assert result.status_code == 201, result.text
+        ids.append(result.json()["id"])
+    for size in (1, 3):
+        group = dict(slug=f"set-{size}", title="Test", track="olympiad", field="physics", question_ids=ids[:size], **approval)
+        result = c.post("/admin/question-sets", json=group)
+        assert result.status_code == 201, result.text
+    plan = c.get("/question-sets/sitemap?min_questions=3").json()
+    assert plan["total"] == 2
+    assert [row["url"] for row in plan["items"]] == ["/question-sets/set-3"]
+    assert c.get("/question-sets/sitemap").json()["total"] == 2
+    data.update(robots_index=False, permission_status="revoked", status="archived")
+    assert c.put(f"/admin/questions/{ids[-1]}", json=data).status_code == 200
+    assert c.get("/questions/sitemap").json()["total"] == 2
+    assert c.get("/question-sets/sitemap?min_questions=3").json() == {"total": 1, "items": []}
+
+
+def test_resource_sitemap_uses_real_scope_permissions_and_direct_membership():
+    c = client()
+    def paths():
+        response = c.get("/sitemap")
+        assert response.status_code == 200
+        assert "PRIVATE_MARKER" not in response.text and "/download" not in response.text
+        return {row["url"] for row in response.json()["items"]}
+
+    parent = None
+    for slug in ("first", "child"):
+        result = c.post("/admin/resource-categories", json={
+            "slug": slug, "title": slug, "description": "Test", "robots_index": True, "parent_id": parent,
+        })
+        assert result.status_code == 201, result.text
+        parent = result.json()["id"]
+    assert paths() == set()
+    for track, field in [("olympiad", "physics"), ("olympiad", "computer"), ("konkur", "mathematics"),
+                         ("konkur", "humanities"), ("konkur", "experimental_sciences")]:
+        scope = f"/resources/{track}/{field}"
+        data = dict(slug=field.replace("_", "-"), title="Test", description="Test", category_ids=[parent],
+                    status="published", publication_permission_status="approved", permission_note="PRIVATE_MARKER",
+                    track=track, field=field, resource_kind="past_exam", robots_index=False, access_level="restricted")
+        response = c.post("/admin/resources", json=data)
+        assert response.status_code == 201, response.text
+        route = f"/admin/resources/{response.json()['id']}"
+        assert not paths()
+        data.update(robots_index=True, access_level="public")
+        assert c.put(route, json=data).status_code == 200
+        item = scope + "/items/" + data["slug"]
+        assert paths() == {"/resources", "/resources/" + track, scope, scope + "/past-exams",
+                           scope + "/categories/first/child", item}
+        assert c.get(item).status_code == 200
+        data.update(robots_index=False)
+        assert c.put(route, json=data).status_code == 200
+        assert item not in paths()
+        data.update(status="draft", publication_permission_status="revoked")
+        assert c.put(route, json=data).status_code == 200
+        assert not paths()

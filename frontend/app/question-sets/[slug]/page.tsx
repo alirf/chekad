@@ -7,6 +7,7 @@ import { MarkdownContent } from "../../../components/markdown-content";
 import { buildContentMetadata } from "../../../lib/content-seo";
 import { isValidContentSlug } from "../../../lib/routes";
 import {
+  MIN_INDEXABLE_QUESTIONS,
   difficultyLabel,
   fieldLabel,
   getPublicQuestionSet,
@@ -48,7 +49,7 @@ export async function generateMetadata({
   return {
     ...metadata,
     robots: {
-      index: page === 1 && total >= 3 && set.robots_index === true,
+      index: page === 1 && total >= MIN_INDEXABLE_QUESTIONS && set.robots_index === true,
       follow: set.robots_follow ?? true,
     },
   };

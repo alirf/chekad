@@ -51,3 +51,13 @@ export function getPublicSiteOrigin(env: Partial<NodeJS.ProcessEnv> = process.en
 
   return new URL(origin.origin);
 }
+
+/** The loopback-only production profile is never a public crawl target. */
+export function getSitemapOrigin(env: Partial<NodeJS.ProcessEnv> = process.env): URL {
+  const origin = getPublicSiteOrigin({ APP_ENV: "production", PUBLIC_SITE_ORIGIN: env.PUBLIC_SITE_ORIGIN });
+  if (origin.hostname.endsWith(".") || /(?:^|\.)example\.(com|net|org)$/.test(origin.hostname) ||
+      !origin.hostname.split(".").every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
+    throw new Error("Invalid public sitemap domain");
+  }
+  return origin;
+}

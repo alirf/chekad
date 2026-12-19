@@ -985,3 +985,75 @@ def test_external_image_urls_require_exact_https_host_allowlist(monkeypatch):
         },
     )
     assert rejected_og.status_code == 422
+
+
+def test_sitemap_follows_editorial_publication_redirects_and_noindex():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+
+    def snapshot():
+        result = c.get("/sitemap")
+        assert result.status_code == 200 and result.headers["cache-control"] == "no-store"
+        assert "noindex" in result.headers["x-robots-tag"]
+        assert "PRIVATE_MARKER" not in result.text
+        rows = result.json()["items"]
+        assert all(set(row) == {"url", "last_modified"} for row in rows)
+        return {row["url"]: row["last_modified"] for row in rows}
+
+    assert snapshot() == {}
+    for family, path, extra in [
+        ("articles", "/blog", {"body": "PRIVATE_MARKER"}),
+        ("pages", "/pages", {"content": "PRIVATE_MARKER"}),
+        ("exams", "/exams", {"field": "physics", "description": "PRIVATE_MARKER"}),
+    ]:
+        data = {"slug": "life", "title": "Lifecycle", "status": "draft", **extra}
+        draft = c.post("/admin/" + family, json=data)
+        assert draft.status_code == 201, draft.text
+        admin_path = f"/admin/{family}/{draft.json()['id']}"
+        assert snapshot() == {}
+        data.update(status="published", robots_index=True)
+        assert c.put(admin_path, json=data).status_code == 200
+        first = snapshot()
+        assert first[path + "/life"].endswith("Z") and first == snapshot()
+        assert (path in first) == (family != "pages")
+        data.update(slug="updated", title="Updated")
+        assert c.put(admin_path, json=data).status_code == 200
+        assert path + "/life" not in snapshot()
+        assert snapshot()[path + "/updated"] != first[path + "/life"]
+        if family == "exams":
+            for status in ("upcoming", "closed", "completed"):
+                data.update(status=status)
+                assert c.put(admin_path, json=data).status_code == 200
+                assert path + "/updated" in snapshot()
+        for state in (("published", False), ("draft", False), ("published", True)):
+            data.update(status=state[0], robots_index=state[1])
+            assert c.put(admin_path, json=data).status_code == 200
+            assert (path + "/updated" in snapshot()) is state[1]
+        assert c.delete(admin_path).status_code == 200
+        assert snapshot() == {}
+
+    # Re-using an existing redirect source must never advertise a 301.
+    assert c.post("/admin/articles", json=_article_payload("life")).status_code == 201
+    assert "/blog/life" not in snapshot()
+
+
+def test_sitemap_cms_landing_overrides_do_not_create_standalone_aliases():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    for slug, path in [("home", "/"), ("about", "/about"), ("blog", "/blog"),
+                       ("resources-konkur-experimental-sciences", "/resources/konkur/experimental_sciences")]:
+        data = {"slug": slug, "title": "Landing", "sections": [{"type": "text", "body": "Fixture"}],
+                "robots_index": False, "status": "published"}
+        created = c.post("/admin/pages", json=data)
+        assert created.status_code == 201, created.text
+        route = f"/admin/pages/{created.json()['id']}"
+        for indexable in (False, True):
+            data.update(robots_index=indexable)
+            assert c.put(route, json=data).status_code == 200
+            feed = c.get("/sitemap").json()
+            assert feed["items"] == []
+            assert len(feed["overrides"]) == 1
+            assert feed["overrides"][0]["url"] == path
+            assert feed["overrides"][0]["indexable"] is indexable
+        assert c.delete(route).status_code == 200
+        assert c.get("/sitemap").json()["overrides"] == []

@@ -3,13 +3,19 @@ import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { PageBreadcrumbs } from "../../components/structured-data";
 import { EditorialList, type EditorialItem } from "../../components/editorial-list";
+import { getCmsPage } from "../../lib/cms-pages";
 import "./exams.css";
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: "آزمون‌ها | چکاد",
   description: "فهرست آزمون‌های منتشرشده چکاد در مسیرهای المپیاد و کنکور؛ جزئیات، زمان برگزاری و وضعیت هر آزمون را بررسی کن.",
   alternates: { canonical: "/exams" },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [exams, cms] = await Promise.all([getPublicExams(), getCmsPage("exams").catch(() => null)]);
+  return { ...metadata, robots: { index: exams.length > 0 && cms?.robots_index !== false, follow: cms?.robots_follow ?? true } };
+}
 
 async function getPublicExams(): Promise<EditorialItem[]> {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";

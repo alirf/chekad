@@ -33,7 +33,15 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const resolved = await resolveCategory(track, field, categoryPath);
   if (!resolved) return { title: "دسته پیدا نشد", robots: { index: false, follow: false } };
   const page = await getResourcePage({ track, field, categoryId: resolved.category.id, page: 1, pageSize: 1 });
-  return buildContentMetadata({ record: { ...resolved.category, canonical_path: resolved.category.canonical_path || `/resources/${track}/${field}/categories/${categoryPath.join("/")}`, robots_index: Boolean(resolved.category.robots_index && (resolved.category.resource_count || page.pagination.total) > 0 && resolved.category.description.trim()) }, title: resolved.category.title, description: resolved.category.description, pathname: `/resources/${track}/${field}/categories/${categoryPath.join("/")}`, defaultIndex: !filtered && (resolved.category.resource_count || page.pagination.total) > 0 && Boolean(resolved.category.description.trim()), locale: "fa_IR" });
+  const { category } = resolved;
+  const pathname = `/resources/${track}/${field}/categories/${categoryPath.join("/")}`;
+  // resource_count can include descendants and records in a different field.
+  const index = !filtered && page.pagination.total > 0 && Boolean(category.description.trim())
+    && category.robots_index === true && (!category.canonical_path || category.canonical_path === pathname);
+  return buildContentMetadata({
+    record: { ...category, robots_index: index },
+    title: category.title, description: category.description, pathname, locale: "fa_IR",
+  });
 }
 
 export default async function ResourceCategoryPage({ params, searchParams }: { params: Promise<{ track: string; field: string; categoryPath: string[] }>; searchParams: Promise<Search> }) {

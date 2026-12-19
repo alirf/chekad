@@ -167,6 +167,33 @@ class SEOInput(BaseModel):
         return result
 
 
+def has_page_content(content, sections) -> bool:
+    def has_text(value):
+        return isinstance(value, str) and bool(value.strip())
+
+    has_meaningful_section = any(
+        (
+            block.get("type") == "image" and has_text(block.get("image_url"))
+        )
+        or (
+            block.get("type") == "features"
+            and (
+                has_text(block.get("title"))
+                or (
+                    isinstance(block.get("items"), list)
+                    and any(has_text(item) for item in block["items"])
+                )
+            )
+        )
+        or (
+            block.get("type") in {"heading", "text", "cta"}
+            and any(has_text(block.get(key)) for key in ("title", "body"))
+        )
+        for block in (sections or []) if isinstance(block, dict)
+    )
+    return has_text(content) or has_meaningful_section
+
+
 class PageInput(SEOInput):
     slug: str = Field(min_length=1, max_length=120, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
@@ -184,32 +211,8 @@ class PageInput(SEOInput):
             raise ValueError("Canonical صفحه باید مسیر عمومی متناظر با همین شناسه باشد.")
         if self.status == "draft" and self.robots_index:
             raise ValueError("صفحه پیش‌نویس نمی‌تواند قابل ایندکس باشد.")
-        if self.status == "published":
-            def has_text(value):
-                return isinstance(value, str) and bool(value.strip())
-
-            has_meaningful_section = any(
-                (
-                    block.get("type") == "image" and has_text(block.get("image_url"))
-                )
-                or (
-                    block.get("type") == "features"
-                    and (
-                        has_text(block.get("title"))
-                        or (
-                            isinstance(block.get("items"), list)
-                            and any(has_text(item) for item in block["items"])
-                        )
-                    )
-                )
-                or (
-                    block.get("type") in {"heading", "text", "cta"}
-                    and any(has_text(block.get(key)) for key in ("title", "body"))
-                )
-                for block in self.sections
-            )
-            if not has_text(self.content) and not has_meaningful_section:
-                raise ValueError("صفحه منتشرشده باید پیش از انتشار محتوای واقعی داشته باشد.")
+        if self.status == "published" and not has_page_content(self.content, self.sections):
+            raise ValueError("صفحه منتشرشده باید پیش از انتشار محتوای واقعی داشته باشد.")
         return self
 
     @field_validator("sections")
@@ -1628,6 +1631,9 @@ def public_article(slug: str, db: Session = Depends(get_db)):
     return public_article_dict(row, db=db)
 
 
+PUBLIC_EXAM_STATUSES = ("published", "upcoming", "closed", "completed")
+
+
 @app.get("/exams")
 def public_exams(
     track: Literal["olympiad", "konkur"] | None = None,
@@ -1643,7 +1649,7 @@ def public_exams(
         if field not in valid_fields[track]:
             raise HTTPException(422, "ترکیب مسیر آموزشی و گروه/رشته معتبر نیست.")
     query = db.query(models.Exam).filter(
-        models.Exam.status.in_(("published", "upcoming", "closed", "completed"))
+        models.Exam.status.in_(PUBLIC_EXAM_STATUSES)
     )
     if track:
         query = query.filter(models.Exam.track == track)
@@ -1659,7 +1665,7 @@ def public_exam_detail(slug: str, db: Session = Depends(get_db)):
     if len(slug) > 160 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
         raise HTTPException(404, "exam not found")
     row = db.query(models.Exam).filter_by(slug=slug).first()
-    if row is None or row.status not in {"published", "upcoming", "closed", "completed"}:
+    if row is None or row.status not in PUBLIC_EXAM_STATUSES:
         raise HTTPException(404, "exam not found")
     return public_exam_dict(row, db=db)
 
@@ -3152,14 +3158,18 @@ def public_question_sitemap(db: Session = Depends(get_db)):
     total = query.count()
     rows = (
         query.filter(models.SampleQuestion.robots_index.is_(True))
+        .with_entities(models.SampleQuestion.slug, models.SampleQuestion.canonical_path,
+                       models.SampleQuestion.updated_at, models.SampleQuestion.title,
+                       func.length(func.trim(models.SampleQuestion.prompt)).label("has_prompt"))
         .order_by(models.SampleQuestion.updated_at.desc(), models.SampleQuestion.id.desc())
         .all()
     )
     return {
         "total": total,
         "items": [
-            {"url": f"/questions/{row.slug}", "last_modified": row.updated_at}
-            for row in rows
+            {"url": f"/questions/{row.slug}", "last_modified": _article_timestamp(row.updated_at)}
+            for row in rows if row.slug != "sitemap" and row.title.strip() and row.has_prompt
+            and row.canonical_path in (None, "", f"/questions/{row.slug}")
         ],
     }
 
@@ -3189,21 +3199,42 @@ def is_public_question_set(row: models.QuestionSet, db: Session) -> bool:
 
 
 @app.get("/question-sets/sitemap")
-def public_question_sets_sitemap(db: Session = Depends(get_db)):
+def public_question_sets_sitemap(
+    min_questions: int = Query(default=1, ge=1), db: Session = Depends(get_db)
+):
+    # Match is_public_question_set without running membership queries per set.
+    visible = public_question_query(db).with_entities(
+        models.SampleQuestion.id, models.SampleQuestion.updated_at,
+    ).subquery()
+    member = models.QuestionSetItem
+    group = models.QuestionSet
+    subject = models.QuestionSubject
+    topic = models.QuestionTopic
     rows = (
-        db.query(models.QuestionSet)
-        .filter_by(status="published", permission_status="approved")
-        .order_by(models.QuestionSet.updated_at.desc(), models.QuestionSet.id.desc())
-        .all()
+        db.query(group.id, group.slug, group.title, group.robots_index, group.canonical_path, group.updated_at,
+                 func.count(member.id).label("size"), func.max(visible.c.updated_at).label("latest"))
+        .join(member, member.question_set_id == group.id)
+        .outerjoin(visible, visible.c.id == member.question_id)
+        .filter(
+            group.status == "published", group.permission_status == "approved",
+            or_(group.subject_id.is_(None), group.subject_id.in_(db.query(subject.id).filter_by(status="active"))),
+            or_(group.topic_id.is_(None), db.query(topic.id).filter(
+                topic.id == group.topic_id, topic.status == "active", topic.subject_id == group.subject_id,
+            ).exists()),
+        )
+        .group_by(group.id)
+        .having(func.count(member.id) == func.count(visible.c.id))
+        .order_by(group.updated_at.desc(), group.id.desc())
     )
-    public_rows = [row for row in rows if is_public_question_set(row, db)]
-    return {
-        "total": len(public_rows),
-        "items": [
-            {"url": f"/question-sets/{row.slug}", "last_modified": row.updated_at}
-            for row in public_rows if row.robots_index
-        ],
-    }
+    items = []
+    total = 0
+    for row in rows:
+        total += 1
+        path = f"/question-sets/{row.slug}"
+        if (row.robots_index and row.slug != "sitemap" and row.title.strip() and row.size >= min_questions
+                and row.canonical_path in (None, "", path)):
+            items.append({"url": path, "last_modified": _article_timestamp(max(row.updated_at, row.latest))})
+    return {"total": total, "items": items}
 
 
 @app.get("/question-sets")
@@ -3494,6 +3525,113 @@ def delete_question_set(set_id: int, db: Session = Depends(get_db), _: dict = De
 
 def _public_resource_query(db: Session):
     return db.query(models.LearningResource).filter_by(status="published", publication_permission_status="approved", access_level="public")
+
+
+def _resource_sitemap(db: Session, add):
+    # Use the same publication gate as the HTML detail and list APIs. Project
+    # only discovery fields, never PDF references, permission notes or bodies.
+    model = models.LearningResource
+    attachment = models.ResourceAttachment
+    files = db.query(
+        attachment.resource_id, func.max(attachment.updated_at).label("modified"),
+    ).filter_by(status="published", publication_permission_status="approved").group_by(attachment.resource_id).subquery()
+    rows = _public_resource_query(db).outerjoin(files, files.c.resource_id == model.id).with_entities(
+        model.id, model.slug, model.track, model.field, model.category_id, model.resource_kind,
+        model.robots_index, model.canonical_path, model.updated_at, model.title, files.c.modified,
+        func.length(func.trim(model.description)).label("has_description"), model.author, model.publisher,
+        model.isbn, model.edition, model.year, model.stage, model.publication_year, model.topic,
+    )
+    scopes = {}
+    landings = set()
+    category_scopes = set()
+    for row in rows:
+        if row.field not in RESOURCE_FIELDS_BY_TRACK.get(row.track, ()) or not row.title.strip():
+            continue
+        scope = f"/resources/{row.track}/{row.field}"
+        landings.update(("/resources", f"/resources/{row.track}", scope))
+        if row.resource_kind == "past_exam":
+            landings.add(f"{scope}/past-exams")
+        scopes[row.id] = (row.track, row.field)
+        if row.category_id:
+            category_scopes.add((row.category_id, row.track, row.field))
+        # A book or past exam can have real bibliographic details without a synopsis.
+        details = (row.author, row.publisher, row.isbn, row.edition, row.stage, row.topic)
+        if row.robots_index and (row.has_description or row.year or row.publication_year
+                                 or any((value or "").strip() for value in details)):
+            modified = max(row.updated_at, row.modified) if row.modified else row.updated_at
+            add(resource_item_path(row.track, row.field, row.slug), modified, row.canonical_path)
+    for path in landings:
+        add(path)
+
+    links = models.LearningResourceCategory
+    assignments = _public_resource_query(db).join(links, links.resource_id == model.id).with_entities(
+        links.resource_id, links.category_id,
+    )
+    for resource_id, category_id in assignments:
+        if resource_id in scopes:
+            category_scopes.add((category_id, *scopes[resource_id]))
+    categories = {c.id: c for c in db.query(models.ResourceCategory).filter_by(status="active")}
+    for category_id, track, field in category_scopes:
+        category = categories.get(category_id)
+        if not category or not category.robots_index or not category.description.strip() or not category.title.strip():
+            continue
+        chain = []
+        seen = set()
+        current = category
+        while current and current.id not in seen:
+            if current.track_scope not in (None, track) or current.field_scope not in (None, field):
+                break
+            chain.append(current.slug)
+            seen.add(current.id)
+            if current.parent_id is None:
+                path = f"/resources/{track}/{field}/categories/" + "/".join(reversed(chain))
+                add(path, category.updated_at, category.canonical_path)
+                break
+            current = categories.get(current.parent_id)
+
+
+@app.get("/sitemap")
+def public_sitemap(response: Response, db: Session = Depends(get_db)):
+    """Minimal public paths for Next.js. The frontend owns static routes and the trusted origin."""
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    redirects = {path for (path,) in db.query(models.UrlRedirect.source_path)}
+    items = []
+    overrides = []
+
+    def add(path, modified=None, canonical=None):
+        if path not in redirects and (not canonical or canonical == path) and is_allowed_public_route_path(path):
+            items.append({"url": path, "last_modified": _article_timestamp(modified)})
+
+    for page in db.query(models.SitePage).filter_by(status="published"):
+        path = page_path_for_slug(page.slug)
+        eligible = bool(page.robots_index and page.title.strip() and has_page_content(page.content, page.sections)
+                        and (not page.canonical_path or page.canonical_path == path))
+        if path.startswith("/pages/"):
+            if eligible:
+                add(path, page.updated_at)
+        else:
+            # Even a noindex override must suppress its static fallback.
+            overrides.append({"url": path, "indexable": eligible, "last_modified": _article_timestamp(page.updated_at)})
+
+    for model, prefix, condition in (
+        (models.Article, "/blog", models.Article.status == "published"),
+        (models.Exam, "/exams", models.Exam.status.in_(PUBLIC_EXAM_STATUSES)),
+    ):
+        query = db.query(model.slug, model.robots_index, model.updated_at, model.canonical_path).filter(
+            condition, func.length(func.trim(model.title)) > 0,
+        )
+        if model is models.Article:
+            query = query.filter(func.length(func.trim(model.body)) > 0)
+        has_content = False
+        for row in query:
+            has_content = True
+            if row.robots_index:
+                add(f"{prefix}/{row.slug}", row.updated_at, row.canonical_path)
+        if has_content:
+            add(prefix)
+    _resource_sitemap(db, add)
+    return {"items": items, "overrides": overrides}
 
 
 def _category_dict(row, *, include_focus_terms: bool = False):

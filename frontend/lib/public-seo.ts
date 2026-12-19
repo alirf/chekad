@@ -69,3 +69,19 @@ export function isRootCanonicalPath(pathname: string): boolean {
     /^[1-9][0-9]*$/.test(segments[2]);
   return PUBLIC_STATIC_PATHS.has(pathname) || isPersonDetail;
 }
+
+// Match whole segments only. /mentor is private, /mentorship is public.
+export const PORTAL_PATHS = ["/dashboard", "/admin", "/mentor", "/teacher"];
+export function isPrivatePath(pathname: string): boolean {
+  return ["/login", "/register", "/verify", ...PORTAL_PATHS].some(
+    (path) => pathname === path || pathname.startsWith(path + "/"),
+  );
+}
+
+export function indexingHeader(url: URL): string | undefined {
+  if (isPrivatePath(url.pathname)) return "noindex, nofollow, noarchive";
+  // A filtered, searched, sorted or paginated view is never a separate landing page.
+  if (isPublicCanonicalPath(url.pathname) && [...url.searchParams.keys()].some((key) => key !== "_rsc")) {
+    return "noindex, follow";
+  }
+}

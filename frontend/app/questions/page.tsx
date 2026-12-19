@@ -2,6 +2,7 @@ import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  MIN_INDEXABLE_QUESTIONS,
   difficultyLabel,
   fieldLabel,
   getPublicQuestions,
@@ -23,7 +24,7 @@ export async function generateMetadata({
   const params = await searchParams;
   const filters = parseQuestionFilters(params);
   const result = await getPublicQuestions(filters);
-  const indexableArchive = !hasQuestionFilters(filters, true) && result.total >= 3;
+  const indexableArchive = !hasQuestionFilters(filters, true) && result.total >= MIN_INDEXABLE_QUESTIONS;
   return {
     title: "بانک سؤال چکاد | پرسش‌های آموزشی",
     description: "بانک سؤال آموزشی چکاد با تفکیک مسیر، رشته، درس، مبحث و سطح دشواری؛ فقط سؤال‌های دارای مجوز انتشار نمایش داده می‌شوند.",

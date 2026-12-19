@@ -23,7 +23,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const title = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS].fields.find((item) => item.value === field)?.title || "منابع آموزشی";
   const [page, cmsPage] = await Promise.all([
     getResourcePage({ track, field, page: 1, pageSize: 1 }),
-    getCmsPage(`resources-${track}-${field}`).catch(() => null),
+    getCmsPage(`resources-${track}-${field.replaceAll("_", "-")}`).catch(() => null),
   ]);
   const canIndex = !filtered && page.pagination.total > 0 && cmsPage?.robots_index !== false;
   return buildContentMetadata({
@@ -64,7 +64,7 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
     getResourceTopics(track, field),
     getResourcePage({ track, field, q, resourceKind, year, stage, topicId, level, audience, round, language, author, publisher, examOrganization, page: pageNumber, pageSize: 20 }),
     getResourcePage({ track, field, resourceKind: "past_exam", page: 1, pageSize: 1 }),
-    getCmsPage(`resources-${track}-${field}`).catch(() => null),
+    getCmsPage(`resources-${track}-${field.replaceAll("_", "-")}`).catch(() => null),
   ]);
   const roots = categories.filter((category) => category.parent_id === null);
   const query = new URLSearchParams();
