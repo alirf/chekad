@@ -990,7 +990,7 @@ try {
     const response = await fetch(base + pathname, { redirect: "manual" });
     assert.equal(response.status, 200, `Internal crawl reached a non-200 destination: ${pathname}`);
     const html = await response.text();
-    const anchors = [...html.matchAll(/<a\\b[^>]*\\bhref=(["'])(.*?)\\1/gi)];
+    const anchors = [...html.matchAll(/<a\b[^>]*\bhref=(["'])(.*?)\1/gi)];
     for (const anchor of anchors) {
       const rawHref = anchor[2].replace(/&amp;/g, "&");
       let target;
@@ -1000,7 +1000,7 @@ try {
         continue;
       }
       if (target.origin !== base || target.search) continue;
-      const targetPath = target.pathname.replace(/\\/+$/, "") || "/";
+      const targetPath = target.pathname.replace(/\/+$/, "") || "/";
       if (!crawledPaths.has(targetPath) && canLeadToIndexablePage(targetPath)) {
         crawlQueue.push(targetPath);
       }
