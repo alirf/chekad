@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
-import { Breadcrumbs } from "../../components/site-ui";
+import { PageBreadcrumbs } from "../../components/structured-data";
 import { EditorialList, type EditorialItem } from "../../components/editorial-list";
 import "./exams.css";
 
@@ -105,12 +105,12 @@ function ExamArtwork() {
 export default async function ExamsPage() {
   const exams = await getPublicExams();
   return (
-    <CmsPageOverride slug="exams">
+    <CmsPageOverride pathname="/exams" slug="exams">
       <main id="main-content" className="exams-page">
         <section className="exams-hero">
           <div className="exams-hero-pattern" aria-hidden="true" />
           <div className="container">
-            <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "آزمون‌ها" }]} />
+            <PageBreadcrumbs pathname="/exams" kind="collection" items={[{ href: "/", label: "خانه" }, { label: "آزمون‌ها" }]} />
             <div className="exams-hero-layout">
               <div className="exams-hero-copy">
                 <span className="exams-kicker"><i /> مرکز آزمون‌های المپیاد چکاد</span>

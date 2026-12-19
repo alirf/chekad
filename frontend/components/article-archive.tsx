@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Breadcrumbs } from "./site-ui";
 
+export const articleArchiveBreadcrumbs = [{ href: "/", label: "خانه" }, { label: "مجله چکاد" }];
+
 type ArticleSummary = {
   slug: string; title: string; excerpt: string; category: string;
   track?: "olympiad" | "konkur" | null; field?: string | null;
@@ -121,7 +123,7 @@ export async function ArticleArchive({ searchParams }: { searchParams: Promise<S
   return (
     <section className="blog-articles-section blog-archive-section" id="articles">
       <div className="container">
-        <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "مجله چکاد" }]} />
+        <Breadcrumbs items={articleArchiveBreadcrumbs} />
         <header className="blog-section-heading">
           <div><span className="blog-eyebrow">THE JOURNAL</span><h2>مطالب منتشرشده</h2></div>
           <p>مقاله‌های منتشرشده را بر اساس دسته، مسیر آموزشی یا عبارت دلخواه پیدا کن.</p>

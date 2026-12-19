@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumbs } from "../../../../../../components/site-ui";
+import { PageBreadcrumbs } from "../../../../../../components/structured-data";
 import { buildContentMetadata } from "../../../../../../lib/content-seo";
 import { getResourceCategories, getResourcePage, getResourceTopics, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
 import { isValidResourceTrackField } from "../../../../../../lib/routes";
@@ -93,7 +93,8 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
   const querySuffix = query.toString() ? `&${query.toString()}` : "";
   return (
     <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
-      <Breadcrumbs items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackTitle }, { href: `/resources/${track}/${field}`, label: fieldTitle }, ...crumbs]} />
+      <PageBreadcrumbs pathname={`/resources/${track}/${field}/categories/${categoryPath.join("/")}`}
+        kind="collection" record={category} description={category.description} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackTitle }, { href: `/resources/${track}/${field}`, label: fieldTitle }, ...crumbs]} />
       <h1 className="section-heading">{category.title}</h1>
       {category.description && <p className="mb-7 leading-8 text-slate-600">{category.description}</p>}
       <form method="get" className="mb-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">

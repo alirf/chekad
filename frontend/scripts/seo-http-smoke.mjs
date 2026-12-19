@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
+import { assertGraph, assertNoGraph } from "./structured-data-contract.mjs";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 
 const appPort = 3187;
+const origin = "https://chekad-ci.test-domain.org";
+const cover = "/api/content/media/" + "a".repeat(32) + ".webp";
+const unavailable = "/api/content/media/" + "b".repeat(32) + ".jpg";
+const wrongType = "/api/content/media/" + "c".repeat(32) + ".png";
+const imageMetadata = { width: 1200, height: 675, variants: [] };
 const article = {
   slug: "known-article",
   title: "Published fixture article",
@@ -38,6 +44,7 @@ const secondArticle = {
   og_title: "Second Article OG fixture title",
   og_description: "Second Article OG fixture description",
   og_image_url: null, og_image_alt: null,
+  cover_image_url: cover, media_assets: { [cover]: imageMetadata },
 };
 const archivePageTwoArticle = {
   slug: "page-two-article", title: "Page two archive fixture",
@@ -87,6 +94,10 @@ const draftPage = {
   robots_follow: true,
 };
 let aboutOverrideMode = "published";
+let showOverrides = true;
+const scriptText = "Fixture </script><script>window.unexpected = true</script> & \u2028 \u2029 end";
+let articleOverrides = {};
+let bookOverrides = {};
 let peopleServiceUnavailable = false;
 const cmsOverrideFixtures = {
   about: { pathname: "/about", title: "CMS-managed About title" },
@@ -267,6 +278,15 @@ const contentServer = createServer((request, response) => {
   const pathname = requestUrl.pathname;
   response.setHeader("content-type", "application/json; charset=utf-8");
 
+  if (pathname === wrongType.slice("/api/content".length)) {
+    response.writeHead(200, { "content-type": "text/html" }).end("Fixture");
+    return;
+  }
+  if (pathname === cover.slice("/api/content".length)) {
+    assert.equal(request.headers.cookie, undefined);
+    response.writeHead(206, { "content-type": "image/webp" }).end("R");
+    return;
+  }
   if (pathname === "/articles") {
     if (requestUrl.searchParams.get("archive") === "true") {
       const offset = Number(requestUrl.searchParams.get("offset") || "0");
@@ -295,6 +315,13 @@ const contentServer = createServer((request, response) => {
       category: secondArticle.category, cover_image_url: secondArticle.cover_image_url,
       cover_image_alt: secondArticle.cover_image_alt, published_at: secondArticle.published_at,
     }]));
+    return;
+  }
+  if (pathname === "/articles/schema-check") {
+    response.writeHead(200).end(JSON.stringify({
+      ...secondArticle, slug: "schema-check", title: scriptText, canonical_path: "/blog/schema-check",
+      focus_terms: ["PRIVATE_SENTINEL"], ...articleOverrides,
+    }));
     return;
   }
   if (pathname === "/articles/second-article") {
@@ -349,7 +376,7 @@ const contentServer = createServer((request, response) => {
   if (pathname.startsWith("/pages/")) {
     const slug = decodeURIComponent(pathname.slice("/pages/".length));
     const fixture = cmsOverrideFixtures[slug];
-    if (fixture) {
+    if (fixture && showOverrides) {
       if (slug === "about" && aboutOverrideMode === "missing") {
         response.writeHead(404).end(JSON.stringify({ detail: "page not found" }));
         return;
@@ -379,7 +406,10 @@ const contentServer = createServer((request, response) => {
   }
 
   if (pathname === "/exams/known-exam") {
-    response.writeHead(200).end(JSON.stringify(exam));
+    response.writeHead(200).end(JSON.stringify({
+      ...exam, published_at: "2026-01-02T03:30:00+03:30", updated_at: "2026-01-03T00:00:00Z",
+      correct_answer: "PRIVATE_SENTINEL", attempts: [{ email: "PRIVATE_SENTINEL" }],
+    }));
     return;
   }
   if (pathname === "/exams/draft-exam" || pathname.startsWith("/exams/")) {
@@ -452,7 +482,9 @@ const contentServer = createServer((request, response) => {
     return;
   }
   if (pathname === "/questions/known-question") {
-    response.writeHead(200).end(JSON.stringify(question));
+    response.writeHead(200).end(JSON.stringify({
+      ...question, correct_answer: "PRIVATE_SENTINEL", permission_note: "PRIVATE_SENTINEL",
+    }));
     return;
   }
   if (pathname === "/question-sets") {
@@ -462,15 +494,43 @@ const contentServer = createServer((request, response) => {
     return;
   }
   if (pathname === "/question-sets/known-set") {
-    response.writeHead(200).end(JSON.stringify(questionSet));
+    response.writeHead(200).end(JSON.stringify(requestUrl.searchParams.get("page") === "2" ? {
+      ...questionSet, questions: [relatedQuestion], pagination: { page: 2, page_size: 20, total: 21, pages: 2 },
+    } : questionSet));
+    return;
+  }
+  if (pathname === "/resource-categories") {
+    response.writeHead(200).end(JSON.stringify([
+      { id: 1, slug: "primary", parent_id: null, title: "Parent", status: "active", description: "Parent description" },
+      { id: 2, slug: "nested", parent_id: 1, title: "Child", status: "active", description: "Nested description" },
+    ]));
+    return;
+  }
+  if (pathname === "/resource-topics") {
+    response.writeHead(200).end("[]");
     return;
   }
   if (pathname === "/resources") {
+    if (requestUrl.searchParams.has("page")) {
+      response.writeHead(200).end(JSON.stringify({ items: [], pagination: { page: 1, page_size: 20, total: 0, pages: 0 } }));
+      return;
+    }
     response.writeHead(200).end(JSON.stringify([{
       slug: "known-resource", title: "Published fixture resource", description: "Fixture resource description.",
       track: "olympiad", field: "physics", resource_type: "pdf", author: "Fixture Author",
       download_url: "/api/content/resources/known-resource/download",
     }]));
+    return;
+  }
+  if (pathname === "/resources/konkur/humanities/items/known-book") {
+    response.writeHead(200).end(JSON.stringify({
+      id: 52, slug: "known-book", title: "Book fixture", description: "Visible book description",
+      track: "konkur", field: "humanities", resource_kind: "book", resource_type: "book",
+      author: "Book author", publisher: "Book publisher", translator: "Book translator", language: "fa",
+      edition: "2", page_count: 81, isbn: "978-0-306-40615-7", category_id: 2,
+      publication_year: 1500, status: "published", access_level: "public", permission_note: "PRIVATE_SENTINEL",
+      ...bookOverrides,
+    }));
     return;
   }
   if (pathname === "/resources/olympiad/physics/items/known-resource") {
@@ -514,7 +574,7 @@ const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start"
     ...process.env,
     NODE_ENV: "production",
     APP_ENV: "production",
-    PUBLIC_SITE_ORIGIN: "https://chekad-ci.test-domain.org",
+    PUBLIC_SITE_ORIGIN: origin,
     CONTENT_INTERNAL_URL: `http://127.0.0.1:${contentAddress.port}`,
     PEOPLE_INTERNAL_URL: `http://127.0.0.1:${peopleAddress.port}`,
     NEXT_TELEMETRY_DISABLED: "1",
@@ -540,13 +600,12 @@ async function waitForNext() {
 function assertCanonical(html, pathname) {
   const canonicalLinks = html.match(/<link rel="canonical"[^>]*>/g) || [];
   assert.equal(canonicalLinks.length, 1, `Expected exactly one canonical link for ${pathname}`);
-  const expectedCanonical = pathname === "/"
-    ? "https://chekad-ci.test-domain.org"
-    : `https://chekad-ci.test-domain.org${pathname}`;
+  const expectedCanonical = pathname === "/" ? origin : origin + pathname;
   assert.equal(
     canonicalLinks[0],
     `<link rel="canonical" href="${expectedCanonical}"/>`,
   );
+  return assertGraph(html, expectedCanonical);
 }
 
 try {
@@ -561,6 +620,7 @@ try {
     const response = await fetch(base + path, { redirect: "manual" });
     assert.equal(response.status, 404, `${path} must return an actual HTTP 404`);
     const missingHtml = await response.text();
+    assertNoGraph(missingHtml);
     assert.match(missingHtml, /name="robots" content="noindex"/);
     assert.match(missingHtml, /این صفحه پیدا نشد/);
     assert.match(missingHtml, /بازگشت به صفحه اصلی/);
@@ -584,16 +644,10 @@ try {
   assert.match(articleHtml, /property="article:modified_time" content="2026-02-03T00:00:00Z"/);
   assert.ok(articleHtml.includes('alt="Article cover alternative"'));
   assert.match(articleHtml, /content="index, nofollow"/);
-  assertCanonical(articleHtml, "/blog/known-article");
-  assert.ok(articleHtml.includes("نویسنده: <span>Verified Fixture Author</span>"));
+  const { entity: structured } = assertCanonical(articleHtml, "/blog/known-article");
+  assert.ok(articleHtml.includes('نویسنده: <span id="author">Verified Fixture Author</span>'));
   assert.match(articleHtml, /مطالب مرتبط/);
   assert.equal((articleHtml.match(/<h1/g) || []).length, 1);
-  const structuredTag = '<script type="application/ld+json">';
-  const structuredStart = articleHtml.indexOf(structuredTag);
-  assert.notEqual(structuredStart, -1, "Article detail must include JSON-LD BlogPosting");
-  const jsonStart = articleHtml.indexOf(">", structuredStart) + 1;
-  const jsonEnd = articleHtml.indexOf("</script>", jsonStart);
-  const structured = JSON.parse(articleHtml.slice(jsonStart, jsonEnd));
   assert.equal(structured["@type"], "BlogPosting");
   assert.equal(structured.headline, article.title);
   assert.equal(structured.datePublished, new Date(article.published_at).toISOString());
@@ -608,7 +662,40 @@ try {
   assert.match(secondArticleHtml, /Second Article SEO fixture title/);
   assert.match(secondArticleHtml, /Second Article SEO fixture description/);
   assert.doesNotMatch(secondArticleHtml, /Verified Fixture Author/);
-  assertCanonical(secondArticleHtml, "/blog/second-article");
+  // A malformed graph or broken reference must fail even when the visible page is intact.
+  assert.throws(() => assertGraph(articleHtml.replace('{"@context":', '{"@context"'), origin + "/blog/known-article"), SyntaxError);
+  assert.throws(() => assertGraph(articleHtml.replace('"publisher":{"@id":"' + origin + '#organization"', '"publisher":{"@id":"#missing"'), origin + "/blog/known-article"), /Dangling reference/);
+  const second = assertCanonical(secondArticleHtml, "/blog/second-article");
+  assert.equal(second.entity.image, origin + cover);
+  assert.equal(second.entity.author, undefined);
+  assert.equal(structured.image, undefined, "Unverified external or social-only image");
+  assert.notEqual(second.entity["@id"], structured["@id"]);
+
+  // Only test records are changed. The emitted graph must follow edits immediately.
+  for (const patch of [
+    { cover_image_url: wrongType, media_assets: { [wrongType]: imageMetadata } },
+    { cover_image_url: unavailable, media_assets: { [unavailable]: imageMetadata } },
+    { cover_image_url: cover, media_assets: {} },
+    { cover_image_url: cover, media_assets: { [cover]: { ...imageMetadata, is_decorative: true } } },
+    { cover_image_url: "/api/content/admin/media/1/preview" },
+    { cover_image_url: cover + "?token=PRIVATE_SENTINEL" },
+  ]) {
+    articleOverrides = { ...patch, published_at: "2025-02-29T04:30:00Z", updated_at: "2026-03-04T12:00:00" };
+    const html = await (await fetch(base + "/blog/schema-check")).text();
+    const { entity } = assertCanonical(html, "/blog/schema-check");
+    assert.equal(entity.headline, scriptText);
+    assert.doesNotMatch(html, /<script>window\.unexpected/);
+    assert.equal(entity.datePublished, undefined);
+    assert.equal(entity.dateModified, undefined);
+    assert.equal(entity.image, undefined);
+  }
+  articleOverrides = { published_at: "2024-02-29T04:30:00+03:30", updated_at: "2023-02-28T04:30:00Z" };
+  const leap = assertCanonical(await (await fetch(base + "/blog/schema-check")).text(), "/blog/schema-check");
+  assert.equal(leap.entity.datePublished, "2024-02-29T01:00:00.000Z");
+  assert.equal(leap.entity.dateModified, undefined);
+  articleOverrides = { status: "draft" };
+  assertNoGraph(await (await fetch(base + "/blog/schema-check")).text());
+  articleOverrides = {};
 
   const archiveResponse = await fetch(base + "/blog");
   assert.equal(archiveResponse.status, 200);
@@ -626,7 +713,7 @@ try {
     "The article archive must render exactly once in the HTML document.",
   );
   assert.ok(archiveHtml.includes('href="/blog/known-article"'));
-  assertCanonical(archiveHtml, "/blog");
+  assert.equal(assertCanonical(archiveHtml, "/blog").page["@type"], "CollectionPage");
 
   const filteredArchive = await fetch(base + "/blog?q=mechanics", { redirect: "manual" });
   assert.equal(filteredArchive.status, 200);
@@ -646,6 +733,7 @@ try {
   const publicDraft = await fetch(base + "/pages/draft-only", { redirect: "manual" });
   assert.equal(publicDraft.status, 404, "Draft CMS pages must stay unavailable through public routes");
   const publicDraftHtml = await publicDraft.text();
+  assertNoGraph(publicDraftHtml);
   assert.doesNotMatch(publicDraftHtml, /Draft-only CMS fixture|Server-rendered draft preview content/);
 
   const anonymousPreview = await fetch(base + "/admin/content/preview/draft-only", { redirect: "manual" });
@@ -665,6 +753,7 @@ try {
   });
   assert.equal(authorizedPreview.status, 200);
   const previewHtml = await authorizedPreview.text();
+  assertNoGraph(previewHtml);
   assert.match(previewHtml, /Draft-only CMS fixture/);
   assert.match(previewHtml, /Rendered draft section body/);
   assert.match(previewHtml, /alt="Draft preview image alternative"/);
@@ -692,6 +781,7 @@ try {
   assert.equal(lifecycleUpdated.status, 200);
   const lifecycleUpdatedHtml = await lifecycleUpdated.text();
   assert.match(lifecycleUpdatedHtml, /CMS lifecycle updated title/);
+  assert.equal(assertCanonical(lifecycleUpdatedHtml, "/pages/lifecycle-page").page.name, lifecycleTitle);
   assert.match(lifecycleUpdatedHtml, /CMS lifecycle updated SEO title/);
   assert.doesNotMatch(lifecycleUpdatedHtml, /CMS lifecycle initial title/);
 
@@ -699,6 +789,7 @@ try {
   const lifecycleUnpublished = await fetch(base + "/pages/lifecycle-page", { redirect: "manual" });
   assert.equal(lifecycleUnpublished.status, 404);
   const lifecycleUnpublishedHtml = await lifecycleUnpublished.text();
+  assertNoGraph(lifecycleUnpublishedHtml);
   assert.doesNotMatch(lifecycleUnpublishedHtml, /CMS lifecycle updated title/);
   assert.match(lifecycleUnpublishedHtml, /name="robots" content="noindex"/);
 
@@ -728,7 +819,7 @@ try {
   assert.match(pageHtml, /property="og:title" content="CMS OG fixture title"/);
   assert.match(pageHtml, /content="noindex, follow"/);
   assert.ok(pageHtml.includes("chekad-logo.svg"));
-  assertCanonical(pageHtml, "/pages/known-page");
+  assert.equal(assertCanonical(pageHtml, "/pages/known-page").page["@type"], "WebPage");
   assert.equal((pageHtml.match(/<h1(?:\s|>)/g) || []).length, 1);
   assert.match(pageHtml, /id="main-content"/);
 
@@ -743,7 +834,9 @@ try {
     assert.ok(html.includes('content="index, follow"'));
     assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, `CMS route ${fixture.pathname} must have exactly one H1`);
     assert.match(html, /id="main-content"/);
-    assertCanonical(html, fixture.pathname);
+    const cms = assertCanonical(html, fixture.pathname);
+    assert.equal(cms.page.name, fixture.title);
+    assert.equal(cms.breadcrumbs, undefined, "A CMS override has no static fallback navigation");
   }
 
   aboutOverrideMode = "missing";
@@ -760,6 +853,15 @@ try {
   assert.doesNotMatch(failedOverrideHtml, /CMS-managed About title|CMS about SEO title/);
   aboutOverrideMode = "published";
 
+  showOverrides = false;
+  for (const { pathname } of Object.values(cmsOverrideFixtures)) {
+    const response = await fetch(base + pathname);
+    assert.equal(response.status, 200);
+    const fallback = assertCanonical(await response.text(), pathname);
+    assert.equal(fallback.page["@type"], pathname === "/mentorship" ? "CollectionPage" : "WebPage");
+    assert.equal(Boolean(fallback.breadcrumbs), pathname !== "/");
+  }
+  showOverrides = true;
   const mentorshipDirectoryResponse = await fetch(base + "/mentorship");
   assert.equal(mentorshipDirectoryResponse.status, 200);
   const mentorshipDirectoryHtml = await mentorshipDirectoryResponse.text();
@@ -825,7 +927,9 @@ try {
   assert.match(tutorHtml, /آشنایی با مسیر/);
   assert.ok(tutorHtml.includes('href="/olympiads/physics"'));
   assert.doesNotMatch(tutorHtml, /در حال دریافت پروفایل مدرس/);
-  assertCanonical(tutorHtml, "/tutoring/42");
+  const tutor = assertCanonical(tutorHtml, "/tutoring/42");
+  assert.equal(tutor.page["@type"], "ProfilePage");
+  assert.equal(tutor.entity["@type"], "Person");
 
   const fallbackTutorResponse = await fetch(base + "/tutoring/47");
   assert.equal(fallbackTutorResponse.status, 200);
@@ -862,7 +966,9 @@ try {
   assert.match(mentorHtml, /آشنایی با مسیر/);
   assert.ok(mentorHtml.includes('href="/olympiads/physics"'), "a mentor's declared physics track must link to the physics specialty page even when field is unset");
   assert.match(mentorHtml, /<dl class="grid gap-4/);
-  assertCanonical(mentorHtml, "/mentorship/43");
+  const mentor = assertCanonical(mentorHtml, "/mentorship/43");
+  assert.equal(mentor.page["@type"], "ProfilePage");
+  assert.equal(mentor.entity["@type"], "Person");
 
   const fallbackMentorResponse = await fetch(base + "/mentorship/47");
   assert.equal(fallbackMentorResponse.status, 200);
@@ -885,7 +991,7 @@ try {
   assert.equal(questionsArchiveResponse.status, 200);
   const questionsArchiveHtml = await questionsArchiveResponse.text();
   assert.match(questionsArchiveHtml, /Published fixture question/);
-  assertCanonical(questionsArchiveHtml, "/questions");
+  assert.equal(assertCanonical(questionsArchiveHtml, "/questions").page["@type"], "CollectionPage");
 
   const filteredQuestionsResponse = await fetch(base + "/questions?track=olympiad&field=physics");
   assert.equal(filteredQuestionsResponse.status, 200);
@@ -897,7 +1003,7 @@ try {
   assert.equal(questionSetsArchiveResponse.status, 200);
   const questionSetsArchiveHtml = await questionSetsArchiveResponse.text();
   assert.match(questionSetsArchiveHtml, /Published fixture question set/);
-  assertCanonical(questionSetsArchiveHtml, "/question-sets");
+  assert.equal(assertCanonical(questionSetsArchiveHtml, "/question-sets").page["@type"], "CollectionPage");
 
   const questionResponse = await fetch(base + "/questions/known-question");
   assert.equal(questionResponse.status, 200);
@@ -917,7 +1023,10 @@ try {
   assert.doesNotMatch(questionHtml, /"acceptedAnswer"/, "question structured data must not expose an answer key");
   assert.match(questionHtml, /Related fixture question/);
   assert.match(questionHtml, /property="og:title" content="Question OG fixture title"/);
-  assertCanonical(questionHtml, "/questions/known-question");
+  const questionGraph = assertCanonical(questionHtml, "/questions/known-question");
+  assert.equal(questionGraph.entity["@type"], "Question");
+  assert.match(questionGraph.entity.text, /Server-rendered question prompt/);
+  assert.doesNotMatch(JSON.stringify(questionGraph), /Released fixture solution|Option A|Option B/);
 
   const missingQuestion = await fetch(base + "/questions/unknown-question", { redirect: "manual" });
   assert.equal(missingQuestion.status, 404);
@@ -931,7 +1040,13 @@ try {
   assert.match(setHtml, /Question set SEO fixture title/);
   assert.match(setHtml, /"@type":"CollectionPage"/);
   assert.match(setHtml, /"@type":"ItemList"/);
-  assertCanonical(setHtml, "/question-sets/known-set");
+  const setGraph = assertCanonical(setHtml, "/question-sets/known-set");
+  assert.equal(setGraph.page["@type"], "CollectionPage");
+  assert.equal(setGraph.entity["@type"], "ItemList");
+  assert.equal(setGraph.entity.itemListElement[0].url, questionGraph.page.url);
+  const setPageTwo = assertCanonical(await (await fetch(base + "/question-sets/known-set?page=2")).text(), "/question-sets/known-set");
+  assert.equal(setPageTwo.entity.itemListElement[0].position, 21);
+  assert.equal(setPageTwo.entity.itemListElement[0].url, origin + "/questions/related-question");
 
   const resourceResponse = await fetch(base + "/resources/olympiad/physics/items/known-resource");
   assert.equal(resourceResponse.status, 200);
@@ -940,7 +1055,9 @@ try {
   assert.match(resourceHtml, /Server-rendered resource description/);
   assert.match(resourceHtml, /Resource SEO fixture title/);
   assert.match(resourceHtml, /دریافت فایل PDF/);
-  assertCanonical(resourceHtml, "/resources/olympiad/physics/items/known-resource");
+  const pdf = assertCanonical(resourceHtml, "/resources/olympiad/physics/items/known-resource");
+  assert.equal(pdf.entity["@type"], "LearningResource");
+  assert.equal(pdf.entity.learningResourceType, "فایل PDF");
 
   const missingResource = await fetch(base + "/resources/olympiad/physics/items/missing-resource", { redirect: "manual" });
   assert.equal(missingResource.status, 404);
@@ -949,6 +1066,7 @@ try {
   const privateDashboardResponse = await fetch(base + "/dashboard/exams");
   assert.equal(privateDashboardResponse.status, 200);
   const privateDashboardHtml = await privateDashboardResponse.text();
+  assertNoGraph(privateDashboardHtml);
   assert.match(privateDashboardHtml, /name="robots" content="noindex,\s*nofollow"/i);
 
   const examsArchiveResponse = await fetch(base + "/exams");
@@ -957,7 +1075,7 @@ try {
   assert.match(examsArchiveHtml, /Published fixture exam/, "the public exam archive must include published API data in initial HTML");
   assert.match(examsArchiveHtml, /المپیاد فیزیک/);
   assert.match(examsArchiveHtml, /مشاهده جزئیات/);
-  assertCanonical(examsArchiveHtml, "/exams");
+  assert.equal(assertCanonical(examsArchiveHtml, "/exams").page["@type"], "CollectionPage");
 
   const examResponse = await fetch(base + "/exams/known-exam");
   assert.equal(examResponse.status, 200);
@@ -969,11 +1087,17 @@ try {
   assert.ok(examHtml.includes('property="og:image" content="https://cdn.example.org/exam-cover.webp"'));
   assert.match(examHtml, /سال آزمون/);
   assert.doesNotMatch(examHtml, /correct_answer|results_published|registration_url|Attempt/);
-  assertCanonical(examHtml, "/exams/known-exam");
+  const examGraph = assertCanonical(examHtml, "/exams/known-exam");
+  assert.equal(examGraph.page["@type"], "WebPage");
+  assert.equal(examGraph.entity, undefined, "An exam information page is neither Event nor Quiz");
+  assert.equal(examGraph.page.datePublished, "2026-01-02T00:00:00.000Z");
+  assert.equal(examGraph.page.dateModified, "2026-01-03T00:00:00.000Z");
 
   const draftExam = await fetch(base + "/exams/draft-exam", { redirect: "manual" });
   assert.equal(draftExam.status, 404, "Draft exams must not have a public detail page");
-  assert.match(await draftExam.text(), /name="robots" content="noindex"/);
+  const draftHtml = await draftExam.text();
+  assert.match(draftHtml, /name="robots" content="noindex"/);
+  assertNoGraph(draftHtml);
 
   for (const path of ["/resources/physics", "/resources/computer"]) {
     const response = await fetch(base + path, { redirect: "manual" });
@@ -1008,12 +1132,57 @@ try {
   });
   assert.equal(unregisteredResponse.status, 404);
   const unregisteredHtml = await unregisteredResponse.text();
+  assertNoGraph(unregisteredHtml);
   assert.match(unregisteredHtml, /این صفحه پیدا نشد/);
   assert.match(unregisteredHtml, /name="robots" content="noindex"/);
   assert.doesNotMatch(unregisteredHtml, /<link rel="canonical"/);
   assert.doesNotMatch(unregisteredHtml, /attacker\\.example/);
 
-  process.stdout.write("SEO HTTP smoke tests passed: SSR article archive/detail, CMS preview isolation, people/question/resource SSR, question math/media and structured data, Sitemap eligibility, real 404s, pagination/filter noindex, tracking cleanup, and canonical metadata.\\n");
+  for (const path of ["/terms", "/mentorship/apply", "/resources", "/resources/konkur",
+    "/resources/konkur/humanities", "/resources/konkur/humanities/categories/primary/nested",
+    "/resources/olympiad/computer/past-exams", "/resources/konkur/mathematics", "/resources/konkur/experimental_sciences"]) {
+    const response = await fetch(base + path);
+    assert.equal(response.status, 200, path);
+    const { page: graphPage } = assertCanonical(await response.text(), path);
+    assert.equal(graphPage["@type"], path.startsWith("/resources") ? "CollectionPage" : "WebPage");
+  }
+  const bookPath = "/resources/konkur/humanities/items/known-book";
+  const book = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
+  assert.equal(book.entity["@type"], "Book");
+  assert.equal(book.entity.isbn, "9780306406157");
+  assert.equal(book.entity.numberOfPages, 81);
+  assert.equal(book.entity.author.name, "Book author");
+  assert.equal(book.entity.publisher.name, "Book publisher");
+  assert.equal(book.entity.datePublished, undefined, "A year is not a publication timestamp");
+  assert.deepEqual(book.breadcrumbs.itemListElement.map(item => item.name),
+    ["خانه", "مرکز منابع", "کنکور", "کنکور علوم انسانی", "Parent", "Child", "Book fixture"]);
+
+  for (const patch of [{ status: "draft" }, { access_level: "restricted" }, { publication_permission_status: "revoked" }]) {
+    bookOverrides = patch;
+    assertNoGraph(await (await fetch(base + bookPath)).text());
+  }
+  bookOverrides = { author: null, publisher: null, isbn: "9780306406158" };
+  const thinBook = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
+  assert.equal(thinBook.entity, undefined, "Insufficient bibliographic evidence must not produce a Book");
+  bookOverrides = { resource_type: "pdf", isbn: null, edition: null };
+  const legacyPdf = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
+  assert.equal(legacyPdf.entity["@type"], "LearningResource");
+  bookOverrides = { resource_kind: "past_exam", resource_type: "pdf" };
+  const pastExam = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
+  assert.equal(pastExam.entity["@type"], "LearningResource");
+  assert.equal(pastExam.entity.isbn, undefined);
+  bookOverrides = {};
+
+  for (const path of ["/login", "/register", "/verify", "/admin/login", "/mentor/login", "/teacher/login",
+    "/tutoring/99999", "/mentorship/99999", "/questions/missing", "/question-sets/missing", "/resources/konkur/physics"]) {
+    const result = await fetch(base + path, { redirect: "manual" });
+    assert.ok([200, 307, 404].includes(result.status), path);
+    assertNoGraph(await result.text());
+  }
+  const logo = await fetch(base + "/chekad-logo.svg");
+  assert.equal(logo.status, 200);
+  assert.match(logo.headers.get("content-type"), /image\/svg/);
+  process.stdout.write("SEO HTTP smoke tests passed: SSR article archive/detail, CMS preview isolation, people/question/resource SSR, question math/media and structured data, Sitemap eligibility, real 404s, pagination/filter noindex, tracking cleanup, and canonical metadata.\n");
 } finally {
   next.kill("SIGTERM");
   await new Promise((resolve) => {

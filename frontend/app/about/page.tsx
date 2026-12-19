@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getCmsPageMetadata } from "../../lib/cms-pages";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
-import { Breadcrumbs } from "../../components/site-ui";
+import { PageBreadcrumbs } from "../../components/structured-data";
 import "./about.css";
 
 const fallbackMetadata: Metadata = {
@@ -62,12 +62,12 @@ function AboutArtwork() {
 
 export default function AboutPage() {
   return (
-    <CmsPageOverride slug="about">
+    <CmsPageOverride pathname="/about" slug="about">
       <main id="main-content" className="about-page">
         <section className="about-hero">
           <div className="about-hero-pattern" aria-hidden="true" />
           <div className="container">
-            <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "درباره چکاد" }]} />
+            <PageBreadcrumbs pathname="/about" items={[{ href: "/", label: "خانه" }, { label: "درباره چکاد" }]} />
             <div className="about-hero-layout">
               <div className="about-hero-copy">
                 <span className="about-kicker"><i /> درباره چکاد</span>

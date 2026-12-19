@@ -1,3 +1,4 @@
+import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -61,6 +62,8 @@ export default async function TutoringPage() {
   const initialTutors = await fetchPublicTutors();
   return (
     <main id="main-content" className="tutors-page">
+      <StructuredData pathname="/tutoring" kind="collection" name="مدرسان"
+        breadcrumbs={[{ href: "/", label: "خانه" }, { label: "مدرسان" }]} />
       <section className="tutors-hero">
         <div className="tutors-hero-orbit tutors-orbit-one" aria-hidden="true" />
         <div className="tutors-hero-orbit tutors-orbit-two" aria-hidden="true" />

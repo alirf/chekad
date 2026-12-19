@@ -3,7 +3,7 @@ import type { MediaAssetMetadataMap } from "../../../../../../lib/media";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumbs } from "../../../../../../components/site-ui";
+import { PageBreadcrumbs } from "../../../../../../components/structured-data";
 import { buildContentMetadata, type SEORecord } from "../../../../../../lib/content-seo";
 import { getResourceCategories, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
 import { isValidContentSlug, isValidResourceTrackField } from "../../../../../../lib/routes";
@@ -117,10 +117,12 @@ export default async function ResourceDetailPage({
     past_exam: "آزمون سال‌های گذشته", past_exam_answer: "پاسخ‌نامه آزمون",
     solution: "راه‌حل تشریحی",
   };
+  const kindLabel = kindLabels[resource.resource_kind || resource.resource_type] || "منبع آموزشی";
   return (
     <main id="main-content" className="content-section">
       <div className="container content-narrow" dir="rtl">
-        <Breadcrumbs items={[
+        <PageBreadcrumbs pathname={`/resources/${track}/${field}/items/${slug}`} kind="resource"
+          record={resource} description={resource.description} kindLabel={kindLabel} items={[
           { href: "/", label: "خانه" },
           { href: "/resources", label: "مرکز منابع" },
           { href: `/resources/${track}`, label: trackTitle },
@@ -132,7 +134,7 @@ export default async function ResourceDetailPage({
           { label: resource.title },
         ]} />
         <article className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-9">
-          <p className="eyebrow">{kindLabels[resource.resource_kind || resource.resource_type] || "منبع آموزشی"} · {fieldTitle}</p>
+          <p className="eyebrow">{kindLabel} · {fieldTitle}</p>
           <h1 className="section-heading">{resource.title}</h1>
           {resource.cover_image_url ? <ResponsiveMediaImage src={resource.cover_image_url} media={resource.media_assets} alt={resource.cover_image_alt || undefined} fallbackAlt={resource.title} width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" className="mb-6 max-h-80 w-full rounded-2xl object-contain" fit="contain" /> : null}
           {resource.description ? <p className="whitespace-pre-line leading-8 text-slate-700">{resource.description}</p> : null}
@@ -140,9 +142,9 @@ export default async function ResourceDetailPage({
           {resource.topics?.length ? <div className="mt-4 flex flex-wrap gap-2">{resource.topics.map((topic) => <span key={topic.id} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">{topic.title}</span>)}</div> : null}
           {linkedCategories.length ? <div className="mt-4 flex flex-wrap items-center gap-2"><span className="text-xs text-slate-500">دسته‌بندی‌ها:</span>{linkedCategories.map((item) => <Link key={item.id} href={`/resources/${track}/${field}/categories/${categoryPathFor(item.id)}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700">{item.title}</Link>)}</div> : null}
           <dl className="mt-7 grid gap-3 sm:grid-cols-2">
-            {resource.author ? <div><dt className="text-xs text-slate-500">نویسنده</dt><dd className="mt-1 font-bold">{resource.author}</dd></div> : null}
-            {resource.translator ? <div><dt className="text-xs text-slate-500">مترجم</dt><dd className="mt-1 font-bold">{resource.translator}</dd></div> : null}
-            {resource.publisher ? <div><dt className="text-xs text-slate-500">ناشر</dt><dd className="mt-1 font-bold">{resource.publisher}</dd></div> : null}
+            {resource.author ? <div><dt className="text-xs text-slate-500">نویسنده</dt><dd id="author" className="mt-1 font-bold">{resource.author}</dd></div> : null}
+            {resource.translator ? <div><dt className="text-xs text-slate-500">مترجم</dt><dd id="translator" className="mt-1 font-bold">{resource.translator}</dd></div> : null}
+            {resource.publisher ? <div><dt className="text-xs text-slate-500">ناشر</dt><dd id="publisher" className="mt-1 font-bold">{resource.publisher}</dd></div> : null}
             {resource.edition ? <div><dt className="text-xs text-slate-500">ویرایش</dt><dd className="mt-1 font-bold">{resource.edition}</dd></div> : null}
             {resource.publication_year ? <div><dt className="text-xs text-slate-500">سال انتشار</dt><dd className="mt-1 font-bold">{resource.publication_year}</dd></div> : null}
             {resource.year ? <div><dt className="text-xs text-slate-500">سال آزمون / آرشیو</dt><dd className="mt-1 font-bold">{resource.year}</dd></div> : null}

@@ -4,10 +4,10 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Breadcrumbs } from "../../../components/site-ui";
+import { PageBreadcrumbs } from "../../../components/structured-data";
 import { MarkdownContent } from "../../../components/markdown-content";
 import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
-import { buildBlogPostingJsonLd, serializeJsonLd } from "../../../lib/article-structured-data";
+import { isoTimestamp } from "../../../lib/structured-data";
 import { isValidContentSlug } from "../../../lib/routes";
 import "../blog.css";
 
@@ -78,21 +78,17 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
   const article = await getArticle(slug);
   if (!article) notFound();
   const description = safeDescription(article);
-  const publishedLabel = displayDate(article.published_at);
-  const updatedLabel = displayDate(article.updated_at);
-  const publishedTimestamp = article.published_at ? new Date(article.published_at).getTime() : 0;
-  const updatedTimestamp = article.updated_at ? new Date(article.updated_at).getTime() : 0;
-  const wasUpdated = updatedTimestamp > publishedTimestamp;
+  const published = isoTimestamp(article.published_at);
+  const modified = isoTimestamp(article.updated_at);
+  const publishedLabel = displayDate(published);
+  const updatedLabel = displayDate(modified);
+  const wasUpdated = modified && (!published || modified > published);
   const taxonomy = taxonomyLabel(article);
-  const structuredData = buildBlogPostingJsonLd({
-    slug: article.slug, title: article.title, description, published_at: article.published_at,
-    updated_at: article.updated_at, cover_image_url: article.cover_image_url,
-    og_image_url: article.og_image_url, category: article.category, author_name: article.author_name,
-  });
   const related = await getRelatedArticles(slug);
   return (
     <main id="main-content" className="blog-article-page">
-      <div className="container"><Breadcrumbs items={[
+      <div className="container"><PageBreadcrumbs pathname={`/blog/${slug}`} kind="article"
+        name={article.title} record={article} description={description} items={[
         { href: "/", label: "خانه" }, { href: "/blog", label: "مجله" }, { label: article.title },
       ]} /></div>
       <article className="content-section blog-article-content">
@@ -104,7 +100,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
             {wasUpdated && updatedLabel && article.updated_at ? <time dateTime={article.updated_at}>به‌روزرسانی: {updatedLabel}</time> : null}
           </div>
           <h1>{article.title}</h1>
-          {article.author_name ? <p className="blog-article-byline">نویسنده: <span>{article.author_name}</span></p> : null}
+          {article.author_name ? <p className="blog-article-byline">نویسنده: <span id="author">{article.author_name}</span></p> : null}
           {description ? <p className="blog-article-lead">{description}</p> : null}
           {article.cover_image_url ? <ResponsiveMediaImage src={article.cover_image_url} media={article.media_assets} alt={article.cover_image_alt || undefined} fallbackAlt={article.title}
             width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority className="blog-detail-cover" /> : null}
@@ -124,7 +120,6 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
           </div>
         </section>
       ) : null}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />
     </main>
   );
 }

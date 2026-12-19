@@ -2,11 +2,9 @@ import { ResponsiveMediaImage } from "../../../components/responsive-media-image
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumbs } from "../../../components/site-ui";
+import { PageBreadcrumbs } from "../../../components/structured-data";
 import { MarkdownContent } from "../../../components/markdown-content";
 import { buildContentMetadata } from "../../../lib/content-seo";
-import { canonicalUrl } from "../../../lib/public-seo";
-import { serializeJsonLd } from "../../../lib/json-ld";
 import { isValidContentSlug } from "../../../lib/routes";
 import {
   difficultyLabel,
@@ -23,10 +21,7 @@ function currentPage(searchParams: QuestionSearchParams): number {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
 }
 
-function JsonLd({ value }: { value: Record<string, unknown> }) {
-  const serialized = serializeJsonLd(value);
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialized }} />;
-}export async function generateMetadata({
+export async function generateMetadata({
   params,
   searchParams,
 }: {
@@ -75,31 +70,11 @@ export default async function QuestionSetDetailPage({
   const setQuestions = set.questions || [];
   const pageHref = (nextPage: number) => "/question-sets/" + set.slug + "?page=" + nextPage;
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: set.title,
-    description: set.description,
-    inLanguage: "fa",
-    url: canonicalUrl(set.canonical_path || "/question-sets/" + set.slug),
-    mainEntity: {
-      "@type": "ItemList",
-      itemListOrder: "https://schema.org/ItemListOrderAscending",
-      numberOfItems: pagination?.total ?? setQuestions.length,
-      itemListElement: setQuestions.map((question, index) => ({
-        "@type": "ListItem",
-        position: (page - 1) * (pagination?.page_size || 20) + index + 1,
-        url: canonicalUrl("/questions/" + question.slug),
-        name: question.title,
-      })),
-    },
-  };
-
   return (
     <main id="main-content" className="content-section">
-      <JsonLd value={structuredData} />
       <div className="container content-narrow" dir="rtl">
-        <Breadcrumbs items={[
+        <PageBreadcrumbs pathname={`/question-sets/${slug}`} kind="set" record={set}
+          description={set.description} offset={(page - 1) * (pagination?.page_size || 20)} items={[
           { href: "/", label: "خانه" },
           { href: "/question-sets", label: "مجموعه سؤال‌ها" },
           { label: set.title },

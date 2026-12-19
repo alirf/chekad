@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buildContentMetadata } from "../../../lib/content-seo";
 import { fetchPublicMentorProfile } from "../../../lib/server-people";
-import { PersonStructuredData } from "../../../components/person-structured-data";
+import { StructuredData } from "../../../components/structured-data";
 
 export const dynamic = "force-dynamic";
 
@@ -103,7 +103,10 @@ export default async function MentorProfilePage({
 
   return (
     <>
-      <PersonStructuredData person={mentor} kind="mentor" />
+      <StructuredData pathname={`/mentorship/${mentorId}`} kind="profile" record={mentor}
+        name={name} description={mentor.bio} role="مشاور آموزشی"
+        topics={[...tracks, ...specialtyLinks.map(item => item.label), mentor.specialties || ""]}
+        breadcrumbs={[{ href: "/mentorship", label: "مشاوران" }, { label: name }]} />
       <main className="mx-auto min-h-screen w-full max-w-5xl px-4 py-12" dir="rtl">
       <nav aria-label="مسیر صفحه" className="mb-8 text-sm text-slate-500">
         <Link href="/mentorship" className="hover:text-blue-700">مشاوران</Link>

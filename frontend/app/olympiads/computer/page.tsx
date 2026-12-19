@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getCmsPageMetadata } from "../../../lib/cms-pages";
 import Link from "next/link";
 import { CmsPageOverride } from "../../../components/cms-page-override";
-import { Breadcrumbs } from "../../../components/site-ui";
+import { PageBreadcrumbs } from "../../../components/structured-data";
 import { RemotePeople } from "../../../components/remote-people";
 import "./computer.css";
 
@@ -72,12 +72,12 @@ function ComputerArtwork() {
 
 export default function ComputerOlympiadPage() {
   return (
-    <CmsPageOverride slug="olympiad-computer">
+    <CmsPageOverride pathname="/olympiads/computer" slug="olympiad-computer">
       <main id="main-content" className="computer-page">
         <section className="computer-hero">
           <div className="computer-hero-grid" aria-hidden="true" />
           <div className="container">
-            <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "المپیاد کامپیوتر" }]} />
+            <PageBreadcrumbs pathname="/olympiads/computer" items={[{ href: "/", label: "خانه" }, { label: "المپیاد کامپیوتر" }]} />
             <div className="computer-hero-layout">
               <div className="computer-hero-copy">
                 <span className="computer-kicker"><i /> مسیر المپیاد کامپیوتر</span>

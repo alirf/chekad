@@ -1,4 +1,6 @@
+import { StructuredData } from "../components/structured-data";
 import type { Metadata } from "next";
+import { SITE_BRAND_NAME } from "../lib/site-config";
 import { getCmsPageMetadata } from "../lib/cms-pages";
 import "./home-redesign.css";
 import Link from "next/link";
@@ -117,7 +119,8 @@ function BenefitIcon({ kind }: { kind: "target" | "people" | "progress" | "shiel
 
 export default function Home() {
   return (
-    <CmsPageOverride slug="home">
+    <CmsPageOverride pathname="/" slug="home">
+      <StructuredData pathname="/" name={SITE_BRAND_NAME} />
       <main id="main-content" className="home-page">
         <section className="home-hero">
           <div

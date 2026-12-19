@@ -1,3 +1,4 @@
+import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
 import { getCmsPage, getCmsPageMetadata } from "../../lib/cms-pages";
 import Link from "next/link";
@@ -118,6 +119,7 @@ export default async function MentorshipPage() {
   if (cmsPage) {
     return (
       <CmsPageRenderer page={cmsPage}>
+        <StructuredData pathname="/mentorship" kind="collection" record={cmsPage} name={cmsPage.title} description={cmsPage.description} />
         <MentorDirectorySection initialResult={initialResult} />
       </CmsPageRenderer>
     );
@@ -125,6 +127,8 @@ export default async function MentorshipPage() {
 
   return (
       <main id="main-content" className="mentorship-page">
+        <StructuredData pathname="/mentorship" kind="collection" name="مشاوران"
+          breadcrumbs={[{ href: "/", label: "خانه" }, { label: "مشاوران" }]} />
         <section className="mentorship-hero">
           <div className="mentorship-hero-grid" aria-hidden="true" />
           <div className="container">

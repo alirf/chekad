@@ -1,7 +1,7 @@
 import { ResponsiveMediaImage } from "./responsive-media-image";
 import Link from "next/link";
 import type { PublicPerson } from "../lib/api";
-import { PersonStructuredData } from "./person-structured-data";
+import { StructuredData } from "./structured-data";
 
 function lines(value?: string | null) {
   return (value || "").split(/[\n,;]+/).map((part) => part.trim()).filter(Boolean);
@@ -26,7 +26,9 @@ export function TutorProfile({ tutor }: { tutor: PublicPerson }) {
 
   return (
     <>
-      <PersonStructuredData person={tutor} kind="tutor" />
+      <StructuredData pathname={`/tutoring/${tutor.id}`} kind="profile" record={tutor}
+        name={name} description={tutor.bio} role="مدرس" topics={[...topics, tutor.specialties || ""]}
+        breadcrumbs={[{ href: "/", label: "خانه" }, { href: "/tutoring", label: "مدرسان" }, { label: name }]} />
       <main id="main-content" className="tutor-profile-page">
       <section className="tutor-profile-hero">
         <div className="tutor-profile-container">

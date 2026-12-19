@@ -2,11 +2,9 @@ import { ResponsiveMediaImage } from "../../../components/responsive-media-image
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumbs } from "../../../components/site-ui";
+import { PageBreadcrumbs } from "../../../components/structured-data";
 import { MarkdownContent } from "../../../components/markdown-content";
 import { buildContentMetadata } from "../../../lib/content-seo";
-import { canonicalUrl } from "../../../lib/public-seo";
-import { serializeJsonLd } from "../../../lib/json-ld";
 import { isValidContentSlug } from "../../../lib/routes";
 import {
   difficultyLabel,
@@ -18,33 +16,6 @@ import {
 } from "../../../lib/question-bank";
 
 export const dynamic = "force-dynamic";
-
-function JsonLd({ value }: { value: Record<string, unknown> }) {
-  const serialized = serializeJsonLd(value);
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialized }} />;
-}function questionStructuredData(question: PublicQuestion) {
-  const topic = question.topic_title || question.topic || question.subject_title;
-  const image = question.image_url
-    ? question.image_url.startsWith("https://") ? question.image_url : canonicalUrl(question.image_url)
-    : undefined;
-  return {
-    "@context": "https://schema.org",
-    "@type": "Question",
-    name: question.title,
-    text: question.prompt,
-    inLanguage: "fa",
-    educationalLevel: difficultyLabel(question.difficulty),
-    about: topic ? { "@type": "Thing", name: topic } : undefined,
-    image,
-    dateModified: question.seo_updated_at || undefined,
-    mainEntityOfPage: canonicalUrl(question.canonical_path || "/questions/" + question.slug),
-    isPartOf: {
-      "@type": "CollectionPage",
-      name: "بانک سؤال چکاد",
-      url: canonicalUrl("/questions"),
-    },
-  };
-}
 
 export async function generateMetadata({
   params,
@@ -91,9 +62,10 @@ export default async function QuestionDetailPage({
 
   return (
     <main id="main-content" className="content-section">
-      <JsonLd value={questionStructuredData(question)} />
       <div className="container content-narrow" dir="rtl">
-        <Breadcrumbs items={[
+        <PageBreadcrumbs pathname={`/questions/${slug}`} kind="question" record={question}
+          level={difficultyLabel(question.difficulty)} topic={question.topic_title || question.topic || question.subject_title}
+          items={[
           { href: "/", label: "خانه" },
           { href: "/questions", label: "بانک سؤال" },
           { label: question.title },

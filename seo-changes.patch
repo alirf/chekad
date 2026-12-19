@@ -1,0 +1,1944 @@
+diff --git a/docs/SEO_IMPLEMENTATION_ROADMAP.md b/docs/SEO_IMPLEMENTATION_ROADMAP.md
+index f5ce6c2..2ea33b0 100644
+--- a/docs/SEO_IMPLEMENTATION_ROADMAP.md
++++ b/docs/SEO_IMPLEMENTATION_ROADMAP.md
+@@ -12,7 +12,7 @@
+ - فناوری‌های مشاهده‌شده در مخزن: Next.js App Router 16، TypeScript، React، FastAPI، SQLAlchemy، PostgreSQL، Nginx و Docker Compose.
+ - زبان اصلی وب‌سایت: فارسی؛ ویژگی‌های سند و صفحات عمومی باید با `lang="fa"`، `dir="rtl"` و تنظیمات محلی فارسی سازگار باشند.
+ - تاریخ تدوین: 2026-12-18
+-- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08 و 09 تکمیل شده‌اند؛ مرحله 01 بنا به دستور مالک SKIPPED است؛ مرحله 10 در حال اجرا است.**
++- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08، 09 و 11 تکمیل شده‌اند؛ مرحله 01 بنا به دستور مالک SKIPPED است؛ مرحله 10 در حال اجرا است.**
+ 
+ ---
+ 
+@@ -112,7 +112,7 @@
+ | 08 | طراحی و پیاده‌سازی بانک سؤال و مجموعه سؤال عمومی | DONE |
+ | 09 | مرکز منابع دسته‌بندی‌شده، آرشیو آزمون‌های سال‌های قبل، کتاب‌ها و PDFها | DONE |
+ | 10 | معماری رسانه، تصویر، متن جایگزین و فایل‌ها | IN_PROGRESS |
+-| 11 | داده‌های ساختاریافته و JSON-LD | PENDING |
++| 11 | داده‌های ساختاریافته و JSON-LD | DONE |
+ | 12 | Sitemap، Robots و سیاست ایندکس | PENDING |
+ | 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | PENDING |
+ | 14 | جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش | PENDING |
+@@ -1114,6 +1114,25 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س
+ 
+ تمام انواع محتوای پشتیبانی‌شده به شکل مرکزی Structured Data مناسب داشته باشند و افزودن رکورد جدید، بدون نوشتن JSON-LD دستی، داده‌ی درست تولید کند.
+ 
++### نتیجهٔ پذیرش مرحله ۱۱ — DONE
++
++سازندهٔ سمت سرور در `frontend/lib/structured-data.ts` و کامپوننت `frontend/components/structured-data.tsx` یک `@graph` در HTML اولیه می‌سازند. صفحه پس از دریافت رکورد از API عمومی و تعیین وضعیت وجود محتوا، دادهٔ همان رکورد را به سازنده می‌دهد. تغییر هر رکورد در درخواست بعدی اعمال می‌شود. در Layout مشترک با پنل‌ها و در Renderer پیش‌نمایش، اسکریپت عمومی درج نمی‌شود.
++
++| موضوع | قاعده و نتیجهٔ آزمون |
++|---|---|
++| ساختار و امنیت JSON | هر پاسخ محتوایی بررسی‌شده یک اسکریپت معتبر داشت. `serializeJsonLd` مشترک نویسه‌های حساس، از جمله پایان تگ اسکریپت و جداکننده‌های یونیکد، را امن می‌کند. اعتبارسنج داخلی JSON معیوب و ارجاع شکسته را رد کرد. |
++| Canonical و رابطه‌ها | شناسهٔ صفحه همان Canonical است. شناسه‌های محتوای اصلی و مسیر راهنما به آن وابسته‌اند. نام، لوگو و مبدأ `Organization` و `WebSite` از تنظیمات مرکزی می‌آیند. برچسب، ترتیب و نشانی هر `BreadcrumbList` با مسیر قابل‌مشاهدهٔ همان پاسخ مقایسه شد. |
++| تناسب با محتوا | صفحهٔ عمومی و CMS از `WebPage`، فهرست از `CollectionPage`، مقاله از `BlogPosting` و پروفایل از `ProfilePage` با `Person` استفاده می‌کند. صفحهٔ معرفی آزمون فقط اطلاعات عمومی دارد. سؤال عمومی به `Question` و مجموعه به `ItemList` شامل اعضای قابل‌مشاهدهٔ همان صفحه متصل است. |
++| کتاب و منبع آموزشی | `Book` به شواهد کتاب‌شناختی نیاز دارد. ISBN با رقم کنترل سنجیده می‌شود. برای PDF قدیمی با نوع پیش‌فرض کتاب، در غیاب ISBN معتبر یا ویرایش، فقط در صورت داشتن توضیح از `LearningResource` استفاده می‌شود. منبع فاقد دادهٔ کافی فقط صفحهٔ معرفی می‌گیرد. نشانی فایل و ضمیمه وارد گراف نمی‌شود. |
++| محرمانگی | پاسخ‌ها، راه‌حل، دادهٔ شرکت‌کننده، اطلاعات تماس خصوصی، یادداشت مجوز و فیلدهای مدیریت به گراف راه نیافتند. ورود، پنل، Preview مجاز، Draft و ۴۰۴ اسکریپت عمومی نداشتند. لغو مجوز یک سؤال آن و مجموعهٔ وابسته را از دسترس عمومی خارج کرد. |
++| تاریخ و تصویر | زمان انتشار و ویرایش از فیلدهای نمایشی مقاله و آزمون با منطقهٔ زمانی معتبر گرفته می‌شود. تاریخ نامعتبر، زمان ویرایش پیش از انتشار و سال تنها حذف شدند. تصویر محتوا فقط با مرجع عمومی همان مالک و پاسخ موفق مسیر عمومی تصویر با نوع صحیح درج می‌شود. تصاویر تزئینی، خارجی تأییدنشده، خصوصی، ناموجود و تصویر مخصوص اشتراک‌گذاری کنار گذاشته شدند. |
++
++آزمون `npm run test:seo-http` پس از `npm run build`، اعتبارسنج `frontend/scripts/structured-data-contract.mjs` را در همان Workflow موجود اجرا می‌کند. اجرای محلی با Node.js 26 شامل ۲۳ آزمون پیکربندی، مسیر و سیاست URL، اعتبارسنجی مبدأ، TypeScript، Build و HTTP موفق بود. ESLint با صفر خطا و ۱۵ هشدار قبلی پایان یافت. روی SQLite آزمایشی، ارتقای Alembic و ۴۲ آزمون مرتبط Content و ۲۴ آزمون People موفق بودند.
++
++در بررسی تکمیلی محلی، رکوردهای موقت از طریق API مدیریتی با هویت آزمایشی ایجاد شدند. دو سرویس FastAPI و Build تولیدی Next.js روی SQLite و PostgreSQL 16 آزمایشی، هر بار ۹ صفحه، ویرایش مقاله و دو پاسخ ۴۰۴ پس از لغو مجوز را تأیید کردند. گراف‌ها با PyLD و زمینهٔ رسمی Schema.org نیز پردازش شدند. **محدودیت نصب تازهٔ PostgreSQL** در اجرای اولیهٔ Content رخ داد. ستون پیش‌فرض `alembic_version.version_num` با طول ۳۲، شناسهٔ ۳۳ نویسه‌ای `content_0013_resource_attachments` را نپذیرفت. شناسهٔ `content_0015_resource_source_owner` نیز ۳۴ نویسه است. برای اجرای دوم، جدول نسخه فقط در پایگاه موقت Content با ستون `varchar(128)` ایجاد شد. فایل‌های Migration، API و داده‌های عملیاتی تغییری نکردند.
++
++انتخاب نوع‌ها با [سیاست‌های Google](https://developers.google.com/search/docs/appearance/structured-data/sd-policies)، [فهرست قابلیت‌های جست‌وجو](https://developers.google.com/search/docs/appearance/structured-data/search-gallery) و [راهنمای Next.js](https://nextjs.org/docs/app/guides/json-ld) بررسی شد. برای معرفی آزمون، بخش‌های پرسش متداول و بانک سؤال، ادعای Event، FAQPage، Quiz یا QAPage ساخته نشد. هیچ نتیجهٔ ویژه‌ای در Google تضمین نمی‌شود.
++
+ ---
+ 
+ ## مرحله 12 — Sitemap، Robots و سیاست ایندکس
+diff --git a/frontend/app/about/page.tsx b/frontend/app/about/page.tsx
+index 840c49d..abf8cf0 100644
+--- a/frontend/app/about/page.tsx
++++ b/frontend/app/about/page.tsx
+@@ -2,7 +2,7 @@ import type { Metadata } from "next";
+ import { getCmsPageMetadata } from "../../lib/cms-pages";
+ import Link from "next/link";
+ import { CmsPageOverride } from "../../components/cms-page-override";
+-import { Breadcrumbs } from "../../components/site-ui";
++import { PageBreadcrumbs } from "../../components/structured-data";
+ import "./about.css";
+ 
+ const fallbackMetadata: Metadata = {
+@@ -62,12 +62,12 @@ function AboutArtwork() {
+ 
+ export default function AboutPage() {
+   return (
+-    <CmsPageOverride slug="about">
++    <CmsPageOverride pathname="/about" slug="about">
+       <main id="main-content" className="about-page">
+         <section className="about-hero">
+           <div className="about-hero-pattern" aria-hidden="true" />
+           <div className="container">
+-            <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "درباره چکاد" }]} />
++            <PageBreadcrumbs pathname="/about" items={[{ href: "/", label: "خانه" }, { label: "درباره چکاد" }]} />
+             <div className="about-hero-layout">
+               <div className="about-hero-copy">
+                 <span className="about-kicker"><i /> درباره چکاد</span>
+diff --git a/frontend/app/blog/[slug]/page.tsx b/frontend/app/blog/[slug]/page.tsx
+index d67fa1f..6811605 100644
+--- a/frontend/app/blog/[slug]/page.tsx
++++ b/frontend/app/blog/[slug]/page.tsx
+@@ -4,10 +4,10 @@ import type { Metadata } from "next";
+ import { cache } from "react";
+ import { notFound } from "next/navigation";
+ import Link from "next/link";
+-import { Breadcrumbs } from "../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../components/structured-data";
+ import { MarkdownContent } from "../../../components/markdown-content";
+ import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
+-import { buildBlogPostingJsonLd, serializeJsonLd } from "../../../lib/article-structured-data";
++import { isoTimestamp } from "../../../lib/structured-data";
+ import { isValidContentSlug } from "../../../lib/routes";
+ import "../blog.css";
+ 
+@@ -78,21 +78,17 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
+   const article = await getArticle(slug);
+   if (!article) notFound();
+   const description = safeDescription(article);
+-  const publishedLabel = displayDate(article.published_at);
+-  const updatedLabel = displayDate(article.updated_at);
+-  const publishedTimestamp = article.published_at ? new Date(article.published_at).getTime() : 0;
+-  const updatedTimestamp = article.updated_at ? new Date(article.updated_at).getTime() : 0;
+-  const wasUpdated = updatedTimestamp > publishedTimestamp;
++  const published = isoTimestamp(article.published_at);
++  const modified = isoTimestamp(article.updated_at);
++  const publishedLabel = displayDate(published);
++  const updatedLabel = displayDate(modified);
++  const wasUpdated = modified && (!published || modified > published);
+   const taxonomy = taxonomyLabel(article);
+-  const structuredData = buildBlogPostingJsonLd({
+-    slug: article.slug, title: article.title, description, published_at: article.published_at,
+-    updated_at: article.updated_at, cover_image_url: article.cover_image_url,
+-    og_image_url: article.og_image_url, category: article.category, author_name: article.author_name,
+-  });
+   const related = await getRelatedArticles(slug);
+   return (
+     <main id="main-content" className="blog-article-page">
+-      <div className="container"><Breadcrumbs items={[
++      <div className="container"><PageBreadcrumbs pathname={`/blog/${slug}`} kind="article"
++        name={article.title} record={article} description={description} items={[
+         { href: "/", label: "خانه" }, { href: "/blog", label: "مجله" }, { label: article.title },
+       ]} /></div>
+       <article className="content-section blog-article-content">
+@@ -104,7 +100,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
+             {wasUpdated && updatedLabel && article.updated_at ? <time dateTime={article.updated_at}>به‌روزرسانی: {updatedLabel}</time> : null}
+           </div>
+           <h1>{article.title}</h1>
+-          {article.author_name ? <p className="blog-article-byline">نویسنده: <span>{article.author_name}</span></p> : null}
++          {article.author_name ? <p className="blog-article-byline">نویسنده: <span id="author">{article.author_name}</span></p> : null}
+           {description ? <p className="blog-article-lead">{description}</p> : null}
+           {article.cover_image_url ? <ResponsiveMediaImage src={article.cover_image_url} media={article.media_assets} alt={article.cover_image_alt || undefined} fallbackAlt={article.title}
+             width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority className="blog-detail-cover" /> : null}
+@@ -124,7 +120,6 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
+           </div>
+         </section>
+       ) : null}
+-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />
+     </main>
+   );
+ }
+diff --git a/frontend/app/blog/page.tsx b/frontend/app/blog/page.tsx
+index 976de31..0379985 100644
+--- a/frontend/app/blog/page.tsx
++++ b/frontend/app/blog/page.tsx
+@@ -1,7 +1,7 @@
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { CmsPageOverride } from "../../components/cms-page-override";
+-import { ArticleArchive } from "../../components/article-archive";
++import { ArticleArchive, articleArchiveBreadcrumbs } from "../../components/article-archive";
+ import "./blog.css";
+ 
+ type SearchParams = Record<string, string | string[] | undefined>;
+@@ -33,7 +33,9 @@ function JournalArtwork() {
+ export default async function BlogPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+   return (
+     <CmsPageOverride
++      pathname="/blog"
+       slug="blog"
++      collectionBreadcrumbs={articleArchiveBreadcrumbs}
+       appendContent={
+         <>
+           <ArticleArchive searchParams={searchParams} />
+diff --git a/frontend/app/contact/page.tsx b/frontend/app/contact/page.tsx
+index f449350..5e71f32 100644
+--- a/frontend/app/contact/page.tsx
++++ b/frontend/app/contact/page.tsx
+@@ -1,7 +1,7 @@
+ import type { Metadata } from "next";
+ import { getCmsPageMetadata } from "../../lib/cms-pages";
+ import { CmsPageOverride } from "../../components/cms-page-override";
+-import { Breadcrumbs } from "../../components/site-ui";
++import { PageBreadcrumbs } from "../../components/structured-data";
+ import "./contact.css";
+ 
+ export const dynamic = "force-dynamic";
+@@ -34,12 +34,12 @@ export default function ContactPage() {
+   const { phone, phoneHref, telegram, email } = getContactDetails();
+ 
+   return (
+-    <CmsPageOverride slug="contact">
++    <CmsPageOverride pathname="/contact" slug="contact">
+       <main id="main-content" className="contact-page">
+         <section className="contact-hero">
+           <div className="contact-hero-grid" aria-hidden="true" />
+           <div className="container">
+-            <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "تماس با چکاد" }]} />
++            <PageBreadcrumbs pathname="/contact" items={[{ href: "/", label: "خانه" }, { label: "تماس با چکاد" }]} />
+             <div className="contact-hero-content">
+               <span className="contact-kicker"><i /> همراهت هستیم</span>
+               <h1>برای قدم بعدی،<br /><em>با ما در ارتباط باش.</em></h1>
+diff --git a/frontend/app/exams/[slug]/page.tsx b/frontend/app/exams/[slug]/page.tsx
+index 65a3047..aa1905d 100644
+--- a/frontend/app/exams/[slug]/page.tsx
++++ b/frontend/app/exams/[slug]/page.tsx
+@@ -4,7 +4,7 @@ import type { Metadata } from "next";
+ import { cache } from "react";
+ import { notFound } from "next/navigation";
+ import Link from "next/link";
+-import { Breadcrumbs } from "../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../components/structured-data";
+ import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
+ import { isValidContentSlug } from "../../../lib/routes";
+ 
+@@ -79,7 +79,8 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
+   return (
+     <main id="main-content" className="content-section">
+       <div className="container content-narrow">
+-        <Breadcrumbs items={[
++        <PageBreadcrumbs pathname={`/exams/${slug}`} kind="exam"
++          record={exam} description={exam.description} items={[
+           { href: "/", label: "خانه" }, { href: "/exams", label: "آزمون‌ها" }, { label: exam.title },
+         ]} />
+         <article className="mt-8">
+diff --git a/frontend/app/exams/page.tsx b/frontend/app/exams/page.tsx
+index 58b1b84..53e4716 100644
+--- a/frontend/app/exams/page.tsx
++++ b/frontend/app/exams/page.tsx
+@@ -1,7 +1,7 @@
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { CmsPageOverride } from "../../components/cms-page-override";
+-import { Breadcrumbs } from "../../components/site-ui";
++import { PageBreadcrumbs } from "../../components/structured-data";
+ import { EditorialList, type EditorialItem } from "../../components/editorial-list";
+ import "./exams.css";
+ 
+@@ -105,12 +105,12 @@ function ExamArtwork() {
+ export default async function ExamsPage() {
+   const exams = await getPublicExams();
+   return (
+-    <CmsPageOverride slug="exams">
++    <CmsPageOverride pathname="/exams" slug="exams">
+       <main id="main-content" className="exams-page">
+         <section className="exams-hero">
+           <div className="exams-hero-pattern" aria-hidden="true" />
+           <div className="container">
+-            <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "آزمون‌ها" }]} />
++            <PageBreadcrumbs pathname="/exams" kind="collection" items={[{ href: "/", label: "خانه" }, { label: "آزمون‌ها" }]} />
+             <div className="exams-hero-layout">
+               <div className="exams-hero-copy">
+                 <span className="exams-kicker"><i /> مرکز آزمون‌های المپیاد چکاد</span>
+diff --git a/frontend/app/mentorship/[id]/page.tsx b/frontend/app/mentorship/[id]/page.tsx
+index 9524d10..133816b 100644
+--- a/frontend/app/mentorship/[id]/page.tsx
++++ b/frontend/app/mentorship/[id]/page.tsx
+@@ -4,7 +4,7 @@ import Link from "next/link";
+ import { notFound } from "next/navigation";
+ import { buildContentMetadata } from "../../../lib/content-seo";
+ import { fetchPublicMentorProfile } from "../../../lib/server-people";
+-import { PersonStructuredData } from "../../../components/person-structured-data";
++import { StructuredData } from "../../../components/structured-data";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -103,7 +103,10 @@ export default async function MentorProfilePage({
+ 
+   return (
+     <>
+-      <PersonStructuredData person={mentor} kind="mentor" />
++      <StructuredData pathname={`/mentorship/${mentorId}`} kind="profile" record={mentor}
++        name={name} description={mentor.bio} role="مشاور آموزشی"
++        topics={[...tracks, ...specialtyLinks.map(item => item.label), mentor.specialties || ""]}
++        breadcrumbs={[{ href: "/mentorship", label: "مشاوران" }, { label: name }]} />
+       <main className="mx-auto min-h-screen w-full max-w-5xl px-4 py-12" dir="rtl">
+       <nav aria-label="مسیر صفحه" className="mb-8 text-sm text-slate-500">
+         <Link href="/mentorship" className="hover:text-blue-700">مشاوران</Link>
+diff --git a/frontend/app/mentorship/apply/page.tsx b/frontend/app/mentorship/apply/page.tsx
+index 3e94d31..83d54e8 100644
+--- a/frontend/app/mentorship/apply/page.tsx
++++ b/frontend/app/mentorship/apply/page.tsx
+@@ -1,6 +1,6 @@
+ import type { Metadata } from "next";
+ import Link from "next/link";
+-import { Breadcrumbs } from "../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../components/structured-data";
+ import { RequestForm } from "../../../components/request-form";
+ import { isPublicApplicationIntakeEnabled } from "../../../lib/public-intake";
+ import "./apply.css";
+@@ -19,7 +19,7 @@ export default function MentorshipApplyPage() {
+     <main id="main-content" className="mentorship-apply-page">
+       <div className="apply-top">
+         <div className="container">
+-          <Breadcrumbs items={[{ href: "/", label: "خانه" }, { href: "/mentorship", label: "منتورینگ" }, { label: "ثبت درخواست" }]} />
++          <PageBreadcrumbs pathname="/mentorship/apply" items={[{ href: "/", label: "خانه" }, { href: "/mentorship", label: "منتورینگ" }, { label: "ثبت درخواست" }]} />
+           <div className="apply-hero">
+             <div className="apply-hero-copy">
+               <span className="apply-kicker"><i /> قدم اول برای همراهی تخصصی</span>
+diff --git a/frontend/app/mentorship/page.tsx b/frontend/app/mentorship/page.tsx
+index 9e2df43..a5f00b5 100644
+--- a/frontend/app/mentorship/page.tsx
++++ b/frontend/app/mentorship/page.tsx
+@@ -1,3 +1,4 @@
++import { StructuredData } from "../../components/structured-data";
+ import type { Metadata } from "next";
+ import { getCmsPage, getCmsPageMetadata } from "../../lib/cms-pages";
+ import Link from "next/link";
+@@ -118,6 +119,7 @@ export default async function MentorshipPage() {
+   if (cmsPage) {
+     return (
+       <CmsPageRenderer page={cmsPage}>
++        <StructuredData pathname="/mentorship" kind="collection" record={cmsPage} name={cmsPage.title} description={cmsPage.description} />
+         <MentorDirectorySection initialResult={initialResult} />
+       </CmsPageRenderer>
+     );
+@@ -125,6 +127,8 @@ export default async function MentorshipPage() {
+ 
+   return (
+       <main id="main-content" className="mentorship-page">
++        <StructuredData pathname="/mentorship" kind="collection" name="مشاوران"
++          breadcrumbs={[{ href: "/", label: "خانه" }, { label: "مشاوران" }]} />
+         <section className="mentorship-hero">
+           <div className="mentorship-hero-grid" aria-hidden="true" />
+           <div className="container">
+diff --git a/frontend/app/olympiads/computer/page.tsx b/frontend/app/olympiads/computer/page.tsx
+index 96c2faf..f9ebef1 100644
+--- a/frontend/app/olympiads/computer/page.tsx
++++ b/frontend/app/olympiads/computer/page.tsx
+@@ -2,7 +2,7 @@ import type { Metadata } from "next";
+ import { getCmsPageMetadata } from "../../../lib/cms-pages";
+ import Link from "next/link";
+ import { CmsPageOverride } from "../../../components/cms-page-override";
+-import { Breadcrumbs } from "../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../components/structured-data";
+ import { RemotePeople } from "../../../components/remote-people";
+ import "./computer.css";
+ 
+@@ -72,12 +72,12 @@ function ComputerArtwork() {
+ 
+ export default function ComputerOlympiadPage() {
+   return (
+-    <CmsPageOverride slug="olympiad-computer">
++    <CmsPageOverride pathname="/olympiads/computer" slug="olympiad-computer">
+       <main id="main-content" className="computer-page">
+         <section className="computer-hero">
+           <div className="computer-hero-grid" aria-hidden="true" />
+           <div className="container">
+-            <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "المپیاد کامپیوتر" }]} />
++            <PageBreadcrumbs pathname="/olympiads/computer" items={[{ href: "/", label: "خانه" }, { label: "المپیاد کامپیوتر" }]} />
+             <div className="computer-hero-layout">
+               <div className="computer-hero-copy">
+                 <span className="computer-kicker"><i /> مسیر المپیاد کامپیوتر</span>
+diff --git a/frontend/app/olympiads/physics/page.tsx b/frontend/app/olympiads/physics/page.tsx
+index a8a4764..2ae7a37 100644
+--- a/frontend/app/olympiads/physics/page.tsx
++++ b/frontend/app/olympiads/physics/page.tsx
+@@ -2,7 +2,7 @@ import type { Metadata } from "next";
+ import { getCmsPageMetadata } from "../../../lib/cms-pages";
+ import Link from "next/link";
+ import { CmsPageOverride } from "../../../components/cms-page-override";
+-import { Breadcrumbs } from "../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../components/structured-data";
+ import { RemotePeople } from "../../../components/remote-people";
+ import "./physics.css";
+ 
+@@ -64,12 +64,12 @@ function PhysicsArtwork() {
+ 
+ export default function PhysicsOlympiadPage() {
+   return (
+-    <CmsPageOverride slug="olympiad-physics">
++    <CmsPageOverride pathname="/olympiads/physics" slug="olympiad-physics">
+       <main id="main-content" className="physics-page">
+         <section className="physics-hero">
+           <div className="physics-hero-grid" aria-hidden="true" />
+           <div className="container">
+-            <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "المپیاد فیزیک" }]} />
++            <PageBreadcrumbs pathname="/olympiads/physics" items={[{ href: "/", label: "خانه" }, { label: "المپیاد فیزیک" }]} />
+             <div className="physics-hero-layout">
+               <div className="physics-hero-copy">
+                 <span className="physics-kicker"><i /> مسیر المپیاد فیزیک</span>
+diff --git a/frontend/app/page.tsx b/frontend/app/page.tsx
+index a553041..94e7be3 100644
+--- a/frontend/app/page.tsx
++++ b/frontend/app/page.tsx
+@@ -1,4 +1,6 @@
++import { StructuredData } from "../components/structured-data";
+ import type { Metadata } from "next";
++import { SITE_BRAND_NAME } from "../lib/site-config";
+ import { getCmsPageMetadata } from "../lib/cms-pages";
+ import "./home-redesign.css";
+ import Link from "next/link";
+@@ -117,7 +119,8 @@ function BenefitIcon({ kind }: { kind: "target" | "people" | "progress" | "shiel
+ 
+ export default function Home() {
+   return (
+-    <CmsPageOverride slug="home">
++    <CmsPageOverride pathname="/" slug="home">
++      <StructuredData pathname="/" name={SITE_BRAND_NAME} />
+       <main id="main-content" className="home-page">
+         <section className="home-hero">
+           <div
+diff --git a/frontend/app/pages/[slug]/page.tsx b/frontend/app/pages/[slug]/page.tsx
+index 3d69987..7471351 100644
+--- a/frontend/app/pages/[slug]/page.tsx
++++ b/frontend/app/pages/[slug]/page.tsx
+@@ -1,3 +1,4 @@
++import { StructuredData } from "../../../components/structured-data";
+ import type { Metadata } from "next";
+ import { notFound, permanentRedirect } from "next/navigation";
+ import { CmsPageRenderer } from "../../../components/cms-page-renderer";
+@@ -46,5 +47,10 @@ export default async function CmsPage({
+   const page = await getCmsPage(slug);
+   if (!page) notFound();
+ 
+-  return <CmsPageRenderer page={page} />;
++  return (
++    <>
++      <StructuredData pathname={`/pages/${page.slug}`} record={page} name={page.title} description={page.description} />
++      <CmsPageRenderer page={page} />
++    </>
++  );
+ }
+diff --git a/frontend/app/privacy/page.tsx b/frontend/app/privacy/page.tsx
+index 9a27f73..33e6480 100644
+--- a/frontend/app/privacy/page.tsx
++++ b/frontend/app/privacy/page.tsx
+@@ -1,7 +1,8 @@
+ import type { Metadata } from "next";
+ import { getCmsPageMetadata } from "../../lib/cms-pages";
+ import { CmsPageOverride } from "../../components/cms-page-override";
+-import { Breadcrumbs, PageIntro } from "../../components/site-ui";
++import { PageIntro } from "../../components/site-ui";
++import { PageBreadcrumbs } from "../../components/structured-data";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -19,9 +20,9 @@ export default function PrivacyPage() {
+   const privacyEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(privacyCandidate) ? privacyCandidate : "";
+ 
+   return (
+-    <CmsPageOverride slug="privacy">
++    <CmsPageOverride pathname="/privacy" slug="privacy">
+     <main id="main-content">
+-      <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "حریم خصوصی" }]} />
++      <PageBreadcrumbs pathname="/privacy" items={[{ href: "/", label: "خانه" }, { label: "حریم خصوصی" }]} />
+       <PageIntro eyebrow="PRIVACY NOTICE · 2026-11-28-v3" title="اطلاعاتت را فقط به‌اندازه نیاز مسیر دریافت می‌کنیم." description="این اطلاعیه توضیح می‌دهد چکاد برای ایجاد حساب دانش‌آموزی و ثبت درخواست منتورینگ یا کلاس خصوصی چه اطلاعاتی دریافت می‌کند، چرا به آن نیاز دارد و چگونه از آن نگهداری می‌کند." />
+ 
+       <section className="content-section">
+diff --git a/frontend/app/question-sets/[slug]/page.tsx b/frontend/app/question-sets/[slug]/page.tsx
+index b6b120f..080acf2 100644
+--- a/frontend/app/question-sets/[slug]/page.tsx
++++ b/frontend/app/question-sets/[slug]/page.tsx
+@@ -2,11 +2,9 @@ import { ResponsiveMediaImage } from "../../../components/responsive-media-image
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+-import { Breadcrumbs } from "../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../components/structured-data";
+ import { MarkdownContent } from "../../../components/markdown-content";
+ import { buildContentMetadata } from "../../../lib/content-seo";
+-import { canonicalUrl } from "../../../lib/public-seo";
+-import { serializeJsonLd } from "../../../lib/json-ld";
+ import { isValidContentSlug } from "../../../lib/routes";
+ import {
+   difficultyLabel,
+@@ -23,10 +21,7 @@ function currentPage(searchParams: QuestionSearchParams): number {
+   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
+ }
+ 
+-function JsonLd({ value }: { value: Record<string, unknown> }) {
+-  const serialized = serializeJsonLd(value);
+-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialized }} />;
+-}export async function generateMetadata({
++export async function generateMetadata({
+   params,
+   searchParams,
+ }: {
+@@ -75,31 +70,11 @@ export default async function QuestionSetDetailPage({
+   const setQuestions = set.questions || [];
+   const pageHref = (nextPage: number) => "/question-sets/" + set.slug + "?page=" + nextPage;
+ 
+-  const structuredData = {
+-    "@context": "https://schema.org",
+-    "@type": "CollectionPage",
+-    name: set.title,
+-    description: set.description,
+-    inLanguage: "fa",
+-    url: canonicalUrl(set.canonical_path || "/question-sets/" + set.slug),
+-    mainEntity: {
+-      "@type": "ItemList",
+-      itemListOrder: "https://schema.org/ItemListOrderAscending",
+-      numberOfItems: pagination?.total ?? setQuestions.length,
+-      itemListElement: setQuestions.map((question, index) => ({
+-        "@type": "ListItem",
+-        position: (page - 1) * (pagination?.page_size || 20) + index + 1,
+-        url: canonicalUrl("/questions/" + question.slug),
+-        name: question.title,
+-      })),
+-    },
+-  };
+-
+   return (
+     <main id="main-content" className="content-section">
+-      <JsonLd value={structuredData} />
+       <div className="container content-narrow" dir="rtl">
+-        <Breadcrumbs items={[
++        <PageBreadcrumbs pathname={`/question-sets/${slug}`} kind="set" record={set}
++          description={set.description} offset={(page - 1) * (pagination?.page_size || 20)} items={[
+           { href: "/", label: "خانه" },
+           { href: "/question-sets", label: "مجموعه سؤال‌ها" },
+           { label: set.title },
+diff --git a/frontend/app/question-sets/page.tsx b/frontend/app/question-sets/page.tsx
+index 1da5bed..51fb529 100644
+--- a/frontend/app/question-sets/page.tsx
++++ b/frontend/app/question-sets/page.tsx
+@@ -1,3 +1,4 @@
++import { StructuredData } from "../../components/structured-data";
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import {
+@@ -59,6 +60,7 @@ export default async function QuestionSetsPage({
+ 
+   return (
+     <main id="main-content" className="content-section">
++      <StructuredData pathname="/question-sets" kind="collection" name="مجموعه سؤال‌ها" />
+       <div className="container content-narrow" dir="rtl">
+         <p className="eyebrow">CHEKAD · QUESTION SETS</p>
+         <h1 className="section-heading">مجموعه سؤال‌ها</h1>
+diff --git a/frontend/app/questions/[slug]/page.tsx b/frontend/app/questions/[slug]/page.tsx
+index c22ed60..06a597d 100644
+--- a/frontend/app/questions/[slug]/page.tsx
++++ b/frontend/app/questions/[slug]/page.tsx
+@@ -2,11 +2,9 @@ import { ResponsiveMediaImage } from "../../../components/responsive-media-image
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+-import { Breadcrumbs } from "../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../components/structured-data";
+ import { MarkdownContent } from "../../../components/markdown-content";
+ import { buildContentMetadata } from "../../../lib/content-seo";
+-import { canonicalUrl } from "../../../lib/public-seo";
+-import { serializeJsonLd } from "../../../lib/json-ld";
+ import { isValidContentSlug } from "../../../lib/routes";
+ import {
+   difficultyLabel,
+@@ -19,33 +17,6 @@ import {
+ 
+ export const dynamic = "force-dynamic";
+ 
+-function JsonLd({ value }: { value: Record<string, unknown> }) {
+-  const serialized = serializeJsonLd(value);
+-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serialized }} />;
+-}function questionStructuredData(question: PublicQuestion) {
+-  const topic = question.topic_title || question.topic || question.subject_title;
+-  const image = question.image_url
+-    ? question.image_url.startsWith("https://") ? question.image_url : canonicalUrl(question.image_url)
+-    : undefined;
+-  return {
+-    "@context": "https://schema.org",
+-    "@type": "Question",
+-    name: question.title,
+-    text: question.prompt,
+-    inLanguage: "fa",
+-    educationalLevel: difficultyLabel(question.difficulty),
+-    about: topic ? { "@type": "Thing", name: topic } : undefined,
+-    image,
+-    dateModified: question.seo_updated_at || undefined,
+-    mainEntityOfPage: canonicalUrl(question.canonical_path || "/questions/" + question.slug),
+-    isPartOf: {
+-      "@type": "CollectionPage",
+-      name: "بانک سؤال چکاد",
+-      url: canonicalUrl("/questions"),
+-    },
+-  };
+-}
+-
+ export async function generateMetadata({
+   params,
+ }: {
+@@ -91,9 +62,10 @@ export default async function QuestionDetailPage({
+ 
+   return (
+     <main id="main-content" className="content-section">
+-      <JsonLd value={questionStructuredData(question)} />
+       <div className="container content-narrow" dir="rtl">
+-        <Breadcrumbs items={[
++        <PageBreadcrumbs pathname={`/questions/${slug}`} kind="question" record={question}
++          level={difficultyLabel(question.difficulty)} topic={question.topic_title || question.topic || question.subject_title}
++          items={[
+           { href: "/", label: "خانه" },
+           { href: "/questions", label: "بانک سؤال" },
+           { label: question.title },
+diff --git a/frontend/app/questions/page.tsx b/frontend/app/questions/page.tsx
+index 383f0f0..1c61ba5 100644
+--- a/frontend/app/questions/page.tsx
++++ b/frontend/app/questions/page.tsx
+@@ -1,3 +1,4 @@
++import { StructuredData } from "../../components/structured-data";
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import {
+@@ -61,6 +62,7 @@ export default async function QuestionsPage({
+ 
+   return (
+     <main id="main-content" className="content-section">
++      <StructuredData pathname="/questions" kind="collection" name="بانک سؤال چکاد" />
+       <div className="container content-narrow" dir="rtl">
+         <p className="eyebrow">CHEKAD · QUESTION BANK</p>
+         <h1 className="section-heading">بانک سؤال چکاد</h1>
+diff --git a/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx b/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx
+index b328573..dfbe53f 100644
+--- a/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx
++++ b/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx
+@@ -1,7 +1,7 @@
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+-import { Breadcrumbs } from "../../../../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../../../../components/structured-data";
+ import { buildContentMetadata } from "../../../../../../lib/content-seo";
+ import { getResourceCategories, getResourcePage, getResourceTopics, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
+ import { isValidResourceTrackField } from "../../../../../../lib/routes";
+@@ -93,7 +93,8 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
+   const querySuffix = query.toString() ? `&${query.toString()}` : "";
+   return (
+     <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
+-      <Breadcrumbs items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackTitle }, { href: `/resources/${track}/${field}`, label: fieldTitle }, ...crumbs]} />
++      <PageBreadcrumbs pathname={`/resources/${track}/${field}/categories/${categoryPath.join("/")}`}
++        kind="collection" record={category} description={category.description} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackTitle }, { href: `/resources/${track}/${field}`, label: fieldTitle }, ...crumbs]} />
+       <h1 className="section-heading">{category.title}</h1>
+       {category.description && <p className="mb-7 leading-8 text-slate-600">{category.description}</p>}
+       <form method="get" className="mb-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+diff --git a/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx b/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx
+index e2a73d3..81a56b6 100644
+--- a/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx
++++ b/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx
+@@ -3,7 +3,7 @@ import type { MediaAssetMetadataMap } from "../../../../../../lib/media";
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+-import { Breadcrumbs } from "../../../../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../../../../components/structured-data";
+ import { buildContentMetadata, type SEORecord } from "../../../../../../lib/content-seo";
+ import { getResourceCategories, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
+ import { isValidContentSlug, isValidResourceTrackField } from "../../../../../../lib/routes";
+@@ -117,10 +117,12 @@ export default async function ResourceDetailPage({
+     past_exam: "آزمون سال‌های گذشته", past_exam_answer: "پاسخ‌نامه آزمون",
+     solution: "راه‌حل تشریحی",
+   };
++  const kindLabel = kindLabels[resource.resource_kind || resource.resource_type] || "منبع آموزشی";
+   return (
+     <main id="main-content" className="content-section">
+       <div className="container content-narrow" dir="rtl">
+-        <Breadcrumbs items={[
++        <PageBreadcrumbs pathname={`/resources/${track}/${field}/items/${slug}`} kind="resource"
++          record={resource} description={resource.description} kindLabel={kindLabel} items={[
+           { href: "/", label: "خانه" },
+           { href: "/resources", label: "مرکز منابع" },
+           { href: `/resources/${track}`, label: trackTitle },
+@@ -132,7 +134,7 @@ export default async function ResourceDetailPage({
+           { label: resource.title },
+         ]} />
+         <article className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-9">
+-          <p className="eyebrow">{kindLabels[resource.resource_kind || resource.resource_type] || "منبع آموزشی"} · {fieldTitle}</p>
++          <p className="eyebrow">{kindLabel} · {fieldTitle}</p>
+           <h1 className="section-heading">{resource.title}</h1>
+           {resource.cover_image_url ? <ResponsiveMediaImage src={resource.cover_image_url} media={resource.media_assets} alt={resource.cover_image_alt || undefined} fallbackAlt={resource.title} width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" className="mb-6 max-h-80 w-full rounded-2xl object-contain" fit="contain" /> : null}
+           {resource.description ? <p className="whitespace-pre-line leading-8 text-slate-700">{resource.description}</p> : null}
+@@ -140,9 +142,9 @@ export default async function ResourceDetailPage({
+           {resource.topics?.length ? <div className="mt-4 flex flex-wrap gap-2">{resource.topics.map((topic) => <span key={topic.id} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">{topic.title}</span>)}</div> : null}
+           {linkedCategories.length ? <div className="mt-4 flex flex-wrap items-center gap-2"><span className="text-xs text-slate-500">دسته‌بندی‌ها:</span>{linkedCategories.map((item) => <Link key={item.id} href={`/resources/${track}/${field}/categories/${categoryPathFor(item.id)}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700">{item.title}</Link>)}</div> : null}
+           <dl className="mt-7 grid gap-3 sm:grid-cols-2">
+-            {resource.author ? <div><dt className="text-xs text-slate-500">نویسنده</dt><dd className="mt-1 font-bold">{resource.author}</dd></div> : null}
+-            {resource.translator ? <div><dt className="text-xs text-slate-500">مترجم</dt><dd className="mt-1 font-bold">{resource.translator}</dd></div> : null}
+-            {resource.publisher ? <div><dt className="text-xs text-slate-500">ناشر</dt><dd className="mt-1 font-bold">{resource.publisher}</dd></div> : null}
++            {resource.author ? <div><dt className="text-xs text-slate-500">نویسنده</dt><dd id="author" className="mt-1 font-bold">{resource.author}</dd></div> : null}
++            {resource.translator ? <div><dt className="text-xs text-slate-500">مترجم</dt><dd id="translator" className="mt-1 font-bold">{resource.translator}</dd></div> : null}
++            {resource.publisher ? <div><dt className="text-xs text-slate-500">ناشر</dt><dd id="publisher" className="mt-1 font-bold">{resource.publisher}</dd></div> : null}
+             {resource.edition ? <div><dt className="text-xs text-slate-500">ویرایش</dt><dd className="mt-1 font-bold">{resource.edition}</dd></div> : null}
+             {resource.publication_year ? <div><dt className="text-xs text-slate-500">سال انتشار</dt><dd className="mt-1 font-bold">{resource.publication_year}</dd></div> : null}
+             {resource.year ? <div><dt className="text-xs text-slate-500">سال آزمون / آرشیو</dt><dd className="mt-1 font-bold">{resource.year}</dd></div> : null}
+diff --git a/frontend/app/resources/[track]/[field]/page.tsx b/frontend/app/resources/[track]/[field]/page.tsx
+index 215df84..2145f94 100644
+--- a/frontend/app/resources/[track]/[field]/page.tsx
++++ b/frontend/app/resources/[track]/[field]/page.tsx
+@@ -1,7 +1,7 @@
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+-import { Breadcrumbs } from "../../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../../components/structured-data";
+ import { CmsPageRenderer } from "../../../../components/cms-page-renderer";
+ import { getCmsPage } from "../../../../lib/cms-pages";
+ import { buildContentMetadata } from "../../../../lib/content-seo";
+@@ -83,7 +83,8 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
+   const querySuffix = query.toString() ? `&${query.toString()}` : "";
+   const content = (
+     <div className="container content-narrow" dir="rtl">
+-      <Breadcrumbs items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackEntry.title }, { label: fieldTitle }]} />
++      <PageBreadcrumbs pathname={`/resources/${track}/${field}`} kind="collection" name={cmsPage?.title || fieldTitle}
++        record={cmsPage} description={cmsPage?.description} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackEntry.title }, { label: fieldTitle }]} />
+       {!cmsPage && <><h1 className="section-heading">{fieldTitle}</h1><p className="mb-7 leading-8 text-slate-600">فهرست دسته‌ها و منابع منتشرشده در این گروه آموزشی. فقط محتوای واقعی و دارای مجوز نمایش داده می‌شود.</p></>}
+       <form method="get" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+         <label className="text-sm font-semibold">جست‌وجو<input name="q" defaultValue={q} maxLength={120} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" placeholder="عنوان، توضیح یا مبحث" /></label>
+diff --git a/frontend/app/resources/[track]/[field]/past-exams/page.tsx b/frontend/app/resources/[track]/[field]/past-exams/page.tsx
+index 70874e4..3eaaeba 100644
+--- a/frontend/app/resources/[track]/[field]/past-exams/page.tsx
++++ b/frontend/app/resources/[track]/[field]/past-exams/page.tsx
+@@ -1,7 +1,7 @@
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+-import { Breadcrumbs } from "../../../../../components/site-ui";
++import { PageBreadcrumbs } from "../../../../../components/structured-data";
+ import { buildContentMetadata } from "../../../../../lib/content-seo";
+ import { getResourcePage, getResourceTopics, RESOURCE_TRACKS } from "../../../../../lib/resource-center";
+ import { isValidResourceTrackField } from "../../../../../lib/routes";
+@@ -66,7 +66,8 @@ export default async function PastExamArchivePage({ params, searchParams }: { pa
+   const suffix = query.toString() ? `&${query.toString()}` : "";
+   return (
+     <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
+-      <Breadcrumbs items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: track === "olympiad" ? "المپیاد" : "کنکور" }, { href: `/resources/${track}/${field}`, label: fieldTitle }, { label: "آرشیو آزمون‌ها" }]} />
++      <PageBreadcrumbs pathname={`/resources/${track}/${field}/past-exams`} kind="collection"
++        name={`آرشیو آزمون‌های سال‌های قبل · ${fieldTitle}`} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: track === "olympiad" ? "المپیاد" : "کنکور" }, { href: `/resources/${track}/${field}`, label: fieldTitle }, { label: "آرشیو آزمون‌ها" }]} />
+       <h1 className="section-heading">آرشیو آزمون‌های سال‌های قبل · {fieldTitle}</h1>
+       <p className="mb-7 leading-8 text-slate-600">فقط دفترچه‌ها و فایل‌هایی نمایش داده می‌شوند که وضعیت انتشار و مجوز آن‌ها تأیید شده باشد.</p>
+       <form method="get" className="mb-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+diff --git a/frontend/app/resources/[track]/page.tsx b/frontend/app/resources/[track]/page.tsx
+index df62551..bd90d64 100644
+--- a/frontend/app/resources/[track]/page.tsx
++++ b/frontend/app/resources/[track]/page.tsx
+@@ -1,3 +1,4 @@
++import { StructuredData } from "../../../components/structured-data";
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+@@ -40,6 +41,8 @@ export default async function ResourceTrackPage({ params }: { params: Promise<{
+   ]);
+   const content = (
+     <div className="container content-narrow" dir="rtl">
++      <StructuredData pathname={`/resources/${track}`} kind="collection" record={cmsPage}
++        name={cmsPage?.title || `منابع آموزشی ${entry.title}`} description={cmsPage?.description} />
+       <ul className="grid gap-3 sm:grid-cols-2">{entry.fields.map((item, index) => <li key={item.value}><Link href={`/resources/${track}/${item.value}`} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="font-extrabold text-slate-900">{item.title}</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold tabular-nums">{pages[index].pagination.total}</span></Link></li>)}</ul>
+       <Link href="/resources" className="mt-6 inline-flex text-sm font-bold text-blue-700">بازگشت به مرکز منابع</Link>
+     </div>
+diff --git a/frontend/app/resources/page.tsx b/frontend/app/resources/page.tsx
+index b0eacca..f32fbcb 100644
+--- a/frontend/app/resources/page.tsx
++++ b/frontend/app/resources/page.tsx
+@@ -1,3 +1,4 @@
++import { StructuredData } from "../../components/structured-data";
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { CmsPageRenderer } from "../../components/cms-page-renderer";
+@@ -84,6 +85,8 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
+   const suffix = query.toString() ? `&${query.toString()}` : "";
+   const directory = (
+     <div className="container content-narrow" dir="rtl">
++      <StructuredData pathname="/resources" kind="collection" record={cmsPage}
++        name={cmsPage?.title || "مرکز منابع آموزشی"} description={cmsPage?.description} />
+       <div className="mb-8 grid gap-4 sm:grid-cols-2">
+         <Link href="/resources/olympiad" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="block font-extrabold text-slate-900">منابع المپیاد</span><span className="mt-1 block text-sm text-slate-600">فیزیک و کامپیوتر</span></Link>
+         <Link href="/resources/konkur" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="block font-extrabold text-slate-900">منابع کنکور</span><span className="mt-1 block text-sm text-slate-600">علوم انسانی، ریاضی و تجربی</span></Link>
+diff --git a/frontend/app/terms/page.tsx b/frontend/app/terms/page.tsx
+index d027c36..9767393 100644
+--- a/frontend/app/terms/page.tsx
++++ b/frontend/app/terms/page.tsx
+@@ -1,5 +1,5 @@
+ import type { Metadata } from "next";
+-import { Breadcrumbs } from "../../components/site-ui";
++import { PageBreadcrumbs } from "../../components/structured-data";
+ import "./terms.css";
+ 
+ export const metadata: Metadata = {
+@@ -60,7 +60,7 @@ export default function TermsPage() {
+     <main id="main-content" className="terms-page">
+       <div className="terms-hero">
+         <div className="container">
+-          <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "قوانین استفاده" }]} />
++          <PageBreadcrumbs pathname="/terms" items={[{ href: "/", label: "خانه" }, { label: "قوانین استفاده" }]} />
+           <div className="terms-hero-content">
+             <span className="terms-kicker"><i /> روشن، منصفانه و قابل‌فهم</span>
+             <h1>قوانین استفاده از <em>خدمات چکاد</em></h1>
+diff --git a/frontend/app/tutoring/page.tsx b/frontend/app/tutoring/page.tsx
+index f5741f4..12ee044 100644
+--- a/frontend/app/tutoring/page.tsx
++++ b/frontend/app/tutoring/page.tsx
+@@ -1,3 +1,4 @@
++import { StructuredData } from "../../components/structured-data";
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import Image from "next/image";
+@@ -61,6 +62,8 @@ export default async function TutoringPage() {
+   const initialTutors = await fetchPublicTutors();
+   return (
+     <main id="main-content" className="tutors-page">
++      <StructuredData pathname="/tutoring" kind="collection" name="مدرسان"
++        breadcrumbs={[{ href: "/", label: "خانه" }, { label: "مدرسان" }]} />
+       <section className="tutors-hero">
+         <div className="tutors-hero-orbit tutors-orbit-one" aria-hidden="true" />
+         <div className="tutors-hero-orbit tutors-orbit-two" aria-hidden="true" />
+diff --git a/frontend/components/article-archive.tsx b/frontend/components/article-archive.tsx
+index bee5b23..54f34ec 100644
+--- a/frontend/components/article-archive.tsx
++++ b/frontend/components/article-archive.tsx
+@@ -1,6 +1,8 @@
+ import Link from "next/link";
+ import { Breadcrumbs } from "./site-ui";
+ 
++export const articleArchiveBreadcrumbs = [{ href: "/", label: "خانه" }, { label: "مجله چکاد" }];
++
+ type ArticleSummary = {
+   slug: string; title: string; excerpt: string; category: string;
+   track?: "olympiad" | "konkur" | null; field?: string | null;
+@@ -121,7 +123,7 @@ export async function ArticleArchive({ searchParams }: { searchParams: Promise<S
+   return (
+     <section className="blog-articles-section blog-archive-section" id="articles">
+       <div className="container">
+-        <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "مجله چکاد" }]} />
++        <Breadcrumbs items={articleArchiveBreadcrumbs} />
+         <header className="blog-section-heading">
+           <div><span className="blog-eyebrow">THE JOURNAL</span><h2>مطالب منتشرشده</h2></div>
+           <p>مقاله‌های منتشرشده را بر اساس دسته، مسیر آموزشی یا عبارت دلخواه پیدا کن.</p>
+diff --git a/frontend/components/cms-page-override.tsx b/frontend/components/cms-page-override.tsx
+index 31a4fc3..274ff47 100644
+--- a/frontend/components/cms-page-override.tsx
++++ b/frontend/components/cms-page-override.tsx
+@@ -1,18 +1,31 @@
+ import type { ReactNode } from "react";
++import type { Crumb } from "../lib/structured-data";
++import { StructuredData } from "./structured-data";
+ import { CmsPageRenderer } from "./cms-page-renderer";
+ import { getCmsPage } from "../lib/cms-pages";
+ 
+ /** Server-render a published CMS override; retain the static route as safe fallback. */
+ export async function CmsPageOverride({
+   slug,
++  pathname,
+   children,
+   appendContent,
++  collectionBreadcrumbs,
+ }: {
+   slug: string;
++  pathname: string;
+   children: ReactNode;
+   appendContent?: ReactNode;
++  collectionBreadcrumbs?: Crumb[];
+ }) {
+   const page = await getCmsPage(slug).catch(() => null);
+-  if (!page) return <>{children}{appendContent}</>;
+-  return <CmsPageRenderer page={page}>{appendContent}</CmsPageRenderer>;
++  return (
++    <>
++      {(page || collectionBreadcrumbs) && (
++        <StructuredData pathname={pathname} name={page?.title} record={page} description={page?.description}
++          breadcrumbs={collectionBreadcrumbs} kind={collectionBreadcrumbs ? "collection" : "page"} />
++      )}
++      {page ? <CmsPageRenderer page={page}>{appendContent}</CmsPageRenderer> : <>{children}{appendContent}</>}
++    </>
++  );
+ }
+diff --git a/frontend/components/person-structured-data.tsx b/frontend/components/person-structured-data.tsx
+deleted file mode 100644
+index 4dd0b17..0000000
+--- a/frontend/components/person-structured-data.tsx
++++ /dev/null
+@@ -1,74 +0,0 @@
+-import type { PublicPerson } from "../lib/api";
+-import { canonicalUrl } from "../lib/public-seo";
+-
+-type PersonKind = "mentor" | "tutor";
+-
+-const trackLabels: Record<string, string> = {
+-  entrance_exam: "مشاوره کنکور",
+-  physics_olympiad: "المپیاد فیزیک",
+-  computer_olympiad: "المپیاد کامپیوتر",
+-};
+-
+-function publicImageUrl(value?: string | null): string | undefined {
+-  const image = value?.trim();
+-  if (!image) return undefined;
+-
+-  if (image.startsWith("/api/content/media/") && !image.includes("..")) {
+-    return canonicalUrl(image);
+-  }
+-  try {
+-    const url = new URL(image);
+-    if (url.protocol === "https:" && url.hostname && !url.username && !url.password) {
+-      return url.toString();
+-    }
+-  } catch {
+-    return undefined;
+-  }
+-  return undefined;
+-}
+-
+-function tutorTopics(value?: string | null): string[] {
+-  return (value || "")
+-    .split(/[\n,;]+/)
+-    .map(item => item.trim())
+-    .filter(Boolean);
+-}
+-
+-/** Emit Person JSON-LD using only the profile's explicitly public fields. */
+-export function PersonStructuredData({
+-  person,
+-  kind,
+-}: {
+-  person: PublicPerson;
+-  kind: PersonKind;
+-}) {
+-  const name = [person.first_name, person.last_name].filter(Boolean).join(" ").trim();
+-  const pathname = (kind === "mentor" ? "/mentorship/" : "/tutoring/") + person.id;
+-  const knowsAbout = kind === "mentor"
+-    ? [
+-        ...(person.mentor_tracks ?? []).map(track => trackLabels[track]).filter(Boolean),
+-        person.field === "physics" ? "المپیاد فیزیک" : person.field === "computer" ? "المپیاد کامپیوتر" : null,
+-        person.specialties,
+-      ]
+-    : [...tutorTopics(person.teaching_topics), person.specialties];
+-
+-  const data = {
+-    "@context": "https://schema.org",
+-    "@type": "Person",
+-    name,
+-    url: canonicalUrl(pathname),
+-    jobTitle: kind === "mentor" ? "مشاور آموزشی" : "مدرس",
+-    ...(person.bio?.trim() ? { description: person.bio.trim() } : {}),
+-    ...(publicImageUrl(person.image_url) ? { image: publicImageUrl(person.image_url) } : {}),
+-    ...(knowsAbout.filter((item): item is string => Boolean(item?.trim())).length
+-      ? { knowsAbout: [...new Set(knowsAbout.filter((item): item is string => Boolean(item?.trim())))] }
+-      : {}),
+-  };
+-
+-  const json = JSON.stringify(data)
+-    .replace(/</g, "\\u003c")
+-    .replace(/\u2028/g, "\\u2028")
+-    .replace(/\u2029/g, "\\u2029");
+-
+-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
+-}
+diff --git a/frontend/components/structured-data.tsx b/frontend/components/structured-data.tsx
+new file mode 100644
+index 0000000..c90b2eb
+--- /dev/null
++++ b/frontend/components/structured-data.tsx
+@@ -0,0 +1,21 @@
++import "server-only";
++
++import { serializeJsonLd } from "../lib/json-ld";
++import { buildStructuredData, type Crumb, type PageInput } from "../lib/structured-data";
++import { Breadcrumbs } from "./site-ui";
++
++export async function StructuredData(input: PageInput) {
++  const graph = await buildStructuredData(input);
++  if (!graph) return null;
++  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(graph) }} />;
++}
++
++/** Use the exact same labels and destinations as the existing visible navigation. */
++export function PageBreadcrumbs({ items, ...input }: PageInput & { items: Crumb[] }) {
++  return (
++    <>
++      <StructuredData {...input} breadcrumbs={items} />
++      <Breadcrumbs items={items} />
++    </>
++  );
++}
+diff --git a/frontend/components/tutor-profile.tsx b/frontend/components/tutor-profile.tsx
+index 5d531a6..4b94e03 100644
+--- a/frontend/components/tutor-profile.tsx
++++ b/frontend/components/tutor-profile.tsx
+@@ -1,7 +1,7 @@
+ import { ResponsiveMediaImage } from "./responsive-media-image";
+ import Link from "next/link";
+ import type { PublicPerson } from "../lib/api";
+-import { PersonStructuredData } from "./person-structured-data";
++import { StructuredData } from "./structured-data";
+ 
+ function lines(value?: string | null) {
+   return (value || "").split(/[\n,;]+/).map((part) => part.trim()).filter(Boolean);
+@@ -26,7 +26,9 @@ export function TutorProfile({ tutor }: { tutor: PublicPerson }) {
+ 
+   return (
+     <>
+-      <PersonStructuredData person={tutor} kind="tutor" />
++      <StructuredData pathname={`/tutoring/${tutor.id}`} kind="profile" record={tutor}
++        name={name} description={tutor.bio} role="مدرس" topics={[...topics, tutor.specialties || ""]}
++        breadcrumbs={[{ href: "/", label: "خانه" }, { href: "/tutoring", label: "مدرسان" }, { label: name }]} />
+       <main id="main-content" className="tutor-profile-page">
+       <section className="tutor-profile-hero">
+         <div className="tutor-profile-container">
+diff --git a/frontend/lib/article-structured-data.ts b/frontend/lib/article-structured-data.ts
+deleted file mode 100644
+index 3a17e57..0000000
+--- a/frontend/lib/article-structured-data.ts
++++ /dev/null
+@@ -1,35 +0,0 @@
+-import { canonicalUrl } from "./public-seo";
+-export type BlogPostingInput = {
+-  slug: string; title: string; description: string; published_at?: string | null; updated_at?: string | null;
+-  cover_image_url?: string | null; og_image_url?: string | null; category?: string | null; author_name?: string | null;
+-};
+-function isoDate(value?: string | null): string | undefined {
+-  if (!value) return undefined;
+-  const date = new Date(value);
+-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+-}
+-export function buildBlogPostingJsonLd(article: BlogPostingInput): Record<string, unknown> {
+-  const canonical = canonicalUrl("/blog/" + article.slug);
+-  const image = article.og_image_url?.trim() || article.cover_image_url?.trim();
+-  const published = isoDate(article.published_at);
+-  const modified = isoDate(article.updated_at);
+-  return {
+-    "@context": "https://schema.org",
+-    "@type": "BlogPosting",
+-    headline: article.title,
+-    description: article.description,
+-    mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
+-    url: canonical,
+-    inLanguage: "fa-IR",
+-    ...(article.category ? { articleSection: article.category } : {}),
+-    ...(image ? { image: [image] } : {}),
+-    ...(published ? { datePublished: published } : {}),
+-    ...(modified ? { dateModified: modified } : {}),
+-    ...(article.author_name?.trim() ? { author: { "@type": "Person", name: article.author_name.trim() } } : {}),
+-    publisher: { "@type": "Organization", name: "چکاد" },
+-  };
+-}
+-export function serializeJsonLd(value: Record<string, unknown>): string {
+-  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e")
+-    .replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+-}
+diff --git a/frontend/lib/content-seo.ts b/frontend/lib/content-seo.ts
+index feb6bc5..7fe79b4 100644
+--- a/frontend/lib/content-seo.ts
++++ b/frontend/lib/content-seo.ts
+@@ -1,4 +1,5 @@
+ import type { Metadata } from "next";
++import { SITE_LOGO_PATH } from "./site-config";
+ import { canonicalUrl } from "./public-seo";
+ 
+ export type SEORecord = {
+@@ -40,6 +41,10 @@ function safeCanonicalPath(value?: string | null): string | undefined {
+   return value;
+ }
+ 
++export function contentCanonicalPath(record: SEORecord | null | undefined, pathname: string): string {
++  return safeCanonicalPath(record?.canonical_path) || pathname;
++}
++
+ /** Applies the shared SEO contract and deterministic fallbacks to one public page. */
+ export function buildContentMetadata(options: ContentMetadataOptions): Metadata {
+   const { record } = options;
+@@ -47,12 +52,12 @@ export function buildContentMetadata(options: ContentMetadataOptions): Metadata
+   const description = nonEmpty(record.seo_description) || nonEmpty(options.description);
+   const ogTitle = nonEmpty(record.og_title) || title;
+   const ogDescription = nonEmpty(record.og_description) || description;
+-  const imageUrl = nonEmpty(record.og_image_url) || nonEmpty(options.featureImageUrl) || "/chekad-logo.svg";
++  const imageUrl = nonEmpty(record.og_image_url) || nonEmpty(options.featureImageUrl) || SITE_LOGO_PATH;
+   const hasDedicatedOgImage = Boolean(nonEmpty(record.og_image_url));
+   const imageAlt = nonEmpty(record.og_image_alt) ||
+     (!hasDedicatedOgImage ? nonEmpty(options.featureImageAlt) : undefined) ||
+-    (imageUrl === "/chekad-logo.svg" ? "لوگوی چکاد" : undefined);
+-  const canonicalPath = safeCanonicalPath(record.canonical_path) || options.pathname;
++    (imageUrl === SITE_LOGO_PATH ? "لوگوی چکاد" : undefined);
++  const canonicalPath = contentCanonicalPath(record, options.pathname);
+ 
+   return {
+     title,
+diff --git a/frontend/lib/site-config.ts b/frontend/lib/site-config.ts
+index 76b2a84..41e1024 100644
+--- a/frontend/lib/site-config.ts
++++ b/frontend/lib/site-config.ts
+@@ -1,4 +1,5 @@
+ export const SITE_BRAND_NAME = "چکاد";
++export const SITE_LOGO_PATH = "/chekad-logo.svg";
+ export const SITE_DEFAULT_TITLE = "چکاد | همراه تخصصی مسیر المپیاد";
+ export const SITE_DEFAULT_DESCRIPTION =
+   "چکاد همراه دانش‌آموزان المپیاد فیزیک و کامپیوتر است؛ از منتورینگ و تدریس خصوصی تا آزمون‌های تخصصی و محتوای هدفمند.";
+diff --git a/frontend/lib/structured-data.ts b/frontend/lib/structured-data.ts
+new file mode 100644
+index 0000000..61b8be1
+--- /dev/null
++++ b/frontend/lib/structured-data.ts
+@@ -0,0 +1,256 @@
++import "server-only";
++
++import { contentCanonicalPath, type SEORecord } from "./content-seo";
++import { mediaMetadataFor, type MediaAssetMetadataMap } from "./media";
++import { canonicalUrl, isPublicCanonicalPath } from "./public-seo";
++import type { PublicQuestionSet } from "./question-bank";
++import type { PublicResource } from "./resource-center";
++import { isValidContentSlug } from "./routes";
++import { getPublicSiteOrigin, SITE_BRAND_NAME, SITE_LOGO_PATH } from "./site-config";
++
++type PublicRecord = SEORecord & {
++  status?: string;
++  is_public?: boolean;
++  access_level?: string;
++  permission_status?: string;
++  publication_permission_status?: string;
++  media_assets?: MediaAssetMetadataMap;
++  image_url?: string | null;
++  cover_image_url?: string | null;
++};
++type DatedRecord = PublicRecord & { published_at?: string | null; updated_at?: string | null };
++type ResourceDetails = Pick<PublicResource, "resource_kind" | "resource_type" | "author" | "publisher"
++  | "isbn" | "edition" | "page_count" | "language" | "level" | "translator">;
++
++export type Crumb = { label: string; href?: string };
++export type PageInput = {
++  pathname: string;
++  name?: string;
++  description?: string | null;
++  breadcrumbs?: Crumb[];
++} & (
++  | { kind?: "page" | "collection"; record?: PublicRecord | null }
++  | { kind: "article"; record: DatedRecord & { category?: string; author_name?: string | null } }
++  | { kind: "exam"; record: DatedRecord }
++  | { kind: "profile"; record: PublicRecord; role: "مدرس" | "مشاور آموزشی"; topics: string[] }
++  | { kind: "question"; record: PublicRecord & { prompt: string }; level: string; topic?: string | null }
++  | { kind: "set"; record: PublicRecord & PublicQuestionSet; offset: number }
++  | { kind: "resource"; record: PublicRecord & ResourceDetails; kindLabel: string }
++);
++
++function text(value?: string | null) {
++  return typeof value === "string" ? value.trim() || undefined : undefined;
++}
++
++// Public endpoints own publication and permission checks. Reject contradictory flags
++// even if a future API change accidentally passes an administrative representation.
++function isPublic(record?: PublicRecord | null, kind?: PageInput["kind"]) {
++  if (!record) return true;
++  const statuses = kind === "exam" ? ["published", "upcoming", "closed", "completed"]
++    : kind === "profile" ? ["active"] : ["active", "published"];
++  return (record.status === undefined || statuses.includes(record.status))
++    && record.is_public !== false
++    && (record.access_level === undefined || record.access_level === "public")
++    && (record.permission_status === undefined || record.permission_status === "approved")
++    && (record.publication_permission_status === undefined || record.publication_permission_status === "approved");
++}
++
++function contentPath(path: string) {
++  return isPublicCanonicalPath(path) && !/^\/(?:register|verify|login|admin|mentor|teacher)(?:\/|$)/.test(path);
++}
++
++// Next emits the root canonical without a trailing slash.
++function pageUrl(path: string) {
++  return path === "/" ? getPublicSiteOrigin().origin : canonicalUrl(path);
++}
++
++/** Require a timezone and a real calendar date. Date.parse alone normalizes February 30. */
++export function isoTimestamp(value?: string | null) {
++  if (typeof value !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/.test(value)) return;
++  const day = value.slice(0, 10);
++  const date = new Date(value);
++  if (!Number.isFinite(date.getTime()) || new Date(day).toISOString().slice(0, 10) !== day) return;
++  return date.toISOString();
++}
++
++function dates(record: DatedRecord, showEqual = false) {
++  const published = isoTimestamp(record.published_at);
++  const modified = isoTimestamp(record.updated_at);
++  return {
++    datePublished: published,
++    dateModified: modified && (!published || modified > published || (showEqual && modified === published)) ? modified : undefined,
++  };
++}
++
++/** Only an image displayed on this page and confirmed public for this owner qualifies.
++ * Check the public file endpoint without forwarding credentials or following redirects. */
++async function publicImage({ kind, record }: PageInput) {
++  if (kind === "set") return;
++  const path = kind === "article" || kind === "exam" || kind === "resource"
++    ? record?.cover_image_url : record?.image_url;
++  if (typeof path !== "string" || !/^\/api\/content\/media\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(path)) return;
++  const asset = mediaMetadataFor(record?.media_assets, path);
++  if (!asset || asset.is_decorative || !(asset.width > 0 && asset.height > 0)) return;
++  try {
++    const url = new URL(path.slice("/api/content".length), process.env.CONTENT_INTERNAL_URL || "http://content-service:8000");
++    const result = await fetch(url, {
++      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(1500),
++      headers: { Range: "bytes=0-0" },
++    });
++    await result.body?.cancel();
++    const type = result.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
++    const expected = path.endsWith(".jpg") ? "image/jpeg" : path.endsWith(".png") ? "image/png" : "image/webp";
++    if ([200, 206].includes(result.status) && type === expected && result.headers.get("content-length") !== "0") {
++      return canonicalUrl(path);
++    }
++  } catch {
++    // An unavailable optional cover must never suppress the page or its other data.
++  }
++}
++
++function node(type: string, url: string, fragment: string) {
++  return { "@type": type, "@id": url + "#" + fragment, url };
++}
++
++function breadcrumbList(items: Crumb[] | undefined, url: string) {
++  if (!items || items.length < 2) return;
++  const elements = [];
++  for (const [index, item] of items.entries()) {
++    const last = index === items.length - 1;
++    if (!text(item.label) || (!last && !item.href) || (item.href && !contentPath(item.href))) return;
++    const target = item.href ? pageUrl(item.href) : url;
++    if (last && target !== url) return;
++    elements.push({
++      ...node("ListItem", url, "crumb-" + (index + 1)), url: target,
++      position: index + 1, name: item.label, item: target,
++    });
++  }
++  return { ...node("BreadcrumbList", url, "breadcrumbs"), itemListElement: elements };
++}
++
++function questionList(set: PublicQuestionSet, url: string, offset: number) {
++  const questions = set.questions || [];
++  if (!questions.length || questions.some(q =>
++    !isValidContentSlug(q.slug) || !text(q.title) || !isPublic(q)
++    || (q.canonical_path && q.canonical_path !== "/questions/" + q.slug)
++  )) return;
++  return {
++    ...node("ItemList", url, "questions"),
++    itemListOrder: "https://schema.org/ItemListOrderAscending",
++    numberOfItems: set.pagination?.total ?? questions.length,
++    itemListElement: questions.map((question, index) => ({
++      ...node("ListItem", url, "question-" + question.slug),
++      position: offset + index + 1, name: question.title, url: pageUrl("/questions/" + question.slug),
++    })),
++  };
++}
++
++// Use the visible credit as a page-local identity. A matching name alone cannot identify a profile.
++function attribution(url: string, role: "author" | "translator" | "publisher", name?: string | null) {
++  if (!text(name)) return;
++  const id = url + "#" + role;
++  return { "@type": role === "publisher" ? "Organization" : "Person", "@id": id, url: id, name: text(name) };
++}
++
++function isbnNumber(value?: string | null) {
++  const digits = text(value)?.replace(/[-\s]/g, "").toUpperCase();
++  if (!digits || !/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(digits)) return;
++  const isbn10 = digits.length === 10;
++  const sum = Array.from(digits).reduce((total, digit, index) =>
++    total + (digit === "X" ? 10 : Number(digit)) * (isbn10 ? 10 - index : index % 2 ? 3 : 1), 0);
++  return sum % (isbn10 ? 11 : 10) === 0 ? digits : undefined;
++}
++
++function resourceEntity(record: ResourceDetails, kindLabel: string, url: string, description?: string) {
++  const kind = record.resource_kind || record.resource_type;
++  const language = text(record.language);
++  const common = {
++    inLanguage: language && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(language) ? language : undefined,
++    author: attribution(url, "author", record.author),
++    publisher: attribution(url, "publisher", record.publisher),
++  };
++  if (kind === "book") {
++    const isbn = isbnNumber(record.isbn);
++    // The legacy migration defaulted resource_kind to book even for PDF files.
++    // Require book-specific evidence before treating an ambiguous PDF as a Book.
++    if (record.resource_type === "pdf" && !isbn && !text(record.edition)) {
++      return description ? { ...node("LearningResource", url, "resource"), ...common } : undefined;
++    }
++    if (!isbn && !common.author && !common.publisher) return;
++    return {
++      ...node("Book", url, "book"), ...common, isbn,
++      translator: attribution(url, "translator", record.translator),
++      bookEdition: text(record.edition),
++      numberOfPages: Number.isSafeInteger(record.page_count) && Number(record.page_count) > 0 ? record.page_count : undefined,
++    };
++  }
++  if (!description || !["pdf", "handout", "sample_question", "problem_set", "past_exam", "past_exam_answer", "solution"].includes(kind)) return;
++  return {
++    ...node("LearningResource", url, "resource"), ...common,
++    learningResourceType: kindLabel, educationalLevel: text(record.level),
++  };
++}
++
++function mainEntity(input: PageInput, url: string, publisherId: string, description?: string) {
++  switch (input.kind) {
++    case "article":
++      return {
++        ...node("BlogPosting", url, "article"), ...dates(input.record),
++        headline: input.name, inLanguage: "fa-IR", articleSection: text(input.record.category),
++        author: attribution(url, "author", input.record.author_name), publisher: { "@id": publisherId },
++      };
++    case "profile": {
++      const topics = [...new Set(input.topics.map(text).filter(Boolean))];
++      return { ...node("Person", url, "person"), jobTitle: input.role, knowsAbout: topics.length ? topics : undefined };
++    }
++    case "question":
++      if (!text(input.record.prompt)) return;
++      return {
++        ...node("Question", url, "question"), text: text(input.record.prompt), inLanguage: "fa-IR",
++        educationalLevel: text(input.level), keywords: text(input.topic),
++      };
++    case "set":
++      return questionList(input.record, url, input.offset);
++    case "resource":
++      return resourceEntity(input.record, input.kindLabel, url, description);
++  }
++}
++
++/** Build one connected graph from public, visible fields. Never spread a service DTO into JSON-LD. */
++export async function buildStructuredData(input: PageInput) {
++  const path = contentCanonicalPath(input.record, input.pathname);
++  const name = text(input.name ?? input.breadcrumbs?.at(-1)?.label);
++  if (!name || !contentPath(input.pathname) || !contentPath(path) || !isPublic(input.record, input.kind)) return;
++  if (path !== input.pathname && !input.pathname.startsWith("/pages/")) return;
++
++  const url = pageUrl(path);
++  const root = pageUrl("/");
++  const organization = {
++    ...node("Organization", root, "organization"), name: SITE_BRAND_NAME, logo: canonicalUrl(SITE_LOGO_PATH),
++  };
++  const website = {
++    ...node("WebSite", root, "website"), name: SITE_BRAND_NAME, inLanguage: "fa-IR",
++    publisher: { "@id": organization["@id"] },
++  };
++  const breadcrumbs = breadcrumbList(input.breadcrumbs, url);
++  const description = text(input.description);
++  const image = await publicImage(input);
++  const entity = mainEntity(input, url, organization["@id"], description);
++  const pageType = input.kind === "profile" ? "ProfilePage"
++    : input.kind === "collection" || input.kind === "set" ? "CollectionPage" : "WebPage";
++  const page = {
++    "@type": pageType, "@id": url, url, name, inLanguage: "fa-IR", description, image,
++    isPartOf: { "@id": website["@id"] },
++    breadcrumb: breadcrumbs && { "@id": breadcrumbs["@id"] },
++    mainEntity: entity && { "@id": entity["@id"] },
++    ...(input.kind === "exam" ? dates(input.record, true) : {}),
++  };
++  return {
++    "@context": "https://schema.org",
++    "@graph": [
++      organization, website, page,
++      ...(breadcrumbs ? [breadcrumbs] : []),
++      ...(entity ? [{ ...entity, name, description, image, mainEntityOfPage: { "@id": url } }] : []),
++    ],
++  };
++}
+diff --git a/frontend/scripts/seo-http-smoke.mjs b/frontend/scripts/seo-http-smoke.mjs
+index c876618..9801c4a 100644
+--- a/frontend/scripts/seo-http-smoke.mjs
++++ b/frontend/scripts/seo-http-smoke.mjs
+@@ -1,9 +1,15 @@
+ import assert from "node:assert/strict";
++import { assertGraph, assertNoGraph } from "./structured-data-contract.mjs";
+ import { createServer } from "node:http";
+ import { spawn } from "node:child_process";
+ import { setTimeout as delay } from "node:timers/promises";
+ 
+ const appPort = 3187;
++const origin = "https://chekad-ci.test-domain.org";
++const cover = "/api/content/media/" + "a".repeat(32) + ".webp";
++const unavailable = "/api/content/media/" + "b".repeat(32) + ".jpg";
++const wrongType = "/api/content/media/" + "c".repeat(32) + ".png";
++const imageMetadata = { width: 1200, height: 675, variants: [] };
+ const article = {
+   slug: "known-article",
+   title: "Published fixture article",
+@@ -38,6 +44,7 @@ const secondArticle = {
+   og_title: "Second Article OG fixture title",
+   og_description: "Second Article OG fixture description",
+   og_image_url: null, og_image_alt: null,
++  cover_image_url: cover, media_assets: { [cover]: imageMetadata },
+ };
+ const archivePageTwoArticle = {
+   slug: "page-two-article", title: "Page two archive fixture",
+@@ -87,6 +94,10 @@ const draftPage = {
+   robots_follow: true,
+ };
+ let aboutOverrideMode = "published";
++let showOverrides = true;
++const scriptText = "Fixture </script><script>window.unexpected = true</script> & \u2028 \u2029 end";
++let articleOverrides = {};
++let bookOverrides = {};
+ let peopleServiceUnavailable = false;
+ const cmsOverrideFixtures = {
+   about: { pathname: "/about", title: "CMS-managed About title" },
+@@ -267,6 +278,15 @@ const contentServer = createServer((request, response) => {
+   const pathname = requestUrl.pathname;
+   response.setHeader("content-type", "application/json; charset=utf-8");
+ 
++  if (pathname === wrongType.slice("/api/content".length)) {
++    response.writeHead(200, { "content-type": "text/html" }).end("Fixture");
++    return;
++  }
++  if (pathname === cover.slice("/api/content".length)) {
++    assert.equal(request.headers.cookie, undefined);
++    response.writeHead(206, { "content-type": "image/webp" }).end("R");
++    return;
++  }
+   if (pathname === "/articles") {
+     if (requestUrl.searchParams.get("archive") === "true") {
+       const offset = Number(requestUrl.searchParams.get("offset") || "0");
+@@ -297,6 +317,13 @@ const contentServer = createServer((request, response) => {
+     }]));
+     return;
+   }
++  if (pathname === "/articles/schema-check") {
++    response.writeHead(200).end(JSON.stringify({
++      ...secondArticle, slug: "schema-check", title: scriptText, canonical_path: "/blog/schema-check",
++      focus_terms: ["PRIVATE_SENTINEL"], ...articleOverrides,
++    }));
++    return;
++  }
+   if (pathname === "/articles/second-article") {
+     response.writeHead(200).end(JSON.stringify(secondArticle));
+     return;
+@@ -349,7 +376,7 @@ const contentServer = createServer((request, response) => {
+   if (pathname.startsWith("/pages/")) {
+     const slug = decodeURIComponent(pathname.slice("/pages/".length));
+     const fixture = cmsOverrideFixtures[slug];
+-    if (fixture) {
++    if (fixture && showOverrides) {
+       if (slug === "about" && aboutOverrideMode === "missing") {
+         response.writeHead(404).end(JSON.stringify({ detail: "page not found" }));
+         return;
+@@ -379,7 +406,10 @@ const contentServer = createServer((request, response) => {
+   }
+ 
+   if (pathname === "/exams/known-exam") {
+-    response.writeHead(200).end(JSON.stringify(exam));
++    response.writeHead(200).end(JSON.stringify({
++      ...exam, published_at: "2026-01-02T03:30:00+03:30", updated_at: "2026-01-03T00:00:00Z",
++      correct_answer: "PRIVATE_SENTINEL", attempts: [{ email: "PRIVATE_SENTINEL" }],
++    }));
+     return;
+   }
+   if (pathname === "/exams/draft-exam" || pathname.startsWith("/exams/")) {
+@@ -452,7 +482,9 @@ const contentServer = createServer((request, response) => {
+     return;
+   }
+   if (pathname === "/questions/known-question") {
+-    response.writeHead(200).end(JSON.stringify(question));
++    response.writeHead(200).end(JSON.stringify({
++      ...question, correct_answer: "PRIVATE_SENTINEL", permission_note: "PRIVATE_SENTINEL",
++    }));
+     return;
+   }
+   if (pathname === "/question-sets") {
+@@ -462,10 +494,27 @@ const contentServer = createServer((request, response) => {
+     return;
+   }
+   if (pathname === "/question-sets/known-set") {
+-    response.writeHead(200).end(JSON.stringify(questionSet));
++    response.writeHead(200).end(JSON.stringify(requestUrl.searchParams.get("page") === "2" ? {
++      ...questionSet, questions: [relatedQuestion], pagination: { page: 2, page_size: 20, total: 21, pages: 2 },
++    } : questionSet));
++    return;
++  }
++  if (pathname === "/resource-categories") {
++    response.writeHead(200).end(JSON.stringify([
++      { id: 1, slug: "primary", parent_id: null, title: "Parent", status: "active", description: "Parent description" },
++      { id: 2, slug: "nested", parent_id: 1, title: "Child", status: "active", description: "Nested description" },
++    ]));
++    return;
++  }
++  if (pathname === "/resource-topics") {
++    response.writeHead(200).end("[]");
+     return;
+   }
+   if (pathname === "/resources") {
++    if (requestUrl.searchParams.has("page")) {
++      response.writeHead(200).end(JSON.stringify({ items: [], pagination: { page: 1, page_size: 20, total: 0, pages: 0 } }));
++      return;
++    }
+     response.writeHead(200).end(JSON.stringify([{
+       slug: "known-resource", title: "Published fixture resource", description: "Fixture resource description.",
+       track: "olympiad", field: "physics", resource_type: "pdf", author: "Fixture Author",
+@@ -473,6 +522,17 @@ const contentServer = createServer((request, response) => {
+     }]));
+     return;
+   }
++  if (pathname === "/resources/konkur/humanities/items/known-book") {
++    response.writeHead(200).end(JSON.stringify({
++      id: 52, slug: "known-book", title: "Book fixture", description: "Visible book description",
++      track: "konkur", field: "humanities", resource_kind: "book", resource_type: "book",
++      author: "Book author", publisher: "Book publisher", translator: "Book translator", language: "fa",
++      edition: "2", page_count: 81, isbn: "978-0-306-40615-7", category_id: 2,
++      publication_year: 1500, status: "published", access_level: "public", permission_note: "PRIVATE_SENTINEL",
++      ...bookOverrides,
++    }));
++    return;
++  }
+   if (pathname === "/resources/olympiad/physics/items/known-resource") {
+     response.writeHead(200).end(JSON.stringify({
+       id: 51, slug: "known-resource", title: "Published fixture resource",
+@@ -514,7 +574,7 @@ const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start"
+     ...process.env,
+     NODE_ENV: "production",
+     APP_ENV: "production",
+-    PUBLIC_SITE_ORIGIN: "https://chekad-ci.test-domain.org",
++    PUBLIC_SITE_ORIGIN: origin,
+     CONTENT_INTERNAL_URL: `http://127.0.0.1:${contentAddress.port}`,
+     PEOPLE_INTERNAL_URL: `http://127.0.0.1:${peopleAddress.port}`,
+     NEXT_TELEMETRY_DISABLED: "1",
+@@ -540,13 +600,12 @@ async function waitForNext() {
+ function assertCanonical(html, pathname) {
+   const canonicalLinks = html.match(/<link rel="canonical"[^>]*>/g) || [];
+   assert.equal(canonicalLinks.length, 1, `Expected exactly one canonical link for ${pathname}`);
+-  const expectedCanonical = pathname === "/"
+-    ? "https://chekad-ci.test-domain.org"
+-    : `https://chekad-ci.test-domain.org${pathname}`;
++  const expectedCanonical = pathname === "/" ? origin : origin + pathname;
+   assert.equal(
+     canonicalLinks[0],
+     `<link rel="canonical" href="${expectedCanonical}"/>`,
+   );
++  return assertGraph(html, expectedCanonical);
+ }
+ 
+ try {
+@@ -561,6 +620,7 @@ try {
+     const response = await fetch(base + path, { redirect: "manual" });
+     assert.equal(response.status, 404, `${path} must return an actual HTTP 404`);
+     const missingHtml = await response.text();
++    assertNoGraph(missingHtml);
+     assert.match(missingHtml, /name="robots" content="noindex"/);
+     assert.match(missingHtml, /این صفحه پیدا نشد/);
+     assert.match(missingHtml, /بازگشت به صفحه اصلی/);
+@@ -584,16 +644,10 @@ try {
+   assert.match(articleHtml, /property="article:modified_time" content="2026-02-03T00:00:00Z"/);
+   assert.ok(articleHtml.includes('alt="Article cover alternative"'));
+   assert.match(articleHtml, /content="index, nofollow"/);
+-  assertCanonical(articleHtml, "/blog/known-article");
+-  assert.ok(articleHtml.includes("نویسنده: <span>Verified Fixture Author</span>"));
++  const { entity: structured } = assertCanonical(articleHtml, "/blog/known-article");
++  assert.ok(articleHtml.includes('نویسنده: <span id="author">Verified Fixture Author</span>'));
+   assert.match(articleHtml, /مطالب مرتبط/);
+   assert.equal((articleHtml.match(/<h1/g) || []).length, 1);
+-  const structuredTag = '<script type="application/ld+json">';
+-  const structuredStart = articleHtml.indexOf(structuredTag);
+-  assert.notEqual(structuredStart, -1, "Article detail must include JSON-LD BlogPosting");
+-  const jsonStart = articleHtml.indexOf(">", structuredStart) + 1;
+-  const jsonEnd = articleHtml.indexOf("</script>", jsonStart);
+-  const structured = JSON.parse(articleHtml.slice(jsonStart, jsonEnd));
+   assert.equal(structured["@type"], "BlogPosting");
+   assert.equal(structured.headline, article.title);
+   assert.equal(structured.datePublished, new Date(article.published_at).toISOString());
+@@ -608,7 +662,40 @@ try {
+   assert.match(secondArticleHtml, /Second Article SEO fixture title/);
+   assert.match(secondArticleHtml, /Second Article SEO fixture description/);
+   assert.doesNotMatch(secondArticleHtml, /Verified Fixture Author/);
+-  assertCanonical(secondArticleHtml, "/blog/second-article");
++  // A malformed graph or broken reference must fail even when the visible page is intact.
++  assert.throws(() => assertGraph(articleHtml.replace('{"@context":', '{"@context"'), origin + "/blog/known-article"), SyntaxError);
++  assert.throws(() => assertGraph(articleHtml.replace('"publisher":{"@id":"' + origin + '#organization"', '"publisher":{"@id":"#missing"'), origin + "/blog/known-article"), /Dangling reference/);
++  const second = assertCanonical(secondArticleHtml, "/blog/second-article");
++  assert.equal(second.entity.image, origin + cover);
++  assert.equal(second.entity.author, undefined);
++  assert.equal(structured.image, undefined, "Unverified external or social-only image");
++  assert.notEqual(second.entity["@id"], structured["@id"]);
++
++  // Only test records are changed. The emitted graph must follow edits immediately.
++  for (const patch of [
++    { cover_image_url: wrongType, media_assets: { [wrongType]: imageMetadata } },
++    { cover_image_url: unavailable, media_assets: { [unavailable]: imageMetadata } },
++    { cover_image_url: cover, media_assets: {} },
++    { cover_image_url: cover, media_assets: { [cover]: { ...imageMetadata, is_decorative: true } } },
++    { cover_image_url: "/api/content/admin/media/1/preview" },
++    { cover_image_url: cover + "?token=PRIVATE_SENTINEL" },
++  ]) {
++    articleOverrides = { ...patch, published_at: "2025-02-29T04:30:00Z", updated_at: "2026-03-04T12:00:00" };
++    const html = await (await fetch(base + "/blog/schema-check")).text();
++    const { entity } = assertCanonical(html, "/blog/schema-check");
++    assert.equal(entity.headline, scriptText);
++    assert.doesNotMatch(html, /<script>window\.unexpected/);
++    assert.equal(entity.datePublished, undefined);
++    assert.equal(entity.dateModified, undefined);
++    assert.equal(entity.image, undefined);
++  }
++  articleOverrides = { published_at: "2024-02-29T04:30:00+03:30", updated_at: "2023-02-28T04:30:00Z" };
++  const leap = assertCanonical(await (await fetch(base + "/blog/schema-check")).text(), "/blog/schema-check");
++  assert.equal(leap.entity.datePublished, "2024-02-29T01:00:00.000Z");
++  assert.equal(leap.entity.dateModified, undefined);
++  articleOverrides = { status: "draft" };
++  assertNoGraph(await (await fetch(base + "/blog/schema-check")).text());
++  articleOverrides = {};
+ 
+   const archiveResponse = await fetch(base + "/blog");
+   assert.equal(archiveResponse.status, 200);
+@@ -626,7 +713,7 @@ try {
+     "The article archive must render exactly once in the HTML document.",
+   );
+   assert.ok(archiveHtml.includes('href="/blog/known-article"'));
+-  assertCanonical(archiveHtml, "/blog");
++  assert.equal(assertCanonical(archiveHtml, "/blog").page["@type"], "CollectionPage");
+ 
+   const filteredArchive = await fetch(base + "/blog?q=mechanics", { redirect: "manual" });
+   assert.equal(filteredArchive.status, 200);
+@@ -646,6 +733,7 @@ try {
+   const publicDraft = await fetch(base + "/pages/draft-only", { redirect: "manual" });
+   assert.equal(publicDraft.status, 404, "Draft CMS pages must stay unavailable through public routes");
+   const publicDraftHtml = await publicDraft.text();
++  assertNoGraph(publicDraftHtml);
+   assert.doesNotMatch(publicDraftHtml, /Draft-only CMS fixture|Server-rendered draft preview content/);
+ 
+   const anonymousPreview = await fetch(base + "/admin/content/preview/draft-only", { redirect: "manual" });
+@@ -665,6 +753,7 @@ try {
+   });
+   assert.equal(authorizedPreview.status, 200);
+   const previewHtml = await authorizedPreview.text();
++  assertNoGraph(previewHtml);
+   assert.match(previewHtml, /Draft-only CMS fixture/);
+   assert.match(previewHtml, /Rendered draft section body/);
+   assert.match(previewHtml, /alt="Draft preview image alternative"/);
+@@ -692,6 +781,7 @@ try {
+   assert.equal(lifecycleUpdated.status, 200);
+   const lifecycleUpdatedHtml = await lifecycleUpdated.text();
+   assert.match(lifecycleUpdatedHtml, /CMS lifecycle updated title/);
++  assert.equal(assertCanonical(lifecycleUpdatedHtml, "/pages/lifecycle-page").page.name, lifecycleTitle);
+   assert.match(lifecycleUpdatedHtml, /CMS lifecycle updated SEO title/);
+   assert.doesNotMatch(lifecycleUpdatedHtml, /CMS lifecycle initial title/);
+ 
+@@ -699,6 +789,7 @@ try {
+   const lifecycleUnpublished = await fetch(base + "/pages/lifecycle-page", { redirect: "manual" });
+   assert.equal(lifecycleUnpublished.status, 404);
+   const lifecycleUnpublishedHtml = await lifecycleUnpublished.text();
++  assertNoGraph(lifecycleUnpublishedHtml);
+   assert.doesNotMatch(lifecycleUnpublishedHtml, /CMS lifecycle updated title/);
+   assert.match(lifecycleUnpublishedHtml, /name="robots" content="noindex"/);
+ 
+@@ -728,7 +819,7 @@ try {
+   assert.match(pageHtml, /property="og:title" content="CMS OG fixture title"/);
+   assert.match(pageHtml, /content="noindex, follow"/);
+   assert.ok(pageHtml.includes("chekad-logo.svg"));
+-  assertCanonical(pageHtml, "/pages/known-page");
++  assert.equal(assertCanonical(pageHtml, "/pages/known-page").page["@type"], "WebPage");
+   assert.equal((pageHtml.match(/<h1(?:\s|>)/g) || []).length, 1);
+   assert.match(pageHtml, /id="main-content"/);
+ 
+@@ -743,7 +834,9 @@ try {
+     assert.ok(html.includes('content="index, follow"'));
+     assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, `CMS route ${fixture.pathname} must have exactly one H1`);
+     assert.match(html, /id="main-content"/);
+-    assertCanonical(html, fixture.pathname);
++    const cms = assertCanonical(html, fixture.pathname);
++    assert.equal(cms.page.name, fixture.title);
++    assert.equal(cms.breadcrumbs, undefined, "A CMS override has no static fallback navigation");
+   }
+ 
+   aboutOverrideMode = "missing";
+@@ -760,6 +853,15 @@ try {
+   assert.doesNotMatch(failedOverrideHtml, /CMS-managed About title|CMS about SEO title/);
+   aboutOverrideMode = "published";
+ 
++  showOverrides = false;
++  for (const { pathname } of Object.values(cmsOverrideFixtures)) {
++    const response = await fetch(base + pathname);
++    assert.equal(response.status, 200);
++    const fallback = assertCanonical(await response.text(), pathname);
++    assert.equal(fallback.page["@type"], pathname === "/mentorship" ? "CollectionPage" : "WebPage");
++    assert.equal(Boolean(fallback.breadcrumbs), pathname !== "/");
++  }
++  showOverrides = true;
+   const mentorshipDirectoryResponse = await fetch(base + "/mentorship");
+   assert.equal(mentorshipDirectoryResponse.status, 200);
+   const mentorshipDirectoryHtml = await mentorshipDirectoryResponse.text();
+@@ -825,7 +927,9 @@ try {
+   assert.match(tutorHtml, /آشنایی با مسیر/);
+   assert.ok(tutorHtml.includes('href="/olympiads/physics"'));
+   assert.doesNotMatch(tutorHtml, /در حال دریافت پروفایل مدرس/);
+-  assertCanonical(tutorHtml, "/tutoring/42");
++  const tutor = assertCanonical(tutorHtml, "/tutoring/42");
++  assert.equal(tutor.page["@type"], "ProfilePage");
++  assert.equal(tutor.entity["@type"], "Person");
+ 
+   const fallbackTutorResponse = await fetch(base + "/tutoring/47");
+   assert.equal(fallbackTutorResponse.status, 200);
+@@ -862,7 +966,9 @@ try {
+   assert.match(mentorHtml, /آشنایی با مسیر/);
+   assert.ok(mentorHtml.includes('href="/olympiads/physics"'), "a mentor's declared physics track must link to the physics specialty page even when field is unset");
+   assert.match(mentorHtml, /<dl class="grid gap-4/);
+-  assertCanonical(mentorHtml, "/mentorship/43");
++  const mentor = assertCanonical(mentorHtml, "/mentorship/43");
++  assert.equal(mentor.page["@type"], "ProfilePage");
++  assert.equal(mentor.entity["@type"], "Person");
+ 
+   const fallbackMentorResponse = await fetch(base + "/mentorship/47");
+   assert.equal(fallbackMentorResponse.status, 200);
+@@ -885,7 +991,7 @@ try {
+   assert.equal(questionsArchiveResponse.status, 200);
+   const questionsArchiveHtml = await questionsArchiveResponse.text();
+   assert.match(questionsArchiveHtml, /Published fixture question/);
+-  assertCanonical(questionsArchiveHtml, "/questions");
++  assert.equal(assertCanonical(questionsArchiveHtml, "/questions").page["@type"], "CollectionPage");
+ 
+   const filteredQuestionsResponse = await fetch(base + "/questions?track=olympiad&field=physics");
+   assert.equal(filteredQuestionsResponse.status, 200);
+@@ -897,7 +1003,7 @@ try {
+   assert.equal(questionSetsArchiveResponse.status, 200);
+   const questionSetsArchiveHtml = await questionSetsArchiveResponse.text();
+   assert.match(questionSetsArchiveHtml, /Published fixture question set/);
+-  assertCanonical(questionSetsArchiveHtml, "/question-sets");
++  assert.equal(assertCanonical(questionSetsArchiveHtml, "/question-sets").page["@type"], "CollectionPage");
+ 
+   const questionResponse = await fetch(base + "/questions/known-question");
+   assert.equal(questionResponse.status, 200);
+@@ -917,7 +1023,10 @@ try {
+   assert.doesNotMatch(questionHtml, /"acceptedAnswer"/, "question structured data must not expose an answer key");
+   assert.match(questionHtml, /Related fixture question/);
+   assert.match(questionHtml, /property="og:title" content="Question OG fixture title"/);
+-  assertCanonical(questionHtml, "/questions/known-question");
++  const questionGraph = assertCanonical(questionHtml, "/questions/known-question");
++  assert.equal(questionGraph.entity["@type"], "Question");
++  assert.match(questionGraph.entity.text, /Server-rendered question prompt/);
++  assert.doesNotMatch(JSON.stringify(questionGraph), /Released fixture solution|Option A|Option B/);
+ 
+   const missingQuestion = await fetch(base + "/questions/unknown-question", { redirect: "manual" });
+   assert.equal(missingQuestion.status, 404);
+@@ -931,7 +1040,13 @@ try {
+   assert.match(setHtml, /Question set SEO fixture title/);
+   assert.match(setHtml, /"@type":"CollectionPage"/);
+   assert.match(setHtml, /"@type":"ItemList"/);
+-  assertCanonical(setHtml, "/question-sets/known-set");
++  const setGraph = assertCanonical(setHtml, "/question-sets/known-set");
++  assert.equal(setGraph.page["@type"], "CollectionPage");
++  assert.equal(setGraph.entity["@type"], "ItemList");
++  assert.equal(setGraph.entity.itemListElement[0].url, questionGraph.page.url);
++  const setPageTwo = assertCanonical(await (await fetch(base + "/question-sets/known-set?page=2")).text(), "/question-sets/known-set");
++  assert.equal(setPageTwo.entity.itemListElement[0].position, 21);
++  assert.equal(setPageTwo.entity.itemListElement[0].url, origin + "/questions/related-question");
+ 
+   const resourceResponse = await fetch(base + "/resources/olympiad/physics/items/known-resource");
+   assert.equal(resourceResponse.status, 200);
+@@ -940,7 +1055,9 @@ try {
+   assert.match(resourceHtml, /Server-rendered resource description/);
+   assert.match(resourceHtml, /Resource SEO fixture title/);
+   assert.match(resourceHtml, /دریافت فایل PDF/);
+-  assertCanonical(resourceHtml, "/resources/olympiad/physics/items/known-resource");
++  const pdf = assertCanonical(resourceHtml, "/resources/olympiad/physics/items/known-resource");
++  assert.equal(pdf.entity["@type"], "LearningResource");
++  assert.equal(pdf.entity.learningResourceType, "فایل PDF");
+ 
+   const missingResource = await fetch(base + "/resources/olympiad/physics/items/missing-resource", { redirect: "manual" });
+   assert.equal(missingResource.status, 404);
+@@ -949,6 +1066,7 @@ try {
+   const privateDashboardResponse = await fetch(base + "/dashboard/exams");
+   assert.equal(privateDashboardResponse.status, 200);
+   const privateDashboardHtml = await privateDashboardResponse.text();
++  assertNoGraph(privateDashboardHtml);
+   assert.match(privateDashboardHtml, /name="robots" content="noindex,\s*nofollow"/i);
+ 
+   const examsArchiveResponse = await fetch(base + "/exams");
+@@ -957,7 +1075,7 @@ try {
+   assert.match(examsArchiveHtml, /Published fixture exam/, "the public exam archive must include published API data in initial HTML");
+   assert.match(examsArchiveHtml, /المپیاد فیزیک/);
+   assert.match(examsArchiveHtml, /مشاهده جزئیات/);
+-  assertCanonical(examsArchiveHtml, "/exams");
++  assert.equal(assertCanonical(examsArchiveHtml, "/exams").page["@type"], "CollectionPage");
+ 
+   const examResponse = await fetch(base + "/exams/known-exam");
+   assert.equal(examResponse.status, 200);
+@@ -969,11 +1087,17 @@ try {
+   assert.ok(examHtml.includes('property="og:image" content="https://cdn.example.org/exam-cover.webp"'));
+   assert.match(examHtml, /سال آزمون/);
+   assert.doesNotMatch(examHtml, /correct_answer|results_published|registration_url|Attempt/);
+-  assertCanonical(examHtml, "/exams/known-exam");
++  const examGraph = assertCanonical(examHtml, "/exams/known-exam");
++  assert.equal(examGraph.page["@type"], "WebPage");
++  assert.equal(examGraph.entity, undefined, "An exam information page is neither Event nor Quiz");
++  assert.equal(examGraph.page.datePublished, "2026-01-02T00:00:00.000Z");
++  assert.equal(examGraph.page.dateModified, "2026-01-03T00:00:00.000Z");
+ 
+   const draftExam = await fetch(base + "/exams/draft-exam", { redirect: "manual" });
+   assert.equal(draftExam.status, 404, "Draft exams must not have a public detail page");
+-  assert.match(await draftExam.text(), /name="robots" content="noindex"/);
++  const draftHtml = await draftExam.text();
++  assert.match(draftHtml, /name="robots" content="noindex"/);
++  assertNoGraph(draftHtml);
+ 
+   for (const path of ["/resources/physics", "/resources/computer"]) {
+     const response = await fetch(base + path, { redirect: "manual" });
+@@ -1008,12 +1132,57 @@ try {
+   });
+   assert.equal(unregisteredResponse.status, 404);
+   const unregisteredHtml = await unregisteredResponse.text();
++  assertNoGraph(unregisteredHtml);
+   assert.match(unregisteredHtml, /این صفحه پیدا نشد/);
+   assert.match(unregisteredHtml, /name="robots" content="noindex"/);
+   assert.doesNotMatch(unregisteredHtml, /<link rel="canonical"/);
+   assert.doesNotMatch(unregisteredHtml, /attacker\\.example/);
+ 
+-  process.stdout.write("SEO HTTP smoke tests passed: SSR article archive/detail, CMS preview isolation, people/question/resource SSR, question math/media and structured data, Sitemap eligibility, real 404s, pagination/filter noindex, tracking cleanup, and canonical metadata.\\n");
++  for (const path of ["/terms", "/mentorship/apply", "/resources", "/resources/konkur",
++    "/resources/konkur/humanities", "/resources/konkur/humanities/categories/primary/nested",
++    "/resources/olympiad/computer/past-exams", "/resources/konkur/mathematics", "/resources/konkur/experimental_sciences"]) {
++    const response = await fetch(base + path);
++    assert.equal(response.status, 200, path);
++    const { page: graphPage } = assertCanonical(await response.text(), path);
++    assert.equal(graphPage["@type"], path.startsWith("/resources") ? "CollectionPage" : "WebPage");
++  }
++  const bookPath = "/resources/konkur/humanities/items/known-book";
++  const book = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
++  assert.equal(book.entity["@type"], "Book");
++  assert.equal(book.entity.isbn, "9780306406157");
++  assert.equal(book.entity.numberOfPages, 81);
++  assert.equal(book.entity.author.name, "Book author");
++  assert.equal(book.entity.publisher.name, "Book publisher");
++  assert.equal(book.entity.datePublished, undefined, "A year is not a publication timestamp");
++  assert.deepEqual(book.breadcrumbs.itemListElement.map(item => item.name),
++    ["خانه", "مرکز منابع", "کنکور", "کنکور علوم انسانی", "Parent", "Child", "Book fixture"]);
++
++  for (const patch of [{ status: "draft" }, { access_level: "restricted" }, { publication_permission_status: "revoked" }]) {
++    bookOverrides = patch;
++    assertNoGraph(await (await fetch(base + bookPath)).text());
++  }
++  bookOverrides = { author: null, publisher: null, isbn: "9780306406158" };
++  const thinBook = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
++  assert.equal(thinBook.entity, undefined, "Insufficient bibliographic evidence must not produce a Book");
++  bookOverrides = { resource_type: "pdf", isbn: null, edition: null };
++  const legacyPdf = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
++  assert.equal(legacyPdf.entity["@type"], "LearningResource");
++  bookOverrides = { resource_kind: "past_exam", resource_type: "pdf" };
++  const pastExam = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
++  assert.equal(pastExam.entity["@type"], "LearningResource");
++  assert.equal(pastExam.entity.isbn, undefined);
++  bookOverrides = {};
++
++  for (const path of ["/login", "/register", "/verify", "/admin/login", "/mentor/login", "/teacher/login",
++    "/tutoring/99999", "/mentorship/99999", "/questions/missing", "/question-sets/missing", "/resources/konkur/physics"]) {
++    const result = await fetch(base + path, { redirect: "manual" });
++    assert.ok([200, 307, 404].includes(result.status), path);
++    assertNoGraph(await result.text());
++  }
++  const logo = await fetch(base + "/chekad-logo.svg");
++  assert.equal(logo.status, 200);
++  assert.match(logo.headers.get("content-type"), /image\/svg/);
++  process.stdout.write("SEO HTTP smoke tests passed: SSR article archive/detail, CMS preview isolation, people/question/resource SSR, question math/media and structured data, Sitemap eligibility, real 404s, pagination/filter noindex, tracking cleanup, and canonical metadata.\n");
+ } finally {
+   next.kill("SIGTERM");
+   await new Promise((resolve) => {
+diff --git a/frontend/scripts/structured-data-contract.mjs b/frontend/scripts/structured-data-contract.mjs
+new file mode 100644
+index 0000000..92b2bd2
+--- /dev/null
++++ b/frontend/scripts/structured-data-contract.mjs
+@@ -0,0 +1,114 @@
++import assert from "node:assert/strict";
++
++const scriptPattern = /<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
++const pageTypes = ["WebPage", "CollectionPage", "ProfilePage"];
++const entityTypes = ["BlogPosting", "Person", "Book", "LearningResource", "Question", "ItemList"];
++const forbidden = new Set([
++  "correct_answer", "solution_explanation", "acceptedAnswer", "suggestedAnswer", "answers", "attempts", "options",
++  "telephone", "email", "capacity", "current_load", "focus_terms", "registration_url", "permission_note",
++  "aggregateRating", "rating", "review", "award", "offers", "interactionStatistic", "download_url",
++]);
++
++function plainText(html) {
++  return html.replace(/<[^>]*>/g, "").replaceAll("&amp;", "&").replaceAll("&lt;", "<").replaceAll("&gt;", ">")
++    .replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replace(/\s+/g, " ").trim();
++}
++
++export function assertNoGraph(html) {
++  assert.equal([...html.matchAll(scriptPattern)].length, 0, "Private, preview and missing pages must not emit JSON-LD");
++}
++
++/** Validate the actual server response, independently of the TypeScript builder and of React hydration. */
++export function assertGraph(html, canonical) {
++  const scripts = [...html.matchAll(scriptPattern)];
++  assert.equal(scripts.length, 1, `Expected a single JSON-LD graph at ${canonical}`);
++  const raw = scripts[0][1];
++  assert.doesNotMatch(raw, /[<>&\u2028\u2029]/);
++  assert.doesNotMatch(raw, /PRIVATE_SENTINEL|\/admin\/|\/dashboard\/|\/download\b/);
++  const data = JSON.parse(raw);
++  assert.equal(data["@context"], "https://schema.org");
++  const nodes = data["@graph"];
++  assert.ok(Array.isArray(nodes));
++  const root = new URL(canonical).origin;
++  const ids = new Set();
++  const refs = new Set();
++  const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").split("<body").at(-1);
++  const body = plainText(visible);
++  function visit(value) {
++    if (!value || typeof value !== "object") return;
++    if (Array.isArray(value)) return value.forEach(visit);
++    const id = value["@id"];
++    if (!value["@type"]) {
++      assert.deepEqual(Object.keys(value), ["@id"]);
++      refs.add(id);
++      return;
++    }
++    assert.ok(typeof id === "string" && !ids.has(id), `Missing or duplicate ID ${id}`);
++    ids.add(id);
++    assert.ok([canonical, root].includes(id.split("#")[0]), id);
++    assert.ok(typeof value.url === "string");
++    const url = new URL(value.url);
++    assert.equal(url.origin, root);
++    assert.ok(!url.search && !url.username && !url.password);
++    if (value.name) assert.ok(body.includes(value.name.replace(/\s+/g, " ")), `Hidden name: ${value.name} at ${canonical}`);
++    if (value.image) {
++      assert.equal(new URL(value.image).origin, root);
++      assert.match(new URL(value.image).pathname, /^\/api\/content\/media\/[a-f0-9]{32}\.(jpg|png|webp)$/);
++      assert.ok(visible.includes(new URL(value.image).pathname));
++    }
++    for (const key of ["dateModified", "datePublished"]) {
++      if (key in value) assert.equal(new Date(value[key]).toISOString(), value[key]);
++    }
++    for (const [key, nested] of Object.entries(value)) {
++      assert.ok(!forbidden.has(key), `Unexpected schema field ${key}`);
++      visit(nested);
++    }
++  }
++  visit(nodes);
++  for (const ref of refs) assert.ok(ids.has(ref), `Dangling reference ${ref}`);
++  const pages = nodes.filter(node => pageTypes.includes(node["@type"]));
++  assert.equal(pages.length, 1);
++  const page = pages[0];
++  assert.equal(page.url, canonical);
++  assert.equal(page["@id"], canonical);
++  assert.ok(page.name);
++  const website = nodes.find(node => node["@id"] === page.isPartOf["@id"]);
++  assert.equal(website["@type"], "WebSite");
++  assert.equal(website.url, root);
++  const publisher = nodes.find(node => node["@id"] === website.publisher["@id"]);
++  assert.equal(publisher["@type"], "Organization");
++  assert.equal(publisher.name, "چکاد");
++  assert.equal(website.name, publisher.name);
++  assert.equal(publisher.url, root);
++  assert.equal(publisher.logo, root + "/chekad-logo.svg");
++
++  const entity = nodes.find(node => node["@id"] === page.mainEntity?.["@id"]);
++  if (entity) {
++    assert.ok(entityTypes.includes(entity["@type"]));
++    assert.equal(entity.url, canonical);
++    assert.equal(entity.mainEntityOfPage["@id"], canonical);
++    assert.equal(entity.name, page.name);
++    if (entity["@type"] === "BlogPosting") assert.equal(entity.publisher["@id"], publisher["@id"]);
++  }
++  const breadcrumbs = nodes.find(node => node["@id"] === page.breadcrumb?.["@id"]);
++  const nav = visible.match(/<nav\b[^>]*aria-label="مسیر صفحه"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
++  assert.equal(Boolean(breadcrumbs), Boolean(nav), `Breadcrumb mismatch at ${canonical}`);
++  if (breadcrumbs) {
++    assert.equal(breadcrumbs["@type"], "BreadcrumbList");
++    assert.equal(breadcrumbs.url, canonical);
++    const items = breadcrumbs.itemListElement;
++    assert.ok(items.length >= 2);
++    const links = [...nav.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g)];
++    assert.equal(plainText(nav).replace(/\s*\/\s*/g, "/"), items.map(i => i.name.replace(/\s+/g, " ").trim()).join("/"));
++    items.forEach((item, index) => {
++      assert.equal(item["@type"], "ListItem");
++      assert.equal(item.position, index + 1);
++      const href = links[index]?.[1];
++      assert.equal(item.item, href ? root + (href === "/" ? "" : href) : canonical);
++      assert.equal(item.item, item.url);
++    });
++    assert.equal(items.at(-1).item, canonical);
++  }
++  assert.equal(nodes.length, 3 + Number(Boolean(breadcrumbs)) + Number(Boolean(entity)));
++  return { page, entity, breadcrumbs };
++}

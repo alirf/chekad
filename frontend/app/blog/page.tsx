@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
-import { ArticleArchive } from "../../components/article-archive";
+import { ArticleArchive, articleArchiveBreadcrumbs } from "../../components/article-archive";
 import "./blog.css";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -33,7 +33,9 @@ function JournalArtwork() {
 export default async function BlogPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <CmsPageOverride
+      pathname="/blog"
       slug="blog"
+      collectionBreadcrumbs={articleArchiveBreadcrumbs}
       appendContent={
         <>
           <ArticleArchive searchParams={searchParams} />

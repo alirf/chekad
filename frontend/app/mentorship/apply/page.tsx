@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Breadcrumbs } from "../../../components/site-ui";
+import { PageBreadcrumbs } from "../../../components/structured-data";
 import { RequestForm } from "../../../components/request-form";
 import { isPublicApplicationIntakeEnabled } from "../../../lib/public-intake";
 import "./apply.css";
@@ -19,7 +19,7 @@ export default function MentorshipApplyPage() {
     <main id="main-content" className="mentorship-apply-page">
       <div className="apply-top">
         <div className="container">
-          <Breadcrumbs items={[{ href: "/", label: "خانه" }, { href: "/mentorship", label: "منتورینگ" }, { label: "ثبت درخواست" }]} />
+          <PageBreadcrumbs pathname="/mentorship/apply" items={[{ href: "/", label: "خانه" }, { href: "/mentorship", label: "منتورینگ" }, { label: "ثبت درخواست" }]} />
           <div className="apply-hero">
             <div className="apply-hero-copy">
               <span className="apply-kicker"><i /> قدم اول برای همراهی تخصصی</span>

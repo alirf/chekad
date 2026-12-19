@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getCmsPageMetadata } from "../../lib/cms-pages";
 import { CmsPageOverride } from "../../components/cms-page-override";
-import { Breadcrumbs, PageIntro } from "../../components/site-ui";
+import { PageIntro } from "../../components/site-ui";
+import { PageBreadcrumbs } from "../../components/structured-data";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +20,9 @@ export default function PrivacyPage() {
   const privacyEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(privacyCandidate) ? privacyCandidate : "";
 
   return (
-    <CmsPageOverride slug="privacy">
+    <CmsPageOverride pathname="/privacy" slug="privacy">
     <main id="main-content">
-      <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "حریم خصوصی" }]} />
+      <PageBreadcrumbs pathname="/privacy" items={[{ href: "/", label: "خانه" }, { label: "حریم خصوصی" }]} />
       <PageIntro eyebrow="PRIVACY NOTICE · 2026-11-28-v3" title="اطلاعاتت را فقط به‌اندازه نیاز مسیر دریافت می‌کنیم." description="این اطلاعیه توضیح می‌دهد چکاد برای ایجاد حساب دانش‌آموزی و ثبت درخواست منتورینگ یا کلاس خصوصی چه اطلاعاتی دریافت می‌کند، چرا به آن نیاز دارد و چگونه از آن نگهداری می‌کند." />
 
       <section className="content-section">

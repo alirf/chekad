@@ -1,3 +1,4 @@
+import { StructuredData } from "../../../components/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,6 +41,8 @@ export default async function ResourceTrackPage({ params }: { params: Promise<{ 
   ]);
   const content = (
     <div className="container content-narrow" dir="rtl">
+      <StructuredData pathname={`/resources/${track}`} kind="collection" record={cmsPage}
+        name={cmsPage?.title || `منابع آموزشی ${entry.title}`} description={cmsPage?.description} />
       <ul className="grid gap-3 sm:grid-cols-2">{entry.fields.map((item, index) => <li key={item.value}><Link href={`/resources/${track}/${item.value}`} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="font-extrabold text-slate-900">{item.title}</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold tabular-nums">{pages[index].pagination.total}</span></Link></li>)}</ul>
       <Link href="/resources" className="mt-6 inline-flex text-sm font-bold text-blue-700">بازگشت به مرکز منابع</Link>
     </div>

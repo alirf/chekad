@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Breadcrumbs } from "../../../components/site-ui";
+import { PageBreadcrumbs } from "../../../components/structured-data";
 import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
 import { isValidContentSlug } from "../../../lib/routes";
 
@@ -79,7 +79,8 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
   return (
     <main id="main-content" className="content-section">
       <div className="container content-narrow">
-        <Breadcrumbs items={[
+        <PageBreadcrumbs pathname={`/exams/${slug}`} kind="exam"
+          record={exam} description={exam.description} items={[
           { href: "/", label: "خانه" }, { href: "/exams", label: "آزمون‌ها" }, { label: exam.title },
         ]} />
         <article className="mt-8">

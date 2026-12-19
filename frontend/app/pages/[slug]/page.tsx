@@ -1,3 +1,4 @@
+import { StructuredData } from "../../../components/structured-data";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CmsPageRenderer } from "../../../components/cms-page-renderer";
@@ -46,5 +47,10 @@ export default async function CmsPage({
   const page = await getCmsPage(slug);
   if (!page) notFound();
 
-  return <CmsPageRenderer page={page} />;
+  return (
+    <>
+      <StructuredData pathname={`/pages/${page.slug}`} record={page} name={page.title} description={page.description} />
+      <CmsPageRenderer page={page} />
+    </>
+  );
 }

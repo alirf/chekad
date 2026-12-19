@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getCmsPageMetadata } from "../../../lib/cms-pages";
 import Link from "next/link";
 import { CmsPageOverride } from "../../../components/cms-page-override";
-import { Breadcrumbs } from "../../../components/site-ui";
+import { PageBreadcrumbs } from "../../../components/structured-data";
 import { RemotePeople } from "../../../components/remote-people";
 import "./physics.css";
 
@@ -64,12 +64,12 @@ function PhysicsArtwork() {
 
 export default function PhysicsOlympiadPage() {
   return (
-    <CmsPageOverride slug="olympiad-physics">
+    <CmsPageOverride pathname="/olympiads/physics" slug="olympiad-physics">
       <main id="main-content" className="physics-page">
         <section className="physics-hero">
           <div className="physics-hero-grid" aria-hidden="true" />
           <div className="container">
-            <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "المپیاد فیزیک" }]} />
+            <PageBreadcrumbs pathname="/olympiads/physics" items={[{ href: "/", label: "خانه" }, { label: "المپیاد فیزیک" }]} />
             <div className="physics-hero-layout">
               <div className="physics-hero-copy">
                 <span className="physics-kicker"><i /> مسیر المپیاد فیزیک</span>

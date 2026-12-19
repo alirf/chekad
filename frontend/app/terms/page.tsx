@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Breadcrumbs } from "../../components/site-ui";
+import { PageBreadcrumbs } from "../../components/structured-data";
 import "./terms.css";
 
 export const metadata: Metadata = {
@@ -60,7 +60,7 @@ export default function TermsPage() {
     <main id="main-content" className="terms-page">
       <div className="terms-hero">
         <div className="container">
-          <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "قوانین استفاده" }]} />
+          <PageBreadcrumbs pathname="/terms" items={[{ href: "/", label: "خانه" }, { label: "قوانین استفاده" }]} />
           <div className="terms-hero-content">
             <span className="terms-kicker"><i /> روشن، منصفانه و قابل‌فهم</span>
             <h1>قوانین استفاده از <em>خدمات چکاد</em></h1>

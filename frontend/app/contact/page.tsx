@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getCmsPageMetadata } from "../../lib/cms-pages";
 import { CmsPageOverride } from "../../components/cms-page-override";
-import { Breadcrumbs } from "../../components/site-ui";
+import { PageBreadcrumbs } from "../../components/structured-data";
 import "./contact.css";
 
 export const dynamic = "force-dynamic";
@@ -34,12 +34,12 @@ export default function ContactPage() {
   const { phone, phoneHref, telegram, email } = getContactDetails();
 
   return (
-    <CmsPageOverride slug="contact">
+    <CmsPageOverride pathname="/contact" slug="contact">
       <main id="main-content" className="contact-page">
         <section className="contact-hero">
           <div className="contact-hero-grid" aria-hidden="true" />
           <div className="container">
-            <Breadcrumbs items={[{ href: "/", label: "خانه" }, { label: "تماس با چکاد" }]} />
+            <PageBreadcrumbs pathname="/contact" items={[{ href: "/", label: "خانه" }, { label: "تماس با چکاد" }]} />
             <div className="contact-hero-content">
               <span className="contact-kicker"><i /> همراهت هستیم</span>
               <h1>برای قدم بعدی،<br /><em>با ما در ارتباط باش.</em></h1>

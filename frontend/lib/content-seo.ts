@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_LOGO_PATH } from "./site-config";
 import { canonicalUrl } from "./public-seo";
 
 export type SEORecord = {
@@ -40,6 +41,10 @@ function safeCanonicalPath(value?: string | null): string | undefined {
   return value;
 }
 
+export function contentCanonicalPath(record: SEORecord | null | undefined, pathname: string): string {
+  return safeCanonicalPath(record?.canonical_path) || pathname;
+}
+
 /** Applies the shared SEO contract and deterministic fallbacks to one public page. */
 export function buildContentMetadata(options: ContentMetadataOptions): Metadata {
   const { record } = options;
@@ -47,12 +52,12 @@ export function buildContentMetadata(options: ContentMetadataOptions): Metadata 
   const description = nonEmpty(record.seo_description) || nonEmpty(options.description);
   const ogTitle = nonEmpty(record.og_title) || title;
   const ogDescription = nonEmpty(record.og_description) || description;
-  const imageUrl = nonEmpty(record.og_image_url) || nonEmpty(options.featureImageUrl) || "/chekad-logo.svg";
+  const imageUrl = nonEmpty(record.og_image_url) || nonEmpty(options.featureImageUrl) || SITE_LOGO_PATH;
   const hasDedicatedOgImage = Boolean(nonEmpty(record.og_image_url));
   const imageAlt = nonEmpty(record.og_image_alt) ||
     (!hasDedicatedOgImage ? nonEmpty(options.featureImageAlt) : undefined) ||
-    (imageUrl === "/chekad-logo.svg" ? "لوگوی چکاد" : undefined);
-  const canonicalPath = safeCanonicalPath(record.canonical_path) || options.pathname;
+    (imageUrl === SITE_LOGO_PATH ? "لوگوی چکاد" : undefined);
+  const canonicalPath = contentCanonicalPath(record, options.pathname);
 
   return {
     title,
