@@ -29,6 +29,8 @@ test("all five approved learning fields have stable resource and question destin
       const crumbs = learningPathBreadcrumbs(track, field);
       assert.equal(crumbs.at(-1)?.label, learningFieldTitle(track, field));
       assert.equal(crumbs.at(-1)?.href, undefined);
+      const linkedCrumbs = learningPathBreadcrumbs(track, field, true);
+      assert.equal(linkedCrumbs.at(-1)?.href, `/resources/${track}/${field}`);
     }
   }
 });

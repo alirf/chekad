@@ -81,7 +81,9 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
     cursor = parentId !== null ? categories.find((item) => item.id === parentId) : undefined;
   }
   const crumbs = chain.map((item, index) => ({
-    href: `/resources/${track}/${field}/categories/${chain.slice(0, index + 1).map((part) => part.slug).join("/")}`,
+    href: index < chain.length - 1
+      ? `/resources/${track}/${field}/categories/${chain.slice(0, index + 1).map((part) => part.slug).join("/")}`
+      : undefined,
     label: item.title,
   }));
   const query = new URLSearchParams();
@@ -101,7 +103,7 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
   return (
     <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
       <PageBreadcrumbs pathname={`/resources/${track}/${field}/categories/${categoryPath.join("/")}`}
-        kind="collection" record={category} description={category.description} items={[...learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences"), ...crumbs]} />
+        kind="collection" record={category} description={category.description} items={[...learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences", true), ...crumbs]} />
       <h1 className="section-heading">{category.title}</h1>
       {category.description && <p className="mb-7 leading-8 text-slate-600">{category.description}</p>}
       <LearningPathLinks track={track} field={field} />

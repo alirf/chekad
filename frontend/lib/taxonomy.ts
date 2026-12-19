@@ -33,12 +33,12 @@ export function learningTrackTitle(track: string): string {
   return track === "olympiad" ? "المپیاد" : track === "konkur" ? "کنکور" : track;
 }
 
-export function learningPathBreadcrumbs(track: ResourceTrack, field: ResourceField): LearningBreadcrumb[] {
+export function learningPathBreadcrumbs(track: ResourceTrack, field: ResourceField, linkField = false): LearningBreadcrumb[] {
   return [
     { href: "/", label: "خانه" },
     { href: "/resources", label: "مرکز منابع" },
     { href: `/resources/${track}`, label: learningTrackTitle(track) },
-    { label: learningFieldTitle(track, field) },
+    { href: linkField ? `/resources/${track}/${field}` : undefined, label: learningFieldTitle(track, field) },
   ];
 }
 

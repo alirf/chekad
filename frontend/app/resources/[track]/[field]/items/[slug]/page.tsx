@@ -124,7 +124,7 @@ export default async function ResourceDetailPage({
       <div className="container content-narrow" dir="rtl">
         <PageBreadcrumbs pathname={`/resources/${track}/${field}/items/${slug}`} kind="resource"
           record={resource} description={resource.description} kindLabel={kindLabel} items={[
-          ...learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences"),
+          ...learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences", true),
           ...categoryChain.map((item, index) => ({
             href: `/resources/${track}/${field}/categories/${categoryChain.slice(0, index + 1).map((part) => part.slug).join("/")}`,
             label: item.title,
