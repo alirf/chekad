@@ -1,6 +1,7 @@
 import { PageBreadcrumbs } from "../../components/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
   MIN_INDEXABLE_QUESTIONS,
   difficultyLabel,
@@ -50,6 +51,7 @@ export default async function QuestionsPage({
   );
   const selectedSubject = scopedSubjects.find((subject) => String(subject.id) === filters.subject_id);
   const topics = selectedSubject?.topics || [];
+  if (filters.page > Math.max(1, result.pages)) notFound();
   const pageHref = (page: number) => "/questions?" + questionFilterParams(filters, page).toString();
   const fieldOptions = filters.track === "olympiad"
     ? [{ value: "physics", label: "فیزیک" }, { value: "computer", label: "کامپیوتر" }]
@@ -71,6 +73,9 @@ export default async function QuestionsPage({
           سؤال‌های آموزشی منتشرشده، با تفکیک مسیر المپیاد و کنکور، درس و مبحث. دسترسی عمومی تنها برای محتوای دارای مجوز انتشار فعال است.
         </p>
 
+                  <label className="text-sm font-semibold text-slate-700">جست‌وجو در سؤال‌ها
+            <input type="search" name="q" maxLength={120} defaultValue={filters.q} placeholder="عنوان، متن یا مبحث" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+          </label>
         <form method="get" action="/questions" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-sm font-semibold text-slate-700">مسیر آموزشی
             <select name="track" defaultValue={filters.track} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5">

@@ -1,4 +1,5 @@
 import type { MediaAssetMetadataMap } from "./media";
+import { normalizeTaxonomyLabel } from "./taxonomy";
 export type QuestionSearchParams = Record<string, string | string[] | undefined>;
 
 export type QuestionFilters = {
@@ -9,6 +10,7 @@ export type QuestionFilters = {
   topic: string;
   difficulty: string;
   question_type: string;
+  q: string;
   page: number;
 };
 
@@ -111,9 +113,9 @@ function first(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] || "" : value || "";
 }
 
-function positiveInteger(value: string, fallback: number): number {
+function positiveInteger(value: string, fallback: number, maximum = 10000): number {
   const number = Number(value);
-  return Number.isSafeInteger(number) && number > 0 ? number : fallback;
+  return Number.isSafeInteger(number) && number > 0 && number <= maximum ? number : fallback;
 }
 
 export function parseQuestionFilters(params: QuestionSearchParams): QuestionFilters {
@@ -138,6 +140,7 @@ export function parseQuestionFilters(params: QuestionSearchParams): QuestionFilt
     topic: first(params.topic).trim().slice(0, 160),
     difficulty,
     question_type,
+    q: normalizeTaxonomyLabel(first(params.q)).slice(0, 120),
     page: positiveInteger(first(params.page), 1),
   };
 }
@@ -151,15 +154,15 @@ export function questionFilterParams(filters: QuestionFilters, page = filters.pa
   if (filters.topic) params.set("topic", filters.topic);
   if (filters.difficulty) params.set("difficulty", filters.difficulty);
   if (filters.question_type) params.set("question_type", filters.question_type);
-  params.set("page", String(page));
-  params.set("page_size", "20");
+  if (filters.q) params.set("q", filters.q);
+  if (page > 1) params.set("page", String(page));
   return params;
 }
 
 export function hasQuestionFilters(filters: QuestionFilters, includePage = false): boolean {
   return Boolean(
     filters.track || filters.field || filters.subject_id || filters.topic_id || filters.topic ||
-    filters.difficulty || filters.question_type || (includePage && filters.page > 1),
+    filters.difficulty || filters.question_type || filters.q || (includePage && filters.page > 1),
   );
 }
 
@@ -209,8 +212,10 @@ export async function getQuestionTaxonomy(): Promise<QuestionTaxonomy> {
 export async function getPublicQuestions(
   filters: QuestionFilters,
 ): Promise<PaginatedResult<PublicQuestion>> {
-  const query = questionFilterParams(filters).toString();
-  return contentJson<PaginatedResult<PublicQuestion>>("/questions?" + query);
+  const params = questionFilterParams(filters);
+  params.set("page", String(filters.page));
+  params.set("page_size", "20");
+  return contentJson<PaginatedResult<PublicQuestion>>("/questions?" + params.toString());
 }
 
 export async function getPublicQuestion(slug: string): Promise<PublicQuestion | null> {
@@ -231,6 +236,7 @@ export async function getPublicQuestionSets(
   if (filters.subject_id) params.set("subject_id", filters.subject_id);
   if (filters.topic_id) params.set("topic_id", filters.topic_id);
   if (filters.difficulty) params.set("difficulty", filters.difficulty);
+  if (filters.q) params.set("q", filters.q);
   params.set("page", String(filters.page));
   params.set("page_size", "20");
   return contentJson<PaginatedResult<PublicQuestionSet>>("/question-sets?" + params.toString());
