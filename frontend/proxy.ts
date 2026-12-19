@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { canonicalUrl, indexingHeader, isRootCanonicalPath, normalizeCanonicalPath, removeTrackingParameters } from "./lib/public-seo";
+import { canonicalUrl, indexingHeader, isRootCanonicalPath, normalizeCanonicalPath, normalizePublicListQuery, removeTrackingParameters } from "./lib/public-seo";
 
 const redirectablePath = /^\/(?:blog|exams|pages)\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$|^\/resources\/(?:physics|computer)\/?$/;
 const cmsPreviewPath = /^\/admin\/content\/preview\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -36,7 +36,8 @@ export async function proxy(request: NextRequest) {
   canonicalRequestUrl.pathname = normalizeCanonicalPath(originalPathname);
   const hadNonCanonicalPath = canonicalRequestUrl.pathname !== originalPathname;
   const hadTrackingParameters = removeTrackingParameters(canonicalRequestUrl);
-  const mustNormalizeUrl = hadNonCanonicalPath || hadTrackingParameters;
+  const hadNonCanonicalListQuery = normalizePublicListQuery(canonicalRequestUrl);
+  const mustNormalizeUrl = hadNonCanonicalPath || hadTrackingParameters || hadNonCanonicalListQuery;
   const pathname = canonicalRequestUrl.pathname;
 
   if (!redirectablePath.test(pathname)) {

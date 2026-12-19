@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { getSitemapOrigin } from "./site-config.ts";
 import { sitemapDocument } from "./sitemap-xml.ts";
-import { indexingHeader, isPrivatePath, canonicalUrl, isPublicCanonicalPath, isRootCanonicalPath, isTrackingParameter, normalizeCanonicalPath, removeTrackingParameters } from "./public-seo.ts";
+import { indexingHeader, isPrivatePath, canonicalUrl, isPublicCanonicalPath, isRootCanonicalPath, isTrackingParameter, normalizeCanonicalPath, normalizePublicListQuery, normalizePublicSearchText, removeTrackingParameters } from "./public-seo.ts";
 import { RESOURCE_ROUTE_PATTERNS, ROUTE_REGISTRY, isValidResourceTrack, isValidResourceTrackField, resourcePaths } from "./routes.ts";
 
 test("identifies UTM and common click-attribution parameters case-insensitively", () => {
@@ -167,4 +167,31 @@ test("uncompressed XML size splits parts even with fewer than 50,000 entries", (
   }
   assert.equal(entries, 27000);
   assert.equal(sitemapDocument(origin, [{ url: "/" }], 1), null);
+});
+
+
+test("public list query policy removes unknown, duplicate, empty and default parameters in stable order", () => {
+  const url = new URL("https://chekad.test-domain.org/questions?unknown=1&page=01&track=olympiad&field=physics&q=%D9%81%D9%8A%D8%B2%D9%8A%D9%83&page=2&subject_id=007&page_size=100");
+  assert.equal(normalizePublicListQuery(url), true);
+  assert.equal(url.search, "?q=%D9%81%DB%8C%D8%B2%DB%8C%DA%A9&track=olympiad&field=physics&subject_id=7");
+});
+
+test("public list query policy rejects invalid values and incompatible route fields", () => {
+  const url = new URL("https://chekad.test-domain.org/exams?track=olympiad&field=humanities&status=unknown&page=999999&sort=popular");
+  assert.equal(normalizePublicListQuery(url), true);
+  assert.equal(url.search, "?track=olympiad");
+});
+
+test("resource list query policy only applies to listing routes and bounds textual filters", () => {
+  const list = new URL("https://chekad.test-domain.org/resources/olympiad/physics/categories/mechanics?q=%20%D9%81%D9%8A%D8%B2%D9%8A%DA%A9%20&year=1404&extra=1&page=1");
+  assert.equal(normalizePublicListQuery(list), true);
+  assert.equal(list.search, "?q=%D9%81%DB%8C%D8%B2%DB%8C%DA%A9&year=1404");
+  const detail = new URL("https://chekad.test-domain.org/resources/olympiad/physics/items/known-book?extra=1");
+  assert.equal(normalizePublicListQuery(detail), false);
+  assert.equal(detail.search, "?extra=1");
+});
+
+test("Persian search normalization unifies Arabic letters, diacritics and half-spaces", () => {
+  assert.equal(normalizePublicSearchText("  فِيزيك‌  "), "فیزیک");
+  assert.equal(normalizePublicSearchText("نیم\u200cفاصله"), "نیم فاصله");
 });

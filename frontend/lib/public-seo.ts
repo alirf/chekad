@@ -78,6 +78,120 @@ export function isPrivatePath(pathname: string): boolean {
   );
 }
 
+
+type PublicListQueryKey =
+  | "q" | "category" | "track" | "field" | "status" | "resource_kind"
+  | "subject_id" | "topic_id" | "topic" | "difficulty" | "question_type"
+  | "year" | "stage" | "level" | "audience" | "round" | "language"
+  | "author" | "publisher" | "exam_organization" | "page";
+
+const TRACK_FIELDS: Record<string, ReadonlySet<string>> = {
+  olympiad: new Set(["physics", "computer"]),
+  konkur: new Set(["humanities", "mathematics", "experimental_sciences"]),
+};
+const RESOURCE_KINDS = new Set([
+  "book", "pdf", "handout", "sample_question", "problem_set",
+  "past_exam", "past_exam_answer", "solution",
+]);
+const LIST_QUERY_POLICIES: Record<string, readonly PublicListQueryKey[]> = {
+  "/blog": ["q", "category", "track", "field", "page"],
+  "/exams": ["q", "track", "field", "status", "page"],
+  "/questions": ["q", "track", "field", "subject_id", "topic_id", "topic", "difficulty", "question_type", "page"],
+  "/question-sets": ["q", "track", "field", "subject_id", "topic_id", "difficulty", "page"],
+  "/resources": ["q", "resource_kind", "page"],
+};
+const RESOURCE_LIST_PATH = /^\/resources\/(?:olympiad\/(?:physics|computer)|konkur\/(?:humanities|mathematics|experimental_sciences))(?:\/past-exams|\/categories\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
+
+export function normalizePublicSearchText(value: string): string {
+  return value.normalize("NFKC")
+    .replace(/[يى]/g, "ی")
+    .replace(/[ك]/g, "ک")
+    .replace(/[ۀة]/g, "ه")
+    .replace(/[ؤ]/g, "و")
+    .replace(/[إأ]/g, "ا")
+    .replace(/[\u0640]/g, "")
+    .replace(/[\u200c\u200d]/g, " ")
+    .replace(/\p{M}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("fa");
+}
+
+function normalizeListQueryValue(key: PublicListQueryKey, raw: string, pathname: string): string | null {
+  const value = raw.normalize("NFKC").trim();
+  if (!value) return null;
+  if (key === "page") {
+    if (!/^[0-9]{1,5}$/.test(value)) return null;
+    const page = Number(value);
+    const maximum = pathname === "/blog" ? 8334 : 10000;
+    return Number.isSafeInteger(page) && page >= 1 && page <= maximum && page > 1 ? String(page) : null;
+  }
+  if (key === "q") {
+    const normalized = normalizePublicSearchText(value);
+    return normalized ? normalized.slice(0, pathname === "/blog" ? 100 : 120) : null;
+  }
+  if (key === "track") return value === "olympiad" || value === "konkur" ? value : null;
+  if (key === "field") {
+    const fields = new Set(["physics", "computer", "humanities", "mathematics", "experimental_sciences"]);
+    return fields.has(value) ? value : null;
+  }
+  if (key === "status") return new Set(["registering", "published", "upcoming", "closed", "completed"]).has(value) ? value : null;
+  if (key === "resource_kind") return RESOURCE_KINDS.has(value) ? value : null;
+  if (key === "difficulty") return new Set(["introductory", "intermediate", "advanced"]).has(value) ? value : null;
+  if (key === "question_type") return new Set(["short_answer", "multiple_choice", "calculation", "proof", "other"]).has(value) ? value : null;
+  if (key === "subject_id" || key === "topic_id") {
+    if (!/^[0-9]{1,10}$/.test(value)) return null;
+    const number = Number(value);
+    return Number.isSafeInteger(number) && number > 0 ? String(number) : null;
+  }
+  if (key === "year") {
+    if (!/^[0-9]{4}$/.test(value)) return null;
+    const year = Number(value);
+    return year >= 1300 && year <= 2200 ? String(year) : null;
+  }
+  const limits: Partial<Record<PublicListQueryKey, number>> = {
+    category: 80, topic: 160, stage: 80, level: 40, audience: 80,
+    round: 80, language: 40, author: 200, publisher: 200, exam_organization: 160,
+  };
+  if (limits[key]) return value.replace(/\s+/g, " ").slice(0, limits[key]!).trim() || null;
+  return null;
+}
+
+/**
+ * Strip unsupported, duplicated, empty and invalid query parameters from public
+ * listing URLs. The first occurrence wins, output ordering is deterministic, and
+ * internal Next.js RSC state remains untouched. A changed URL is redirected by proxy.
+ */
+export function normalizePublicListQuery(url: URL): boolean {
+  const keys = LIST_QUERY_POLICIES[url.pathname]
+    ?? (RESOURCE_LIST_PATH.test(url.pathname)
+      ? ["q", "resource_kind", "year", "stage", "topic_id", "level", "audience", "round", "language", "author", "publisher", "exam_organization", "page"] as const
+      : null);
+  if (!keys) return false;
+
+  const normalized = new URLSearchParams();
+  for (const key of keys) {
+    const values = url.searchParams.getAll(key);
+    if (!values.length) continue;
+    const value = normalizeListQueryValue(key, values[0], url.pathname);
+    if (value !== null) normalized.set(key, value);
+  }
+
+  // A field from another track is not a valid filter combination. Retain the
+  // explicit track selection and remove only the incompatible field.
+  const track = normalized.get("track");
+  const field = normalized.get("field");
+  if (track && field && !TRACK_FIELDS[track]?.has(field)) normalized.delete("field");
+
+  // _rsc is an internal App Router transport parameter, not a public filter.
+  for (const value of url.searchParams.getAll("_rsc")) normalized.append("_rsc", value);
+
+  const nextSearch = normalized.toString();
+  if (url.searchParams.toString() === nextSearch) return false;
+  url.search = nextSearch;
+  return true;
+}
+
 export function indexingHeader(url: URL): string | undefined {
   if (isPrivatePath(url.pathname)) return "noindex, nofollow, noarchive";
   // A filtered, searched, sorted or paginated view is never a separate landing page.
