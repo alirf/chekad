@@ -369,7 +369,7 @@ const contentServer = createServer((request, response) => {
     return;
   }
   if (pathname === "/articles/known-article") {
-    response.writeHead(200).end(JSON.stringify(article));
+    response.writeHead(200).end(JSON.stringify({ ...article, ...articleOverrides }));
     return;
   }
   if (pathname === "/articles/service-error") {
@@ -700,12 +700,14 @@ try {
   if (process.env.RUN_LIGHTHOUSE === "true") {
     const originalExamCover = exam.cover_image_url;
     const originalMentorImage = publicMentorFixture.image_url;
+    const originalShowOverrides = showOverrides;
     const reportDirectory = join(process.env.RUNNER_TEMP || "/tmp", "chekad-lighthouse-reports");
     mkdirSync(reportDirectory, { recursive: true });
 
     // Keep Lighthouse runs deterministic and local: fixture hosts intentionally use
     // example.org URLs for SEO assertions, so use the real local brand asset here.
     lighthouseAssetsEnabled = true;
+    showOverrides = false;
     articleOverrides = { cover_image_url: "/chekad-logo.svg", cover_image_alt: "Chekad test fixture" };
     exam.cover_image_url = "/chekad-logo.svg";
     publicMentorFixture.image_url = "/chekad-logo.svg";
@@ -767,6 +769,7 @@ try {
       articleOverrides = {};
       exam.cover_image_url = originalExamCover;
       publicMentorFixture.image_url = originalMentorImage;
+      showOverrides = originalShowOverrides;
       lighthouseAssetsEnabled = false;
     }
   }
