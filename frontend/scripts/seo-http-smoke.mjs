@@ -646,6 +646,7 @@ const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start"
     CONTENT_INTERNAL_URL: `http://127.0.0.1:${contentAddress.port}`,
     PEOPLE_INTERNAL_URL: `http://127.0.0.1:${peopleAddress.port}`,
     NEXT_TELEMETRY_DISABLED: "1",
+    CACHE_REVALIDATION_SECRET: "ci-only-cache-revalidation-secret-32-bytes-minimum",
   },
   stdio: "ignore",
 });
@@ -696,83 +697,6 @@ function assertCanonical(html, pathname) {
 try {
   await waitForNext();
   const base = `http://127.0.0.1:${appPort}`;
-
-  if (process.env.RUN_LIGHTHOUSE === "true") {
-    const originalExamCover = exam.cover_image_url;
-    const originalMentorImage = publicMentorFixture.image_url;
-    const originalShowOverrides = showOverrides;
-    const reportDirectory = join(process.env.RUNNER_TEMP || "/tmp", "chekad-lighthouse-reports");
-    mkdirSync(reportDirectory, { recursive: true });
-
-    // Keep Lighthouse runs deterministic and local: fixture hosts intentionally use
-    // example.org URLs for SEO assertions, so use the real local brand asset here.
-    lighthouseAssetsEnabled = true;
-    showOverrides = false;
-    articleOverrides = { cover_image_url: "/chekad-logo.svg", cover_image_alt: "Chekad test fixture" };
-    exam.cover_image_url = "/chekad-logo.svg";
-    publicMentorFixture.image_url = "/chekad-logo.svg";
-
-    try {
-      const lighthouseCases = [
-        { name: "home-mobile", path: "/" },
-        { name: "article-mobile", path: "/blog/known-article" },
-        { name: "exam-mobile", path: "/exams/known-exam" },
-        { name: "mentor-mobile", path: "/mentorship/43" },
-        { name: "question-mobile", path: "/questions/known-question" },
-        { name: "pdf-resource-mobile", path: resourcePath },
-        { name: "home-desktop", path: "/", preset: "desktop" },
-      ];
-
-      for (const item of lighthouseCases) {
-        const args = [
-          "--yes",
-          "lighthouse@12.8.2",
-          base + item.path,
-          "--only-categories=performance",
-          "--output=json",
-          "--output-path=stdout",
-          "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage",
-          "--max-wait-for-load=45000",
-          "--max-wait-for-fcp=45000",
-          "--quiet",
-        ];
-        if (item.preset) args.push(`--preset=${item.preset}`);
-
-        const output = execFileSync("npx", args, {
-          encoding: "utf8",
-          stdio: ["ignore", "pipe", "inherit"],
-          timeout: 180_000,
-          maxBuffer: 40 * 1024 * 1024,
-        });
-        const report = JSON.parse(output.slice(output.indexOf("{")));
-        const lcp = report.audits["largest-contentful-paint"]?.numericValue;
-        const cls = report.audits["cumulative-layout-shift"]?.numericValue;
-        const tbt = report.audits["total-blocking-time"]?.numericValue;
-        assert.ok(Number.isFinite(lcp), `Lighthouse did not report LCP for ${item.name}`);
-        assert.ok(Number.isFinite(cls), `Lighthouse did not report CLS for ${item.name}`);
-        assert.ok(Number.isFinite(tbt), `Lighthouse did not report TBT for ${item.name}`);
-
-        const lcpNode = report.audits["largest-contentful-paint-element"]?.details?.items?.[0]?.node;
-        const lcpElement = lcpNode?.selector || lcpNode?.snippet || "not identified";
-        const networkItems = report.audits["network-requests"]?.details?.items || [];
-        const fontRequests = networkItems.filter((request) =>
-          request.resourceType === "Font" || /\.(?:woff2?|ttf|otf)(?:\?|$)/i.test(request.url || ""),
-        );
-        const fontTransferBytes = fontRequests.reduce((total, request) => total + Number(request.transferSize || 0), 0);
-        const score = Math.round((report.categories.performance?.score ?? 0) * 100);
-        console.log(
-          `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms Font-transfer=${fontTransferBytes}B/${fontRequests.length} LCP-element=${lcpElement}`,
-        );
-        writeFileSync(join(reportDirectory, `${item.name}.json`), JSON.stringify(report));
-      }
-    } finally {
-      articleOverrides = {};
-      exam.cover_image_url = originalExamCover;
-      publicMentorFixture.image_url = originalMentorImage;
-      showOverrides = originalShowOverrides;
-      lighthouseAssetsEnabled = false;
-    }
-  }
 
   for (const path of [
     "/blog/unknown-article",
@@ -1467,6 +1391,103 @@ try {
   const logo = await fetch(base + "/chekad-logo.svg");
   assert.equal(logo.status, 200);
   assert.match(logo.headers.get("content-type"), /image\/svg/);
+  if (process.env.RUN_LIGHTHOUSE === "true") {
+    const originalExamCover = exam.cover_image_url;
+    const originalMentorImage = publicMentorFixture.image_url;
+    const originalShowOverrides = showOverrides;
+    const reportDirectory = join(process.env.RUNNER_TEMP || "/tmp", "chekad-lighthouse-reports");
+    mkdirSync(reportDirectory, { recursive: true });
+
+    // Keep Lighthouse runs deterministic and local: fixture hosts intentionally use
+    // example.org URLs for SEO assertions, so use the real local brand asset here.
+    lighthouseAssetsEnabled = true;
+    showOverrides = false;
+    articleOverrides = { cover_image_url: "/chekad-logo.svg", cover_image_alt: "Chekad test fixture" };
+    exam.cover_image_url = "/chekad-logo.svg";
+    publicMentorFixture.image_url = "/chekad-logo.svg";
+
+    const invalidation = await fetch(base + "/api/internal/revalidate", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer ci-only-cache-revalidation-secret-32-bytes-minimum",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        tags: [
+          "chekad:content:public",
+          "chekad:content:articles",
+          "chekad:content:exams",
+          "chekad:content:questions",
+          "chekad:content:resources",
+          "chekad:content:cms-pages",
+          "chekad:people:public",
+        ],
+      }),
+    });
+    assert.equal(invalidation.status, 200, "Lighthouse fixture changes must invalidate cached public records");
+
+    try {
+      const lighthouseCases = [
+        { name: "home-mobile", path: "/" },
+        { name: "article-mobile", path: "/blog/known-article" },
+        { name: "exam-mobile", path: "/exams/known-exam" },
+        { name: "mentor-mobile", path: "/mentorship/43" },
+        { name: "question-mobile", path: "/questions/known-question" },
+        { name: "pdf-resource-mobile", path: resourcePath },
+        { name: "home-desktop", path: "/", preset: "desktop" },
+      ];
+
+      for (const item of lighthouseCases) {
+        const args = [
+          "--yes",
+          "lighthouse@12.8.2",
+          base + item.path,
+          "--only-categories=performance",
+          "--output=json",
+          "--output-path=stdout",
+          "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage",
+          "--max-wait-for-load=45000",
+          "--max-wait-for-fcp=45000",
+          "--quiet",
+        ];
+        if (item.preset) args.push(`--preset=${item.preset}`);
+
+        const output = execFileSync("npx", args, {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "inherit"],
+          timeout: 180_000,
+          maxBuffer: 40 * 1024 * 1024,
+        });
+        const report = JSON.parse(output.slice(output.indexOf("{")));
+        const lcp = report.audits["largest-contentful-paint"]?.numericValue;
+        const cls = report.audits["cumulative-layout-shift"]?.numericValue;
+        const tbt = report.audits["total-blocking-time"]?.numericValue;
+        assert.ok(Number.isFinite(lcp), `Lighthouse did not report LCP for ${item.name}`);
+        assert.ok(Number.isFinite(cls), `Lighthouse did not report CLS for ${item.name}`);
+        assert.ok(Number.isFinite(tbt), `Lighthouse did not report TBT for ${item.name}`);
+
+        const lcpNode = report.audits["largest-contentful-paint-element"]?.details?.items?.[0]?.node;
+        const lcpElement = lcpNode?.selector || lcpNode?.snippet || "not identified";
+        const networkItems = report.audits["network-requests"]?.details?.items || [];
+        const fontRequests = networkItems.filter((request) =>
+          request.resourceType === "Font" || /\.(?:woff2?|ttf|otf)(?:\?|$)/i.test(request.url || ""),
+        );
+        const fontTransferBytes = fontRequests.reduce((total, request) => total + Number(request.transferSize || 0), 0);
+        const score = Math.round((report.categories.performance?.score ?? 0) * 100);
+        console.log(
+          `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms Font-transfer=${fontTransferBytes}B/${fontRequests.length} LCP-element=${lcpElement}`,
+        );
+        writeFileSync(join(reportDirectory, `${item.name}.json`), JSON.stringify(report));
+      }
+    } finally {
+      articleOverrides = {};
+      exam.cover_image_url = originalExamCover;
+      publicMentorFixture.image_url = originalMentorImage;
+      showOverrides = originalShowOverrides;
+      lighthouseAssetsEnabled = false;
+    }
+  }
+
   process.stdout.write("SEO HTTP smoke tests passed: SSR article archive/detail, CMS preview isolation, people/question/resource SSR, question math/media and structured data, Sitemap eligibility, real 404s, pagination/filter noindex, tracking cleanup, and canonical metadata.\n");
 } finally {
   next.kill("SIGTERM");
