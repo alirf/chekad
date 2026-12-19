@@ -200,6 +200,7 @@ export async function getRelatedQuestions(question: PublicQuestion, limit = 6): 
     topic: !topicId ? (question.topic || "") : "",
     difficulty: "",
     question_type: "",
+    q: "",
     page: 1,
   };
   const result = await getPublicQuestions(filters);
