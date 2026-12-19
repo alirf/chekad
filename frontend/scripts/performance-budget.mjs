@@ -70,6 +70,16 @@ for (const [key, value] of Object.entries(metrics)) {
   console.log(`${status} ${key}: ${value.toLocaleString("en-US")} / ${budget.toLocaleString("en-US")}`);
 }
 
+if (metrics.fontBytes > budgets.fontBytes) {
+  const largestFonts = media
+    .map((path) => ({ path, size: statSync(path).size }))
+    .sort((left, right) => right.size - left.size);
+  console.error("Largest emitted font assets:");
+  for (const asset of largestFonts.slice(0, 24)) {
+    console.error(`  ${asset.size.toLocaleString("en-US")}  ${asset.path.slice(buildStatic.length + 1)}`);
+  }
+}
+
 const failures = Object.entries(metrics).filter(([key, value]) => value > budgets[key]);
 if (failures.length) {
   console.error(`Performance budget exceeded: ${failures.map(([key]) => key).join(", ")}`);
