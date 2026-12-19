@@ -1708,8 +1708,8 @@ def public_exams(
     field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"] | None = None,
     status: str | None = None,
     q: str | None = Query(default=None, max_length=120),
-    page: int = Query(default=1, ge=1, le=10000),
-    page_size: int = Query(default=20, ge=1, le=100),
+    page: int | None = Query(default=None, ge=1, le=10000),
+    page_size: int | None = Query(default=None, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     if field and track:
@@ -1732,14 +1732,19 @@ def public_exams(
         else:
             raise HTTPException(422, "وضعیت آزمون معتبر نیست.")
     query = _apply_public_search(query, q, models.Exam.title, models.Exam.description, models.Exam.stage)
+    ordering = query.order_by(models.Exam.id.desc())
+    if page is None and page_size is None:
+        return [public_exam_dict(row, db=db) for row in ordering.limit(20).all()]
+    current_page = page or 1
+    current_size = page_size or 20
     total = query.count()
-    rows = query.order_by(models.Exam.id.desc()).offset((page - 1) * page_size).limit(page_size).all()
+    rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
     return {
         "items": [public_exam_dict(row, db=db) for row in rows],
         "total": total,
-        "page": page,
-        "page_size": page_size,
-        "pages": (total + page_size - 1) // page_size,
+        "page": current_page,
+        "page_size": current_size,
+        "pages": (total + current_size - 1) // current_size,
     }
 
 @app.get("/exams/{slug}")
@@ -3207,8 +3212,8 @@ def public_questions(
     difficulty: str | None = None,
     question_type: str | None = None,
     q: str | None = Query(default=None, max_length=120),
-    page: int = Query(default=1, ge=1, le=10000),
-    page_size: int = Query(default=20, ge=1, le=100),
+    page: int | None = Query(default=None, ge=1, le=10000),
+    page_size: int | None = Query(default=None, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     query = public_question_query(db)
@@ -3244,17 +3249,19 @@ def public_questions(
     query = _apply_public_search(
         query, q, models.SampleQuestion.title, models.SampleQuestion.prompt, models.SampleQuestion.topic,
     )
+    ordering = query.order_by(models.SampleQuestion.updated_at.desc(), models.SampleQuestion.id.desc())
+    if page is None and page_size is None:
+        return [question_dict(row, db=db, public=True) for row in ordering.limit(20).all()]
+    current_page = page or 1
+    current_size = page_size or 20
     total = query.count()
-    rows = (
-        query.order_by(models.SampleQuestion.updated_at.desc(), models.SampleQuestion.id.desc())
-        .offset((page - 1) * page_size).limit(page_size).all()
-    )
+    rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
     return {
         "items": [question_dict(row, db=db, public=True) for row in rows],
         "total": total,
-        "page": page,
-        "page_size": page_size,
-        "pages": (total + page_size - 1) // page_size,
+        "page": current_page,
+        "page_size": current_size,
+        "pages": (total + current_size - 1) // current_size,
     }
 
 @app.get("/questions/sitemap")
@@ -3380,8 +3387,8 @@ def public_question_sets(
     topic_id: int | None = Query(default=None, ge=1),
     difficulty: str | None = None,
     q: str | None = Query(default=None, max_length=120),
-    page: int = Query(default=1, ge=1, le=10000),
-    page_size: int = Query(default=20, ge=1, le=100),
+    page: int | None = Query(default=None, ge=1, le=10000),
+    page_size: int | None = Query(default=None, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     query = public_question_set_query(db)
@@ -3409,24 +3416,26 @@ def public_question_sets(
             raise HTTPException(422, "سطح دشواری معتبر نیست.")
         query = query.filter_by(difficulty=difficulty)
     query = _apply_public_search(query, q, models.QuestionSet.title, models.QuestionSet.description, models.QuestionSet.topic)
+    ordering = query.order_by(models.QuestionSet.updated_at.desc(), models.QuestionSet.id.desc())
+    if page is None and page_size is None:
+        return [question_set_dict(row, db, public=True) for row in ordering.limit(20).all()]
+    current_page = page or 1
+    current_size = page_size or 20
     total = query.count()
-    rows = (
-        query.order_by(models.QuestionSet.updated_at.desc(), models.QuestionSet.id.desc())
-        .offset((page - 1) * page_size).limit(page_size).all()
-    )
+    rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
     return {
         "items": [question_set_dict(row, db, public=True) for row in rows],
         "total": total,
-        "page": page,
-        "page_size": page_size,
-        "pages": (total + page_size - 1) // page_size,
+        "page": current_page,
+        "page_size": current_size,
+        "pages": (total + current_size - 1) // current_size,
     }
 
 @app.get("/question-sets/{slug}")
 def public_question_set(
     slug: str,
-    page: int = Query(default=1, ge=1, le=10000),
-    page_size: int = Query(default=20, ge=1, le=100),
+    page: int | None = Query(default=None, ge=1, le=10000),
+    page_size: int | None = Query(default=None, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     row = (
@@ -3436,11 +3445,12 @@ def public_question_set(
     )
     if not row or not is_public_question_set(row, db):
         raise HTTPException(404, "question set not found")
-    result = question_set_dict(
-        row, db, public=True, page=page, page_size=page_size,
+    if page is None and page_size is None:
+        return question_set_dict(row, db, public=True, include_questions=True)
+    return question_set_dict(
+        row, db, public=True, page=page or 1, page_size=page_size or 20,
         include_questions=True,
     )
-    return result
 
 
 @app.get("/questions/{slug}/attachment")
