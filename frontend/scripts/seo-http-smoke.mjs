@@ -1475,7 +1475,8 @@ try {
       const lighthouse = typeof lighthouseModule === "function" ? lighthouseModule : lighthouseModule.default;
       assert.equal(typeof lighthouse, "function", "Pinned Lighthouse package must expose its runner API");
       const chromeLauncher = lighthouseRequire("chrome-launcher");
-      const desktopConfig = lighthouseRequire("./core/config/desktop-config.js");
+      const desktopConfigModule = lighthouseRequire("./core/config/desktop-config.js");
+      const desktopConfig = desktopConfigModule.default ?? desktopConfigModule;
       const chrome = await chromeLauncher.launch({
         chromeFlags: ["--headless", "--no-sandbox", "--disable-dev-shm-usage"],
       });
@@ -1503,9 +1504,16 @@ try {
           assert.ok(Number.isFinite(cls), `Lighthouse did not report CLS for ${item.name}`);
           assert.ok(Number.isFinite(tbt), `Lighthouse did not report TBT for ${item.name}`);
 
-          const lcpDetails = report.audits["largest-contentful-paint-element"]?.details?.items?.[0];
+          const lcpAudit = report.audits["largest-contentful-paint-element"];
+          const lcpDetails = lcpAudit?.details?.items?.[0];
           const lcpNode = lcpDetails?.node;
-          const lcpElement = lcpNode?.selector || lcpNode?.nodeLabel || lcpNode?.snippet || "not identified";
+          const lcpElement = lcpNode?.selector || lcpNode?.nodeLabel || lcpNode?.snippet
+            || lcpDetails?.url || lcpAudit?.displayValue || "not identified";
+          const lcpDebug = JSON.stringify(lcpDetails || lcpAudit?.details || null).slice(0, 900);
+          const longTaskAudit = report.audits["long-tasks"]?.details?.items || [];
+          const topLongTask = longTaskAudit
+            .map((task) => Number(task.duration || task.durationMs || 0))
+            .sort((left, right) => right - left)[0] || 0;
           const networkItems = report.audits["network-requests"]?.details?.items || [];
           const fontRequests = networkItems.filter((request) =>
             request.resourceType === "Font" || /\\.(?:woff2?|ttf|otf)(?:\\?|$)/i.test(request.url || ""),
@@ -1513,7 +1521,7 @@ try {
           const fontTransferBytes = fontRequests.reduce((total, request) => total + Number(request.transferSize || 0), 0);
           const score = Math.round((report.categories.performance?.score ?? 0) * 100);
           console.log(
-            `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms Font-transfer=${fontTransferBytes}B/${fontRequests.length} LCP-element=${lcpElement}`,
+            `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms Long-task=${Math.round(topLongTask)}ms Font-transfer=${fontTransferBytes}B/${fontRequests.length} LCP-element=${lcpElement} LCP-detail=${lcpDebug}`,
           );
           writeFileSync(join(reportDirectory, `${item.name}.json`), JSON.stringify(report));
         }
