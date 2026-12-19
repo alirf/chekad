@@ -171,6 +171,15 @@ export default function Home() {
         <section className="home-olympiad-promo" aria-label="مسیرهای تخصصی چکاد">
           <div className="container home-olympiad-promo-grid">
             <Link href="/olympiads/physics" className="home-promo-card home-promo-physics">
+              <Image
+                src="https://images.unsplash.com/photo-1780956184973-d44ec1497078?auto=format&fit=crop&fm=jpg&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&ixlib=rb-4.1.0&q=75&w=1400"
+                alt=""
+                fill
+                sizes="(max-width: 760px) 100vw, 50vw"
+                loading="lazy"
+                unoptimized
+                className="home-promo-background-image"
+              />
               <div className="home-promo-copy">
                 <h2>المپیاد فیزیک</h2>
                 <p>همراهی حرفه‌ای در مسیر المپیاد فیزیک</p>
@@ -189,6 +198,15 @@ export default function Home() {
               </span>
             </Link>
             <Link href="/olympiads/computer" className="home-promo-card home-promo-computer">
+              <Image
+                src="https://images.pexels.com/photos/6424590/pexels-photo-6424590.jpeg?auto=compress&cs=tinysrgb&w=1200"
+                alt=""
+                fill
+                sizes="(max-width: 760px) 100vw, 50vw"
+                loading="lazy"
+                unoptimized
+                className="home-promo-background-image home-promo-background-image-computer"
+              />
               <div className="home-promo-copy">
                 <h2>المپیاد کامپیوتر</h2>
                 <p>آماده‌سازی تخصصی برای موفقیت در المپیاد کامپیوتر</p>
@@ -245,7 +263,17 @@ export default function Home() {
               className="home-feature-image"
               role="img"
               aria-label="کتاب‌های فیزیک و علوم کامپیوتر و دفتر یادداشت روی میز مطالعه"
-            />
+            >
+              <Image
+                src="https://images.pexels.com/photos/6550408/pexels-photo-6550408.jpeg?auto=compress&cs=tinysrgb&w=1500"
+                alt=""
+                fill
+                sizes="(max-width: 760px) 100vw, 45vw"
+                loading="lazy"
+                unoptimized
+                className="home-feature-background-image"
+              />
+            </div>
             <div className="home-feature-copy">
               <span className="home-section-kicker">خدمات ما</span>
               <h2>دو مسیر، یک هدف: موفقیت در المپیاد</h2>
