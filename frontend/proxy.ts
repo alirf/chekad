@@ -4,8 +4,8 @@ import { canonicalUrl, indexingHeader, isRootCanonicalPath, normalizeCanonicalPa
 const redirectablePath = /^\/(?:blog|exams|pages)\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$|^\/resources\/(?:physics|computer)\/?$/;
 const cmsPreviewPath = /^\/admin\/content\/preview\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-function continueRequest(request: NextRequest, url: URL, mustNormalizeUrl: boolean) {
-  const robots = indexingHeader(url);
+function continueRequest(request: NextRequest, url: URL, mustNormalizeUrl: boolean, originalUrl: URL) {
+  const robots = indexingHeader(originalUrl);
   if (mustNormalizeUrl) {
     const redirect = NextResponse.redirect(url, 308);
     if (robots) redirect.headers.set("X-Robots-Tag", robots);
@@ -32,6 +32,7 @@ function continueRequest(request: NextRequest, url: URL, mustNormalizeUrl: boole
 export async function proxy(request: NextRequest) {
   // Use a standard WHATWG URL, not NextURL, so Next's slash policy cannot re-apply during serialization.
   const canonicalRequestUrl = new URL(request.url);
+  const originalUrl = new URL(canonicalRequestUrl);
   const originalPathname = canonicalRequestUrl.pathname;
   canonicalRequestUrl.pathname = normalizeCanonicalPath(originalPathname);
   const hadNonCanonicalPath = canonicalRequestUrl.pathname !== originalPathname;
@@ -41,7 +42,7 @@ export async function proxy(request: NextRequest) {
   const pathname = canonicalRequestUrl.pathname;
 
   if (!redirectablePath.test(pathname)) {
-    return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl);
+    return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl, originalUrl);
   }
 
   const contentOrigin = process.env.CONTENT_INTERNAL_URL;

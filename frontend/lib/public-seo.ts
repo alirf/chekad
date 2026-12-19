@@ -195,7 +195,7 @@ export function normalizePublicListQuery(url: URL): boolean {
 export function indexingHeader(url: URL): string | undefined {
   if (isPrivatePath(url.pathname)) return "noindex, nofollow, noarchive";
   // A filtered, searched, sorted or paginated view is never a separate landing page.
-  if (isPublicCanonicalPath(url.pathname) && [...url.searchParams.keys()].some((key) => key !== "_rsc")) {
+  if ([...url.searchParams.keys()].some((key) => key !== "_rsc") && isPublicCanonicalPath(url.pathname)) {
     return "noindex, follow";
   }
 }
