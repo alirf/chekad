@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Breadcrumbs } from "./site-ui";
 
 export const articleArchiveBreadcrumbs = [{ href: "/", label: "خانه" }, { label: "مجله چکاد" }];
@@ -115,6 +116,7 @@ export async function ArticleArchive({ searchParams }: { searchParams: Promise<S
   catch { unavailable = true; }
   const total = archive?.total || 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (page > pageCount) notFound();
   const items = archive?.items || [];
   const fieldOptions = track === "olympiad" ? ["physics", "computer"]
     : track === "konkur" ? ["humanities", "mathematics", "experimental_sciences"] : [];

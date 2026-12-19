@@ -69,6 +69,7 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
     getCmsPage(`resources-${track}-${field.replaceAll("_", "-")}`).catch(() => null),
   ]);
   const roots = categories.filter((category) => category.parent_id === null);
+  if (pageNumber > Math.max(1, page.pagination.pages)) notFound();
   const query = new URLSearchParams();
   if (q) query.set("q", q);
   if (resourceKind) query.set("resource_kind", resourceKind);

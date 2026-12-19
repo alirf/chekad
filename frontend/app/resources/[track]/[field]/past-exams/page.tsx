@@ -51,6 +51,7 @@ export default async function PastExamArchivePage({ params, searchParams }: { pa
     getResourceTopics(track, field),
     getResourcePage({ track, field, resourceKind: "past_exam", q, year, stage, round, topicId, level, audience, language, author, publisher, examOrganization, page: pageNumber, pageSize: 20 }),
   ]);
+  if (pageNumber > Math.max(1, page.pagination.pages)) notFound();
   const query = new URLSearchParams();
   if (q) query.set("q", q);
   if (year) query.set("year", String(year));

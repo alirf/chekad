@@ -1,6 +1,7 @@
 import { PageBreadcrumbs } from "../../components/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { CmsPageRenderer } from "../../components/cms-page-renderer";
 import { buildContentMetadata } from "../../lib/content-seo";
 import { getCmsPage } from "../../lib/cms-pages";
@@ -16,11 +17,8 @@ type Search = { q?: string | string[]; resource_kind?: string | string[]; page?:
 const first = (value?: string | string[]) => Array.isArray(value) ? value[0] : value;
 
 async function getArchiveCount(): Promise<number> {
-  const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
-  const response = await fetch(new URL("/resources", origin), { cache: "no-store" });
-  if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while loading /resources`);
-  const records = await response.json() as unknown;
-  return Array.isArray(records) ? records.length : 0;
+  const result = await getResourcePage({ page: 1, pageSize: 1 });
+  return result.pagination.total;
 }
 
 async function getResources(q: string, page: number, resourceKind: string): Promise<ResourceList> {
@@ -48,9 +46,10 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const search = await searchParams;
   const q = first(search.q)?.trim() || "";
   const kind = first(search.resource_kind)?.trim() || "";
-  const page = Number(first(search.page) || "1") || 1;
+  const rawPage = Number(first(search.page) || "1");
+  const page = Number.isSafeInteger(rawPage) && rawPage >= 1 && rawPage <= 10000 ? rawPage : 1;
   const [count, cmsPage] = await Promise.all([getArchiveCount(), getCmsPage("resources").catch(() => null)]);
-  const canIndex = !q && !kind && page <= 1 && count > 0 && cmsPage?.robots_index !== false;
+  const canIndex = !q && !kind && page === 1 && count > 0 && cmsPage?.robots_index !== false;
   return buildContentMetadata({
     record: { ...(cmsPage || {}), robots_index: canIndex },
     title: cmsPage?.title || "مرکز منابع چکاد | کتاب‌ها، جزوه‌ها و آرشیو آزمون",
@@ -67,8 +66,8 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
   const search = await searchParams;
   const q = first(search.q)?.trim().slice(0, 120) || "";
   const resourceKind = first(search.resource_kind)?.trim() || "";
-  const requestedPage = Number(first(search.page) || "1") || 1;
-  const pageNumber = Math.max(1, Math.min(10000, requestedPage));
+  const requestedPage = Number(first(search.page) || "1");
+  const pageNumber = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 10000 ? requestedPage : 1;
   const [result, counts, cmsPage] = await Promise.all([
     getResources(q, pageNumber, resourceKind),
     Promise.all(kinds.map(async (kind) => {
@@ -77,6 +76,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
     })),
     getCmsPage("resources").catch(() => null),
   ]);
+  if (pageNumber > Math.max(1, result.pagination.pages)) notFound();
   const countMap = Object.fromEntries(counts) as Record<string, number>;
   const kindLabels: Record<string, string> = Object.fromEntries(kinds.map((kind) => [kind.value, kind.label]));
   const query = new URLSearchParams();

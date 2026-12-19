@@ -73,6 +73,7 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
     getResourcePage({ track, field, categoryId: category.id, q, resourceKind, year, stage, topicId, level, audience, round, language, author, publisher, examOrganization, page: pageNumber, pageSize: 20 }),
     Promise.resolve(categories.filter((item) => item.parent_id === category.id)),
   ]);
+  if (pageNumber > Math.max(1, page.pagination.pages)) notFound();
   const chain: ResourceCategory[] = [];
   let cursor: ResourceCategory | undefined = category;
   while (cursor) {
