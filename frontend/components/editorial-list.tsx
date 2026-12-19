@@ -194,8 +194,6 @@ export function EditorialList({ kind, initialItems, pagination, filters }: {
 
   useEffect(() => {
     if (initialItems !== undefined) {
-      setLoading(false);
-      setFailed(false);
       return;
     }
     let active = true;
