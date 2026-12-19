@@ -57,8 +57,18 @@ jobs:
         run: npm run build
       - name: Enforce production performance budgets
         run: npm run test:performance
-      - name: Verify real SEO HTTP responses
+      - name: Verify real SEO HTTP responses and Lighthouse lab baselines
+        env:
+          RUN_LIGHTHOUSE: "true"
         run: npm run test:seo-http
+      - name: Upload Lighthouse lab reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-15-lighthouse-reports
+          path: ${{ runner.temp }}/chekad-lighthouse-reports/
+          if-no-files-found: warn
+          retention-days: 14
 
   auth-service:
     name: Authentication API tests and migrations
