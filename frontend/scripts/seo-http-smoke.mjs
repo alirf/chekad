@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { assertGraph, assertNoGraph } from "./structured-data-contract.mjs";
 import { createServer } from "node:http";
 import { execFileSync, spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 const appPort = 3187;
@@ -1457,47 +1458,65 @@ try {
         { name: "home-desktop", path: "/", preset: "desktop" },
       ];
 
-      for (const item of lighthouseCases) {
-        const args = [
-          "--yes",
-          "lighthouse@12.8.2",
-          base + item.path,
-          "--only-categories=performance",
-          "--output=json",
-          `--output-path=${join(reportDirectory, `${item.name}.json`)}`,
-          "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage",
-          "--max-wait-for-load=30000",
-          "--max-wait-for-fcp=20000",
-          "--quiet",
-        ];
-        if (item.preset) args.push(`--preset=${item.preset}`);
+      // Reuse a single Chrome process across all routes. Starting a fresh browser
+      // for every Lighthouse CLI invocation caused resource contention and timeouts.
+      const injectedPath = execFileSync(
+        "npx",
+        ["--yes", "--package=lighthouse@12.8.2", "-c", "node -p process.env.PATH"],
+        { encoding: "utf8", timeout: 120_000 },
+      ).trim();
+      const lighthouseBin = injectedPath.split(delimiter).find((candidate) =>
+        candidate.includes("/_npx/") && candidate.endsWith("/node_modules/.bin"),
+      );
+      assert.ok(lighthouseBin, "Could not resolve the pinned Lighthouse package from npx");
+      const lighthouseRoot = join(lighthouseBin, "..", "lighthouse");
+      const lighthouseRequire = createRequire(join(lighthouseRoot, "package.json"));
+      const lighthouse = lighthouseRequire(".");
+      const chromeLauncher = lighthouseRequire("chrome-launcher");
+      const desktopConfig = lighthouseRequire("./core/config/desktop-config.js");
+      const chrome = await chromeLauncher.launch({
+        chromeFlags: ["--headless", "--no-sandbox", "--disable-dev-shm-usage"],
+      });
 
-        execFileSync("npx", args, {
-          stdio: ["ignore", "ignore", "inherit"],
-          timeout: 120_000,
-          maxBuffer: 40 * 1024 * 1024,
-        });
-        const reportPath = join(reportDirectory, `${item.name}.json`);
-        const report = JSON.parse(readFileSync(reportPath, "utf8"));
-        const lcp = report.audits["largest-contentful-paint"]?.numericValue;
-        const cls = report.audits["cumulative-layout-shift"]?.numericValue;
-        const tbt = report.audits["total-blocking-time"]?.numericValue;
-        assert.ok(Number.isFinite(lcp), `Lighthouse did not report LCP for ${item.name}`);
-        assert.ok(Number.isFinite(cls), `Lighthouse did not report CLS for ${item.name}`);
-        assert.ok(Number.isFinite(tbt), `Lighthouse did not report TBT for ${item.name}`);
+      try {
+        for (const item of lighthouseCases) {
+          const runnerResult = await lighthouse(
+            base + item.path,
+            {
+              port: chrome.port,
+              output: "json",
+              onlyCategories: ["performance"],
+              logLevel: "error",
+              maxWaitForLoad: 30_000,
+              maxWaitForFcp: 20_000,
+            },
+            item.preset === "desktop" ? desktopConfig : undefined,
+          );
+          assert.ok(runnerResult?.lhr, `Lighthouse returned no report for ${item.name}`);
+          const report = runnerResult.lhr;
+          const lcp = report.audits["largest-contentful-paint"]?.numericValue;
+          const cls = report.audits["cumulative-layout-shift"]?.numericValue;
+          const tbt = report.audits["total-blocking-time"]?.numericValue;
+          assert.ok(Number.isFinite(lcp), `Lighthouse did not report LCP for ${item.name}`);
+          assert.ok(Number.isFinite(cls), `Lighthouse did not report CLS for ${item.name}`);
+          assert.ok(Number.isFinite(tbt), `Lighthouse did not report TBT for ${item.name}`);
 
-        const lcpNode = report.audits["largest-contentful-paint-element"]?.details?.items?.[0]?.node;
-        const lcpElement = lcpNode?.selector || lcpNode?.snippet || "not identified";
-        const networkItems = report.audits["network-requests"]?.details?.items || [];
-        const fontRequests = networkItems.filter((request) =>
-          request.resourceType === "Font" || /\.(?:woff2?|ttf|otf)(?:\?|$)/i.test(request.url || ""),
-        );
-        const fontTransferBytes = fontRequests.reduce((total, request) => total + Number(request.transferSize || 0), 0);
-        const score = Math.round((report.categories.performance?.score ?? 0) * 100);
-        console.log(
-          `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms Font-transfer=${fontTransferBytes}B/${fontRequests.length} LCP-element=${lcpElement}`,
-        );
-        // Lighthouse writes the full JSON report directly to the artifact path.
+          const lcpDetails = report.audits["largest-contentful-paint-element"]?.details?.items?.[0];
+          const lcpNode = lcpDetails?.node;
+          const lcpElement = lcpNode?.selector || lcpNode?.nodeLabel || lcpNode?.snippet || "not identified";
+          const networkItems = report.audits["network-requests"]?.details?.items || [];
+          const fontRequests = networkItems.filter((request) =>
+            request.resourceType === "Font" || /\\.(?:woff2?|ttf|otf)(?:\\?|$)/i.test(request.url || ""),
+          );
+          const fontTransferBytes = fontRequests.reduce((total, request) => total + Number(request.transferSize || 0), 0);
+          const score = Math.round((report.categories.performance?.score ?? 0) * 100);
+          console.log(
+            `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms Font-transfer=${fontTransferBytes}B/${fontRequests.length} LCP-element=${lcpElement}`,
+          );
+          writeFileSync(join(reportDirectory, `${item.name}.json`), JSON.stringify(report));
+        }
+      } finally {
+        await chrome.kill();
       }
     } finally {
       articleOverrides = {};
