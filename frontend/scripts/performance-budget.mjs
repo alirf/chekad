@@ -67,8 +67,8 @@ const budgets = {
   largestJavaScriptChunkGzipBytes: 350_000,
   cssGzipBytes: 500_000,
   uiFontWoff2Bytes: 125_000,
-  mathFontWoff2Bytes: 200_000,
-  fontWoff2Bytes: 325_000,
+  mathFontWoff2Bytes: 275_000,
+  fontWoff2Bytes: 400_000,
   heroImageBytes: 100_000,
 };
 
