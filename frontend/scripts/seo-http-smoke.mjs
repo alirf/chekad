@@ -1391,15 +1391,19 @@ try {
 
   for (const patch of [{ status: "draft" }, { access_level: "restricted" }, { publication_permission_status: "revoked" }]) {
     bookOverrides = patch;
+    await invalidateCacheTags(["chekad:content:public", "chekad:content:resources"]);
     assertNoGraph(await (await fetch(base + bookPath)).text());
   }
   bookOverrides = { author: null, publisher: null, isbn: "9780306406158" };
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:resources"]);
   const thinBook = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
   assert.equal(thinBook.entity, undefined, "Insufficient bibliographic evidence must not produce a Book");
   bookOverrides = { resource_type: "pdf", isbn: null, edition: null };
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:resources"]);
   const legacyPdf = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
   assert.equal(legacyPdf.entity["@type"], "LearningResource");
   bookOverrides = { resource_kind: "past_exam", resource_type: "pdf" };
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:resources"]);
   const pastExam = assertCanonical(await (await fetch(base + bookPath)).text(), bookPath);
   assert.equal(pastExam.entity["@type"], "LearningResource");
   assert.equal(pastExam.entity.isbn, undefined);
