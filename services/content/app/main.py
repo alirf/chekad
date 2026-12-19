@@ -13,16 +13,18 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request,
 from fastapi.responses import FileResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import func, or_, text
+from sqlalchemy import and_, func, or_, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.cache_policy import install_content_cache_middleware
 from app.db import engine, get_db
 from app import models
 from app.taxonomy import has_duplicate_label, normalize_controlled_tags, normalize_search_text, normalize_taxonomy_display
 
 app = FastAPI(title=f"Chekad {settings.service_name}", version="0.3.0")
+install_content_cache_middleware(app, settings)
 
 
 _SEARCH_CHARACTER_REPLACEMENTS = (
@@ -1017,7 +1019,20 @@ def public_article_dict(row, db: Session | None = None):
     return data
 
 
-def public_article_summary_dict(row, db: Session | None = None):
+def public_article_dicts(rows: list[models.Article], db: Session) -> list[dict]:
+    media_by_owner = media_metadata_for_owners(db, [
+        ("article", str(row.id), [row.cover_image_url, row.og_image_url]) for row in rows
+    ])
+    return [
+        public_article_dict(
+            row,
+            db=None,
+        ) | {"media_assets": media_by_owner.get(("article", str(row.id)), {})}
+        for row in rows
+    ]
+
+
+def public_article_summary_dict(row, db: Session | None = None, media_assets: dict | None = None):
     """Small DTO for server-rendered archive and related-article cards."""
     data = {
         key: getattr(row, key)
@@ -1029,9 +1044,21 @@ def public_article_summary_dict(row, db: Session | None = None):
     data["published_at"] = _article_timestamp(row.published_at)
     data["updated_at"] = _article_timestamp(row.updated_at)
     data["author_name"] = row.author_name if row.author_verified else None
-    if db is not None:
+    if media_assets is not None:
+        data["media_assets"] = media_assets
+    elif db is not None:
         data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url], owner_type="article", owner_id=str(row.id))
     return data
+
+
+def public_article_summary_dicts(rows: list[models.Article], db: Session) -> list[dict]:
+    media_by_owner = media_metadata_for_owners(db, [
+        ("article", str(row.id), [row.cover_image_url]) for row in rows
+    ])
+    return [
+        public_article_summary_dict(row, media_assets=media_by_owner.get(("article", str(row.id)), {}))
+        for row in rows
+    ]
 
 
 def exam_dict(row, *, include_focus_terms: bool = False):
@@ -1044,7 +1071,7 @@ def exam_dict(row, *, include_focus_terms: bool = False):
     return data
 
 
-def public_exam_dict(row, db: Session | None = None):
+def public_exam_dict(row, db: Session | None = None, media_assets: dict | None = None):
     """Expose only editorially public exam details; never expose online exam data."""
     data = {
         key: getattr(row, key)
@@ -1058,9 +1085,21 @@ def public_exam_dict(row, db: Session | None = None):
     data["updated_at"] = _article_timestamp(row.updated_at)
     data.update(seo_metadata_dict(row))
     data["seo_updated_at"] = data["updated_at"]
-    if db is not None:
+    if media_assets is not None:
+        data["media_assets"] = media_assets
+    elif db is not None:
         data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url], owner_type="exam", owner_id=str(row.id))
     return data
+
+
+def public_exam_dicts(rows: list[models.Exam], db: Session) -> list[dict]:
+    media_by_owner = media_metadata_for_owners(db, [
+        ("exam", str(row.id), [row.cover_image_url, row.og_image_url]) for row in rows
+    ])
+    return [
+        public_exam_dict(row, media_assets=media_by_owner.get(("exam", str(row.id)), {}))
+        for row in rows
+    ]
 
 
 
@@ -1166,6 +1205,99 @@ def media_metadata_for_urls(
                 for variant in variants_by_asset.get(asset.id, [])
             ],
         }
+    return result
+
+
+def media_metadata_for_owners(
+    db: Session,
+    owners: list[tuple[str, str, list[str | None]]],
+) -> dict[tuple[str, str], dict[str, dict]]:
+    """Load public media metadata for many content owners in a bounded query set.
+
+    Public list serializers use this helper instead of issuing three media
+    queries for every card. Owner scoping is preserved so an asset referenced
+    by one public record cannot leak metadata belonging to another record.
+    """
+    owner_urls: dict[tuple[str, str], dict[str, str]] = {}
+    all_storage_keys: set[str] = set()
+    for owner_type, owner_id, urls in owners:
+        url_to_key = {
+            url: storage_key
+            for url in dict.fromkeys(item for item in urls if isinstance(item, str) and item)
+            if (storage_key := _image_key_from_url(url)) is not None
+        }
+        owner_urls[(owner_type, owner_id)] = url_to_key
+        all_storage_keys.update(url_to_key.values())
+    if not all_storage_keys:
+        return {key: {} for key in owner_urls}
+
+    assets = db.query(models.MediaAsset).filter(
+        models.MediaAsset.storage_key.in_(all_storage_keys),
+        models.MediaAsset.status == "published",
+    ).all()
+    if not assets:
+        return {key: {} for key in owner_urls}
+    assets_by_key = {asset.storage_key: asset for asset in assets}
+    asset_ids = [asset.id for asset in assets]
+    owner_conditions = [
+        and_(
+            models.MediaAssetReference.owner_type == owner_type,
+            models.MediaAssetReference.owner_id == owner_id,
+        )
+        for owner_type, owner_id in owner_urls
+    ]
+    references = db.query(models.MediaAssetReference).filter(
+        models.MediaAssetReference.asset_id.in_(asset_ids),
+        models.MediaAssetReference.is_public.is_(True),
+        or_(*owner_conditions),
+    ).order_by(models.MediaAssetReference.id).all()
+    references_by_owner_asset: dict[tuple[str, str, int], models.MediaAssetReference] = {}
+    for reference in references:
+        key = (reference.owner_type, reference.owner_id, reference.asset_id)
+        references_by_owner_asset.setdefault(key, reference)
+
+    variants = db.query(models.MediaAssetVariant).filter(
+        models.MediaAssetVariant.asset_id.in_(asset_ids)
+    ).order_by(models.MediaAssetVariant.asset_id, models.MediaAssetVariant.width).all()
+    variants_by_asset: dict[int, list[models.MediaAssetVariant]] = {}
+    for variant in variants:
+        variants_by_asset.setdefault(variant.asset_id, []).append(variant)
+
+    result: dict[tuple[str, str], dict[str, dict]] = {}
+    for owner_key, url_to_key in owner_urls.items():
+        owner_type, owner_id = owner_key
+        metadata: dict[str, dict] = {}
+        for url, storage_key in url_to_key.items():
+            asset = assets_by_key.get(storage_key)
+            if asset is None:
+                continue
+            reference = references_by_owner_asset.get((owner_type, owner_id, asset.id))
+            if reference is None:
+                continue
+            metadata[url] = {
+                "asset_id": asset.id,
+                "display_name": asset.display_name,
+                "mime_type": asset.mime_type,
+                "size_bytes": asset.size_bytes,
+                "width": asset.width,
+                "height": asset.height,
+                "alt_text": reference.alt_text or asset.alt_text,
+                "caption": reference.caption or asset.caption,
+                "is_decorative": reference.is_decorative,
+                "focal_x": asset.focal_x,
+                "focal_y": asset.focal_y,
+                "variants": [
+                    {
+                        "url": f"/api/content/media/{variant.storage_key}",
+                        "mime_type": variant.mime_type,
+                        "width": variant.width,
+                        "height": variant.height,
+                        "size_bytes": variant.size_bytes,
+                    }
+                    for variant in variants_by_asset.get(asset.id, [])
+                ],
+            }
+        result[owner_key] = metadata
     return result
 
 def _media_asset_admin_dict(asset: models.MediaAsset, db: Session):
@@ -1435,10 +1567,11 @@ def public_people_media_metadata(
     if len(urls) > 40:
         raise HTTPException(422, "تعداد نشانی‌های رسانه بیش از حد مجاز است.")
     unique_urls = list(dict.fromkeys(urls))
+    media_by_owner = media_metadata_for_owners(db, [
+        (owner_type, str(identifier), unique_urls) for identifier in owner_id
+    ])
     return {
-        str(identifier): media_metadata_for_urls(
-            db, unique_urls, owner_type=owner_type, owner_id=str(identifier)
-        )
+        str(identifier): media_by_owner.get((owner_type, str(identifier)), {})
         for identifier in owner_id
     }
 
@@ -1658,7 +1791,7 @@ def public_articles(
     if not archive:
         # Keep the legacy array contract bounded for old internal callers.
         rows = query.order_by(*ordering).limit(limit).all()
-        return [public_article_dict(row, db=db) for row in rows]
+        return public_article_dicts(rows, db)
 
     total = query.count()
     rows = query.order_by(*ordering).offset(offset).limit(limit).all()
@@ -1674,7 +1807,7 @@ def public_articles(
         for name, count in categories_query.group_by(models.Article.category).order_by(models.Article.category).all()
     ]
     return {
-        "items": [public_article_summary_dict(row, db=db) for row in rows],
+        "items": public_article_summary_dicts(rows, db),
         "total": total,
         "offset": offset,
         "limit": limit,
@@ -1705,7 +1838,7 @@ def public_related_articles(
     else:
         query = query.filter(models.Article.category == article.category)
     rows = query.order_by(models.Article.published_at.desc(), models.Article.id.desc()).limit(limit).all()
-    return [public_article_summary_dict(row, db=db) for row in rows]
+    return public_article_summary_dicts(rows, db)
 
 
 @app.get("/articles/{slug}")
@@ -1751,14 +1884,14 @@ def public_exams(
     query = _apply_public_search(query, q, models.Exam.title, models.Exam.description, models.Exam.stage)
     ordering = query.order_by(models.Exam.id.desc())
     if page is None and page_size is None:
-        return [public_exam_dict(row, db=db) for row in ordering.limit(20).all()]
+        return public_exam_dicts(ordering.limit(20).all(), db)
     current_page = page or 1
     current_size = page_size or 20
     validate_public_pagination(current_page, current_size)
     total = query.count()
     rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
     return {
-        "items": [public_exam_dict(row, db=db) for row in rows],
+        "items": public_exam_dicts(rows, db),
         "total": total,
         "page": current_page,
         "page_size": current_size,
@@ -2818,6 +2951,57 @@ def question_subject_dict(row: models.QuestionSubject, db: Session, *, public: b
     }
 
 
+def question_subject_dicts(rows: list[models.QuestionSubject], db: Session, *, public: bool = False) -> list[dict]:
+    """Serialize subject taxonomy with one topic query instead of one per subject."""
+    if not rows:
+        return []
+    subject_ids = [row.id for row in rows]
+    topics_query = db.query(models.QuestionTopic).filter(models.QuestionTopic.subject_id.in_(subject_ids))
+    if public:
+        topics_query = topics_query.filter(models.QuestionTopic.status == "active")
+    topics = topics_query.order_by(
+        models.QuestionTopic.parent_topic_id.is_not(None),
+        models.QuestionTopic.parent_topic_id,
+        models.QuestionTopic.sort_order,
+        models.QuestionTopic.title,
+        models.QuestionTopic.id,
+    ).all()
+    topics_by_subject: dict[int, list[models.QuestionTopic]] = {}
+    for topic in topics:
+        topics_by_subject.setdefault(topic.subject_id, []).append(topic)
+    result = []
+    for row in rows:
+        subject_topics = topics_by_subject.get(row.id, [])
+        if public:
+            active_topic_ids = {topic.id for topic in subject_topics}
+            subject_topics = [
+                topic for topic in subject_topics
+                if topic.parent_topic_id is None or topic.parent_topic_id in active_topic_ids
+            ]
+        result.append({
+            "id": row.id,
+            "track": row.track,
+            "field": row.field,
+            "slug": row.slug,
+            "title": row.title,
+            "status": row.status,
+            "sort_order": row.sort_order,
+            "topics": [
+                {
+                    "id": topic.id,
+                    "subject_id": topic.subject_id,
+                    "parent_topic_id": topic.parent_topic_id,
+                    "slug": topic.slug,
+                    "title": topic.title,
+                    "status": topic.status,
+                    "sort_order": topic.sort_order,
+                }
+                for topic in subject_topics
+            ],
+        })
+    return result
+
+
 def question_taxonomy_payload(db: Session, *, public: bool = False):
     subjects_query = db.query(models.QuestionSubject)
     if public:
@@ -2829,7 +3013,7 @@ def question_taxonomy_payload(db: Session, *, public: bool = False):
         models.QuestionSubject.title,
         models.QuestionSubject.id,
     ).all()
-    return {"subjects": [question_subject_dict(row, db, public=public) for row in subjects]}
+    return {"subjects": question_subject_dicts(subjects, db, public=public)}
 
 
 def validate_question_taxonomy(
@@ -2869,6 +3053,8 @@ def question_dict(
     db: Session | None = None,
     include_focus_terms: bool = False,
     public: bool = False,
+    lookups: dict | None = None,
+    media_assets: dict | None = None,
 ):
     keys = (
         "id", "slug", "title", "prompt", "track", "field", "subject_id", "topic_id",
@@ -2890,19 +3076,54 @@ def question_dict(
             "permission_note": row.permission_note,
             "solution_status": row.solution_status,
         })
-    if db is not None:
-        subject = db.get(models.QuestionSubject, row.subject_id) if row.subject_id else None
-        topic = db.get(models.QuestionTopic, row.topic_id) if row.topic_id else None
+    if db is not None or lookups is not None:
+        subject = (lookups or {}).get("subject") if lookups is not None else (db.get(models.QuestionSubject, row.subject_id) if row.subject_id else None)
+        topic = (lookups or {}).get("topic") if lookups is not None else (db.get(models.QuestionTopic, row.topic_id) if row.topic_id else None)
         data["subject_title"] = subject.title if subject else None
         data["topic_title"] = topic.title if topic else row.topic or None
         data["parent_topic_title"] = None
         if topic and topic.parent_topic_id:
-            parent = db.get(models.QuestionTopic, topic.parent_topic_id)
+            parent = (lookups or {}).get("parent_topic") if lookups is not None else db.get(models.QuestionTopic, topic.parent_topic_id)
             data["parent_topic_title"] = parent.title if parent else None
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
-    if db is not None:
+    if media_assets is not None:
+        data["media_assets"] = media_assets
+    elif db is not None:
         data["media_assets"] = media_metadata_for_urls(db, [row.image_url, row.og_image_url], owner_type="sample_question", owner_id=str(row.id))
     return data
+
+
+def public_question_dicts(rows: list[models.SampleQuestion], db: Session) -> list[dict]:
+    if not rows:
+        return []
+    subject_ids = {row.subject_id for row in rows if row.subject_id is not None}
+    topic_ids = {row.topic_id for row in rows if row.topic_id is not None}
+    subjects = {
+        item.id: item for item in db.query(models.QuestionSubject).filter(models.QuestionSubject.id.in_(subject_ids)).all()
+    } if subject_ids else {}
+    topics = {
+        item.id: item for item in db.query(models.QuestionTopic).filter(models.QuestionTopic.id.in_(topic_ids)).all()
+    } if topic_ids else {}
+    parent_ids = {item.parent_topic_id for item in topics.values() if item.parent_topic_id is not None}
+    parents = {
+        item.id: item for item in db.query(models.QuestionTopic).filter(models.QuestionTopic.id.in_(parent_ids)).all()
+    } if parent_ids else {}
+    media_by_owner = media_metadata_for_owners(db, [
+        ("sample_question", str(row.id), [row.image_url, row.og_image_url]) for row in rows
+    ])
+    return [
+        question_dict(
+            row,
+            public=True,
+            lookups={
+                "subject": subjects.get(row.subject_id),
+                "topic": topics.get(row.topic_id),
+                "parent_topic": parents.get(topics[row.topic_id].parent_topic_id) if row.topic_id in topics and topics[row.topic_id].parent_topic_id else None,
+            },
+            media_assets=media_by_owner.get(("sample_question", str(row.id)), {}),
+        )
+        for row in rows
+    ]
 
 
 def question_set_ids(db: Session, set_id: int) -> list[int]:
@@ -2936,7 +3157,9 @@ def question_set_dict(
     topic = db.get(models.QuestionTopic, row.topic_id) if row.topic_id else None
     data["subject_title"] = subject.title if subject else None
     data["topic_title"] = topic.title if topic else row.topic
-    ids = question_set_ids(db, row.id)
+    # Public archive cards do not need member IDs. Avoid one membership query
+    # per set; the public-set SQL predicate has already checked every member.
+    ids = question_set_ids(db, row.id) if (not public or include_questions) else []
     if not public:
         data["question_ids"] = ids
         data["permission_status"] = row.permission_status
@@ -2951,10 +3174,12 @@ def question_set_dict(
         selected_ids = ids if page is None else ids[(page - 1) * page_size:page * page_size]
         public_rows = query.filter(models.SampleQuestion.id.in_(selected_ids)).all() if selected_ids else []
         by_id = {question.id: question for question in public_rows}
-        data["questions"] = [
-            question_dict(by_id[question_id], db=db, public=True)
-            for question_id in selected_ids if question_id in by_id
-        ]
+        serialized = {
+            item["id"]: item for item in public_question_dicts(
+                [by_id[question_id] for question_id in selected_ids if question_id in by_id], db
+            )
+        }
+        data["questions"] = [serialized[question_id] for question_id in selected_ids if question_id in serialized]
         if page is not None:
             data["pagination"] = {
                 "page": page,
@@ -2966,7 +3191,43 @@ def question_set_dict(
     return data
 
 
-def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = False, public: bool = False, db: Session | None = None):
+def public_question_set_summary_dicts(rows: list[models.QuestionSet], db: Session) -> list[dict]:
+    if not rows:
+        return []
+    subject_ids = {row.subject_id for row in rows if row.subject_id is not None}
+    topic_ids = {row.topic_id for row in rows if row.topic_id is not None}
+    subjects = {
+        item.id: item for item in db.query(models.QuestionSubject).filter(models.QuestionSubject.id.in_(subject_ids)).all()
+    } if subject_ids else {}
+    topics = {
+        item.id: item for item in db.query(models.QuestionTopic).filter(models.QuestionTopic.id.in_(topic_ids)).all()
+    } if topic_ids else {}
+    result = []
+    for row in rows:
+        data = {
+            key: getattr(row, key)
+            for key in (
+                "id", "slug", "title", "description", "track", "field", "subject_id",
+                "topic_id", "topic", "difficulty", "status",
+            )
+        }
+        subject = subjects.get(row.subject_id)
+        topic = topics.get(row.topic_id)
+        data["subject_title"] = subject.title if subject else None
+        data["topic_title"] = topic.title if topic else row.topic
+        data.update(seo_metadata_dict(row))
+        result.append(data)
+    return result
+
+
+def resource_dict(
+    row: models.LearningResource,
+    *,
+    include_focus_terms: bool = False,
+    public: bool = False,
+    db: Session | None = None,
+    preloaded: dict | None = None,
+):
     keys = (
         "id", "slug", "title", "description", "track", "field", "topic", "category_id", "resource_kind",
         "year", "stage", "exam_organization", "translator", "edition", "page_count",
@@ -2975,7 +3236,13 @@ def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = F
         "publication_year", "isbn", "language", "status",
     )
     data = {key: getattr(row, key) for key in keys}
-    if db is not None:
+    if preloaded is not None:
+        category_ids = preloaded.get("category_ids", [])
+        topic_rows = preloaded.get("topic_rows", [])
+        data["category_ids"] = category_ids or ([row.category_id] if row.category_id else [])
+        data["topic_ids"] = [item.id for item in topic_rows]
+        data["topics"] = [{"id": item.id, "slug": item.slug, "title": item.title} for item in topic_rows]
+    elif db is not None:
         category_ids = [item.category_id for item in db.query(models.LearningResourceCategory).filter_by(resource_id=row.id).order_by(models.LearningResourceCategory.category_id).all()]
         topic_rows = db.query(models.ResourceTopic).join(
             models.LearningResourceTopic, models.LearningResourceTopic.topic_id == models.ResourceTopic.id
@@ -2997,9 +3264,55 @@ def resource_dict(row: models.LearningResource, *, include_focus_terms: bool = F
     elif row.resource_type == "pdf" and row.pdf_storage_key:
         data["download_url"] = f"/api/content/resources/{row.slug}/download"
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
-    if db is not None:
+    if preloaded is not None:
+        data["media_assets"] = preloaded.get("media_assets", {})
+    elif db is not None:
         data["media_assets"] = media_metadata_for_urls(db, [row.cover_image_url, row.og_image_url], owner_type="learning_resource", owner_id=str(row.id))
     return data
+
+
+def public_resource_dicts(rows: list[models.LearningResource], db: Session) -> list[dict]:
+    if not rows:
+        return []
+    resource_ids = [row.id for row in rows]
+    category_links = db.query(models.LearningResourceCategory).filter(
+        models.LearningResourceCategory.resource_id.in_(resource_ids)
+    ).order_by(models.LearningResourceCategory.resource_id, models.LearningResourceCategory.category_id).all()
+    category_ids_by_resource: dict[int, list[int]] = {}
+    for link in category_links:
+        category_ids_by_resource.setdefault(link.resource_id, []).append(link.category_id)
+    topics_by_resource: dict[int, list[models.ResourceTopic]] = {}
+    # Select the owner key together with each topic so grouping remains linear.
+    topic_pairs = db.query(
+        models.LearningResourceTopic.resource_id,
+        models.ResourceTopic,
+    ).join(
+        models.ResourceTopic,
+        models.ResourceTopic.id == models.LearningResourceTopic.topic_id,
+    ).filter(
+        models.LearningResourceTopic.resource_id.in_(resource_ids)
+    ).order_by(
+        models.LearningResourceTopic.resource_id,
+        models.ResourceTopic.sort_order,
+        models.ResourceTopic.title,
+    ).all()
+    for resource_id, topic in topic_pairs:
+        topics_by_resource.setdefault(resource_id, []).append(topic)
+    media_by_owner = media_metadata_for_owners(db, [
+        ("learning_resource", str(row.id), [row.cover_image_url, row.og_image_url]) for row in rows
+    ])
+    return [
+        resource_dict(
+            row,
+            public=True,
+            preloaded={
+                "category_ids": category_ids_by_resource.get(row.id, []),
+                "topic_rows": topics_by_resource.get(row.id, []),
+                "media_assets": media_by_owner.get(("learning_resource", str(row.id)), {}),
+            },
+        )
+        for row in rows
+    ]
 
 
 def resource_attachment_dict(row: models.ResourceAttachment, *, public: bool = False, track: str | None = None, field: str | None = None, slug: str | None = None):
@@ -3269,14 +3582,14 @@ def public_questions(
     )
     ordering = query.order_by(models.SampleQuestion.updated_at.desc(), models.SampleQuestion.id.desc())
     if page is None and page_size is None:
-        return [question_dict(row, db=db, public=True) for row in ordering.limit(20).all()]
+        return public_question_dicts(ordering.limit(20).all(), db)
     current_page = page or 1
     current_size = page_size or 20
     validate_public_pagination(current_page, current_size)
     total = query.count()
     rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
     return {
-        "items": [question_dict(row, db=db, public=True) for row in rows],
+        "items": public_question_dicts(rows, db),
         "total": total,
         "page": current_page,
         "page_size": current_size,
@@ -3437,14 +3750,14 @@ def public_question_sets(
     query = _apply_public_search(query, q, models.QuestionSet.title, models.QuestionSet.description, models.QuestionSet.topic)
     ordering = query.order_by(models.QuestionSet.updated_at.desc(), models.QuestionSet.id.desc())
     if page is None and page_size is None:
-        return [question_set_dict(row, db, public=True) for row in ordering.limit(20).all()]
+        return public_question_set_summary_dicts(ordering.limit(20).all(), db)
     current_page = page or 1
     current_size = page_size or 20
     validate_public_pagination(current_page, current_size)
     total = query.count()
     rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
     return {
-        "items": [question_set_dict(row, db, public=True) for row in rows],
+        "items": public_question_set_summary_dicts(rows, db),
         "total": total,
         "page": current_page,
         "page_size": current_size,
@@ -4282,7 +4595,7 @@ def public_resources(
         .offset((page - 1) * page_size).limit(page_size).all()
     )
     return {
-        "items": [resource_dict(row, public=True, db=db) for row in rows],
+        "items": public_resource_dicts(rows, db),
         "pagination": {"page": page, "page_size": page_size, "total": total, "pages": (total + page_size - 1) // page_size},
     }
 

@@ -9,8 +9,7 @@ import { learningPathBreadcrumbs } from "../../../../../../lib/taxonomy";
 import { buildContentMetadata, type SEORecord } from "../../../../../../lib/content-seo";
 import { getResourceCategories, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
 import { isValidContentSlug, isValidResourceTrackField } from "../../../../../../lib/routes";
-
-export const dynamic = "force-dynamic";
+import { PUBLIC_CACHE_TAGS, publicCacheOptions } from "../../../../../../lib/public-cache";
 
 type PublicResource = {
   id: number;
@@ -56,7 +55,8 @@ type PublicResource = {
 async function getResource(track: string, field: string, slug: string): Promise<PublicResource | null> {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
   const path = `/resources/${track}/${field}/items/${encodeURIComponent(slug)}`;
-  const response = await fetch(new URL(path, origin), { cache: "no-store" });
+  const response = await fetch(new URL(path, origin),
+    publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.resources, PUBLIC_CACHE_TAGS.media]));
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} for resource ${slug}`);
   return await response.json() as PublicResource;
@@ -134,7 +134,7 @@ export default async function ResourceDetailPage({
         <article className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-9">
           <p className="eyebrow">{kindLabel} · {fieldTitle}</p>
           <h1 className="section-heading">{resource.title}</h1>
-          {resource.cover_image_url ? <ResponsiveMediaImage src={resource.cover_image_url} media={resource.media_assets} alt={resource.cover_image_alt || undefined} fallbackAlt={resource.title} width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" className="mb-6 max-h-80 w-full rounded-2xl object-contain" fit="contain" /> : null}
+          {resource.cover_image_url ? <ResponsiveMediaImage src={resource.cover_image_url} media={resource.media_assets} alt={resource.cover_image_alt || undefined} fallbackAlt={resource.title} width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" className="mb-6 max-h-80 w-full rounded-2xl object-contain" priority fit="contain" /> : null}
           {resource.description ? <p className="whitespace-pre-line leading-8 text-slate-700">{resource.description}</p> : null}
           {resource.topic ? <p className="mt-4 text-sm text-slate-600">مبحث: <span className="font-bold text-slate-800">{resource.topic}</span></p> : null}
           {resource.topics?.length ? <div className="mt-4 flex flex-wrap gap-2">{resource.topics.map((topic) => <span key={topic.id} className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">{topic.title}</span>)}</div> : null}

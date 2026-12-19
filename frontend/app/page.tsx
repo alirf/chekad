@@ -4,6 +4,7 @@ import { SITE_BRAND_NAME } from "../lib/site-config";
 import { getCmsPageMetadata } from "../lib/cms-pages";
 import "./home-redesign.css";
 import Link from "next/link";
+import Image from "next/image";
 import { CmsPageOverride } from "../components/cms-page-override";
 import { RemotePeople } from "../components/remote-people";
 
@@ -123,10 +124,17 @@ export default function Home() {
       <StructuredData pathname="/" name={SITE_BRAND_NAME} />
       <main id="main-content" className="home-page">
         <section className="home-hero">
+          <Image
+            src="/images/mountain-climber.webp"
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 760px) 100vw, 60vw"
+            className="home-hero-image"
+          />
           <div
             className="home-hero-photo"
-            role="img"
-            aria-label="کوهنوردی بر فراز قله و چشم‌انداز کوهستان در طلوع آفتاب"
+            aria-hidden="true"
           />
           <div className="home-hero-rings" aria-hidden="true" />
           <div className="container home-hero-grid">

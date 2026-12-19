@@ -17,13 +17,14 @@
     "test:seo-http": "node scripts/seo-http-smoke.mjs",
     "test:taxonomy": "node --experimental-strip-types --test lib/taxonomy.test.ts",
     "test:internal-links": "node scripts/internal-links-contract.mjs",
-    "test:question-filters": "node --experimental-strip-types --test lib/question-bank.test.ts"
+    "test:question-filters": "node --experimental-strip-types --test lib/question-bank.test.ts",
+    "test:performance": "node scripts/performance-contract.mjs && node scripts/performance-budget.mjs",
+    "test:public-cache": "node --experimental-strip-types --test lib/public-cache.test.ts"
   },
   "dependencies": {
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@fontsource-variable/vazirmatn": "5.3.0",
     "katex": "0.19.1"
   },
   "devDependencies": {

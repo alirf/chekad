@@ -180,7 +180,10 @@ class SampleQuestion(SeoMetadataMixin, Base):
     """Standalone editorial question bank; deliberately separate from ExamQuestion."""
 
     __tablename__ = "sample_questions"
-    __table_args__ = (Index("ix_sample_questions_subject_topic", "subject_id", "topic_id"),)
+    __table_args__ = (
+        Index("ix_sample_questions_subject_topic", "subject_id", "topic_id"),
+        Index("ix_sample_questions_public_order", "status", "permission_status", "track", "field", "updated_at", "id"),
+    )
     id = Column(Integer, primary_key=True)
     slug = Column(String(160), unique=True, nullable=False)
     title = Column(String(240), nullable=False)
@@ -233,7 +236,10 @@ class SampleQuestion(SeoMetadataMixin, Base):
 
 class QuestionSet(SeoMetadataMixin, Base):
     __tablename__ = "question_sets"
-    __table_args__ = (Index("ix_question_sets_subject_topic", "subject_id", "topic_id"),)
+    __table_args__ = (
+        Index("ix_question_sets_subject_topic", "subject_id", "topic_id"),
+        Index("ix_question_sets_public_order", "status", "permission_status", "track", "field", "updated_at", "id"),
+    )
     id = Column(Integer, primary_key=True)
     slug = Column(String(160), unique=True, nullable=False)
     title = Column(String(240), nullable=False)
@@ -339,6 +345,9 @@ class LearningResource(SeoMetadataMixin, Base):
     """Book/PDF catalogue item. Public download is gated by explicit rights approval."""
 
     __tablename__ = "learning_resources"
+    __table_args__ = (
+        Index("ix_learning_resources_public_order", "status", "publication_permission_status", "access_level", "track", "field", "updated_at", "id"),
+    )
     id = Column(Integer, primary_key=True)
     slug = Column(String(160), unique=True, nullable=False)
     title = Column(String(240), nullable=False)

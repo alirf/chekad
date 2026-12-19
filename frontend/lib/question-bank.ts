@@ -1,6 +1,7 @@
 import type { MediaAssetMetadataMap } from "./media";
 import { normalizeTaxonomyLabel } from "./taxonomy.ts";
 import { normalizePublicSearchText } from "./public-seo.ts";
+import { PUBLIC_CACHE_TAGS, privateNoStoreOptions, publicCacheOptions } from "./public-cache.ts";
 export type QuestionSearchParams = Record<string, string | string[] | undefined>;
 
 export type QuestionFilters = {
@@ -171,8 +172,16 @@ function contentOrigin(): string {
   return process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
 }
 
-async function contentJson<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(new URL(path, contentOrigin()), { cache: "no-store", signal });
+async function contentJson<T>(
+  path: string,
+  signal?: AbortSignal,
+  tags: readonly string[] = [PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.questions],
+  privateResponse = false,
+): Promise<T> {
+  const response = await fetch(
+    new URL(path, contentOrigin()),
+    signal || privateResponse ? privateNoStoreOptions(signal) : publicCacheOptions(tags),
+  );
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} for ${path}`);
   return await response.json() as T;
 }
@@ -208,7 +217,7 @@ export async function getRelatedQuestions(question: PublicQuestion, limit = 6): 
 }
 
 export async function getQuestionTaxonomy(): Promise<QuestionTaxonomy> {
-  return contentJson<QuestionTaxonomy>("/question-taxonomy");
+  return contentJson<QuestionTaxonomy>("/question-taxonomy", undefined, [PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.questions]);
 }
 
 export async function getPublicQuestions(
@@ -217,11 +226,17 @@ export async function getPublicQuestions(
   const params = questionFilterParams(filters);
   params.set("page", String(filters.page));
   params.set("page_size", "20");
-  return contentJson<PaginatedResult<PublicQuestion>>("/questions?" + params.toString());
+  return contentJson<PaginatedResult<PublicQuestion>>(
+    "/questions?" + params.toString(),
+    undefined,
+    [PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.questions],
+    hasQuestionFilters(filters, true),
+  );
 }
 
 export async function getPublicQuestion(slug: string): Promise<PublicQuestion | null> {
-  const response = await fetch(new URL("/questions/" + encodeURIComponent(slug), contentOrigin()), { cache: "no-store" });
+  const response = await fetch(new URL("/questions/" + encodeURIComponent(slug), contentOrigin()),
+    publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.questions]));
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} for question ${slug}`);
   return await response.json() as PublicQuestion;
@@ -239,7 +254,12 @@ export async function getPublicQuestionSets(
   if (filters.q) params.set("q", filters.q);
   params.set("page", String(filters.page));
   params.set("page_size", "20");
-  return contentJson<PaginatedResult<PublicQuestionSet>>("/question-sets?" + params.toString());
+  return contentJson<PaginatedResult<PublicQuestionSet>>(
+    "/question-sets?" + params.toString(),
+    undefined,
+    [PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.questionSets, PUBLIC_CACHE_TAGS.questions],
+    hasQuestionFilters(filters, true),
+  );
 }
 
 export async function getPublicQuestionSet(
@@ -250,7 +270,9 @@ export async function getPublicQuestionSet(
   const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
   const response = await fetch(
     new URL("/question-sets/" + encodeURIComponent(slug) + "?" + params.toString(), contentOrigin()),
-    { cache: "no-store" },
+    page > 1
+      ? privateNoStoreOptions()
+      : publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.questionSets, PUBLIC_CACHE_TAGS.questions]),
   );
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} for question set ${slug}`);

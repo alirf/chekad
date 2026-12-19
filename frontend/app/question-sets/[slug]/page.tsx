@@ -14,8 +14,6 @@ import {
   type QuestionSearchParams,
 } from "../../../lib/question-bank";
 
-export const dynamic = "force-dynamic";
-
 function currentPage(searchParams: QuestionSearchParams): number {
   const value = Array.isArray(searchParams.page) ? searchParams.page[0] : searchParams.page;
   const parsed = Number(value || 1);

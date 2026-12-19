@@ -8,6 +8,7 @@ import { PageBreadcrumbs } from "../../../components/structured-data";
 import { LearningPathLinks } from "../../../components/learning-path-links";
 import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
 import { isValidContentSlug } from "../../../lib/routes";
+import { PUBLIC_CACHE_TAGS, publicCacheOptions } from "../../../lib/public-cache";
 
 type PublicExam = {
   slug: string; title: string; description: string;
@@ -22,7 +23,8 @@ type PublicExam = {
 
 const getExam = cache(async (slug: string): Promise<PublicExam | null> => {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
-  const response = await fetch(new URL("/exams/" + encodeURIComponent(slug), origin), { cache: "no-store" });
+  const response = await fetch(new URL("/exams/" + encodeURIComponent(slug), origin),
+    publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.exams, PUBLIC_CACHE_TAGS.media]));
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} for exam ${slug}`);
   const payload: unknown = await response.json();
@@ -58,7 +60,8 @@ async function getRelatedArticles(track: string, field: string, currentSlug: str
   try {
     const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
     const query = new URLSearchParams({ track, field, archive: "true", offset: "0", limit: "4" });
-    const response = await fetch(new URL(`/articles?${query.toString()}`, origin), { cache: "no-store" });
+    const response = await fetch(new URL(`/articles?${query.toString()}`, origin),
+      publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.articles]));
     if (!response.ok) return [];
     const payload: unknown = await response.json();
     if (!payload || typeof payload !== "object" || !Array.isArray((payload as { items?: unknown }).items)) return [];

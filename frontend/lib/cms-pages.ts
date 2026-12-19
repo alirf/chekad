@@ -4,6 +4,7 @@ import "server-only";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { buildContentMetadata, type SEORecord } from "./content-seo";
+import { PUBLIC_CACHE_TAGS, publicCacheOptions } from "./public-cache";
 
 export type CmsSection = {
   type: "heading" | "text" | "image" | "features" | "cta";
@@ -33,8 +34,7 @@ export type CmsPageData = {
 export const getCmsPage = cache(async (slug: string): Promise<CmsPageData | null> => {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
   const response = await fetch(new URL("/pages/" + encodeURIComponent(slug), origin), {
-    cache: "no-store",
-    headers: { Accept: "application/json" },
+    ...publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.cmsPages]),
   });
   if (response.status === 404) return null;
   if (!response.ok) {

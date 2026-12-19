@@ -43,6 +43,8 @@ jobs:
         run: npm run test:internal-links
       - name: Canonical and tracking URL policy tests
         run: npm run test:public-seo
+      - name: Public data cache policy tests
+        run: npm run test:public-cache
       - name: Public question filter and pagination tests
         run: npm run test:question-filters
       - name: Responsive media and accessibility contract tests
@@ -53,6 +55,8 @@ jobs:
         run: npm run typecheck
       - name: Next.js production build
         run: npm run build
+      - name: Enforce production performance budgets
+        run: npm run test:performance
       - name: Verify real SEO HTTP responses
         run: npm run test:seo-http
 
@@ -185,6 +189,7 @@ jobs:
         env:
           APP_ENV: production
           PUBLIC_SITE_ORIGIN: https://chekad-ci.test-domain.org
+          CACHE_REVALIDATION_SECRET: "ci-only-cache-revalidation-secret-32-bytes-minimum"
           AUTH_COOKIE_SECURE: "true"
           GATEWAY_PORT: "80"
           GATEWAY_HTTPS_PORT: "443"
@@ -206,6 +211,11 @@ jobs:
           assert frontend["build"]["args"]["PUBLIC_SITE_ORIGIN"] == "https://chekad-ci.test-domain.org"
           assert frontend["environment"]["APP_ENV"] == "production"
           assert frontend["environment"]["PUBLIC_SITE_ORIGIN"] == "https://chekad-ci.test-domain.org"
+          assert frontend["environment"]["CACHE_REVALIDATION_SECRET"] == "ci-only-cache-revalidation-secret-32-bytes-minimum"
+          for service in ("content-service", "people-service", "frontend"):
+              assert config["services"][service]["environment"]["CACHE_REVALIDATION_SECRET"] == "ci-only-cache-revalidation-secret-32-bytes-minimum"
+          for service in ("content-service", "people-service"):
+              assert config["services"][service]["environment"]["FRONTEND_INTERNAL_URL"] == "http://frontend:3000"
           for service in ("auth-service", "application-service"):
               assert config["services"][service]["environment"]["PUBLIC_SITE_ORIGIN"] == "https://chekad-ci.test-domain.org"
           PY
@@ -225,6 +235,10 @@ jobs:
               assert "rewrite ^/api/auth/(.*)$ /$1 break;" in config, name
               assert "proxy_pass http://$auth_backend;" in config, name
               assert "location /api/content/" in config and "client_max_body_size 26m;" in config, name
+              assert "gzip on;" in config and "gzip_vary on;" in config, name
+              assert "content_public_limit" in config and "people_public_limit" in config, name
+              assert "proxy_connect_timeout 3s;" in config and "proxy_read_timeout 30s;" in config, name
+              assert "location ^~ /_next/static/" in config, name
 
           next_config = Path("frontend/next.config.js").read_text(encoding="utf-8")
           assert 'source: "/api/auth/:path*"' in next_config
@@ -235,7 +249,7 @@ jobs:
           assert 'source: "/api/content/:path*"' in next_config
 
           compose = Path("docker-compose.yml").read_text(encoding="utf-8")
-          for variable in ("AUTH_INTERNAL_URL", "APPLICATION_INTERNAL_URL", "PEOPLE_INTERNAL_URL", "CONTENT_INTERNAL_URL"):
+          for variable in ("AUTH_INTERNAL_URL", "APPLICATION_INTERNAL_URL", "PEOPLE_INTERNAL_URL", "CONTENT_INTERNAL_URL", "FRONTEND_INTERNAL_URL", "CACHE_REVALIDATION_SECRET"):
               assert variable + ":" in compose, variable
           PY
       - name: Validate Nginx development and TLS configurations

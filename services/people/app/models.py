@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, JSON, String, Table, Text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, JSON, String, Table, Text
 from sqlalchemy.orm import relationship
 
 from app.db import Base
@@ -43,6 +43,7 @@ class MentorTrack(Base):
 
 class Mentor(SeoMetadataMixin, Base):
     __tablename__ = "mentors"
+    __table_args__ = (Index("ix_mentors_public_field_id", "is_public", "status", "field", "id"),)
     id = Column(Integer, primary_key=True)
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100), nullable=False)
@@ -69,6 +70,7 @@ class Mentor(SeoMetadataMixin, Base):
 
 class Tutor(SeoMetadataMixin, Base):
     __tablename__ = "tutors"
+    __table_args__ = (Index("ix_tutors_public_field_id", "is_public", "status", "field", "id"),)
     id = Column(Integer, primary_key=True)
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100), nullable=False)

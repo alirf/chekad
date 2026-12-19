@@ -16,8 +16,6 @@ import {
   type PublicQuestion,
 } from "../../../lib/question-bank";
 
-export const dynamic = "force-dynamic";
-
 export async function generateMetadata({
   params,
 }: {
@@ -89,7 +87,7 @@ export default async function QuestionDetailPage({
                 width={question.image_width || undefined}
                 height={question.image_height || undefined}
                 className="mx-auto h-auto max-h-[34rem] w-auto max-w-full rounded-xl object-contain"
-                loading="eager"
+                priority
                 sizes="(max-width: 780px) 100vw, 780px"
                 fit="contain"
               />

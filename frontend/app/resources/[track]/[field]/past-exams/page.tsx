@@ -6,8 +6,6 @@ import { buildContentMetadata } from "../../../../../lib/content-seo";
 import { getResourcePage, getResourceTopics, RESOURCE_TRACKS } from "../../../../../lib/resource-center";
 import { isValidResourceTrackField } from "../../../../../lib/routes";
 
-export const dynamic = "force-dynamic";
-
 type Search = { q?: string | string[]; year?: string | string[]; stage?: string | string[]; round?: string | string[]; topic_id?: string | string[]; level?: string | string[]; audience?: string | string[]; language?: string | string[]; author?: string | string[]; publisher?: string | string[]; exam_organization?: string | string[]; page?: string | string[] };
 const first = (value?: string | string[]) => Array.isArray(value) ? value[0] : value;
 

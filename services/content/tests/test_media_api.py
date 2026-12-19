@@ -129,7 +129,7 @@ def test_media_association_requires_descriptive_alt_or_explicit_decorative_and_c
     assert original.status_code == 200
     assert original.headers["content-type"] == "image/png"
     assert original.headers["x-content-type-options"] == "nosniff"
-    assert original.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert original.headers["cache-control"] == "public, max-age=0, s-maxage=60, stale-while-revalidate=30"
 
     variant = c.get(service_path(asset["variants"][0]["url"]))
     assert variant.status_code == 200

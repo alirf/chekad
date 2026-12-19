@@ -6,6 +6,7 @@ import { PageBreadcrumbs } from "../../components/structured-data";
 import { EditorialList, type EditorialItem } from "../../components/editorial-list";
 import { getCmsPage } from "../../lib/cms-pages";
 import { normalizePublicSearchText } from "../../lib/public-seo";
+import { PUBLIC_CACHE_TAGS, privateNoStoreOptions, publicCacheOptions } from "../../lib/public-cache";
 import "./exams.css";
 
 const metadata: Metadata = {
@@ -49,7 +50,10 @@ async function getPublicExams(filters: ExamFilters): Promise<ExamPage> {
   if (filters.track !== "all") query.set("track", filters.track);
   if (filters.field !== "all") query.set("field", filters.field);
   if (filters.status !== "all") query.set("status", filters.status);
-  const response = await fetch(new URL("/exams?" + query.toString(), origin), { cache: "no-store" });
+  const hasFilters = Boolean(filters.q || filters.track !== "all" || filters.field !== "all" || filters.status !== "all" || filters.page > 1);
+  const response = await fetch(new URL("/exams?" + query.toString(), origin), hasFilters
+    ? privateNoStoreOptions()
+    : publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.exams, PUBLIC_CACHE_TAGS.media]));
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing public exams`);
   const payload: unknown = await response.json();
   if (!payload || typeof payload !== "object" || !Array.isArray((payload as ExamPage).items)

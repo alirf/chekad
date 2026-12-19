@@ -2,6 +2,7 @@ import type { MediaAssetMetadataMap } from "./media";
 import "server-only";
 
 import type { MentorSearchResult, MentorTrack, PublicPerson, OlympiadField } from "./api";
+import { PUBLIC_CACHE_TAGS, privateNoStoreOptions, publicCacheOptions } from "./public-cache";
 
 type PersonKind = "mentors" | "tutors";
 type JsonObject = Record<string, unknown>;
@@ -96,13 +97,13 @@ function toPublicPerson(value: unknown, kind: PersonKind): PublicPerson | null {
   };
 }
 
-async function readPeopleService(path: string, signal?: AbortSignal): Promise<unknown | null> {
+async function readPeopleService(path: string, signal?: AbortSignal, privateResponse = false): Promise<unknown | null> {
   const origin = (process.env.PEOPLE_INTERNAL_URL || "http://people-service:8000").replace(/\/+$/, "");
   const response = await fetch(new URL(path, origin), {
     method: "GET",
-    signal,
-    headers: { Accept: "application/json" },
-    cache: "no-store",
+    ...(privateResponse || signal
+      ? privateNoStoreOptions(signal)
+      : publicCacheOptions([PUBLIC_CACHE_TAGS.people])),
   });
   if (response.status === 404) return null;
   if (!response.ok) {
@@ -128,9 +129,10 @@ async function attachPeopleMediaAssets(items: PublicPerson[], kind: PersonKind):
       const params = new URLSearchParams({ owner_type: ownerType });
       for (const person of batch) params.append("owner_id", String(person.id));
       for (const url of urls) params.append("url", url);
-      const response = await fetch(new URL("/media/metadata/owners?" + params.toString(), origin), {
-        headers: { Accept: "application/json" }, cache: "no-store",
-      });
+      const response = await fetch(
+        new URL("/media/metadata/owners?" + params.toString(), origin),
+        publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.media, PUBLIC_CACHE_TAGS.people]),
+      );
       if (!response.ok) return;
       const metadata = await response.json() as Record<string, MediaAssetMetadataMap>;
       for (const person of batch) metadataByOwner.set(person.id, metadata[String(person.id)] || {});
@@ -175,7 +177,8 @@ export async function fetchPublicMentorSearch(filters: {
   const params = new URLSearchParams({ offset: String(offset), limit: String(PUBLIC_PEOPLE_PAGE_SIZE) });
   if (filters.q?.trim()) params.set("q", filters.q.trim().slice(0, 100));
   if (filters.mentorTrack) params.set("mentor_tracks", filters.mentorTrack);
-  const payload = await readPeopleService("/mentors/search?" + params.toString()).catch(() => null);
+  const payload = await readPeopleService("/mentors/search?" + params.toString(), undefined,
+    Boolean(filters.q?.trim() || (filters.page ?? 1) > 1)).catch(() => null);
   if (!isObject(payload) || !Array.isArray(payload.items) || !isObject(payload.facets)) return null;
   const items = payload.items
     .map((item) => toPublicPerson(item, "mentors"))
@@ -211,7 +214,8 @@ export async function fetchPublicTutorSearch(filters: {
   const params = new URLSearchParams({ offset: String(offset), limit: String(PUBLIC_PEOPLE_PAGE_SIZE) });
   if (filters.q?.trim()) params.set("q", filters.q.trim().slice(0, 100));
   if (filters.field) params.set("field", filters.field);
-  const payload = await readPeopleService("/tutors/search?" + params.toString()).catch(() => null);
+  const payload = await readPeopleService("/tutors/search?" + params.toString(), undefined,
+    Boolean(filters.q?.trim() || (filters.page ?? 1) > 1)).catch(() => null);
   if (!isObject(payload) || !Array.isArray(payload.items)) return null;
   const items = payload.items
     .map((item) => toPublicPerson(item, "tutors"))
@@ -253,7 +257,7 @@ export async function fetchPublicPeopleSitemapEntries(signal: AbortSignal) {
       const path = kind === "mentors"
         ? `/mentors/search?offset=${offset}&limit=${limit}`
         : `/tutors/search?offset=${offset}&limit=${limit}`;
-      const payload = await readPeopleService(path, signal);
+      const payload = await readPeopleService(path, signal, true);
       if (!isObject(payload) || !Array.isArray(payload.items)) throw new Error("Invalid profile collection");
       const total = nonNegativeInteger(payload.total);
       for (const row of payload.items) {

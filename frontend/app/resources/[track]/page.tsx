@@ -7,8 +7,6 @@ import { buildContentMetadata } from "../../../lib/content-seo";
 import { getCmsPage } from "../../../lib/cms-pages";
 import { getResourcePage, RESOURCE_TRACKS, isResourceTrack } from "../../../lib/resource-center";
 
-export const dynamic = "force-dynamic";
-
 export async function generateMetadata({ params }: { params: Promise<{ track: string }> }): Promise<Metadata> {
   const { track } = await params;
   if (!isResourceTrack(track)) return { title: "مسیر منابع پیدا نشد", robots: { index: false, follow: false } };

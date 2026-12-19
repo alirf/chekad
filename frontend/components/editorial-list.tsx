@@ -124,7 +124,7 @@ function ExamDirectory({ items, pagination, filters }: {
       </div>
       {items.length ? (
         <div className="exam-card-grid">
-          {items.map((item) => {
+          {items.map((item, index) => {
             const isPhysics = item.field === "physics";
             const examFieldLabel = item.track === "konkur"
               ? item.field === "humanities" ? "کنکور علوم انسانی"
@@ -138,7 +138,7 @@ function ExamDirectory({ items, pagination, filters }: {
             return (
               <article className={"exam-catalog-card exam-catalog-card-" + (isPhysics ? "physics" : "computer")} key={item.slug}>
                 <div className="exam-card-visual">
-                  {item.cover_image_url ? <img className="exam-cover-image" src={item.cover_image_url} alt={item.cover_image_alt || item.title} loading="lazy" /> : (
+                  {item.cover_image_url ? <img className="exam-cover-image" src={item.cover_image_url} alt={item.cover_image_alt || item.title} width={1200} height={675} loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} decoding="async" /> : (
                     <div className={"exam-cover-art exam-cover-art-" + (isPhysics ? "physics" : "computer")} aria-hidden="true"><span className="exam-cover-symbol">{isPhysics ? "∑" : "{ }"}</span><span className="exam-cover-orbit exam-cover-orbit-one" /><span className="exam-cover-orbit exam-cover-orbit-two" /><span className="exam-cover-caption">CHEKAD · OLYMPIAD</span></div>
                   )}
                   <div className="exam-card-visual-top"><span className="exam-field-tag">{examFieldLabel}</span><span className={"exam-status-chip exam-status-" + statusClass}>{statusLabel}</span></div>
@@ -371,7 +371,7 @@ export function EditorialList({ kind, initialItems, pagination, filters }: {
 
         {visibleExams.length ? (
           <div className="exam-card-grid">
-            {visibleExams.map((item) => {
+            {visibleExams.map((item, index) => {
               const isPhysics = item.field === "physics";
               const examFieldLabel = item.track === "konkur"
                 ? item.field === "humanities" ? "کنکور علوم انسانی"
@@ -389,7 +389,7 @@ export function EditorialList({ kind, initialItems, pagination, filters }: {
                 <article className={"exam-catalog-card exam-catalog-card-" + (isPhysics ? "physics" : "computer")} key={item.slug}>
                   <div className="exam-card-visual">
                     {item.cover_image_url ? (
-                      <img className="exam-cover-image" src={item.cover_image_url} alt={item.cover_image_alt || item.title} loading="lazy" />
+                      <img className="exam-cover-image" src={item.cover_image_url} alt={item.cover_image_alt || item.title} width={1200} height={675} loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} decoding="async" />
                     ) : (
                       <div className={"exam-cover-art exam-cover-art-" + (isPhysics ? "physics" : "computer")} aria-hidden="true">
                         <span className="exam-cover-symbol">{isPhysics ? "∑" : "{ }"}</span>

@@ -12,7 +12,6 @@ import { isPublicApplicationIntakeEnabled } from "../../lib/public-intake";
 import "./tutoring.css";
 import "./tutoring-redesign.css";
 
-export const dynamic = "force-dynamic";
 const metadata: Metadata = {
   title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد",
   description: "مدرسان تخصصی المپیاد فیزیک و کامپیوتر چکاد را بشناسید؛ سوابق، زمینه‌های تدریس و شیوه آموزش هر مدرس را بررسی و درخواست کلاس خصوصی ثبت کنید.",

@@ -4,8 +4,6 @@ import { CmsPageOverride } from "../../components/cms-page-override";
 import { PageBreadcrumbs } from "../../components/structured-data";
 import "./contact.css";
 
-export const dynamic = "force-dynamic";
-
 const fallbackMetadata: Metadata = {
   title: "تماس با چکاد | راه‌های ارتباطی",
   description: "برای پرسش درباره خدمات، پیگیری درخواست یا موضوعات حریم خصوصی با چکاد در ارتباط باش.",

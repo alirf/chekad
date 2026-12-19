@@ -330,11 +330,15 @@ body:has(.home-page) .menu-icon i {
   width: 60%;
   background-image:
     linear-gradient(90deg, rgba(5,24,48,.03) 0%, rgba(5,24,48,.10) 43%, #071d3b 100%),
-    linear-gradient(0deg, rgba(6,25,48,.18), transparent 46%),
-    url("/images/mountain-climber.jpg");
+    linear-gradient(0deg, rgba(6,25,48,.18), transparent 46%);
   background-position: center center;
-  background-size: cover;
   background-repeat: no-repeat;
+  pointer-events: none;
+}
+.home-hero-image {
+  z-index: -2;
+  object-fit: cover;
+  object-position: center center;
 }
 .home-hero-rings {
   position: absolute;
@@ -766,12 +770,10 @@ body:has(.home-page) .menu-icon i {
   }
   .home-hero-photo {
     width: 100%;
-    opacity: .7;
-    background-image:
-      linear-gradient(180deg, rgba(5,22,44,.68) 0%, rgba(5,22,44,.6) 40%, #071d3b 100%),
-      url("/images/mountain-climber.jpg");
+    background-image: linear-gradient(180deg, rgba(5,22,44,.68) 0%, rgba(5,22,44,.6) 40%, #071d3b 100%);
     background-position: center;
   }
+  .home-hero-image { opacity: .82; }
   .home-hero-grid {
     min-height: 470px;
     padding-block: 125px 100px;

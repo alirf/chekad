@@ -14,8 +14,6 @@ import {
   type QuestionSearchParams,
 } from "../../lib/question-bank";
 
-export const dynamic = "force-dynamic";
-
 export async function generateMetadata({
   searchParams,
 }: {

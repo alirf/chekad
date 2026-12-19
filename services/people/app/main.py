@@ -9,11 +9,13 @@ from sqlalchemy import func, inspect, or_, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
+from app.cache_policy import install_people_cache_middleware
 from app.db import engine, get_db
 from app import models
 from app.search_normalization import normalize_search_text
 
 app = FastAPI(title=f"Chekad {settings.service_name}", version="0.4.0")
+install_people_cache_middleware(app, settings)
 
 MENTOR_TRACK_LABELS = {
     "entrance_exam": ("مشاوره کنکور", 1),

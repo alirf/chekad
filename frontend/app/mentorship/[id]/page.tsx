@@ -6,8 +6,6 @@ import { buildContentMetadata } from "../../../lib/content-seo";
 import { fetchPublicMentorProfile } from "../../../lib/server-people";
 import { StructuredData } from "../../../components/structured-data";
 
-export const dynamic = "force-dynamic";
-
 const trackLabels: Record<string, string> = {
   entrance_exam: "مشاوره کنکور",
   physics_olympiad: "المپیاد فیزیک",
@@ -125,6 +123,7 @@ export default async function MentorProfilePage({
               height={352}
               sizes="176px"
               className="h-44 w-44 rounded-2xl border border-slate-200 object-cover"
+              priority
             />
           ) : null}
           <div className="min-w-0">

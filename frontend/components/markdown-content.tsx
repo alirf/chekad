@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { renderToString } from "katex";
+import "katex/dist/katex.min.css";
 
 function renderMath(expression: string, displayMode: boolean): ReactNode {
   const html = renderToString(expression, {

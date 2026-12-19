@@ -8,6 +8,16 @@ services:
     environment:
       APP_ENV: production
       PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:?Set PUBLIC_SITE_ORIGIN to the public HTTPS production origin}
+  people-service:
+    environment:
+      APP_ENV: production
+      FRONTEND_INTERNAL_URL: http://frontend:3000
+      CACHE_REVALIDATION_SECRET: ${CACHE_REVALIDATION_SECRET:?Set CACHE_REVALIDATION_SECRET for immediate public-cache invalidation}
+  content-service:
+    environment:
+      APP_ENV: production
+      FRONTEND_INTERNAL_URL: http://frontend:3000
+      CACHE_REVALIDATION_SECRET: ${CACHE_REVALIDATION_SECRET:?Set CACHE_REVALIDATION_SECRET for immediate public-cache invalidation}
   frontend:
     build:
       args:
@@ -16,6 +26,7 @@ services:
     environment:
       APP_ENV: production
       PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:?Set PUBLIC_SITE_ORIGIN to the public HTTPS production origin}
+      CACHE_REVALIDATION_SECRET: ${CACHE_REVALIDATION_SECRET:?Set CACHE_REVALIDATION_SECRET for immediate public-cache invalidation}
   gateway:
     volumes:
       - ./gateway/nginx.production.conf:/etc/nginx/nginx.conf:ro

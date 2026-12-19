@@ -6,8 +6,7 @@ import { CmsPageRenderer } from "../../components/cms-page-renderer";
 import { buildContentMetadata } from "../../lib/content-seo";
 import { getCmsPage } from "../../lib/cms-pages";
 import { getResourcePage, type PublicResource } from "../../lib/resource-center";
-
-export const dynamic = "force-dynamic";
+import { PUBLIC_CACHE_TAGS, privateNoStoreOptions, publicCacheOptions } from "../../lib/public-cache";
 
 type ResourceList = {
   items: PublicResource[];
@@ -26,7 +25,9 @@ async function getResources(q: string, page: number, resourceKind: string): Prom
   const query = new URLSearchParams({ page: String(page), page_size: "20" });
   if (q) query.set("q", q);
   if (resourceKind) query.set("resource_kind", resourceKind);
-  const response = await fetch(new URL(`/resources?${query.toString()}`, origin), { cache: "no-store" });
+  const response = await fetch(new URL(`/resources?${query.toString()}`, origin), q || resourceKind || page > 1
+    ? privateNoStoreOptions()
+    : publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.resources, PUBLIC_CACHE_TAGS.media]));
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing public resources`);
   return await response.json() as ResourceList;
 }

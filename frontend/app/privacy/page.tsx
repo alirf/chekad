@@ -4,8 +4,6 @@ import { CmsPageOverride } from "../../components/cms-page-override";
 import { PageIntro } from "../../components/site-ui";
 import { PageBreadcrumbs } from "../../components/structured-data";
 
-export const dynamic = "force-dynamic";
-
 const fallbackMetadata: Metadata = {
   title: "حریم خصوصی",
   description: "اطلاعیه حریم خصوصی حساب دانش‌آموزی، درخواست‌های متصل به حساب، منتورینگ و کلاس خصوصی چکاد.",

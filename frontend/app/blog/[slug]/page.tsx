@@ -10,6 +10,7 @@ import { LearningPathLinks } from "../../../components/learning-path-links";
 import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
 import { isoTimestamp } from "../../../lib/structured-data";
 import { isValidContentSlug } from "../../../lib/routes";
+import { PUBLIC_CACHE_TAGS, publicCacheOptions } from "../../../lib/public-cache";
 import "../blog.css";
 
 type Article = {
@@ -25,7 +26,8 @@ type RelatedArticle = {
 };
 const getArticle = cache(async (slug: string): Promise<Article | null> => {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
-  const response = await fetch(new URL("/articles/" + encodeURIComponent(slug), origin), { cache: "no-store" });
+  const response = await fetch(new URL("/articles/" + encodeURIComponent(slug), origin),
+    publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.articles, PUBLIC_CACHE_TAGS.media]));
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} for article ${slug}`);
   const payload: unknown = await response.json();
@@ -34,7 +36,8 @@ const getArticle = cache(async (slug: string): Promise<Article | null> => {
 });
 const getRelatedArticles = cache(async (slug: string): Promise<RelatedArticle[]> => {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
-  const response = await fetch(new URL("/articles/" + encodeURIComponent(slug) + "/related?limit=3", origin), { cache: "no-store" });
+  const response = await fetch(new URL("/articles/" + encodeURIComponent(slug) + "/related?limit=3", origin),
+    publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.articles]));
   if (!response.ok) return [];
   const payload: unknown = await response.json();
   if (!Array.isArray(payload)) return [];

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import "@fontsource-variable/vazirmatn";
 import { Vazirmatn } from "next/font/google";
-import "katex/dist/katex.min.css";
 import "./globals.css";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
@@ -12,7 +10,7 @@ import {
   SITE_DEFAULT_TITLE, SITE_TITLE_TEMPLATE,
 } from "../lib/site-config";
 
-const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap" });
+const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], display: "swap", preload: true });
 const publicSiteOrigin = getPublicSiteOrigin();
 
 const baseMetadata: Metadata = {

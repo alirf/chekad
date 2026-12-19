@@ -8,8 +8,6 @@ import { buildContentMetadata } from "../../../../../../lib/content-seo";
 import { getResourceCategories, getResourcePage, getResourceTopics, type ResourceCategory } from "../../../../../../lib/resource-center";
 import { isValidResourceTrackField } from "../../../../../../lib/routes";
 
-export const dynamic = "force-dynamic";
-
 type Search = { q?: string | string[]; resource_kind?: string | string[]; year?: string | string[]; stage?: string | string[]; topic_id?: string | string[]; level?: string | string[]; audience?: string | string[]; round?: string | string[]; language?: string | string[]; author?: string | string[]; publisher?: string | string[]; exam_organization?: string | string[]; page?: string | string[] };
 const first = (value?: string | string[]) => Array.isArray(value) ? value[0] : value;
 const kinds = ["book", "pdf", "handout", "sample_question", "problem_set", "past_exam", "past_exam_answer", "solution"];

@@ -1,5 +1,6 @@
 import { isValidResourceTrackField, type ResourceField, type ResourceTrack } from "./routes";
 import { LEARNING_PATHS } from "./taxonomy";
+import { PUBLIC_CACHE_TAGS, privateNoStoreOptions, publicCacheOptions } from "./public-cache";
 
 export type ResourceCategory = {
   id: number; parent_id: number | null; track_scope: ResourceTrack | null; field_scope: ResourceField | null;
@@ -39,7 +40,8 @@ export function isResourceTrack(value: string): value is ResourceTrack {
 
 export async function getResourceCategories(track: string, field: string): Promise<ResourceCategory[]> {
   if (!isValidResourceTrackField(track, field)) return [];
-  const response = await fetch(new URL(`/resource-categories?track=${track}&field=${field}`, origin()), { cache: "no-store" });
+  const response = await fetch(new URL(`/resource-categories?track=${track}&field=${field}`, origin()),
+    publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.resources]));
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while loading resource categories`);
   return await response.json() as ResourceCategory[];
 }
@@ -51,7 +53,8 @@ export type ResourceTopic = {
 
 export async function getResourceTopics(track: string, field: string): Promise<ResourceTopic[]> {
   if (!isValidResourceTrackField(track, field)) return [];
-  const response = await fetch(new URL(`/resource-topics?track=${track}&field=${field}`, origin()), { cache: "no-store" });
+  const response = await fetch(new URL(`/resource-topics?track=${track}&field=${field}`, origin()),
+    publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.resources]));
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while loading resource topics`);
   return await response.json() as ResourceTopic[];
 }
@@ -80,7 +83,17 @@ export async function getResourcePage(params: {
   if (params.author) query.set("author", params.author);
   if (params.publisher) query.set("publisher", params.publisher);
   if (params.examOrganization) query.set("exam_organization", params.examOrganization);
-  const response = await fetch(new URL(`/resources?${query.toString()}`, origin()), { cache: "no-store" });
+  const hasVolatileFilters = Boolean(
+    params.q || params.resourceKind || params.year || params.stage || params.topicId || params.level
+    || params.audience || params.round || params.language || params.author || params.publisher
+    || params.examOrganization || (params.page || 1) > 1,
+  );
+  const response = await fetch(
+    new URL(`/resources?${query.toString()}`, origin()),
+    hasVolatileFilters
+      ? privateNoStoreOptions()
+      : publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.resources]),
+  );
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing resources`);
   return await response.json() as ResourcePage;
 }
@@ -90,7 +103,9 @@ export async function getResourcePage(params: {
 export async function getResourceTrackPage(track: string, page = 1, pageSize = 1): Promise<ResourcePage> {
   if (!isResourceTrack(track)) return { items: [], pagination: { page: 1, page_size: pageSize, total: 0, pages: 0 } };
   const query = new URLSearchParams({ track, page: String(page), page_size: String(pageSize) });
-  const response = await fetch(new URL(`/resources?${query.toString()}`, origin()), { cache: "no-store" });
+  const response = await fetch(new URL(`/resources?${query.toString()}`, origin()), page > 1
+    ? privateNoStoreOptions()
+    : publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.resources]));
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing track resources`);
   return await response.json() as ResourcePage;
 }

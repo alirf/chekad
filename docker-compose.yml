@@ -200,6 +200,8 @@ services:
       DB_URL: postgresql+psycopg2://${PEOPLE_DB_USER:-chekad_people_app}:${PEOPLE_DB_PASSWORD}@postgres:5432/${PEOPLE_DB_NAME:-chekad_people}
       AUTH_INTERNAL_URL: http://auth-service:8000
       MEDIA_ALLOWED_EXTERNAL_HOSTS: ${MEDIA_ALLOWED_EXTERNAL_HOSTS:-}
+      FRONTEND_INTERNAL_URL: http://frontend:3000
+      CACHE_REVALIDATION_SECRET: ${CACHE_REVALIDATION_SECRET:-}
     depends_on:
       migrate-people:
         condition: service_completed_successfully
@@ -225,6 +227,8 @@ services:
       DB_URL: postgresql+psycopg2://${CONTENT_DB_USER:-chekad_content_app}:${CONTENT_DB_PASSWORD}@postgres:5432/${CONTENT_DB_NAME:-chekad_content}
       AUTH_INTERNAL_URL: http://auth-service:8000
       MEDIA_ALLOWED_EXTERNAL_HOSTS: ${MEDIA_ALLOWED_EXTERNAL_HOSTS:-}
+      FRONTEND_INTERNAL_URL: http://frontend:3000
+      CACHE_REVALIDATION_SECRET: ${CACHE_REVALIDATION_SECRET:-}
     depends_on:
       migrate-content:
         condition: service_completed_successfully
@@ -285,6 +289,7 @@ services:
       APPLICATION_INTERNAL_URL: http://application-service:8000
       PEOPLE_INTERNAL_URL: http://people-service:8000
       CONTENT_INTERNAL_URL: http://content-service:8000
+      CACHE_REVALIDATION_SECRET: ${CACHE_REVALIDATION_SECRET:-}
       APP_ENV: ${APP_ENV:-development}
       PUBLIC_APPLICATIONS_ENABLED: ${PUBLIC_APPLICATIONS_ENABLED:-true}
       PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-http://localhost:8080}

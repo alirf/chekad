@@ -116,7 +116,7 @@
 | 12 | Sitemap، Robots و سیاست ایندکس | DONE |
 | 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | DONE |
 | 14 | جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش | DONE |
-| 15 | عملکرد، Cache و Core Web Vitals | PENDING |
+| 15 | عملکرد، Cache و Core Web Vitals | IN_PROGRESS |
 | 16 | دسترس‌پذیری، HTML معنایی و کیفیت طراحی RTL | PENDING |
 | 17 | امنیت انتشار، حریم خصوصی و کنترل ایندکس فایل‌ها | PENDING |
 | 18 | تست خودکار SEO، Crawl و کنترل Regression | PENDING |
@@ -1405,6 +1405,14 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س�
 ### معیار پذیرش
 
 مشکلات عملکردی بزرگ شناسایی و اصلاح شده باشند و در صورت وجود داده‌ی میدانی، صفحات اصلی به آستانه‌های خوب Core Web Vitals نزدیک یا وارد آن شوند. اگر هنوز Production Traffic کافی نیست، این محدودیت شفاف گزارش شود.
+
+### وضعیت اجرای نوبت ۲۰ دسامبر ۲۰۲۶
+
+**وضعیت فعلی: `IN_PROGRESS`**
+
+بهینه‌سازی تصویر Hero، فونت و CSS ریاضی، Cache عمومی و Tag Revalidation، سیاست `no-store`، Cache Headerهای API، Rate Limit و Timeoutهای Nginx، Indexهای مرکب دیتابیس و کاهش Queryهای N+1 پیاده‌سازی شده‌اند. تست‌های Backend، Migration و قراردادهای منبع Frontend موفق بوده‌اند.
+
+Build تولیدی و Lighthouse در این محیط اجرا نشدند؛ npm registry در دسترس نبود، npm cache خالی بود و Node.js محیط (نسخه 22) با الزام پروژه (نسخه 26+) تطابق نداشت. بنابراین Baseline عددی LCP/INP/CLS، آزمون دستگاه واقعی و داده میدانی Production هنوز ثبت نشده‌اند. جزئیات و بودجه‌های تعریف‌شده در `docs/SEO_PERFORMANCE_BASELINE.md` آمده‌اند. تا اجرای تست‌های باقی‌مانده، مرحله ۱۵ `DONE` اعلام نمی‌شود.
 
 ---
 

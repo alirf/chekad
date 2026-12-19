@@ -4,8 +4,6 @@ import { TutorProfile } from "../../../components/tutor-profile";
 import { buildContentMetadata } from "../../../lib/content-seo";
 import { fetchPublicTutorProfile } from "../../../lib/server-people";
 
-export const dynamic = "force-dynamic";
-
 function parseProfileId(value: string): number | null {
   if (!/^[1-9][0-9]*$/.test(value)) return null;
   const id = Number(value);

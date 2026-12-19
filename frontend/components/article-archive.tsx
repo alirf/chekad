@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "./site-ui";
+import { PUBLIC_CACHE_TAGS, privateNoStoreOptions, publicCacheOptions } from "../lib/public-cache";
 
 export const articleArchiveBreadcrumbs = [{ href: "/", label: "خانه" }, { label: "مجله چکاد" }];
 
@@ -47,7 +48,10 @@ export async function fetchArticleArchive(params: { q: string; category: string;
   if (params.category) query.set("category", params.category);
   if (params.track) query.set("track", params.track);
   if (params.field) query.set("field", params.field);
-  const response = await fetch(new URL("/articles?" + query.toString(), origin), { cache: "no-store" });
+  const hasFilters = Boolean(params.q || params.category || params.track || params.field || params.page > 1);
+  const response = await fetch(new URL("/articles?" + query.toString(), origin), hasFilters
+    ? privateNoStoreOptions()
+    : publicCacheOptions([PUBLIC_CACHE_TAGS.content, PUBLIC_CACHE_TAGS.articles, PUBLIC_CACHE_TAGS.media]));
   if (!response.ok) throw new Error("Article archive is unavailable.");
   const payload: unknown = await response.json();
   if (!isArchiveResponse(payload)) throw new Error("Article archive response is invalid.");
@@ -75,7 +79,8 @@ function ArticleCard({ article, featured = false }: { article: ArticleSummary; f
         <img className={featured ? "blog-featured-image" : "blog-article-image"}
           src={article.cover_image_url} alt={article.cover_image_alt || article.title}
           width={1200} height={675} loading={featured ? "eager" : "lazy"}
-          sizes={featured ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 50vw, 33vw"} />
+          sizes={featured ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 50vw, 33vw"}
+          fetchPriority={featured ? "high" : "auto"} decoding="async" />
       ) : <div className={featured ? "blog-featured-art" : "blog-article-art"} aria-hidden="true"><span>چ</span><small>CHEKAD · JOURNAL</small></div>}
       <div className={featured ? "blog-featured-content" : "blog-article-body"}>
         <div className="blog-article-meta">
