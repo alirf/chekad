@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { assertGraph, assertNoGraph } from "./structured-data-contract.mjs";
 import { createServer } from "node:http";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -1422,6 +1422,7 @@ try {
   if (process.env.RUN_LIGHTHOUSE === "true") {
     const originalExamCover = exam.cover_image_url;
     const originalMentorImage = publicMentorFixture.image_url;
+    const originalRelatedArticleImage = secondArticle.cover_image_url;
     const originalShowOverrides = showOverrides;
     const reportDirectory = join(process.env.RUNNER_TEMP || "/tmp", "chekad-lighthouse-reports");
     mkdirSync(reportDirectory, { recursive: true });
@@ -1433,6 +1434,7 @@ try {
     articleOverrides = { cover_image_url: "/chekad-logo.svg", cover_image_alt: "Chekad test fixture" };
     exam.cover_image_url = "/chekad-logo.svg";
     publicMentorFixture.image_url = "/chekad-logo.svg";
+    secondArticle.cover_image_url = "/chekad-logo.svg";
 
     await invalidateCacheTags([
       "chekad:content:public",
@@ -1462,21 +1464,21 @@ try {
           base + item.path,
           "--only-categories=performance",
           "--output=json",
-          "--output-path=stdout",
+          `--output-path=${join(reportDirectory, `${item.name}.json`)}`,
           "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage",
-          "--max-wait-for-load=45000",
-          "--max-wait-for-fcp=45000",
+          "--max-wait-for-load=30000",
+          "--max-wait-for-fcp=20000",
           "--quiet",
         ];
         if (item.preset) args.push(`--preset=${item.preset}`);
 
-        const output = execFileSync("npx", args, {
-          encoding: "utf8",
-          stdio: ["ignore", "pipe", "inherit"],
-          timeout: 180_000,
+        execFileSync("npx", args, {
+          stdio: ["ignore", "ignore", "inherit"],
+          timeout: 120_000,
           maxBuffer: 40 * 1024 * 1024,
         });
-        const report = JSON.parse(output.slice(output.indexOf("{")));
+        const reportPath = join(reportDirectory, `${item.name}.json`);
+        const report = JSON.parse(readFileSync(reportPath, "utf8"));
         const lcp = report.audits["largest-contentful-paint"]?.numericValue;
         const cls = report.audits["cumulative-layout-shift"]?.numericValue;
         const tbt = report.audits["total-blocking-time"]?.numericValue;
@@ -1495,12 +1497,13 @@ try {
         console.log(
           `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms Font-transfer=${fontTransferBytes}B/${fontRequests.length} LCP-element=${lcpElement}`,
         );
-        writeFileSync(join(reportDirectory, `${item.name}.json`), JSON.stringify(report));
+        // Lighthouse writes the full JSON report directly to the artifact path.
       }
     } finally {
       articleOverrides = {};
       exam.cover_image_url = originalExamCover;
       publicMentorFixture.image_url = originalMentorImage;
+      secondArticle.cover_image_url = originalRelatedArticleImage;
       showOverrides = originalShowOverrides;
       lighthouseAssetsEnabled = false;
     }
