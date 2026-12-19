@@ -982,10 +982,18 @@ try {
   for (const path of ["/exams?field=physics", "/questions?page=2",
     "/resources?q=term", "/question-sets/known-set?page=2", landing + "/categories/primary/nested?year=1403",
     "/mentorship?mentor_track=physics_olympiad&q=fixture", "/tutoring?field=physics&q=fixture"]) {
-    const result = await fetch(base + path, { redirect: "manual" });
-    assert.equal(result.status, 200, path);
+    const pathname = path.split("?")[0];
+    let result = await fetch(base + path, { redirect: "manual" });
     assert.equal(result.headers.get("x-robots-tag"), "noindex, follow", path);
-    assertCanonical(await result.text(), path.split("?")[0]);
+    if (result.status === 308) {
+      const normalizedUrl = new URL(result.headers.get("location"), base);
+      assert.equal(normalizedUrl.pathname, pathname, path);
+      assert.equal(normalizedUrl.searchParams.has("sort"), false, path);
+      result = await fetch(normalizedUrl, { redirect: "manual" });
+      assert.equal(result.headers.get("x-robots-tag"), "noindex, follow", path);
+    }
+    assert.equal(result.status, 200, path);
+    assertCanonical(await result.text(), pathname);
   }
   const sitemapResponse = await fetch(base + "/sitemap.xml", { headers: spoofedHeaders });
   assert.equal(sitemapResponse.status, 200, "the public profile sitemap must be available");
