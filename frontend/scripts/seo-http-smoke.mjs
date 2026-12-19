@@ -697,6 +697,17 @@ function assertCanonical(html, pathname) {
 try {
   await waitForNext();
   const base = `http://127.0.0.1:${appPort}`;
+  const invalidateCacheTags = async (tags) => {
+    const response = await fetch(base + "/api/internal/revalidate", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer ci-only-cache-revalidation-secret-32-bytes-minimum",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ tags }),
+    });
+    assert.equal(response.status, 200, "Expected authenticated cache tag invalidation to succeed");
+  };
 
   for (const path of [
     "/blog/unknown-article",
@@ -767,6 +778,7 @@ try {
     { cover_image_url: cover + "?token=PRIVATE_SENTINEL" },
   ]) {
     articleOverrides = { ...patch, published_at: "2025-02-29T04:30:00Z", updated_at: "2026-03-04T12:00:00" };
+    await invalidateCacheTags(["chekad:content:articles"]);
     const html = await (await fetch(base + "/blog/schema-check")).text();
     const { entity } = assertCanonical(html, "/blog/schema-check");
     assert.equal(entity.headline, scriptText);
@@ -776,10 +788,12 @@ try {
     assert.equal(entity.image, undefined);
   }
   articleOverrides = { published_at: "2024-02-29T04:30:00+03:30", updated_at: "2023-02-28T04:30:00Z" };
+  await invalidateCacheTags(["chekad:content:articles"]);
   const leap = assertCanonical(await (await fetch(base + "/blog/schema-check")).text(), "/blog/schema-check");
   assert.equal(leap.entity.datePublished, "2024-02-29T01:00:00.000Z");
   assert.equal(leap.entity.dateModified, undefined);
   articleOverrides = { status: "draft" };
+  await invalidateCacheTags(["chekad:content:articles"]);
   assertNoGraph(await (await fetch(base + "/blog/schema-check")).text());
   articleOverrides = {};
 
@@ -1406,25 +1420,15 @@ try {
     exam.cover_image_url = "/chekad-logo.svg";
     publicMentorFixture.image_url = "/chekad-logo.svg";
 
-    const invalidation = await fetch(base + "/api/internal/revalidate", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer ci-only-cache-revalidation-secret-32-bytes-minimum",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        tags: [
-          "chekad:content:public",
-          "chekad:content:articles",
-          "chekad:content:exams",
-          "chekad:content:questions",
-          "chekad:content:resources",
-          "chekad:content:cms-pages",
-          "chekad:people:public",
-        ],
-      }),
-    });
-    assert.equal(invalidation.status, 200, "Lighthouse fixture changes must invalidate cached public records");
+    await invalidateCacheTags([
+      "chekad:content:public",
+      "chekad:content:articles",
+      "chekad:content:exams",
+      "chekad:content:questions",
+      "chekad:content:resources",
+      "chekad:content:cms-pages",
+      "chekad:people:public",
+    ]);
 
     try {
       const lighthouseCases = [
