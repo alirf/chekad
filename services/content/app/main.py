@@ -20,9 +20,48 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import engine, get_db
 from app import models
-from app.taxonomy import has_duplicate_label, normalize_controlled_tags, normalize_taxonomy_display
+from app.taxonomy import has_duplicate_label, normalize_controlled_tags, normalize_search_text, normalize_taxonomy_display
 
 app = FastAPI(title=f"Chekad {settings.service_name}", version="0.3.0")
+
+
+_SEARCH_CHARACTER_REPLACEMENTS = (
+    ("ي", "ی"), ("ى", "ی"), ("ك", "ک"), ("ۀ", "ه"), ("ة", "ه"),
+    ("ؤ", "و"), ("إ", "ا"), ("أ", "ا"), ("\u0640", ""),
+    ("\u200c", " "), ("\u200d", " "),
+)
+_SEARCH_MARKS = tuple(chr(codepoint) for codepoint in (*range(0x064B, 0x0660), 0x0670))
+
+
+def _normalized_search_expression(column):
+    """Apply the same Arabic/Persian and spacing rules to stored text in SQL."""
+    expression = func.lower(column)
+    for source, target in _SEARCH_CHARACTER_REPLACEMENTS:
+        expression = func.replace(expression, source, target)
+    for mark in _SEARCH_MARKS:
+        expression = func.replace(expression, mark, "")
+    for whitespace in ("\t", "\r", "\n", "\f", "\v"):
+        expression = func.replace(expression, whitespace, " ")
+    for _ in range(3):
+        expression = func.replace(expression, "  ", " ")
+    return expression
+
+
+def _normalized_search_pattern(value: str) -> str:
+    normalized = normalize_search_text(value)
+    escaped = normalized.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def _apply_public_search(query, value: str | None, *columns):
+    normalized = normalize_search_text(value or "")
+    if not normalized:
+        return query
+    pattern = _normalized_search_pattern(normalized)
+    return query.filter(or_(*[
+        _normalized_search_expression(column).ilike(pattern, escape="\\")
+        for column in columns if column is not None
+    ]))
 
 
 def is_allowed_image_url(value: str | None) -> bool:
@@ -1573,8 +1612,8 @@ def public_page(slug: str, db: Session = Depends(get_db)):
 
 @app.get("/articles")
 def public_articles(
-    q: str | None = None,
-    category: str | None = None,
+    q: str | None = Query(default=None, max_length=100),
+    category: str | None = Query(default=None, max_length=80),
     track: str | None = None,
     field: str | None = None,
     archive: bool = False,
@@ -1591,29 +1630,21 @@ def public_articles(
         raise HTTPException(422, "ترکیب مسیر آموزشی و گروه/رشته معتبر نیست.")
     if track == "konkur" and field is not None and field not in {"humanities", "mathematics", "experimental_sciences"}:
         raise HTTPException(422, "ترکیب مسیر آموزشی و گروه/رشته معتبر نیست.")
-    if category is not None and len(category) > 80:
-        raise HTTPException(422, "دسته‌بندی مقاله معتبر نیست.")
 
     query = db.query(models.Article).filter_by(status="published")
     if category:
-        query = query.filter(models.Article.category == category)
+        query = query.filter(models.Article.category == category.strip())
     if track:
         query = query.filter(models.Article.track == track)
     if field:
         query = query.filter(models.Article.field == field)
-    normalized_query = (q or "").strip()[:100]
-    if normalized_query:
-        escaped = normalized_query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        pattern = "%" + escaped + "%"
-        query = query.filter(or_(
-            models.Article.title.ilike(pattern, escape="\\"),
-            models.Article.excerpt.ilike(pattern, escape="\\"),
-            models.Article.body.ilike(pattern, escape="\\"),
-        ))
+    query = _apply_public_search(query, q, models.Article.title, models.Article.excerpt, models.Article.body)
 
     ordering = (models.Article.published_at.desc(), models.Article.id.desc())
     if not archive:
-        return [public_article_dict(row, db=db) for row in query.order_by(*ordering).all()]
+        # Keep the legacy array contract bounded for old internal callers.
+        rows = query.order_by(*ordering).limit(limit).all()
+        return [public_article_dict(row, db=db) for row in rows]
 
     total = query.count()
     rows = query.order_by(*ordering).offset(offset).limit(limit).all()
@@ -1635,7 +1666,6 @@ def public_articles(
         "limit": limit,
         "categories": categories,
     }
-
 
 @app.get("/articles/{slug}/related")
 def public_related_articles(
@@ -1676,7 +1706,10 @@ PUBLIC_EXAM_STATUSES = ("published", "upcoming", "closed", "completed")
 def public_exams(
     track: Literal["olympiad", "konkur"] | None = None,
     field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"] | None = None,
-    status: Literal["published", "upcoming", "closed", "completed"] | None = None,
+    status: str | None = None,
+    q: str | None = Query(default=None, max_length=120),
+    page: int = Query(default=1, ge=1, le=10000),
+    page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     if field and track:
@@ -1686,17 +1719,28 @@ def public_exams(
         }
         if field not in valid_fields[track]:
             raise HTTPException(422, "ترکیب مسیر آموزشی و گروه/رشته معتبر نیست.")
-    query = db.query(models.Exam).filter(
-        models.Exam.status.in_(PUBLIC_EXAM_STATUSES)
-    )
+    query = db.query(models.Exam).filter(models.Exam.status.in_(PUBLIC_EXAM_STATUSES))
     if track:
         query = query.filter(models.Exam.track == track)
     if field:
         query = query.filter(models.Exam.field == field)
     if status:
-        query = query.filter(models.Exam.status == status)
-    return [public_exam_dict(row, db=db) for row in query.order_by(models.Exam.id.desc()).all()]
-
+        if status == "registering":
+            query = query.filter(models.Exam.status.in_(("published", "upcoming")))
+        elif status in PUBLIC_EXAM_STATUSES:
+            query = query.filter(models.Exam.status == status)
+        else:
+            raise HTTPException(422, "وضعیت آزمون معتبر نیست.")
+    query = _apply_public_search(query, q, models.Exam.title, models.Exam.description, models.Exam.stage)
+    total = query.count()
+    rows = query.order_by(models.Exam.id.desc()).offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        "items": [public_exam_dict(row, db=db) for row in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size,
+    }
 
 @app.get("/exams/{slug}")
 def public_exam_detail(slug: str, db: Session = Depends(get_db)):
@@ -3159,11 +3203,12 @@ def public_questions(
     field: str | None = None,
     subject_id: int | None = Query(default=None, ge=1),
     topic_id: int | None = Query(default=None, ge=1),
-    topic: str | None = None,
+    topic: str | None = Query(default=None, max_length=160),
     difficulty: str | None = None,
     question_type: str | None = None,
-    page: int | None = Query(default=None, ge=1),
-    page_size: int | None = Query(default=None, ge=1, le=100),
+    q: str | None = Query(default=None, max_length=120),
+    page: int = Query(default=1, ge=1, le=10000),
+    page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     query = public_question_query(db)
@@ -3187,7 +3232,7 @@ def public_questions(
             raise HTTPException(422, "مبحث به درس انتخاب‌شده تعلق ندارد.")
         query = query.filter_by(topic_id=topic_id)
     if topic:
-        query = query.filter(models.SampleQuestion.topic == topic)
+        query = query.filter(models.SampleQuestion.topic == normalize_taxonomy_display(topic))
     if difficulty:
         if difficulty not in {"introductory", "intermediate", "advanced"}:
             raise HTTPException(422, "سطح دشواری معتبر نیست.")
@@ -3196,21 +3241,21 @@ def public_questions(
         if question_type not in {"short_answer", "multiple_choice", "calculation", "proof", "other"}:
             raise HTTPException(422, "نوع سؤال معتبر نیست.")
         query = query.filter_by(question_type=question_type)
+    query = _apply_public_search(
+        query, q, models.SampleQuestion.title, models.SampleQuestion.prompt, models.SampleQuestion.topic,
+    )
     total = query.count()
-    query = query.order_by(models.SampleQuestion.updated_at.desc(), models.SampleQuestion.id.desc())
-    if page is not None or page_size is not None:
-        current_page = page or 1
-        current_size = page_size or 20
-        rows = query.offset((current_page - 1) * current_size).limit(current_size).all()
-        return {
-            "items": [question_dict(row, db=db, public=True) for row in rows],
-            "total": total,
-            "page": current_page,
-            "page_size": current_size,
-            "pages": (total + current_size - 1) // current_size,
-        }
-    return [question_dict(row, db=db, public=True) for row in query.all()]
-
+    rows = (
+        query.order_by(models.SampleQuestion.updated_at.desc(), models.SampleQuestion.id.desc())
+        .offset((page - 1) * page_size).limit(page_size).all()
+    )
+    return {
+        "items": [question_dict(row, db=db, public=True) for row in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size,
+    }
 
 @app.get("/questions/sitemap")
 def public_question_sitemap(db: Session = Depends(get_db)):
@@ -3256,6 +3301,36 @@ def is_public_question_set(row: models.QuestionSet, db: Session) -> bool:
             return False
     public_count = public_question_query(db).filter(models.SampleQuestion.id.in_(ids)).count()
     return public_count == len(ids)
+
+
+def public_question_set_query(db: Session):
+    """Filter to published sets whose members are all publicly accessible, in SQL."""
+    visible_questions = public_question_query(db).with_entities(
+        models.SampleQuestion.id.label("question_id")
+    ).subquery()
+    public_set_ids = (
+        db.query(models.QuestionSetItem.question_set_id)
+        .outerjoin(visible_questions, visible_questions.c.question_id == models.QuestionSetItem.question_id)
+        .group_by(models.QuestionSetItem.question_set_id)
+        .having(func.count(models.QuestionSetItem.question_id) > 0)
+        .having(func.count(models.QuestionSetItem.question_id) == func.count(visible_questions.c.question_id))
+    )
+    active_subject = db.query(models.QuestionSubject.id).filter(
+        models.QuestionSubject.id == models.QuestionSet.subject_id,
+        models.QuestionSubject.status == "active",
+    ).exists()
+    active_topic = db.query(models.QuestionTopic.id).filter(
+        models.QuestionTopic.id == models.QuestionSet.topic_id,
+        models.QuestionTopic.status == "active",
+        models.QuestionTopic.subject_id == models.QuestionSet.subject_id,
+    ).exists()
+    return (
+        db.query(models.QuestionSet)
+        .filter_by(status="published", permission_status="approved")
+        .filter(models.QuestionSet.id.in_(public_set_ids))
+        .filter(or_(models.QuestionSet.subject_id.is_(None), active_subject))
+        .filter(or_(models.QuestionSet.topic_id.is_(None), active_topic))
+    )
 
 
 @app.get("/question-sets/sitemap")
@@ -3304,11 +3379,12 @@ def public_question_sets(
     subject_id: int | None = Query(default=None, ge=1),
     topic_id: int | None = Query(default=None, ge=1),
     difficulty: str | None = None,
-    page: int | None = Query(default=None, ge=1),
-    page_size: int | None = Query(default=None, ge=1, le=100),
+    q: str | None = Query(default=None, max_length=120),
+    page: int = Query(default=1, ge=1, le=10000),
+    page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    query = db.query(models.QuestionSet).filter_by(status="published", permission_status="approved")
+    query = public_question_set_query(db)
     validate_question_filter_scope(track, field)
     if track is not None:
         query = query.filter_by(track=track)
@@ -3332,28 +3408,25 @@ def public_question_sets(
         if difficulty not in {"introductory", "intermediate", "advanced"}:
             raise HTTPException(422, "سطح دشواری معتبر نیست.")
         query = query.filter_by(difficulty=difficulty)
-    rows = query.order_by(models.QuestionSet.updated_at.desc(), models.QuestionSet.id.desc()).all()
-    rows = [row for row in rows if is_public_question_set(row, db)]
-    total = len(rows)
-    if page is not None or page_size is not None:
-        current_page = page or 1
-        current_size = page_size or 20
-        selected = rows[(current_page - 1) * current_size:current_page * current_size]
-        return {
-            "items": [question_set_dict(row, db, public=True) for row in selected],
-            "total": total,
-            "page": current_page,
-            "page_size": current_size,
-            "pages": (total + current_size - 1) // current_size,
-        }
-    return [question_set_dict(row, db, public=True) for row in rows]
-
+    query = _apply_public_search(query, q, models.QuestionSet.title, models.QuestionSet.description, models.QuestionSet.topic)
+    total = query.count()
+    rows = (
+        query.order_by(models.QuestionSet.updated_at.desc(), models.QuestionSet.id.desc())
+        .offset((page - 1) * page_size).limit(page_size).all()
+    )
+    return {
+        "items": [question_set_dict(row, db, public=True) for row in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size,
+    }
 
 @app.get("/question-sets/{slug}")
 def public_question_set(
     slug: str,
-    page: int | None = Query(default=None, ge=1),
-    page_size: int | None = Query(default=None, ge=1, le=100),
+    page: int = Query(default=1, ge=1, le=10000),
+    page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     row = (
@@ -3363,12 +3436,11 @@ def public_question_set(
     )
     if not row or not is_public_question_set(row, db):
         raise HTTPException(404, "question set not found")
-    if page is not None or page_size is not None:
-        return question_set_dict(
-            row, db, public=True, page=page or 1, page_size=page_size or 20,
-            include_questions=True,
-        )
-    return question_set_dict(row, db, public=True, include_questions=True)
+    result = question_set_dict(
+        row, db, public=True, page=page, page_size=page_size,
+        include_questions=True,
+    )
+    return result
 
 
 @app.get("/questions/{slug}/attachment")
@@ -4101,7 +4173,7 @@ def public_resources(
     topic_id: int | None = Query(default=None, ge=1),
     resource_kind: str | None = None,
     year: int | None = Query(default=None, ge=1300, le=2200),
-    stage: str | None = None,
+    stage: str | None = Query(default=None, max_length=80),
     level: str | None = Query(default=None, max_length=40),
     audience: str | None = Query(default=None, max_length=80),
     round: str | None = Query(default=None, max_length=80),
@@ -4109,9 +4181,9 @@ def public_resources(
     author: str | None = Query(default=None, max_length=200),
     publisher: str | None = Query(default=None, max_length=200),
     exam_organization: str | None = Query(default=None, max_length=160),
-    q: str | None = Query(default=None, min_length=1, max_length=120),
-    page: int | None = Query(default=None, ge=1),
-    page_size: int | None = Query(default=None, ge=1, le=100),
+    q: str | None = Query(default=None, max_length=120),
+    page: int = Query(default=1, ge=1, le=10000),
+    page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     query = _public_resource_query(db)
@@ -4147,39 +4219,38 @@ def public_resources(
     if year is not None:
         query = query.filter_by(year=year)
     if stage:
-        query = query.filter(models.LearningResource.stage == stage.strip()[:80])
+        query = query.filter(models.LearningResource.stage == normalize_taxonomy_display(stage))
     if level:
-        query = query.filter(models.LearningResource.level == level.strip()[:40])
+        query = query.filter(models.LearningResource.level == normalize_taxonomy_display(level))
     if audience:
-        query = query.filter(models.LearningResource.audience == audience.strip()[:80])
+        query = query.filter(models.LearningResource.audience == normalize_taxonomy_display(audience))
     if round:
-        query = query.filter(models.LearningResource.round == round.strip()[:80])
+        query = query.filter(models.LearningResource.round == normalize_taxonomy_display(round))
     if language:
-        query = query.filter(models.LearningResource.language == language.strip()[:40])
-    if author:
-        query = query.filter(models.LearningResource.author.ilike(f"%{author.strip()[:200]}%"))
-    if publisher:
-        query = query.filter(models.LearningResource.publisher.ilike(f"%{publisher.strip()[:200]}%"))
-    if exam_organization:
-        query = query.filter(models.LearningResource.exam_organization.ilike(f"%{exam_organization.strip()[:160]}%"))
+        query = query.filter(models.LearningResource.language == normalize_taxonomy_display(language))
+    query = _apply_public_search(query, author, models.LearningResource.author)
+    query = _apply_public_search(query, publisher, models.LearningResource.publisher)
+    query = _apply_public_search(query, exam_organization, models.LearningResource.exam_organization)
     if q:
-        term = f"%{q.strip()}%"
+        pattern = _normalized_search_pattern(q)
         topic_matches = db.query(models.LearningResourceTopic.resource_id).join(
             models.ResourceTopic, models.ResourceTopic.id == models.LearningResourceTopic.topic_id
-        ).filter(models.ResourceTopic.title.ilike(term))
-        query = query.filter(or_(models.LearningResource.title.ilike(term), models.LearningResource.description.ilike(term), models.LearningResource.topic.ilike(term), models.LearningResource.id.in_(topic_matches)))
-    query = query.order_by(models.LearningResource.updated_at.desc(), models.LearningResource.id.desc())
-    if page is not None or page_size is not None:
-        current_page = page or 1
-        current_size = page_size or 20
-        total = query.count()
-        rows = query.offset((current_page - 1) * current_size).limit(current_size).all()
-        return {
-            "items": [resource_dict(row, public=True, db=db) for row in rows],
-            "pagination": {"page": current_page, "page_size": current_size, "total": total, "pages": (total + current_size - 1) // current_size},
-        }
-    return [resource_dict(row, public=True, db=db) for row in query.all()]
-
+        ).filter(_normalized_search_expression(models.ResourceTopic.title).ilike(pattern, escape="\\"))
+        query = query.filter(or_(
+            _normalized_search_expression(models.LearningResource.title).ilike(pattern, escape="\\"),
+            _normalized_search_expression(models.LearningResource.description).ilike(pattern, escape="\\"),
+            _normalized_search_expression(models.LearningResource.topic).ilike(pattern, escape="\\"),
+            models.LearningResource.id.in_(topic_matches),
+        ))
+    total = query.count()
+    rows = (
+        query.order_by(models.LearningResource.updated_at.desc(), models.LearningResource.id.desc())
+        .offset((page - 1) * page_size).limit(page_size).all()
+    )
+    return {
+        "items": [resource_dict(row, public=True, db=db) for row in rows],
+        "pagination": {"page": page, "page_size": page_size, "total": total, "pages": (total + page_size - 1) // page_size},
+    }
 
 @app.get("/resources/{track}/{field}/items/{slug}")
 def public_resource(track: str, field: str, slug: str, db: Session = Depends(get_db)):

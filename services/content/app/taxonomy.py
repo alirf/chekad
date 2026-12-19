@@ -52,6 +52,11 @@ def normalize_controlled_tags(value: str) -> str:
     return ", ".join(result)
 
 
+def normalize_search_text(value: str) -> str:
+    """Canonical comparison form shared by public search endpoints."""
+    return normalize_taxonomy_key(value)
+
+
 def valid_track_field(track: str, field: str) -> bool:
     return field in TRACK_FIELDS.get(track, frozenset())
 
