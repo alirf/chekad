@@ -1,6 +1,6 @@
 """Add multiple independently permission-gated resource attachments.
 
-Revision ID: content_0013_resource_attachments
+Revision ID: content_0013_res_attachments
 Revises: content_0012_resource_taxonomy
 """
 from typing import Sequence, Union
@@ -8,7 +8,7 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
-revision: str = "content_0013_resource_attachments"
+revision: str = "content_0013_res_attachments"
 down_revision: Union[str, None] = "content_0012_resource_taxonomy"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

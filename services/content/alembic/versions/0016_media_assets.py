@@ -1,7 +1,7 @@
 """Add centrally managed media assets and responsive image variants.
 
 Revision ID: content_0016_media_assets
-Revises: content_0015_resource_source_owner
+Revises: content_0015_res_source_owner
 """
 from typing import Sequence, Union
 
@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "content_0016_media_assets"
-down_revision: Union[str, None] = "content_0015_resource_source_owner"
+down_revision: Union[str, None] = "content_0015_res_source_owner"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

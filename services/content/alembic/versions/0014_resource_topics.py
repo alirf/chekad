@@ -1,7 +1,7 @@
 """Add resource topics, multi-category links, audience/access and PDF metadata.
 
 Revision ID: content_0014_resource_topics
-Revises: content_0013_resource_attachments
+Revises: content_0013_res_attachments
 """
 from typing import Sequence, Union
 
@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "content_0014_resource_topics"
-down_revision: Union[str, None] = "content_0013_resource_attachments"
+down_revision: Union[str, None] = "content_0013_res_attachments"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

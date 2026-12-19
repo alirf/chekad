@@ -12,7 +12,7 @@ def test_media_migration_adds_registry_without_changing_existing_content(tmp_pat
     config = Config(str(service_dir / "alembic.ini"))
     config.set_main_option("script_location", str(service_dir / "alembic"))
 
-    command.upgrade(config, "content_0015_resource_source_owner")
+    command.upgrade(config, "content_0015_res_source_owner")
     engine = create_engine(database_url)
     with engine.begin() as connection:
         connection.execute(text(
