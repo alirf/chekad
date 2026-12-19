@@ -752,9 +752,14 @@ try {
 
         const lcpNode = report.audits["largest-contentful-paint-element"]?.details?.items?.[0]?.node;
         const lcpElement = lcpNode?.selector || lcpNode?.snippet || "not identified";
+        const networkItems = report.audits["network-requests"]?.details?.items || [];
+        const fontRequests = networkItems.filter((request) =>
+          request.resourceType === "Font" || /\\.(?:woff2?|ttf|otf)(?:\\?|$)/i.test(request.url || ""),
+        );
+        const fontTransferBytes = fontRequests.reduce((total, request) => total + Number(request.transferSize || 0), 0);
         const score = Math.round((report.categories.performance?.score ?? 0) * 100);
         console.log(
-          `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms LCP-element=${lcpElement}`,
+          `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms Font-transfer=${fontTransferBytes}B/${fontRequests.length} LCP-element=${lcpElement}`,
         );
         writeFileSync(join(reportDirectory, `${item.name}.json`), JSON.stringify(report));
       }
