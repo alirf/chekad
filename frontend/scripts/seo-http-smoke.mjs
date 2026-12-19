@@ -972,7 +972,44 @@ try {
     assert.doesNotMatch(html, /name="robots" content="[^"]*noindex/, href);
     assertCanonical(html, parsed.pathname);
   }
-  console.log("Verified XML, status, robots and canonical for", sitemapLocations.length, "URLs");
+  // Crawl the rendered internal-link graph from the homepage. Every indexable
+  // sitemap URL must be reachable through real HTML anchors; the lifecycle page
+  // below is an isolated test fixture, not a production navigation destination.
+  const expectedInternalPaths = new Set(sitemapLocations
+    .map((location) => new URL(location).pathname)
+    .filter((pathname) => pathname !== lifecyclePage.canonical_path));
+  const crawlQueue = ["/"];
+  const crawledPaths = new Set();
+  const canLeadToIndexablePage = (pathname) => expectedInternalPaths.has(pathname)
+    || [...expectedInternalPaths].some((target) => target.startsWith(pathname === "/" ? "/" : pathname + "/"));
+
+  while (crawlQueue.length) {
+    const pathname = crawlQueue.shift();
+    if (crawledPaths.has(pathname)) continue;
+    crawledPaths.add(pathname);
+    const response = await fetch(base + pathname, { redirect: "manual" });
+    assert.equal(response.status, 200, `Internal crawl reached a non-200 destination: ${pathname}`);
+    const html = await response.text();
+    const anchors = [...html.matchAll(/<a\\b[^>]*\\bhref=(["'])(.*?)\\1/gi)];
+    for (const anchor of anchors) {
+      const rawHref = anchor[2].replace(/&amp;/g, "&");
+      let target;
+      try {
+        target = new URL(rawHref, base);
+      } catch {
+        continue;
+      }
+      if (target.origin !== base || target.search) continue;
+      const targetPath = target.pathname.replace(/\\/+$/, "") || "/";
+      if (!crawledPaths.has(targetPath) && canLeadToIndexablePage(targetPath)) {
+        crawlQueue.push(targetPath);
+      }
+    }
+  }
+
+  const orphanedIndexablePaths = [...expectedInternalPaths].filter((pathname) => !crawledPaths.has(pathname));
+  assert.deepEqual(orphanedIndexablePaths, [], `Indexable sitemap pages are not internally discoverable from the homepage: ${orphanedIndexablePaths.join(", ")}`);
+  console.log("Internal discovery crawl passed for", expectedInternalPaths.size, "indexable sitemap URLs across", crawledPaths.size, "relevant pages.");
   assert.ok(sitemapLocations.length >= 6, "the sitemap must contain eligible people, question archive/details, question-set archive/details and any eligible resource pages");
   const resourceLocations = sitemapLocations.filter((url) => url.includes("/resources"));
   assert.ok(resourceLocations.every((url) => {
