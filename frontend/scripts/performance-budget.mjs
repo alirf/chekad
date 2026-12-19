@@ -26,15 +26,24 @@ function gzipBytes(paths) {
   return paths.reduce((total, path) => total + gzipSync(readFileSync(path), { level: 9 }).byteLength, 0);
 }
 
-const chunks = filesUnder(join(buildStatic, "chunks")).filter((path) => extname(path) === ".js");
-const styles = filesUnder(join(buildStatic, "css")).filter((path) => extname(path) === ".css");
-const media = filesUnder(join(buildStatic, "media")).filter((path) => /\.(?:woff2?|ttf|otf)$/i.test(path));
+const staticFiles = filesUnder(buildStatic);
+const chunks = staticFiles.filter((path) =>
+  path.startsWith(join(buildStatic, "chunks") + "/") && extname(path).toLowerCase() === ".js",
+);
+// Next.js 16 / Turbopack emits CSS next to route chunks rather than relying
+// on a dedicated .next/static/css directory. Scan the emitted static tree.
+const styles = staticFiles.filter((path) => extname(path).toLowerCase() === ".css");
+const media = staticFiles.filter((path) => /\.(?:woff2?|ttf|otf)$/i.test(path));
 if (!chunks.length) {
   console.error("No production JavaScript chunks found; run next build before this check.");
   process.exit(2);
 }
-if (!styles.length || !media.length) {
-  console.error("Production CSS and self-hosted font assets must both be present in the build output.");
+if (!styles.length) {
+  console.error("No production CSS assets found under .next/static; inspect the Next.js build output.");
+  process.exit(2);
+}
+if (!media.length) {
+  console.error("No self-hosted font assets found under .next/static; next/font output is missing.");
   process.exit(2);
 }
 
