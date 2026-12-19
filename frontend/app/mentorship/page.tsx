@@ -1,10 +1,12 @@
 import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getCmsPage, getCmsPageMetadata } from "../../lib/cms-pages";
 import Link from "next/link";
 import { CmsPageRenderer } from "../../components/cms-page-renderer";
-import type { MentorSearchResult } from "../../lib/api";
+import type { MentorSearchResult, MentorTrack } from "../../lib/api";
 import { fetchPublicMentorSearch } from "../../lib/server-people";
+import { normalizePublicSearchText } from "../../lib/public-seo";
 import { MentorDirectory } from "../../components/mentor-directory";
 import { MentorshipPlans } from "../../components/mentorship-plans";
 import "./mentorship.css";
@@ -20,10 +22,21 @@ const fallbackMetadata: Metadata = {
     type: "website",
     locale: "fa_IR",
   },
+  alternates: { canonical: "/mentorship" },
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  return getCmsPageMetadata({ slug: "mentorship", pathname: "/mentorship", fallback: fallbackMetadata });
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
+  const search = await searchParams;
+  const hasFilters = Object.keys(search).some((key) => key !== "_rsc");
+  const [metadata, cms] = await Promise.all([
+    getCmsPageMetadata({ slug: "mentorship", pathname: "/mentorship", fallback: fallbackMetadata }),
+    getCmsPage("mentorship").catch(() => null),
+  ]);
+  return {
+    ...metadata,
+    alternates: { canonical: "/mentorship" },
+    robots: { index: !hasFilters && (cms?.robots_index ?? true), follow: cms?.robots_follow ?? true },
+  };
 }
 
 const benefits = [
@@ -92,7 +105,9 @@ function Arrow() {
   return <span aria-hidden="true">←</span>;
 }
 
-function MentorDirectorySection({ initialResult }: { initialResult: MentorSearchResult | null }) {
+type MentorPageFilters = { q: string; mentorTrack: "all" | MentorTrack; page: number };
+
+function MentorDirectorySection({ initialResult, filters }: { initialResult: MentorSearchResult | null; filters: MentorPageFilters }) {
   return (
     <section className="mentorship-directory-section" id="mentor-directory">
       <div className="container">
@@ -104,23 +119,35 @@ function MentorDirectorySection({ initialResult }: { initialResult: MentorSearch
           </div>
           <span className="mentorship-directory-aside">پروفایل‌های منتشرشده در چکاد</span>
         </div>
-        <MentorDirectory initialResult={initialResult} />
+        <MentorDirectory initialResult={initialResult} queryFilters={filters} />
       </div>
     </section>
   );
 }
 
-export default async function MentorshipPage() {
+type SearchParams = Record<string, string | string[] | undefined>;
+const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || "" : value || "";
+const mentorTrackValues = new Set<MentorTrack>(["entrance_exam", "physics_olympiad", "computer_olympiad"]);
+
+export default async function MentorshipPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const search = await searchParams;
+  const requestedTrack = first(search.mentor_track);
+  const mentorTrack = mentorTrackValues.has(requestedTrack as MentorTrack) ? requestedTrack as MentorTrack : "all";
+  const q = normalizePublicSearchText(first(search.q)).slice(0, 100);
+  const requestedPage = Number(first(search.page) || "1");
+  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 8334 ? requestedPage : 1;
+  const filters: MentorPageFilters = { q, mentorTrack, page };
   const [initialResult, cmsPage] = await Promise.all([
-    fetchPublicMentorSearch(),
+    fetchPublicMentorSearch({ q, mentorTrack: mentorTrack === "all" ? undefined : mentorTrack, page }),
     getCmsPage("mentorship").catch(() => null),
   ]);
+  if (initialResult && page > Math.max(1, initialResult.pages ?? 0)) notFound();
 
   if (cmsPage) {
     return (
       <CmsPageRenderer page={cmsPage}>
         <StructuredData pathname="/mentorship" kind="collection" record={cmsPage} name={cmsPage.title} description={cmsPage.description} />
-        <MentorDirectorySection initialResult={initialResult} />
+        <MentorDirectorySection initialResult={initialResult} filters={filters} />
       </CmsPageRenderer>
     );
   }
@@ -168,7 +195,7 @@ export default async function MentorshipPage() {
           </div>
         </section>
 
-        <MentorDirectorySection initialResult={initialResult} />
+        <MentorDirectorySection initialResult={initialResult} filters={filters} />
 
         <section className="mentorship-benefits-section">
           <div className="container">

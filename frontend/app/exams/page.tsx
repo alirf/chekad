@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { PageBreadcrumbs } from "../../components/structured-data";
 import { EditorialList, type EditorialItem } from "../../components/editorial-list";
 import { getCmsPage } from "../../lib/cms-pages";
+import { normalizePublicSearchText } from "../../lib/public-seo";
 import "./exams.css";
 
 const metadata: Metadata = {
@@ -12,23 +14,63 @@ const metadata: Metadata = {
   alternates: { canonical: "/exams" },
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  const [exams, cms] = await Promise.all([getPublicExams(), getCmsPage("exams").catch(() => null)]);
-  return { ...metadata, robots: { index: exams.length > 0 && cms?.robots_index !== false, follow: cms?.robots_follow ?? true } };
+type SearchParams = Record<string, string | string[] | undefined>;
+type ExamFilters = {
+  q: string;
+  track: "all" | "olympiad" | "konkur";
+  field: "all" | "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences";
+  status: "all" | "registering" | "published" | "upcoming" | "closed" | "completed";
+  page: number;
+};
+type ExamPage = { items: EditorialItem[]; total: number; page: number; page_size: number; pages: number };
+const PAGE_SIZE = 12;
+const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || "" : value || "";
+
+function parseExamFilters(search: SearchParams): ExamFilters {
+  const requestedTrack = first(search.track);
+  const track = requestedTrack === "olympiad" || requestedTrack === "konkur" ? requestedTrack : "all";
+  const requestedField = first(search.field);
+  const validFields = track === "olympiad" ? ["physics", "computer"]
+    : track === "konkur" ? ["humanities", "mathematics", "experimental_sciences"]
+      : ["physics", "computer", "humanities", "mathematics", "experimental_sciences"];
+  const field = validFields.includes(requestedField) ? requestedField as ExamFilters["field"] : "all";
+  const requestedStatus = first(search.status);
+  const status = ["registering", "published", "upcoming", "closed", "completed"].includes(requestedStatus)
+    ? requestedStatus as ExamFilters["status"] : "all";
+  const requestedPage = Number(first(search.page) || "1");
+  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 8334 ? requestedPage : 1;
+  return { q: normalizePublicSearchText(first(search.q)).slice(0, 120), track, field, status, page };
 }
 
-async function getPublicExams(): Promise<EditorialItem[]> {
+async function getPublicExams(filters: ExamFilters): Promise<ExamPage> {
   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
-  const response = await fetch(new URL("/exams", origin), { cache: "no-store" });
+  const query = new URLSearchParams({ page: String(filters.page), page_size: String(PAGE_SIZE) });
+  if (filters.q) query.set("q", filters.q);
+  if (filters.track !== "all") query.set("track", filters.track);
+  if (filters.field !== "all") query.set("field", filters.field);
+  if (filters.status !== "all") query.set("status", filters.status);
+  const response = await fetch(new URL("/exams?" + query.toString(), origin), { cache: "no-store" });
   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing public exams`);
   const payload: unknown = await response.json();
-  if (!Array.isArray(payload)) throw new Error("Invalid public exams payload.");
-  return payload.filter((item): item is EditorialItem => !!item && typeof item === "object"
-    && typeof (item as EditorialItem).slug === "string"
-    && typeof (item as EditorialItem).title === "string"
-    && typeof (item as EditorialItem).field === "string"
-    && typeof (item as EditorialItem).track === "string"
-    && typeof (item as EditorialItem).status === "string");
+  if (!payload || typeof payload !== "object" || !Array.isArray((payload as ExamPage).items)
+    || typeof (payload as ExamPage).total !== "number" || typeof (payload as ExamPage).pages !== "number") {
+    throw new Error("Invalid paginated public exams payload.");
+  }
+  const data = payload as ExamPage;
+  const items = data.items.filter((item): item is EditorialItem => !!item && typeof item === "object"
+    && typeof item.slug === "string" && typeof item.title === "string"
+    && typeof item.field === "string" && typeof item.track === "string" && typeof item.status === "string");
+  return { ...data, items };
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
+  const filters = parseExamFilters(await searchParams);
+  const filtered = Boolean(filters.q || filters.track !== "all" || filters.field !== "all" || filters.status !== "all" || filters.page > 1);
+  const [exams, cms] = await Promise.all([getPublicExams({ ...filters, page: 1 }), getCmsPage("exams").catch(() => null)]);
+  return {
+    ...metadata,
+    robots: { index: !filtered && exams.total > 0 && cms?.robots_index !== false, follow: cms?.robots_follow ?? true },
+  };
 }
 
 const steps = [
@@ -108,8 +150,10 @@ function ExamArtwork() {
   );
 }
 
-export default async function ExamsPage() {
-  const exams = await getPublicExams();
+export default async function ExamsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const filters = parseExamFilters(await searchParams);
+  const exams = await getPublicExams(filters);
+  if (filters.page > Math.max(1, exams.pages)) notFound();
   return (
     <CmsPageOverride pathname="/exams" slug="exams">
       <main id="main-content" className="exams-page">
@@ -164,7 +208,12 @@ export default async function ExamsPage() {
               </div>
               <Link href="/dashboard/exams" className="exams-catalog-link">آزمون‌های حساب من <span>←</span></Link>
             </header>
-            <EditorialList kind="exams" initialItems={exams} />
+            <EditorialList
+              kind="exams"
+              initialItems={exams.items}
+              pagination={{ total: exams.total, page: filters.page, pages: exams.pages }}
+              filters={{ q: filters.q, track: filters.track, field: filters.field, status: filters.status }}
+            />
             <div className="exams-catalog-note">
               <span className="exams-note-icon" aria-hidden="true">i</span>
               <p>ثبت‌نام، شرکت در آزمون و مشاهده‌ی کارنامه از پنل دانش‌آموزی انجام می‌شود. برای ورود به آزمون، ابتدا باید ثبت‌نام کرده باشی و آزمون در وضعیت قابل شروع باشد.</p>

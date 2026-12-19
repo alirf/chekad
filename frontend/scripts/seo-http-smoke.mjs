@@ -238,6 +238,21 @@ const peopleServer = createServer((request, response) => {
       facets: { all: 1, entrance_exam: 0, physics_olympiad: 1, computer_olympiad: 0 },
       offset: 0,
       limit: 12,
+      page: 1,
+      page_size: 12,
+      pages: 1,
+    }));
+    return;
+  }
+  if (pathname === "/tutors/search") {
+    response.writeHead(200).end(JSON.stringify({
+      items: [publicTutorFixture],
+      total: 1,
+      offset: 0,
+      limit: 12,
+      page: 1,
+      page_size: 12,
+      pages: 1,
     }));
     return;
   }
@@ -935,7 +950,8 @@ try {
     assert.match(result.headers.get("x-robots-tag") || "", /noindex, nofollow/, path);
   }
   for (const path of ["/exams?field=physics", "/blog?sort=date", "/questions?page=2",
-    "/resources?q=term", "/question-sets/known-set?page=2", landing + "/categories/primary/nested?year=1403"]) {
+    "/resources?q=term", "/question-sets/known-set?page=2", landing + "/categories/primary/nested?year=1403",
+    "/mentorship?mentor_track=physics_olympiad&q=fixture", "/tutoring?field=physics&q=fixture"]) {
     const result = await fetch(base + path, { redirect: "manual" });
     assert.equal(result.headers.get("x-robots-tag"), "noindex, follow", path);
     assertCanonical(await result.text(), path.split("?")[0]);

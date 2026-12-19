@@ -43,6 +43,8 @@ jobs:
         run: npm run test:internal-links
       - name: Canonical and tracking URL policy tests
         run: npm run test:public-seo
+      - name: Public question filter and pagination tests
+        run: npm run test:question-filters
       - name: Responsive media and accessibility contract tests
         run: npm run test:media
       - name: ESLint

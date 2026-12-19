@@ -4,3 +4,9 @@
 .mentor-directory-pagination { display:flex; align-items:center; justify-content:center; gap:16px; margin-top:28px; color:#64748b; font-size:12px; }
 .mentor-directory-pagination button { padding:9px 14px; border:1px solid #dce5ed; border-radius:10px; color:#1b4568; background:#fff; font-weight:800; }
 .mentor-directory-pagination button:disabled { cursor:not-allowed; opacity:.4; }
+
+.mentor-directory-search-form { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.mentor-directory-search-form .mentor-directory-search { flex:1 1 260px; }
+.mentor-directory-search-submit,.mentor-directory-reset { min-height:42px; display:inline-flex; align-items:center; justify-content:center; padding:8px 14px; border:1px solid #dce5ed; border-radius:10px; color:#1b4568; background:#fff; font-size:11px; font-weight:850; }
+.mentor-directory-search-submit { border-color:#315f91; color:#fff; background:#315f91; cursor:pointer; }
+.mentor-directory-pagination a { padding:9px 14px; border:1px solid #dce5ed; border-radius:10px; color:#1b4568; background:#fff; font-weight:800; }

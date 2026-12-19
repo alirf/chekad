@@ -1,10 +1,12 @@
 import { getCmsPage } from "../../lib/cms-pages";
 import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { TutorDirectory } from "../../components/tutor-directory";
-import { fetchPublicTutors } from "../../lib/server-people";
+import { fetchPublicTutorSearch } from "../../lib/server-people";
+import { normalizePublicSearchText } from "../../lib/public-seo";
 import { RequestForm } from "../../components/request-form";
 import { isPublicApplicationIntakeEnabled } from "../../lib/public-intake";
 import "./tutoring.css";
@@ -15,11 +17,17 @@ const metadata: Metadata = {
   title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد",
   description: "مدرسان تخصصی المپیاد فیزیک و کامپیوتر چکاد را بشناسید؛ سوابق، زمینه‌های تدریس و شیوه آموزش هر مدرس را بررسی و درخواست کلاس خصوصی ثبت کنید.",
   openGraph: { title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد", description: "شناخت مدرس، بررسی تخصص و ثبت درخواست کلاس خصوصی برای المپیاد فیزیک و کامپیوتر.", type: "website", locale: "fa_IR" },
+  alternates: { canonical: "/tutoring" },
 };
 
-export async function generateMetadata(): Promise<Metadata> {
+type SearchParams = Record<string, string | string[] | undefined>;
+const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || "" : value || "";
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
+  const search = await searchParams;
+  const hasFilters = Object.keys(search).some((key) => key !== "_rsc");
   const cms = await getCmsPage("tutoring").catch(() => null);
-  return { ...metadata, robots: { index: cms?.robots_index ?? true, follow: cms?.robots_follow ?? true } };
+  return { ...metadata, robots: { index: !hasFilters && (cms?.robots_index ?? true), follow: cms?.robots_follow ?? true } };
 }
 
 const faqs = [
@@ -63,9 +71,16 @@ const steps = [
 ];
 function Arrow() { return <span aria-hidden="true">←</span>; }
 
-export default async function TutoringPage() {
+export default async function TutoringPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const search = await searchParams;
+  const requestedField = first(search.field);
+  const field = requestedField === "physics" || requestedField === "computer" ? requestedField : "all";
+  const q = normalizePublicSearchText(first(search.q)).slice(0, 100);
+  const requestedPage = Number(first(search.page) || "1");
+  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 8334 ? requestedPage : 1;
   const intakeEnabled = isPublicApplicationIntakeEnabled();
-  const initialTutors = await fetchPublicTutors();
+  const initialTutors = await fetchPublicTutorSearch({ q, field: field === "all" ? undefined : field, page });
+  if (initialTutors && page > Math.max(1, initialTutors.pages)) notFound();
   return (
     <main id="main-content" className="tutors-page">
       <StructuredData pathname="/tutoring" kind="collection" name="مدرسان"
@@ -142,7 +157,7 @@ export default async function TutoringPage() {
 
       <section className="tutors-directory-section" id="tutor-directory"><div className="container">
         <header className="tutors-section-heading tutors-directory-heading"><div><span className="tutors-kicker">MEET THE TUTORS</span><h2>مدرسان چکاد را بشناس</h2><p>تخصص، سوابق و شیوه تدریس هر مدرس را بررسی کن و بعد درباره کلاس تصمیم بگیر.</p></div><span className="tutors-directory-note">فقط پروفایل‌های عمومی و فعال نمایش داده می‌شوند.</span></header>
-        <TutorDirectory initialTutors={initialTutors} />
+        <TutorDirectory initialResult={initialTutors} queryFilters={{ q, field, page }} />
       </div></section>
 
       <section className="tutors-profile-guide"><div className="container tutors-profile-guide-layout">

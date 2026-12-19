@@ -27,3 +27,9 @@ test("public question pagination links omit defaults and internal page size", ()
   assert.equal(secondPage.includes("page_size"), false);
   assert.equal(hasQuestionFilters(filters), true);
 });
+
+test("question search uses the shared Persian/Arabic Unicode normalization policy", () => {
+  const parsed = parseQuestionFilters({ q: "  فِيزيك‌  " });
+  assert.equal(parsed.q, "فیزیک");
+  assert.equal(parseQuestionFilters({ page: "5002" }).page, 1);
+});

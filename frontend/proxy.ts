@@ -46,7 +46,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const contentOrigin = process.env.CONTENT_INTERNAL_URL;
-  if (!contentOrigin) return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl);
+  if (!contentOrigin) return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl, originalUrl);
 
   const sourcePath = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   try {
@@ -70,7 +70,7 @@ export async function proxy(request: NextRequest) {
     // A redirect lookup outage must not take down the public page.
   }
 
-  return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl);
+  return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl, originalUrl);
 }
 
 export const config = {

@@ -54,6 +54,119 @@ function formatArticleDate(value?: string | null) {
   return new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(date);
 }
 
+
+type ExamQueryFilters = {
+  q: string;
+  track: ExamTrackFilter;
+  field: ExamFieldFilter;
+  status: ExamStatusFilter | "published" | "upcoming";
+};
+type ExamPagination = { total: number; page: number; pages: number };
+
+function examPageHref(filters: ExamQueryFilters, page: number): string {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.track !== "all") params.set("track", filters.track);
+  if (filters.field !== "all") params.set("field", filters.field);
+  if (filters.status !== "all") params.set("status", filters.status);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return "/exams" + (query ? "?" + query : "");
+}
+
+function ExamDirectory({ items, pagination, filters }: {
+  items: EditorialItem[];
+  pagination: ExamPagination;
+  filters: ExamQueryFilters;
+}) {
+  const fieldOptions = filters.track === "olympiad"
+    ? [["physics", "فیزیک"], ["computer", "کامپیوتر"]]
+    : filters.track === "konkur"
+      ? [["humanities", "علوم انسانی"], ["mathematics", "ریاضی و فیزیک"], ["experimental_sciences", "علوم تجربی"]]
+      : [["physics", "فیزیک"], ["computer", "کامپیوتر"], ["humanities", "علوم انسانی"], ["mathematics", "ریاضی و فیزیک"], ["experimental_sciences", "علوم تجربی"]];
+  const pageCount = Math.max(1, pagination.pages);
+  const hasFilters = Boolean(filters.q || filters.track !== "all" || filters.field !== "all" || filters.status !== "all");
+  return (
+    <div className="exam-catalog">
+      <form method="get" action="/exams" className="exam-catalog-toolbar">
+        <div className="exam-field-filters">
+          <label className="text-sm font-bold">مسیر آموزشی
+            <select name="track" defaultValue={filters.track} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <option value="all">همه مسیرها</option><option value="olympiad">المپیاد</option><option value="konkur">کنکور</option>
+            </select>
+          </label>
+          <label className="text-sm font-bold">گروه / رشته
+            <select name="field" defaultValue={filters.field} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <option value="all">همه گروه‌ها</option>
+              {fieldOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-bold">وضعیت آزمون
+            <select name="status" defaultValue={filters.status} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <option value="all">همه وضعیت‌ها</option><option value="registering">قابل ثبت‌نام</option>
+              <option value="published">ثبت‌نام فعال</option><option value="upcoming">پیش‌رو</option>
+              <option value="closed">ثبت‌نام بسته</option><option value="completed">برگزارشده</option>
+            </select>
+          </label>
+        </div>
+        <label className="exam-search">
+          <span className="exam-search-icon" aria-hidden="true">⌕</span><span className="sr-only">جست‌وجو در آزمون‌ها</span>
+          <input type="search" name="q" maxLength={120} defaultValue={filters.q} placeholder="جست‌وجوی عنوان، مرحله یا توضیحات..." />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white">اعمال فیلترها</button>
+          {hasFilters ? <Link href="/exams" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">حذف فیلترها</Link> : null}
+        </div>
+      </form>
+      <div className="exam-results-line" aria-live="polite">
+        <p><strong>{pagination.total.toLocaleString("fa-IR")}</strong> آزمون منطبق با این فیلترها</p>
+        <span className="exam-results-hint">صفحه {pagination.page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
+      </div>
+      {items.length ? (
+        <div className="exam-card-grid">
+          {items.map((item) => {
+            const isPhysics = item.field === "physics";
+            const examFieldLabel = item.track === "konkur"
+              ? item.field === "humanities" ? "کنکور علوم انسانی"
+                : item.field === "mathematics" ? "کنکور ریاضی و فیزیک" : "کنکور علوم تجربی"
+              : (isPhysics ? "المپیاد فیزیک" : "المپیاد کامپیوتر");
+            const trackLabel = item.track === "konkur" ? "کنکور" : "المپیاد";
+            const statusLabel = examStatusLabels[item.status] || "اطلاعات آزمون";
+            const statusClass = ["published", "upcoming", "closed", "completed"].includes(item.status) ? item.status : "unknown";
+            const actionHref = item.track === "konkur" ? "/contact" : "/dashboard/exams";
+            const actionLabel = item.track === "konkur" ? "ارتباط با چکاد" : item.status === "closed" ? "بررسی وضعیت در پنل" : "ورود به پنل دانش‌آموزی";
+            return (
+              <article className={"exam-catalog-card exam-catalog-card-" + (isPhysics ? "physics" : "computer")} key={item.slug}>
+                <div className="exam-card-visual">
+                  {item.cover_image_url ? <img className="exam-cover-image" src={item.cover_image_url} alt={item.cover_image_alt || item.title} loading="lazy" /> : (
+                    <div className={"exam-cover-art exam-cover-art-" + (isPhysics ? "physics" : "computer")} aria-hidden="true"><span className="exam-cover-symbol">{isPhysics ? "∑" : "{ }"}</span><span className="exam-cover-orbit exam-cover-orbit-one" /><span className="exam-cover-orbit exam-cover-orbit-two" /><span className="exam-cover-caption">CHEKAD · OLYMPIAD</span></div>
+                  )}
+                  <div className="exam-card-visual-top"><span className="exam-field-tag">{examFieldLabel}</span><span className={"exam-status-chip exam-status-" + statusClass}>{statusLabel}</span></div>
+                  <span className="exam-cover-index" aria-hidden="true">EXAM / {item.year || "CHEKAD"}</span>
+                </div>
+                <div className="exam-card-content">
+                  <div className="exam-card-stage"><span>{item.stage || item.exam_type || "نوع آزمون اعلام نشده"}</span><span className="exam-card-category">{trackLabel}</span></div>
+                  <h3><Link href={"/exams/" + item.slug}>{item.title}</Link></h3>
+                  <p className="exam-card-description">{item.description || "اطلاعات تکمیلی این آزمون در اطلاعیه رسمی اعلام می‌شود."}</p>
+                  <div className="exam-card-facts"><div><span className="exam-fact-icon" aria-hidden="true">◷</span><span><small>زمان برگزاری</small><b>{formatExamDate(item.starts_at)}</b></span></div><div><span className="exam-fact-icon" aria-hidden="true">◫</span><span><small>مدت آزمون</small><b>{item.duration_minutes ? item.duration_minutes.toLocaleString("fa-IR") + " دقیقه" : "اعلام نشده"}</b></span></div></div>
+                  <div className="exam-card-footer"><Link className="exam-card-primary" href={"/exams/" + item.slug}>مشاهده جزئیات<span aria-hidden="true">←</span></Link><Link className="exam-card-notice" href={actionHref}>{actionLabel}</Link></div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="exam-filter-empty"><span aria-hidden="true">⌕</span><h3>آزمونی با این مشخصات پیدا نشد</h3><p>رشته، وضعیت یا عبارت جست‌وجو را تغییر بده تا آزمون‌های بیشتری ببینی.</p>{hasFilters ? <Link href="/exams">نمایش همه آزمون‌ها</Link> : null}</div>
+      )}
+      {pageCount > 1 ? <nav aria-label="صفحه‌بندی آزمون‌ها" className="mt-8 flex items-center justify-center gap-3">
+        {pagination.page > 1 ? <Link rel="prev" href={examPageHref(filters, pagination.page - 1)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">صفحه قبل</Link> : null}
+        <span className="text-sm text-slate-500">{pagination.page.toLocaleString("fa-IR")} / {pageCount.toLocaleString("fa-IR")}</span>
+        {pagination.page < pageCount ? <Link rel="next" href={examPageHref(filters, pagination.page + 1)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">صفحه بعد</Link> : null}
+      </nav> : null}
+    </div>
+  );
+}
+
 function normalizeSearch(value: string) {
   return value
     .trim()
@@ -63,8 +176,14 @@ function normalizeSearch(value: string) {
     .replace(/\s+/g, " ");
 }
 
-export function EditorialList({ kind, initialItems }: { kind: "articles" | "exams"; initialItems?: EditorialItem[] }) {
-  const [items, setItems] = useState<EditorialItem[]>(initialItems ?? []);
+export function EditorialList({ kind, initialItems, pagination, filters }: {
+  kind: "articles" | "exams";
+  initialItems?: EditorialItem[];
+  pagination?: ExamPagination;
+  filters?: ExamQueryFilters;
+}) {
+  const [remoteItems, setRemoteItems] = useState<EditorialItem[]>([]);
+  const items = initialItems ?? remoteItems;
   const [loading, setLoading] = useState(initialItems === undefined);
   const [failed, setFailed] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("همه مطالب");
@@ -74,7 +193,11 @@ export function EditorialList({ kind, initialItems }: { kind: "articles" | "exam
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    if (initialItems !== undefined) return;
+    if (initialItems !== undefined) {
+      setLoading(false);
+      setFailed(false);
+      return;
+    }
     let active = true;
     fetch("/api/content/" + kind, {
       headers: { Accept: "application/json" },
@@ -85,7 +208,7 @@ export function EditorialList({ kind, initialItems }: { kind: "articles" | "exam
         return response.json();
       })
       .then((data: unknown) => {
-        if (active && Array.isArray(data)) setItems(data as EditorialItem[]);
+        if (active && Array.isArray(data)) setRemoteItems(data as EditorialItem[]);
         else if (active) throw new Error("invalid response");
       })
       .catch(() => {
@@ -126,6 +249,10 @@ export function EditorialList({ kind, initialItems }: { kind: "articles" | "exam
     ].join(" "));
     return matchesStatus && (!normalizedQuery || searchableText.includes(normalizedQuery));
   }), [fieldItems, normalizedQuery, selectedStatus]);
+
+  if (kind === "exams" && pagination && filters) {
+    return <ExamDirectory items={items} pagination={pagination} filters={filters} />;
+  }
 
   const trackFilters: { value: ExamTrackFilter; label: string; count: number }[] = [
     { value: "all", label: "همه مسیرها", count: items.length },

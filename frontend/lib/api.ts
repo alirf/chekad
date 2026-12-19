@@ -41,6 +41,9 @@ export interface MentorSearchResult {
   facets: Record<"all" | MentorTrack, number>;
   offset: number;
   limit: number;
+  page?: number;
+  page_size?: number;
+  pages?: number;
 }
 export interface PublicApplicationPayload {
   first_name: string;

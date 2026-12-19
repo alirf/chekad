@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.config import settings
 from app.db import engine, get_db
 from app import models
+from app.search_normalization import normalize_search_text
 
 app = FastAPI(title=f"Chekad {settings.service_name}", version="0.4.0")
 
@@ -19,6 +20,51 @@ MENTOR_TRACK_LABELS = {
     "physics_olympiad": ("المپیاد فیزیک", 2),
     "computer_olympiad": ("المپیاد کامپیوتر", 3),
 }
+
+
+MAX_PUBLIC_PAGE_OFFSET = 100_000
+_SEARCH_CHARACTER_REPLACEMENTS = (
+    ("ي", "ی"), ("ى", "ی"), ("ك", "ک"), ("ۀ", "ه"), ("ة", "ه"),
+    ("ؤ", "و"), ("إ", "ا"), ("أ", "ا"), ("ـ", ""),
+    ("‌", " "), ("‍", " "),
+    ("\u00a0", " "), ("\u2000", " "), ("\u2001", " "),
+    ("\u2002", " "), ("\u2003", " "), ("\u2004", " "),
+    ("\u2005", " "), ("\u2006", " "), ("\u2007", " "),
+    ("\u2008", " "), ("\u2009", " "), ("\u200a", " "),
+    ("\u202f", " "), ("\u205f", " "), ("\u3000", " "),
+)
+_SEARCH_MARKS = tuple(chr(codepoint) for codepoint in (*range(0x064B, 0x0660), 0x0670))
+
+
+def _normalized_search_expression(column):
+    """Normalize stored profile text with the same Arabic/Persian rules as Content."""
+    expression = func.lower(column)
+    for source, target in _SEARCH_CHARACTER_REPLACEMENTS:
+        expression = func.replace(expression, source, target)
+    for mark in _SEARCH_MARKS:
+        expression = func.replace(expression, mark, "")
+    for whitespace in ("\t", "\r", "\n", "\f", "\v"):
+        expression = func.replace(expression, whitespace, " ")
+    for _ in range(3):
+        expression = func.replace(expression, "  ", " ")
+    return expression
+
+
+def _apply_public_search(query, value: str | None, *columns):
+    normalized = normalize_search_text(value or "")
+    if not normalized:
+        return query
+    escaped = normalized.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{escaped}%"
+    return query.filter(or_(*[
+        _normalized_search_expression(column).ilike(pattern, escape="\\")
+        for column in columns if column is not None
+    ]))
+
+
+def validate_public_offset(offset: int) -> None:
+    if offset > MAX_PUBLIC_PAGE_OFFSET:
+        raise HTTPException(422, "صفحه‌بندی خارج از محدوده مجاز است.")
 
 
 async def require_admin(request: Request) -> dict:
@@ -362,47 +408,25 @@ def apply_mentor_filters(query, field: str | None, tracks: list[str], search: st
     term = (search or "").strip()
     if len(term) > 100:
         raise HTTPException(422, "عبارت جست‌وجو نباید بیشتر از ۱۰۰ نویسه باشد.")
-    if term:
-        normalized_term = term.replace("ي", "ی").replace("ك", "ک")
-        pattern = f"%{normalized_term}%"
-
-        def normalized_column(column):
-            return func.replace(func.replace(column, "ي", "ی"), "ك", "ک").ilike(pattern)
-
-        query = query.filter(
-            or_(
-                normalized_column(models.Mentor.first_name),
-                normalized_column(models.Mentor.last_name),
-                normalized_column(models.Mentor.bio),
-                normalized_column(models.Mentor.specialties),
-                normalized_column(models.Mentor.experience),
-                normalized_column(models.Mentor.achievements),
-                normalized_column(models.Mentor.medals),
-                normalized_column(models.Mentor.education),
-            )
-        )
-    return query
-
-
-def list_people(db, model, field):
-    query = db.query(model).filter(model.is_public.is_(True), model.status == "active")
-    if field:
-        if field not in {"physics", "computer"}:
-            raise HTTPException(422, "فیلتر رشته علمی معتبر نیست.")
-        query = query.filter(model.field == field)
-    return [person_dict(person) for person in query.order_by(model.id).all()]
+    return _apply_public_search(
+        query, term,
+        models.Mentor.first_name, models.Mentor.last_name, models.Mentor.bio,
+        models.Mentor.specialties, models.Mentor.experience, models.Mentor.achievements,
+        models.Mentor.medals, models.Mentor.education,
+    )
 
 
 @app.get("/mentors/search")
 def search_mentors(
     field: str | None = None,
-    mentor_tracks: list[str] = Query(default=[]),
-    q: str | None = None,
-    offset: int = Query(default=0, ge=0),
+    mentor_tracks: list[str] = Query(default=[], max_length=3),
+    q: str | None = Query(default=None, max_length=100),
+    offset: int = Query(default=0, ge=0, le=MAX_PUBLIC_PAGE_OFFSET),
     limit: int = Query(default=24, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     tracks = validate_track_filters(mentor_tracks)
+    validate_public_offset(offset)
     base = mentor_base_query(db)
     filtered = apply_mentor_filters(base, field, tracks, q)
     total = filtered.order_by(None).count()
@@ -426,6 +450,9 @@ def search_mentors(
         "facets": facets,
         "offset": offset,
         "limit": limit,
+        "page": (offset // limit) + 1,
+        "page_size": limit,
+        "pages": (total + limit - 1) // limit,
     }
 
 
@@ -433,15 +460,18 @@ def search_mentors(
 def list_mentors(
     field: str | None = None,
     mentor_track: str | None = None,
-    mentor_tracks: list[str] = Query(default=[]),
+    mentor_tracks: list[str] = Query(default=[], max_length=3),
+    offset: int = Query(default=0, ge=0, le=MAX_PUBLIC_PAGE_OFFSET),
+    limit: int = Query(default=100, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     requested = list(mentor_tracks)
     if mentor_track:
         requested.append(mentor_track)
     tracks = validate_track_filters(requested)
+    validate_public_offset(offset)
     query = apply_mentor_filters(mentor_base_query(db), field, tracks, None)
-    return [person_dict(person) for person in query.order_by(models.Mentor.id).all()]
+    return [person_dict(person) for person in query.order_by(models.Mentor.id).offset(offset).limit(limit).all()]
 
 
 @app.get("/mentors/{person_id}")
@@ -457,8 +487,51 @@ def get_mentor(person_id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/tutors")
-def list_tutors(field: str | None = None, db: Session = Depends(get_db)):
-    return list_people(db, models.Tutor, field)
+def list_tutors(
+    field: str | None = None,
+    offset: int = Query(default=0, ge=0, le=MAX_PUBLIC_PAGE_OFFSET),
+    limit: int = Query(default=100, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    validate_public_offset(offset)
+    query = db.query(models.Tutor).filter(models.Tutor.is_public.is_(True), models.Tutor.status == "active")
+    if field:
+        if field not in {"physics", "computer"}:
+            raise HTTPException(422, "فیلتر رشته علمی معتبر نیست.")
+        query = query.filter(models.Tutor.field == field)
+    return [person_dict(person) for person in query.order_by(models.Tutor.id).offset(offset).limit(limit).all()]
+
+
+@app.get("/tutors/search")
+def search_tutors(
+    field: str | None = None,
+    q: str | None = Query(default=None, max_length=100),
+    offset: int = Query(default=0, ge=0, le=MAX_PUBLIC_PAGE_OFFSET),
+    limit: int = Query(default=12, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    validate_public_offset(offset)
+    if field and field not in {"physics", "computer"}:
+        raise HTTPException(422, "فیلتر رشته علمی معتبر نیست.")
+    query = db.query(models.Tutor).filter(models.Tutor.is_public.is_(True), models.Tutor.status == "active")
+    if field:
+        query = query.filter(models.Tutor.field == field)
+    query = _apply_public_search(
+        query, q, models.Tutor.first_name, models.Tutor.last_name, models.Tutor.bio,
+        models.Tutor.specialties, models.Tutor.experience, models.Tutor.education,
+        models.Tutor.medals, models.Tutor.teaching_topics, models.Tutor.teaching_method,
+    )
+    total = query.count()
+    items = query.order_by(models.Tutor.id).offset(offset).limit(limit).all()
+    return {
+        "items": [person_dict(person) for person in items],
+        "total": total,
+        "offset": offset,
+        "limit": limit,
+        "page": (offset // limit) + 1,
+        "page_size": limit,
+        "pages": (total + limit - 1) // limit,
+    }
 
 
 @app.get("/tutors/{person_id}")

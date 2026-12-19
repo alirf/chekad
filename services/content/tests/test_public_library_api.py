@@ -1050,3 +1050,64 @@ def test_resource_sitemap_uses_real_scope_permissions_and_direct_membership():
         data.update(status="draft", publication_permission_status="revoked")
         assert c.put(route, json=data).status_code == 200
         assert not paths()
+
+
+def test_public_question_pagination_is_bounded_stable_and_returns_empty_out_of_range():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    common = {
+        "track": "olympiad",
+        "field": "physics",
+        "permission_status": "approved",
+        "permission_note": "test fixture permission",
+        "status": "published",
+        "robots_index": True,
+    }
+    created = []
+    for slug, title in (("phase14-first", "نیم‌فاصله در فیزیک"), ("phase14-second", "فِيزيك و حرکت")):
+        response = c.post("/admin/questions", json=question_payload(
+            **common, slug=slug, title=title, prompt="پرسش آزمایشی برای قرارداد صفحه‌بندی.",
+            source_reference=slug,
+        ))
+        assert response.status_code == 201, response.text
+        created.append(response.json())
+
+    first_page = c.get("/questions?page=1&page_size=1")
+    second_page = c.get("/questions?page=2&page_size=1")
+    assert first_page.status_code == 200
+    assert second_page.status_code == 200
+    assert first_page.json()["total"] == 2
+    assert second_page.json()["total"] == 2
+    assert first_page.json()["items"][0]["id"] > second_page.json()["items"][0]["id"]
+    assert first_page.json()["pages"] == 2
+
+    outside = c.get("/questions?page=3&page_size=1")
+    assert outside.status_code == 200
+    assert outside.json()["items"] == []
+    assert outside.json()["total"] == 2
+
+    assert c.get("/questions?page=5002&page_size=20").status_code == 422
+    assert c.get("/questions?page=1&page_size=101").status_code == 422
+
+
+def test_public_question_search_matches_arabic_persian_and_half_space_variants():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    response = c.post("/admin/questions", json=question_payload(
+        slug="phase14-search-normalization",
+        title="نیم‌فاصله در فیزیک",
+        prompt="متن تست برای جست‌وجوی نرمال‌شده.",
+        source_reference="phase14-search-normalization",
+        permission_status="approved",
+        permission_note="test fixture permission",
+        status="published",
+        robots_index=True,
+    ))
+    assert response.status_code == 201, response.text
+    half_space = c.get("/questions", params={"q": "نيم فاصله", "page": 1, "page_size": 20})
+    arabic_letters = c.get("/questions", params={"q": "فِيزيك", "page": 1, "page_size": 20})
+    assert half_space.status_code == 200, half_space.text
+    assert arabic_letters.status_code == 200, arabic_letters.text
+    assert half_space.json()["total"] == 1
+    assert arabic_letters.json()["total"] == 1
+    assert half_space.json()["items"][0]["slug"] == "phase14-search-normalization"

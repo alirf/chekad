@@ -83,7 +83,7 @@ type PublicListQueryKey =
   | "q" | "category" | "track" | "field" | "status" | "resource_kind"
   | "subject_id" | "topic_id" | "topic" | "difficulty" | "question_type"
   | "year" | "stage" | "level" | "audience" | "round" | "language"
-  | "author" | "publisher" | "exam_organization" | "page";
+  | "author" | "publisher" | "exam_organization" | "mentor_track" | "page";
 
 const TRACK_FIELDS: Record<string, ReadonlySet<string>> = {
   olympiad: new Set(["physics", "computer"]),
@@ -99,8 +99,11 @@ const LIST_QUERY_POLICIES: Record<string, readonly PublicListQueryKey[]> = {
   "/questions": ["q", "track", "field", "subject_id", "topic_id", "topic", "difficulty", "question_type", "page"],
   "/question-sets": ["q", "track", "field", "subject_id", "topic_id", "difficulty", "page"],
   "/resources": ["q", "resource_kind", "page"],
+  "/mentorship": ["q", "mentor_track", "page"],
+  "/tutoring": ["q", "field", "page"],
 };
-const RESOURCE_LIST_PATH = /^\/resources\/(?:olympiad\/(?:physics|computer)|konkur\/(?:humanities|mathematics|experimental_sciences))(?:\/past-exams|\/categories\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
+const RESOURCE_FILTER_LIST_PATH = /^\/resources\/(?:olympiad\/(?:physics|computer)|konkur\/(?:humanities|mathematics|experimental_sciences))(?:\/past-exams|\/categories\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)$/;
+const RESOURCE_UNFILTERED_LIST_PATH = /^\/resources\/(?:olympiad|konkur)(?:\/(?:physics|computer|humanities|mathematics|experimental_sciences))?$/;
 
 export function normalizePublicSearchText(value: string): string {
   return value.normalize("NFKC")
@@ -123,16 +126,21 @@ function normalizeListQueryValue(key: PublicListQueryKey, raw: string, pathname:
   if (key === "page") {
     if (!/^[0-9]{1,5}$/.test(value)) return null;
     const page = Number(value);
-    const maximum = pathname === "/blog" ? 8334 : 10000;
+    const maximum = ["/blog", "/exams", "/mentorship", "/tutoring"].includes(pathname) ? 8334 : 5001;
     return Number.isSafeInteger(page) && page >= 1 && page <= maximum && page > 1 ? String(page) : null;
   }
   if (key === "q") {
     const normalized = normalizePublicSearchText(value);
-    return normalized ? normalized.slice(0, pathname === "/blog" ? 100 : 120) : null;
+    const maximum = ["/blog", "/mentorship", "/tutoring"].includes(pathname) ? 100 : 120;
+    return normalized ? normalized.slice(0, maximum) : null;
+  }
+  if (key === "mentor_track") {
+    return new Set(["entrance_exam", "physics_olympiad", "computer_olympiad"]).has(value) ? value : null;
   }
   if (key === "track") return value === "olympiad" || value === "konkur" ? value : null;
   if (key === "field") {
     const fields = new Set(["physics", "computer", "humanities", "mathematics", "experimental_sciences"]);
+    if (pathname === "/tutoring") return new Set(["physics", "computer"]).has(value) ? value : null;
     return fields.has(value) ? value : null;
   }
   if (key === "status") return new Set(["registering", "published", "upcoming", "closed", "completed"]).has(value) ? value : null;
@@ -163,10 +171,13 @@ function normalizeListQueryValue(key: PublicListQueryKey, raw: string, pathname:
  * internal Next.js RSC state remains untouched. A changed URL is redirected by proxy.
  */
 export function normalizePublicListQuery(url: URL): boolean {
+  const resourceKeys = url.pathname.endsWith("/past-exams")
+    ? ["q", "year", "stage", "topic_id", "level", "audience", "round", "language", "author", "publisher", "exam_organization", "page"] as const
+    : ["q", "resource_kind", "year", "stage", "topic_id", "level", "audience", "round", "language", "author", "publisher", "exam_organization", "page"] as const;
   const keys = LIST_QUERY_POLICIES[url.pathname]
-    ?? (RESOURCE_LIST_PATH.test(url.pathname)
-      ? ["q", "resource_kind", "year", "stage", "topic_id", "level", "audience", "round", "language", "author", "publisher", "exam_organization", "page"] as const
-      : null);
+    ?? (RESOURCE_FILTER_LIST_PATH.test(url.pathname)
+      ? resourceKeys
+      : RESOURCE_UNFILTERED_LIST_PATH.test(url.pathname) ? [] as const : null);
   if (!keys) return false;
 
   const normalized = new URLSearchParams();

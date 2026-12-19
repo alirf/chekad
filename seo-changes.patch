@@ -1,959 +1,1823 @@
+diff --git a/.github/workflows/frontend-ci.yml b/.github/workflows/frontend-ci.yml
+index 219b2cf..341f000 100644
+--- a/.github/workflows/frontend-ci.yml
++++ b/.github/workflows/frontend-ci.yml
+@@ -43,6 +43,8 @@ jobs:
+         run: npm run test:internal-links
+       - name: Canonical and tracking URL policy tests
+         run: npm run test:public-seo
++      - name: Public question filter and pagination tests
++        run: npm run test:question-filters
+       - name: Responsive media and accessibility contract tests
+         run: npm run test:media
+       - name: ESLint
 diff --git a/docs/SEO_IMPLEMENTATION_ROADMAP.md b/docs/SEO_IMPLEMENTATION_ROADMAP.md
-index ce192aa..41dafa4 100644
+index 436c709..bd841a6 100644
 --- a/docs/SEO_IMPLEMENTATION_ROADMAP.md
 +++ b/docs/SEO_IMPLEMENTATION_ROADMAP.md
-@@ -12,7 +12,7 @@
- - فناوری‌های مشاهده‌شده در مخزن: Next.js App Router 16، TypeScript، React، FastAPI، SQLAlchemy، PostgreSQL، Nginx و Docker Compose.
- - زبان اصلی وب‌سایت: فارسی؛ ویژگی‌های سند و صفحات عمومی باید با `lang="fa"`، `dir="rtl"` و تنظیمات محلی فارسی سازگار باشند.
- - تاریخ تدوین: 2026-12-18
--- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08، 09، 11 و 12 تکمیل شده‌اند؛ مرحله 01 بنا به دستور مالک SKIPPED است؛ مرحله 10 در حال اجرا است.**
-+- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08، 09، 11 و 12 تکمیل شده‌اند؛ مراحل 01 و 10 بنا به دستور مالک SKIPPED هستند؛ مرحله 13 در حال تکمیل و اعتبارسنجی است.**
- 
- ---
- 
-@@ -111,10 +111,10 @@
- | 07 | SSR و SEO پروفایل مشاوران و مدرسان | DONE |
- | 08 | طراحی و پیاده‌سازی بانک سؤال و مجموعه سؤال عمومی | DONE |
- | 09 | مرکز منابع دسته‌بندی‌شده، آرشیو آزمون‌های سال‌های قبل، کتاب‌ها و PDFها | DONE |
--| 10 | معماری رسانه، تصویر، متن جایگزین و فایل‌ها | IN_PROGRESS |
-+| 10 | معماری رسانه، تصویر، متن جایگزین و فایل‌ها | SKIPPED |
+@@ -115,7 +115,7 @@
  | 11 | داده‌های ساختاریافته و JSON-LD | DONE |
  | 12 | Sitemap، Robots و سیاست ایندکس | DONE |
--| 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | PENDING |
-+| 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | IN_PROGRESS |
- | 14 | جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش | PENDING |
+ | 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | DONE |
+-| 14 | جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش | PENDING |
++| 14 | جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش | IN_PROGRESS |
  | 15 | عملکرد، Cache و Core Web Vitals | PENDING |
  | 16 | دسترس‌پذیری، HTML معنایی و کیفیت طراحی RTL | PENDING |
-@@ -1012,6 +1012,8 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س
+ | 17 | امنیت انتشار، حریم خصوصی و کنترل ایندکس فایل‌ها | PENDING |
+@@ -1335,6 +1335,34 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س
  
- ## مرحله 10 — معماری رسانه، تصویر، متن جایگزین و فایل‌ها
+ فیلتر و جست‌وجو برای کاربر عمل کند، ولی URLهای تکراری، بی‌نهایت و کم‌ارزش به‌صورت کنترل‌نشده وارد Index نشوند.
  
-+> وضعیت جاری این مرحله در این نوبت، طبق دستور صریح مالک پروژه، `SKIPPED` است؛ هیچ‌یک از وظایف این مرحله در اجرای فعلی انجام نشده است. متن گزارش پیشین زیر صرفاً سابقه‌ی موجود در نسخه ZIP است.
++### گزارش اجرای نوبت مرحله ۱۴ — ۲۰۲۶-۱۲-۲۰
 +
- **هدف:** تمام رسانه‌های سایت از مسیر استاندارد و قابل مدیریت استفاده کنند و تصاویر هم از منظر SEO، Performance و Accessibility آماده باشند.
- 
- ### کارهای اجرایی
-@@ -1247,6 +1249,41 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س
- 
++**وضعیت فعلی: `IN_PROGRESS`** — پیاده‌سازی کاربردی و تست‌های اختصاصی انجام شده‌اند؛ اما به‌دلیل نبود Runtime و وابستگی‌های نصب‌شده مطابق نسخه موردنیاز پروژه، Type Check و Production Build فرانت‌اند قابل اجرا نبودند. تا زمان تأیید این دو کنترل، مرحله `DONE` اعلام نمی‌شود.
++
++**خروجی‌های اجراشده:**
++
++- قرارداد Query فهرست‌های Blog، Exams، Questions، Question Sets، Resources، Mentorship و Tutoring مستند شد. مسیرهای Taxonomy منابع که فیلتر عمومی ندارند، پارامترهای ناشناخته را حذف می‌کنند.
++- Query Policy مشترک، پارامترهای ناشناخته، تکراری، خالی، پیش‌فرض و نامعتبر را حذف و Query را با ترتیب ثابت نرمال می‌کند؛ برای URL تغییریافته Redirect دائمی استفاده می‌شود.
++- جست‌وجوی فارسی/عربی با NFKC، حروف معادل عربی/فارسی، اعراب، کشیده، نیم‌فاصله و فاصله‌های متوالی در لایه Query و SQL هم‌راستا شد؛ Wildcardهای SQL ورودی نیز Escape می‌شوند.
++- APIهای فهرست Content و People سقف Limit/Offset دارند، خروجی صفحه‌بندی‌شده شامل شمارنده واقعی و تعداد صفحات است و ترتیب دوم ID یا زمان واقعی است.
++- Endpoint جست‌وجوی صفحه‌بندی‌شده مدرسان اضافه شد؛ فهرست‌های مشاوران و مدرسان در UI از Query String، فرم GET و لینک‌های قابل خزش استفاده می‌کنند.
++- فهرست آزمون‌ها از فیلتر سمت کاربر به جست‌وجو/فیلتر سمت سرور و صفحه‌بندی SSR منتقل شد. ورودی جست‌وجوی بانک سؤال و مجموعه سؤال داخل فرم GET قرار گرفت.
++- همه Queryهای فیلتر/جست‌وجو/صفحه‌بندی Noindex و Canonical آن‌ها مسیر پایه فهرست است. هیچ ترکیب Query به Sitemap اضافه نمی‌شود.
++- فایل `docs/seo/PUBLIC_LIST_QUERY_CONTRACTS.md` قراردادها و حدود API را ثبت می‌کند. Workflow فرانت‌اند نیز اجرای تست فیلترهای بانک سؤال را در CI اضافه می‌کند.
++- Migration یا داده Production ایجاد/تغییر نشد.
++
++**تست‌های اجراشده:**
++
++- Frontend: `public-seo`، `question-bank`، `site-config`، `routes` و `taxonomy` — مجموع ۴۰ تست موفق؛ قراردادهای media component و internal-link نیز موفق.
++- Backend People: کل مجموعه تست‌ها — ۲۶ تست موفق.
++- Backend Content: ۶۰ تست موفق؛ یک تست نامرتبط `test_media_admin_api_requires_authentication_and_legacy_uuid_images_remain_readable` به‌علت نبود جدول `media_assets` در دیتابیس تست شکست خورد. همین شکست به‌صورت مستقل نیز بازتولید شد و در محدوده مرحله ۱۴ نیست؛ به‌دلیل SKIPPED بودن مرحله ۱۰، تغییری در معماری رسانه انجام نشد.
++- Python `compileall` و Parse نحوی ۱۵ فایل TypeScript/TSX تغییرکرده موفق بودند.
++
++**کنترل‌های اجرا‌نشده:**
++
++- محیط موجود Node.js نسخه `22.16.0` دارد، درحالی‌که `frontend/package.json` حداقل Node.js `26.0.0` می‌خواهد. نصب وابستگی‌ها با `npm ci` به‌علت دسترسی/زمان شبکه تکمیل نشد و اجرای Offline نیز به‌دلیل نبود بسته `katex@0.19.1` در Cache متوقف شد. بنابراین `npm run lint`، `npm run typecheck`، `npm run build` و تست HTTP نیازمند اجرای Next.js اجرا نشدند.
++- تا اجرای کنترل‌های بالا با Node.js 26 و وابستگی‌های کامل، مرحله ۱۴ `IN_PROGRESS` باقی می‌ماند. مرحله ۱۵ شروع نشده است.
++
  ---
  
+ ## مرحله 15 — عملکرد، Cache و Core Web Vitals
+diff --git a/docs/seo/PUBLIC_LIST_QUERY_CONTRACTS.md b/docs/seo/PUBLIC_LIST_QUERY_CONTRACTS.md
+new file mode 100644
+index 0000000..e210903
+--- /dev/null
++++ b/docs/seo/PUBLIC_LIST_QUERY_CONTRACTS.md
+@@ -0,0 +1,71 @@
++# قرارداد Query فهرست‌های عمومی چکاد
 +
-+### گزارش اجرای مرحله ۱۳ — IN_PROGRESS — 2026-12-19
++این سند قرارداد URLهای فهرست عمومی و نگاشت آن‌ها به APIهای داخلی را ثبت می‌کند. پارامترهای عمومی URL با سیاست مشترک `normalizePublicListQuery` در `frontend/lib/public-seo.ts` اعتبارسنجی و مرتب می‌شوند. پارامترهای ناشناخته، تکراری، خالی، نامعتبر یا دارای مقدار پیش‌فرض حذف می‌شوند؛ اولین مقدار پارامتر تکراری ملاک است. تغییر URL نرمال‌شده با پاسخ Redirect دائمی `308` اعمال می‌شود.
 +
-+**محدوده اجرا:** فقط مرحله ۱۳. مرحله‌های ۹، ۱۱ و ۱۲ بدون اجرای مجدد حفظ شدند. مرحله ۱۰ مطابق دستور مالک `SKIPPED` شد و هیچ‌یک از وظایف اجرایی آن در این نوبت انجام نشد.
++## سیاست مشترک SEO
 +
-+**پیاده‌سازی انجام‌شده:**
++- URL اصلی هر فهرست بدون Query، Canonical است؛ فیلتر، جست‌وجو و صفحه‌بندی URL مستقل ایندکس‌پذیر ایجاد نمی‌کند.
++- هر Query باقی‌مانده در مسیر عمومی معتبر با `X-Robots-Tag: noindex, follow` و متادیتای صفحه با سیاست Noindex پوشش داده می‌شود.
++- URLهای فیلترشده و صفحه‌بندی‌شده در Sitemap ساخته نمی‌شوند. Sitemap فقط مسیرهای Canonical مستقل را می‌پذیرد و URL دارای Query را رد می‌کند.
++- Sort عمومی فعلاً پشتیبانی نمی‌شود؛ `sort` و هر پارامتر ناشناخته حذف می‌شوند. ترتیب نتایج در API ثابت و مستند است.
++- `page=1`، مقدار خالی، مقدار نامعتبر، مقدار تکراری اضافی و پارامترهای Tracking حذف می‌شوند. پارامترهای Next مانند `_rsc` فقط برای انتقال داخلی حفظ می‌شوند و جزو فیلتر عمومی نیستند.
++- پارامتر `page_size` در URL عمومی پشتیبانی نمی‌شود؛ اندازه صفحه توسط UI تعیین می‌شود. APIهای داخلی اندازه صفحه را با سقف مشخص می‌پذیرند.
 +
-+1. رجیستری مشترک مسیرهای آموزشی و پنج گروه/رشته در Frontend ایجاد شد و مسیرهای منابع، سؤال‌ها و Breadcrumb از همان واژگان استفاده می‌کنند.
-+2. Header و Footer به مسیرهای مرکز منابع، بانک سؤال، مجموعه سؤال‌ها و هر پنج گروه هدف لینک مستقیم دارند.
-+3. برای صفحات جزئیات مقاله، آزمون، سؤال و منبع، لینک‌های HTML واقعی به منابع و سؤال‌های همان مسیر آموزشی اضافه شد.
-+4. در جزئیات آزمون، مقاله‌های منتشرشده‌ی همان مسیر آموزشی به‌عنوان محتوای مرتبط نمایش داده می‌شوند؛ در صورت نبود رابطه/محتوای واقعی، بخش Related نمایش داده نمی‌شود.
-+5. Breadcrumbهای صفحات مرکز منابع، مسیر آموزشی، گروه/رشته، دسته و جزئیات منبع از یک قرارداد مشترک ساخته می‌شوند. فهرست آیتم‌ها به‌صورت هم‌زمان به Breadcrumb UI و Breadcrumb Schema داده می‌شود.
-+6. صفحات فهرست بانک سؤال و مجموعه سؤال‌ها نیز Breadcrumb قابل مشاهده دارند.
-+7. نرمال‌سازی برچسب‌های فارسی/عربی، فاصله و نیم‌فاصله به سرویس Content اضافه شد. برچسب‌های مقاله در ورودی پاک‌سازی و موارد تکراری پس از نرمال‌سازی حذف می‌شوند.
-+8. کنترل عنوان تکراری برای دسته‌ها، مباحث منابع، درس‌ها و مباحث بانک سؤال با مقایسه‌ی نرمال‌شده اضافه شد؛ Scope و والد همچنان در تعیین یکتایی لحاظ می‌شوند.
-+9. تست قراردادی لینک‌های ثابت داخلی اضافه شد تا مقصدهای Header/Footer و لینک‌های literal در صفحات و کامپوننت‌ها با Route Registry تطبیق داده شوند.
-+10. Migration جدید لازم نبود؛ ساختار فعلی داده و مالکیت جدول‌ها حفظ شد.
++## قرارداد مسیرهای فهرست عمومی
 +
-+**شواهد تست:**
++| مسیر | پارامترهای مجاز URL | اندازه صفحه UI | ترتیب نتایج |
++|---|---|---:|---|
++| `/blog` | `q`, `category`, `track`, `field`, `page` | 12 | `published_at DESC, id DESC` |
++| `/exams` | `q`, `track`, `field`, `status`, `page` | 12 | `id DESC` |
++| `/questions` | `q`, `track`, `field`, `subject_id`, `topic_id`, `topic`, `difficulty`, `question_type`, `page` | 20 | `updated_at DESC, id DESC` |
++| `/question-sets` | `q`, `track`, `field`, `subject_id`, `topic_id`, `difficulty`, `page` | 20 | `updated_at DESC, id DESC` |
++| `/resources` | `q`, `resource_kind`, `page` | 20 | `updated_at DESC, id DESC` |
++| `/resources/{track}/{field}/categories/{categoryPath}` | `q`, `resource_kind`, `year`, `stage`, `topic_id`, `level`, `audience`, `round`, `language`, `author`, `publisher`, `exam_organization`, `page` | 20 | `updated_at DESC, id DESC` |
++| `/resources/{track}/{field}/past-exams` | `q`, `year`, `stage`, `topic_id`, `level`, `audience`, `round`, `language`, `author`, `publisher`, `exam_organization`, `page` | 20 | `updated_at DESC, id DESC` |
++| `/mentorship` | `q`, `mentor_track`, `page` | 12 | `id ASC` |
++| `/tutoring` | `q`, `field`, `page` | 12 | `id ASC` |
 +
-+- `pytest tests/test_taxonomy_normalization.py tests/test_public_library_api.py tests/test_editorial_api.py`: تعداد 49 تست موفق.
-+- `node --experimental-strip-types --test lib/taxonomy.test.ts`: تعداد 2 تست موفق.
-+- `node scripts/internal-links-contract.mjs`: موفق.
-+- `node --experimental-strip-types --test lib/routes.test.ts`: تعداد 4 تست موفق.
-+- `node --experimental-strip-types --test lib/public-seo.test.ts`: تعداد 13 تست موفق.
-+- `node --experimental-strip-types --test lib/site-config.test.ts`: تعداد 10 تست موفق.
-+- اجرای کل تست‌های Content Service: 58 موفق و 1 ناموفق. تست ناموفق `test_media_api.py::test_media_admin_api_requires_authentication_and_legacy_uuid_images_remain_readable` به خطای موجود نبودن جدول `media_assets` در SQLite تست منجر شد؛ این مسیر متعلق به زیرساخت رسانه‌ی مرحله ۱۰ است و در محدوده‌ی این نوبت اصلاح نشد.
-+- Build، Lint و Type Check فرانت‌اند اجرا نشدند: محیط دارای Node `v22.16.0` است، در حالی که `frontend/package.json` نسخه‌ی `>=26.0.0` را الزام می‌کند؛ نصب وابستگی‌ها با `npm ci` نیز در محیط اجرا به Timeout رسید. در نتیجه TypeScript Build و Crawl زنده‌ی HTTP هنوز تأیید نشده‌اند.
++صفحات `/resources/{track}` و `/resources/{track}/{field}` فقط Landing/Taxonomy هستند و Query فیلتر عمومی ندارند؛ هر پارامتر Query در آن‌ها حذف می‌شود. جزئیات منبع و پروفایل‌ها مسیرهای مستقل‌اند و قرارداد Query فهرست را به ارث نمی‌برند.
 +
-+**فایل‌های اصلی تغییرکرده:** `services/content/app/main.py`، `services/content/app/taxonomy.py`، `services/content/tests/test_taxonomy_normalization.py`، `frontend/lib/taxonomy.ts`، `frontend/lib/taxonomy.test.ts`، `frontend/components/learning-path-links.tsx`، `frontend/scripts/internal-links-contract.mjs`، صفحات منابع/مقاله/آزمون/سؤال، Header، Footer، CSS و `frontend/package.json`.
++### مقادیر کنترل‌شده
 +
-+**معیارهای پذیرش:** مسیرهای داخلی و لینک‌های ثابت با Route Registry تطبیق داده شدند؛ Breadcrumb مشترک UI/Schema در کد تضمین شده است؛ ارتباطات Related بر اساس Track/Field یا Topic/Category موجود استفاده می‌شوند. با این حال، به دلیل نبود Runtime و وابستگی‌های Frontend سازگار، Build/Type Check و Crawl زنده انجام نشده‌اند؛ بنابراین مرحله فعلاً `IN_PROGRESS` باقی می‌ماند و `DONE` اعلام نمی‌شود.
++- `track`: فقط `olympiad` یا `konkur`؛ ترکیب `track` و `field` باید با هم سازگار باشد.
++- `field`: فیزیک و کامپیوتر برای المپیاد؛ علوم انسانی، ریاضی و علوم تجربی برای کنکور. در `/tutoring` فقط `physics` و `computer` معتبرند.
++- `mentor_track`: فقط `entrance_exam`, `physics_olympiad`, `computer_olympiad`.
++- `status` آزمون: `registering`, `published`, `upcoming`, `closed`, `completed`.
++- `resource_kind`: `book`, `pdf`, `handout`, `sample_question`, `problem_set`, `past_exam`, `past_exam_answer`, `solution`. این پارامتر در مسیر `past-exams` پذیرفته نمی‌شود چون نوع منبع در خود مسیر تثبیت شده است.
++- `difficulty`: `introductory`, `intermediate`, `advanced`.
++- `question_type`: `short_answer`, `multiple_choice`, `calculation`, `proof`, `other`.
++- شناسه‌های `subject_id` و `topic_id` باید عدد صحیح مثبت باشند و ارتباط آن‌ها در API با Taxonomy فعال اعتبارسنجی می‌شود.
++- `year` باید بین ۱۳۰۰ و ۲۲۰۰ باشد.
 +
-+---
++## نرمال‌سازی Search
 +
- ## مرحله 14 — جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش
- 
- **هدف:** قابلیت جست‌وجو و فیلتر برای کاربر مناسب باشد، اما تعداد بی‌نهایت URL کم‌ارزش و تکراری برای خزنده ایجاد نکند.
-diff --git a/frontend/app/blog/[slug]/page.tsx b/frontend/app/blog/[slug]/page.tsx
-index 6811605..00d2226 100644
---- a/frontend/app/blog/[slug]/page.tsx
-+++ b/frontend/app/blog/[slug]/page.tsx
-@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
++در جست‌وجوی عمومی، Unicode با NFKC نرمال می‌شود؛ حروف عربی متناظر به فارسی تبدیل می‌شوند؛ اعراب و کشیده حذف می‌شوند؛ نیم‌فاصله و اتصال‌نامرئی به فاصله تبدیل می‌شوند؛ فاصله‌های متوالی به یک فاصله تبدیل و ابتدا/انتها Trim می‌شود؛ مقایسه بدون حساسیت به بزرگی/کوچکی حروف انجام می‌شود. طول `q` در مسیرهای Blog، Mentorship و Tutoring حداکثر ۱۰۰ نویسه و در Exams، Questions و Resources حداکثر ۱۲۰ نویسه است.
++
++سرویس Content و People همین قواعد را روی مقدار جست‌وجو و عبارت SQL مقایسه به‌کار می‌برند. Wildcardهای `%` و `_` در ورودی کاربر Escape می‌شوند تا عبارت جست‌وجو به الگوی SQL ناخواسته تبدیل نشود.
++
++## قرارداد API و صفحه‌بندی
++
++### Content Service
++
++- `GET /articles?archive=true`: `q`, `category`, `track`, `field`, `offset`, `limit`; سقف `offset=100000` و `limit=50`. پاسخ شامل `items`, `total`, `offset`, `limit`, `page`, `page_size`, `pages`, `categories` است.
++- `GET /exams`: `track`, `field`, `status`, `q`, `page`, `page_size`; سقف `page_size=100` و Offset محاسبه‌شده حداکثر ۱۰۰٬۰۰۰.
++- `GET /questions`: `track`, `field`, `subject_id`, `topic_id`, `topic`, `difficulty`, `question_type`, `q`, `page`, `page_size`; سقف `page_size=100` و Offset حداکثر ۱۰۰٬۰۰۰.
++- `GET /question-sets`: `track`, `field`, `subject_id`, `topic_id`, `difficulty`, `q`, `page`, `page_size`; همان سقف صفحه‌بندی بانک سؤال.
++- `GET /resources`: `track`, `field`, `category_id`, `topic_id`, `resource_kind`, `year`, `stage`, `level`, `audience`, `round`, `language`, `author`, `publisher`, `exam_organization`, `q`, `page`, `page_size`; سقف `page_size=100` و Offset حداکثر ۱۰۰٬۰۰۰.
++
++### People Service
++
++- `GET /mentors/search`: `field`, چند مقدار `mentor_tracks`, `q`, `offset`, `limit`; سقف `limit=100` و `offset=100000`؛ پاسخ شامل `items`, `total`, `facets`, `offset`, `limit`, `page`, `page_size`, `pages` است.
++- `GET /tutors/search`: `field`, `q`, `offset`, `limit`; سقف `limit=100` و `offset=100000`؛ پاسخ شامل `items`, `total`, `offset`, `limit`, `page`, `page_size`, `pages` است.
++- مسیرهای سازگاری قدیمی `GET /mentors` و `GET /tutors` حداکثر ۱۰۰ مورد با ترتیب ID پایدار برمی‌گردانند. فهرست‌های UI و استخراج Sitemap از Endpointهای جست‌وجوی صفحه‌بندی‌شده استفاده می‌کنند.
++
++در APIهای صفحه‌بندی‌شده، صفحه خارج از تعداد نتایج، آرایه خالی همراه با `total` واقعی برمی‌گرداند. Offset عمیق‌تر از حد مجاز یا Limit بالاتر از سقف با HTTP 422 رد می‌شود. صفحات Next.js برای صفحه‌ای که از تعداد صفحات واقعی بیشتر باشد، 404 نمایش می‌دهند.
++
++## تست‌های قرارداد
++
++- `frontend/lib/public-seo.test.ts`: Canonical/Noindex، پارامترهای مجاز و ناشناخته، ترتیب پایدار Query، فیلترهای مسیر/رشته، Resource routeها و عدم پذیرش Query در Sitemap.
++- `frontend/lib/question-bank.test.ts`: نرمال‌سازی جست‌وجو، فیلترها و صفحه‌بندی URL.
++- `services/content/tests/test_public_library_api.py`: جست‌وجوی نرمال‌شده، ترتیب پایدار، صفحه خارج از محدوده و سقف Limit/Offset.
++- `services/people/tests/test_profiles_api.py`: جست‌وجوی عربی/فارسی و نیم‌فاصله، فیلتر سمت سرور، ترتیب پایدار، سقف Limit/Offset و فهرست مدرسان.
+diff --git a/frontend/app/exams/page.tsx b/frontend/app/exams/page.tsx
+index f0c08cd..5e0bb06 100644
+--- a/frontend/app/exams/page.tsx
++++ b/frontend/app/exams/page.tsx
+@@ -1,9 +1,11 @@
+ import type { Metadata } from "next";
  import Link from "next/link";
- import { PageBreadcrumbs } from "../../../components/structured-data";
- import { MarkdownContent } from "../../../components/markdown-content";
-+import { LearningPathLinks } from "../../../components/learning-path-links";
- import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
- import { isoTimestamp } from "../../../lib/structured-data";
- import { isValidContentSlug } from "../../../lib/routes";
-@@ -105,6 +106,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
-           {article.cover_image_url ? <ResponsiveMediaImage src={article.cover_image_url} media={article.media_assets} alt={article.cover_image_alt || undefined} fallbackAlt={article.title}
-             width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority className="blog-detail-cover" /> : null}
-           <MarkdownContent source={article.body} />
-+          {article.track && article.field ? <LearningPathLinks track={article.track} field={article.field} /> : null}
-           <footer className="blog-article-footer"><Link href="/blog">بازگشت به مجله چکاد</Link><Link href="/about">درباره چکاد</Link></footer>
-         </div>
-       </article>
-diff --git a/frontend/app/exams/[slug]/page.tsx b/frontend/app/exams/[slug]/page.tsx
-index aa1905d..a63e163 100644
---- a/frontend/app/exams/[slug]/page.tsx
-+++ b/frontend/app/exams/[slug]/page.tsx
-@@ -5,6 +5,7 @@ import { cache } from "react";
- import { notFound } from "next/navigation";
- import Link from "next/link";
- import { PageBreadcrumbs } from "../../../components/structured-data";
-+import { LearningPathLinks } from "../../../components/learning-path-links";
- import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
- import { isValidContentSlug } from "../../../lib/routes";
++import { notFound } from "next/navigation";
+ import { CmsPageOverride } from "../../components/cms-page-override";
+ import { PageBreadcrumbs } from "../../components/structured-data";
+ import { EditorialList, type EditorialItem } from "../../components/editorial-list";
+ import { getCmsPage } from "../../lib/cms-pages";
++import { normalizePublicSearchText } from "../../lib/public-seo";
+ import "./exams.css";
  
-@@ -51,6 +52,27 @@ const statusLabels: Record<PublicExam["status"], string> = {
-   published: "ثبت‌نام فعال", upcoming: "پیش‌رو", closed: "ثبت‌نام بسته", completed: "برگزارشده",
+ const metadata: Metadata = {
+@@ -12,23 +14,63 @@ const metadata: Metadata = {
+   alternates: { canonical: "/exams" },
  };
  
-+type RelatedArticle = { slug: string; title: string; excerpt?: string };
+-export async function generateMetadata(): Promise<Metadata> {
+-  const [exams, cms] = await Promise.all([getPublicExams(), getCmsPage("exams").catch(() => null)]);
+-  return { ...metadata, robots: { index: exams.length > 0 && cms?.robots_index !== false, follow: cms?.robots_follow ?? true } };
++type SearchParams = Record<string, string | string[] | undefined>;
++type ExamFilters = {
++  q: string;
++  track: "all" | "olympiad" | "konkur";
++  field: "all" | "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences";
++  status: "all" | "registering" | "published" | "upcoming" | "closed" | "completed";
++  page: number;
++};
++type ExamPage = { items: EditorialItem[]; total: number; page: number; page_size: number; pages: number };
++const PAGE_SIZE = 12;
++const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || "" : value || "";
 +
-+async function getRelatedArticles(track: string, field: string, currentSlug: string): Promise<RelatedArticle[]> {
-+  try {
-+    const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
-+    const query = new URLSearchParams({ track, field, archive: "true", offset: "0", limit: "4" });
-+    const response = await fetch(new URL(`/articles?${query.toString()}`, origin), { cache: "no-store" });
-+    if (!response.ok) return [];
-+    const payload: unknown = await response.json();
-+    if (!payload || typeof payload !== "object" || !Array.isArray((payload as { items?: unknown }).items)) return [];
-+    return ((payload as { items: unknown[] }).items).filter((item): item is RelatedArticle =>
-+      !!item && typeof item === "object" && typeof (item as RelatedArticle).slug === "string"
-+      && typeof (item as RelatedArticle).title === "string"
-+      && (item as RelatedArticle).slug !== currentSlug
-+    ).slice(0, 3);
-+  } catch {
-+    // Related content is optional; the exam page remains available if the archive is unavailable.
-+    return [];
++function parseExamFilters(search: SearchParams): ExamFilters {
++  const requestedTrack = first(search.track);
++  const track = requestedTrack === "olympiad" || requestedTrack === "konkur" ? requestedTrack : "all";
++  const requestedField = first(search.field);
++  const validFields = track === "olympiad" ? ["physics", "computer"]
++    : track === "konkur" ? ["humanities", "mathematics", "experimental_sciences"]
++      : ["physics", "computer", "humanities", "mathematics", "experimental_sciences"];
++  const field = validFields.includes(requestedField) ? requestedField as ExamFilters["field"] : "all";
++  const requestedStatus = first(search.status);
++  const status = ["registering", "published", "upcoming", "closed", "completed"].includes(requestedStatus)
++    ? requestedStatus as ExamFilters["status"] : "all";
++  const requestedPage = Number(first(search.page) || "1");
++  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 8334 ? requestedPage : 1;
++  return { q: normalizePublicSearchText(first(search.q)).slice(0, 120), track, field, status, page };
+ }
+ 
+-async function getPublicExams(): Promise<EditorialItem[]> {
++async function getPublicExams(filters: ExamFilters): Promise<ExamPage> {
+   const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
+-  const response = await fetch(new URL("/exams", origin), { cache: "no-store" });
++  const query = new URLSearchParams({ page: String(filters.page), page_size: String(PAGE_SIZE) });
++  if (filters.q) query.set("q", filters.q);
++  if (filters.track !== "all") query.set("track", filters.track);
++  if (filters.field !== "all") query.set("field", filters.field);
++  if (filters.status !== "all") query.set("status", filters.status);
++  const response = await fetch(new URL("/exams?" + query.toString(), origin), { cache: "no-store" });
+   if (!response.ok) throw new Error(`Content service returned HTTP ${response.status} while listing public exams`);
+   const payload: unknown = await response.json();
+-  if (!Array.isArray(payload)) throw new Error("Invalid public exams payload.");
+-  return payload.filter((item): item is EditorialItem => !!item && typeof item === "object"
+-    && typeof (item as EditorialItem).slug === "string"
+-    && typeof (item as EditorialItem).title === "string"
+-    && typeof (item as EditorialItem).field === "string"
+-    && typeof (item as EditorialItem).track === "string"
+-    && typeof (item as EditorialItem).status === "string");
++  if (!payload || typeof payload !== "object" || !Array.isArray((payload as ExamPage).items)
++    || typeof (payload as ExamPage).total !== "number" || typeof (payload as ExamPage).pages !== "number") {
++    throw new Error("Invalid paginated public exams payload.");
 +  }
++  const data = payload as ExamPage;
++  const items = data.items.filter((item): item is EditorialItem => !!item && typeof item === "object"
++    && typeof item.slug === "string" && typeof item.title === "string"
++    && typeof item.field === "string" && typeof item.track === "string" && typeof item.status === "string");
++  return { ...data, items };
 +}
 +
- export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-   const { slug } = await params;
-   if (!isValidContentSlug(slug, 160)) return { title: "آزمون پیدا نشد", robots: { index: false, follow: false } };
-@@ -69,6 +91,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
-   if (!isValidContentSlug(slug, 160)) notFound();
-   const exam = await getExam(slug);
-   if (!exam) notFound();
-+  const relatedArticles = await getRelatedArticles(exam.track, exam.field, exam.slug);
-   const taxonomy = fieldLabel(exam);
-   const eventLabel = exam.track === "olympiad"
-     ? (exam.stage?.trim() || exam.exam_type?.trim())
-@@ -102,6 +125,20 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
-             {exam.published_at ? <div><dt className="text-xs text-slate-500">تاریخ انتشار</dt><dd className="mt-1 font-bold"><time dateTime={exam.published_at}>{displayDate(exam.published_at)}</time></dd></div> : null}
-             {exam.updated_at ? <div><dt className="text-xs text-slate-500">آخرین به‌روزرسانی</dt><dd className="mt-1 font-bold"><time dateTime={exam.updated_at}>{displayDate(exam.updated_at)}</time></dd></div> : null}
-           </dl>
-+          <LearningPathLinks track={exam.track} field={exam.field} />
-+          {relatedArticles.length ? (
-+            <section aria-labelledby="related-exam-content" className="mt-8 border-t border-slate-200 pt-6">
-+              <h2 id="related-exam-content" className="mb-3 text-lg font-extrabold text-slate-900">مطالب مرتبط با این مسیر</h2>
-+              <ul className="grid gap-3 sm:grid-cols-2">
-+                {relatedArticles.map((article) => (
-+                  <li key={article.slug} className="rounded-xl border border-slate-200 bg-white p-4">
-+                    <Link href={`/blog/${article.slug}`} className="font-bold text-slate-900 hover:text-blue-700">{article.title}</Link>
-+                    {article.excerpt ? <p className="mt-2 text-sm leading-6 text-slate-600">{article.excerpt}</p> : null}
-+                  </li>
-+                ))}
-+              </ul>
-+            </section>
-+          ) : null}
-           <div className="mt-8 flex flex-wrap gap-3">
-             <Link href={actionHref} className="inline-flex items-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
-               {actionLabel}
-diff --git a/frontend/app/globals.css b/frontend/app/globals.css
-index 07ae6c3..2de10b4 100644
---- a/frontend/app/globals.css
-+++ b/frontend/app/globals.css
-@@ -189,7 +189,7 @@ img, svg { max-width: 100%; }
- .cta-copy p { margin:0; color:#bdc9d8; font-size:13px; }
- .cta-banner > .button { z-index:2; flex:0 0 auto; }
- .site-footer { padding-top:60px; color:#cad4e1; background:#101c2d; }
--.footer-main { display:grid; grid-template-columns:1.5fr repeat(3,1fr); gap:48px; padding-bottom:47px; }
-+.footer-main { display:grid; grid-template-columns:1.35fr repeat(5, minmax(0,1fr)); gap:28px; padding-bottom:47px; }
- .brand-light .brand-mark { color:var(--navy); background:#fff; }
- .brand-light .brand-copy strong { color:#fff; }
- .brand-light .brand-copy small { color:#8295ad; }
-@@ -295,7 +295,7 @@ img, svg { max-width: 100%; }
-   .hero-visual { width:100%; }
-   .section { padding-block:75px; }
-   .process-layout { grid-template-columns:1fr 1.2fr; gap:35px; }
--  .footer-main { gap:28px; grid-template-columns:1.4fr 1fr 1fr 1fr; }
-+  .footer-main { gap:28px; grid-template-columns:repeat(3, minmax(0,1fr)); }
-   .request-layout { grid-template-columns:1fr; gap:25px; }
-   .request-aside { max-width:700px; }
++export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
++  const filters = parseExamFilters(await searchParams);
++  const filtered = Boolean(filters.q || filters.track !== "all" || filters.field !== "all" || filters.status !== "all" || filters.page > 1);
++  const [exams, cms] = await Promise.all([getPublicExams({ ...filters, page: 1 }), getCmsPage("exams").catch(() => null)]);
++  return {
++    ...metadata,
++    robots: { index: !filtered && exams.total > 0 && cms?.robots_index !== false, follow: cms?.robots_follow ?? true },
++  };
  }
-diff --git a/frontend/app/question-sets/page.tsx b/frontend/app/question-sets/page.tsx
-index ea6001e..ea6537e 100644
---- a/frontend/app/question-sets/page.tsx
-+++ b/frontend/app/question-sets/page.tsx
-@@ -1,4 +1,4 @@
--import { StructuredData } from "../../components/structured-data";
-+import { PageBreadcrumbs } from "../../components/structured-data";
- import type { Metadata } from "next";
- import Link from "next/link";
- import {
-@@ -61,7 +61,7 @@ export default async function QuestionSetsPage({
  
+ const steps = [
+@@ -108,8 +150,10 @@ function ExamArtwork() {
+   );
+ }
+ 
+-export default async function ExamsPage() {
+-  const exams = await getPublicExams();
++export default async function ExamsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
++  const filters = parseExamFilters(await searchParams);
++  const exams = await getPublicExams(filters);
++  if (filters.page > Math.max(1, exams.pages)) notFound();
    return (
-     <main id="main-content" className="content-section">
--      <StructuredData pathname="/question-sets" kind="collection" name="مجموعه سؤال‌ها" />
-+      <PageBreadcrumbs pathname="/question-sets" kind="collection" name="مجموعه سؤال‌ها" items={[{ href: "/", label: "خانه" }, { href: "/questions", label: "بانک سؤال" }, { label: "مجموعه سؤال‌ها" }]} />
-       <div className="container content-narrow" dir="rtl">
-         <p className="eyebrow">CHEKAD · QUESTION SETS</p>
-         <h1 className="section-heading">مجموعه سؤال‌ها</h1>
-diff --git a/frontend/app/questions/[slug]/page.tsx b/frontend/app/questions/[slug]/page.tsx
-index 06a597d..f68dfcb 100644
---- a/frontend/app/questions/[slug]/page.tsx
-+++ b/frontend/app/questions/[slug]/page.tsx
-@@ -4,6 +4,7 @@ import Link from "next/link";
- import { notFound } from "next/navigation";
- import { PageBreadcrumbs } from "../../../components/structured-data";
- import { MarkdownContent } from "../../../components/markdown-content";
-+import { LearningPathLinks } from "../../../components/learning-path-links";
- import { buildContentMetadata } from "../../../lib/content-seo";
- import { isValidContentSlug } from "../../../lib/routes";
- import {
-@@ -135,6 +136,7 @@ export default async function QuestionDetailPage({
-             </section>
-           ) : null}
- 
-+          <LearningPathLinks track={question.track} field={question.field} />
-           <footer className="mt-8 border-t border-slate-100 pt-5 text-xs leading-7 text-slate-500">
-             منبع: {question.source_owner}{question.source_reference ? " · " + question.source_reference : ""}
-           </footer>
-diff --git a/frontend/app/questions/page.tsx b/frontend/app/questions/page.tsx
-index 0a77ba1..1fdaad1 100644
---- a/frontend/app/questions/page.tsx
-+++ b/frontend/app/questions/page.tsx
-@@ -1,4 +1,4 @@
--import { StructuredData } from "../../components/structured-data";
-+import { PageBreadcrumbs } from "../../components/structured-data";
+     <CmsPageOverride pathname="/exams" slug="exams">
+       <main id="main-content" className="exams-page">
+@@ -164,7 +208,12 @@ export default async function ExamsPage() {
+               </div>
+               <Link href="/dashboard/exams" className="exams-catalog-link">آزمون‌های حساب من <span>←</span></Link>
+             </header>
+-            <EditorialList kind="exams" initialItems={exams} />
++            <EditorialList
++              kind="exams"
++              initialItems={exams.items}
++              pagination={{ total: exams.total, page: filters.page, pages: exams.pages }}
++              filters={{ q: filters.q, track: filters.track, field: filters.field, status: filters.status }}
++            />
+             <div className="exams-catalog-note">
+               <span className="exams-note-icon" aria-hidden="true">i</span>
+               <p>ثبت‌نام، شرکت در آزمون و مشاهده‌ی کارنامه از پنل دانش‌آموزی انجام می‌شود. برای ورود به آزمون، ابتدا باید ثبت‌نام کرده باشی و آزمون در وضعیت قابل شروع باشد.</p>
+diff --git a/frontend/app/mentorship/mentor-directory-additions.css b/frontend/app/mentorship/mentor-directory-additions.css
+index 55eac55..146cf8d 100644
+--- a/frontend/app/mentorship/mentor-directory-additions.css
++++ b/frontend/app/mentorship/mentor-directory-additions.css
+@@ -4,3 +4,9 @@
+ .mentor-directory-pagination { display:flex; align-items:center; justify-content:center; gap:16px; margin-top:28px; color:#64748b; font-size:12px; }
+ .mentor-directory-pagination button { padding:9px 14px; border:1px solid #dce5ed; border-radius:10px; color:#1b4568; background:#fff; font-weight:800; }
+ .mentor-directory-pagination button:disabled { cursor:not-allowed; opacity:.4; }
++
++.mentor-directory-search-form { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
++.mentor-directory-search-form .mentor-directory-search { flex:1 1 260px; }
++.mentor-directory-search-submit,.mentor-directory-reset { min-height:42px; display:inline-flex; align-items:center; justify-content:center; padding:8px 14px; border:1px solid #dce5ed; border-radius:10px; color:#1b4568; background:#fff; font-size:11px; font-weight:850; }
++.mentor-directory-search-submit { border-color:#315f91; color:#fff; background:#315f91; cursor:pointer; }
++.mentor-directory-pagination a { padding:9px 14px; border:1px solid #dce5ed; border-radius:10px; color:#1b4568; background:#fff; font-weight:800; }
+diff --git a/frontend/app/mentorship/page.tsx b/frontend/app/mentorship/page.tsx
+index a5f00b5..f9fcbb8 100644
+--- a/frontend/app/mentorship/page.tsx
++++ b/frontend/app/mentorship/page.tsx
+@@ -1,10 +1,12 @@
+ import { StructuredData } from "../../components/structured-data";
  import type { Metadata } from "next";
- import Link from "next/link";
- import {
-@@ -63,7 +63,7 @@ export default async function QuestionsPage({
- 
-   return (
-     <main id="main-content" className="content-section">
--      <StructuredData pathname="/questions" kind="collection" name="بانک سؤال چکاد" />
-+      <PageBreadcrumbs pathname="/questions" kind="collection" name="بانک سؤال چکاد" items={[{ href: "/", label: "خانه" }, { label: "بانک سؤال" }]} />
-       <div className="container content-narrow" dir="rtl">
-         <p className="eyebrow">CHEKAD · QUESTION BANK</p>
-         <h1 className="section-heading">بانک سؤال چکاد</h1>
-diff --git a/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx b/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx
-index 6322d84..2345bf4 100644
---- a/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx
-+++ b/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx
-@@ -2,8 +2,10 @@ import type { Metadata } from "next";
- import Link from "next/link";
- import { notFound } from "next/navigation";
- import { PageBreadcrumbs } from "../../../../../../components/structured-data";
-+import { learningPathBreadcrumbs } from "../../../../../../lib/taxonomy";
-+import { LearningPathLinks } from "../../../../../../components/learning-path-links";
- import { buildContentMetadata } from "../../../../../../lib/content-seo";
--import { getResourceCategories, getResourcePage, getResourceTopics, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
-+import { getResourceCategories, getResourcePage, getResourceTopics, type ResourceCategory } from "../../../../../../lib/resource-center";
- import { isValidResourceTrackField } from "../../../../../../lib/routes";
- 
- export const dynamic = "force-dynamic";
-@@ -66,9 +68,6 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
-   const resolved = await resolveCategory(track, field, categoryPath);
-   if (!resolved) notFound();
-   const { categories, category } = resolved;
--  const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
--  const trackTitle = trackEntry.title;
--  const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || field;
-   const [topics, page, children] = await Promise.all([
-     getResourceTopics(track, field),
-     getResourcePage({ track, field, categoryId: category.id, q, resourceKind, year, stage, topicId, level, audience, round, language, author, publisher, examOrganization, page: pageNumber, pageSize: 20 }),
-@@ -102,9 +101,10 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
-   return (
-     <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
-       <PageBreadcrumbs pathname={`/resources/${track}/${field}/categories/${categoryPath.join("/")}`}
--        kind="collection" record={category} description={category.description} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackTitle }, { href: `/resources/${track}/${field}`, label: fieldTitle }, ...crumbs]} />
-+        kind="collection" record={category} description={category.description} items={[...learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences"), ...crumbs]} />
-       <h1 className="section-heading">{category.title}</h1>
-       {category.description && <p className="mb-7 leading-8 text-slate-600">{category.description}</p>}
-+      <LearningPathLinks track={track} field={field} />
-       <form method="get" className="mb-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
-         <label className="text-sm font-semibold">جست‌وجو<input name="q" defaultValue={q} maxLength={120} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
-         <label className="text-sm font-semibold">نوع منبع<select name="resource_kind" defaultValue={resourceKind} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"><option value="">همه انواع</option>{kinds.map((kind) => <option key={kind} value={kind}>{kindLabels[kind]}</option>)}</select></label>
-diff --git a/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx b/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx
-index 81a56b6..890080f 100644
---- a/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx
-+++ b/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx
-@@ -4,6 +4,8 @@ import type { Metadata } from "next";
- import Link from "next/link";
- import { notFound } from "next/navigation";
- import { PageBreadcrumbs } from "../../../../../../components/structured-data";
-+import { LearningPathLinks } from "../../../../../../components/learning-path-links";
-+import { learningPathBreadcrumbs } from "../../../../../../lib/taxonomy";
- import { buildContentMetadata, type SEORecord } from "../../../../../../lib/content-seo";
- import { getResourceCategories, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
- import { isValidContentSlug, isValidResourceTrackField } from "../../../../../../lib/routes";
-@@ -91,7 +93,6 @@ export default async function ResourceDetailPage({
-   if (!resource) notFound();
-   const categories = resource.category_id ? await getResourceCategories(track, field) : [];
-   const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
--  const trackTitle = trackEntry.title;
-   const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || field;
-   const categoryChain: ResourceCategory[] = [];
-   let category = categories.find((item) => item.id === resource.category_id);
-@@ -123,10 +124,7 @@ export default async function ResourceDetailPage({
-       <div className="container content-narrow" dir="rtl">
-         <PageBreadcrumbs pathname={`/resources/${track}/${field}/items/${slug}`} kind="resource"
-           record={resource} description={resource.description} kindLabel={kindLabel} items={[
--          { href: "/", label: "خانه" },
--          { href: "/resources", label: "مرکز منابع" },
--          { href: `/resources/${track}`, label: trackTitle },
--          { href: `/resources/${track}/${field}`, label: fieldTitle },
-+          ...learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences"),
-           ...categoryChain.map((item, index) => ({
-             href: `/resources/${track}/${field}/categories/${categoryChain.slice(0, index + 1).map((part) => part.slug).join("/")}`,
-             label: item.title,
-@@ -160,6 +158,7 @@ export default async function ResourceDetailPage({
-             {resource.license_name ? <div><dt className="text-xs text-slate-500">مجوز</dt><dd className="mt-1 font-bold">{resource.license_name}</dd></div> : null}
-             {resource.source_reference ? <div><dt className="text-xs text-slate-500">منبع</dt><dd className="mt-1 break-all font-bold" dir="ltr">{resource.source_reference}</dd></div> : null}
-           </dl>
-+          <LearningPathLinks track={track} field={field} />
-           {resource.download_url ? (
-             <a href={resource.download_url} rel="noreferrer" className="mt-8 inline-flex rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">دریافت فایل PDF</a>
-           ) : null}
-diff --git a/frontend/app/resources/[track]/[field]/page.tsx b/frontend/app/resources/[track]/[field]/page.tsx
-index be36966..d4099d3 100644
---- a/frontend/app/resources/[track]/[field]/page.tsx
-+++ b/frontend/app/resources/[track]/[field]/page.tsx
-@@ -2,6 +2,8 @@ import type { Metadata } from "next";
- import Link from "next/link";
- import { notFound } from "next/navigation";
- import { PageBreadcrumbs } from "../../../../components/structured-data";
-+import { LearningPathLinks } from "../../../../components/learning-path-links";
-+import { learningPathBreadcrumbs } from "../../../../lib/taxonomy";
- import { CmsPageRenderer } from "../../../../components/cms-page-renderer";
- import { getCmsPage } from "../../../../lib/cms-pages";
- import { buildContentMetadata } from "../../../../lib/content-seo";
-@@ -84,8 +86,9 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
-   const content = (
-     <div className="container content-narrow" dir="rtl">
-       <PageBreadcrumbs pathname={`/resources/${track}/${field}`} kind="collection" name={cmsPage?.title || fieldTitle}
--        record={cmsPage} description={cmsPage?.description} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackEntry.title }, { label: fieldTitle }]} />
-+        record={cmsPage} description={cmsPage?.description} items={learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences")} />
-       {!cmsPage && <><h1 className="section-heading">{fieldTitle}</h1><p className="mb-7 leading-8 text-slate-600">فهرست دسته‌ها و منابع منتشرشده در این گروه آموزشی. فقط محتوای واقعی و دارای مجوز نمایش داده می‌شود.</p></>}
-+      <LearningPathLinks track={track} field={field} />
-       <form method="get" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
-         <label className="text-sm font-semibold">جست‌وجو<input name="q" defaultValue={q} maxLength={120} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" placeholder="عنوان، توضیح یا مبحث" /></label>
-         <label className="text-sm font-semibold">نوع منبع<select name="resource_kind" defaultValue={resourceKind} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"><option value="">همه انواع</option>{kinds.map((kind) => <option key={kind} value={kind}>{kindLabels[kind]}</option>)}</select></label>
-diff --git a/frontend/app/resources/[track]/page.tsx b/frontend/app/resources/[track]/page.tsx
-index bd90d64..d0deaad 100644
---- a/frontend/app/resources/[track]/page.tsx
-+++ b/frontend/app/resources/[track]/page.tsx
-@@ -1,4 +1,4 @@
--import { StructuredData } from "../../../components/structured-data";
-+import { PageBreadcrumbs } from "../../../components/structured-data";
- import type { Metadata } from "next";
- import Link from "next/link";
- import { notFound } from "next/navigation";
-@@ -41,8 +41,9 @@ export default async function ResourceTrackPage({ params }: { params: Promise<{
-   ]);
-   const content = (
-     <div className="container content-narrow" dir="rtl">
--      <StructuredData pathname={`/resources/${track}`} kind="collection" record={cmsPage}
--        name={cmsPage?.title || `منابع آموزشی ${entry.title}`} description={cmsPage?.description} />
-+      <PageBreadcrumbs pathname={`/resources/${track}`} kind="collection" record={cmsPage}
-+        name={cmsPage?.title || `منابع آموزشی ${entry.title}`} description={cmsPage?.description}
-+        items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { label: entry.title }]} />
-       <ul className="grid gap-3 sm:grid-cols-2">{entry.fields.map((item, index) => <li key={item.value}><Link href={`/resources/${track}/${item.value}`} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="font-extrabold text-slate-900">{item.title}</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold tabular-nums">{pages[index].pagination.total}</span></Link></li>)}</ul>
-       <Link href="/resources" className="mt-6 inline-flex text-sm font-bold text-blue-700">بازگشت به مرکز منابع</Link>
-     </div>
-diff --git a/frontend/app/resources/page.tsx b/frontend/app/resources/page.tsx
-index f32fbcb..3e1d498 100644
---- a/frontend/app/resources/page.tsx
-+++ b/frontend/app/resources/page.tsx
-@@ -1,4 +1,4 @@
--import { StructuredData } from "../../components/structured-data";
-+import { PageBreadcrumbs } from "../../components/structured-data";
- import type { Metadata } from "next";
++import { notFound } from "next/navigation";
+ import { getCmsPage, getCmsPageMetadata } from "../../lib/cms-pages";
  import Link from "next/link";
  import { CmsPageRenderer } from "../../components/cms-page-renderer";
-@@ -85,8 +85,9 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
-   const suffix = query.toString() ? `&${query.toString()}` : "";
-   const directory = (
-     <div className="container content-narrow" dir="rtl">
--      <StructuredData pathname="/resources" kind="collection" record={cmsPage}
--        name={cmsPage?.title || "مرکز منابع آموزشی"} description={cmsPage?.description} />
-+      <PageBreadcrumbs pathname="/resources" kind="collection" record={cmsPage}
-+        name={cmsPage?.title || "مرکز منابع آموزشی"} description={cmsPage?.description}
-+        items={[{ href: "/", label: "خانه" }, { label: "مرکز منابع" }]} />
-       <div className="mb-8 grid gap-4 sm:grid-cols-2">
-         <Link href="/resources/olympiad" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="block font-extrabold text-slate-900">منابع المپیاد</span><span className="mt-1 block text-sm text-slate-600">فیزیک و کامپیوتر</span></Link>
-         <Link href="/resources/konkur" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="block font-extrabold text-slate-900">منابع کنکور</span><span className="mt-1 block text-sm text-slate-600">علوم انسانی، ریاضی و تجربی</span></Link>
-diff --git a/frontend/components/learning-path-links.tsx b/frontend/components/learning-path-links.tsx
-new file mode 100644
-index 0000000..954037f
---- /dev/null
-+++ b/frontend/components/learning-path-links.tsx
-@@ -0,0 +1,18 @@
-+import Link from "next/link";
-+import { isValidResourceTrackField, type ResourceField, type ResourceTrack } from "../lib/routes";
-+import { learningPathLinks } from "../lib/taxonomy";
+-import type { MentorSearchResult } from "../../lib/api";
++import type { MentorSearchResult, MentorTrack } from "../../lib/api";
+ import { fetchPublicMentorSearch } from "../../lib/server-people";
++import { normalizePublicSearchText } from "../../lib/public-seo";
+ import { MentorDirectory } from "../../components/mentor-directory";
+ import { MentorshipPlans } from "../../components/mentorship-plans";
+ import "./mentorship.css";
+@@ -20,10 +22,21 @@ const fallbackMetadata: Metadata = {
+     type: "website",
+     locale: "fa_IR",
+   },
++  alternates: { canonical: "/mentorship" },
+ };
+ 
+-export async function generateMetadata(): Promise<Metadata> {
+-  return getCmsPageMetadata({ slug: "mentorship", pathname: "/mentorship", fallback: fallbackMetadata });
++export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
++  const search = await searchParams;
++  const hasFilters = Object.keys(search).some((key) => key !== "_rsc");
++  const [metadata, cms] = await Promise.all([
++    getCmsPageMetadata({ slug: "mentorship", pathname: "/mentorship", fallback: fallbackMetadata }),
++    getCmsPage("mentorship").catch(() => null),
++  ]);
++  return {
++    ...metadata,
++    alternates: { canonical: "/mentorship" },
++    robots: { index: !hasFilters && (cms?.robots_index ?? true), follow: cms?.robots_follow ?? true },
++  };
+ }
+ 
+ const benefits = [
+@@ -92,7 +105,9 @@ function Arrow() {
+   return <span aria-hidden="true">←</span>;
+ }
+ 
+-function MentorDirectorySection({ initialResult }: { initialResult: MentorSearchResult | null }) {
++type MentorPageFilters = { q: string; mentorTrack: "all" | MentorTrack; page: number };
 +
-+export function LearningPathLinks({ track, field }: { track: string; field: string }) {
-+  if (!isValidResourceTrackField(track, field)) return null;
-+  const links = learningPathLinks(track as ResourceTrack, field as ResourceField);
++function MentorDirectorySection({ initialResult, filters }: { initialResult: MentorSearchResult | null; filters: MentorPageFilters }) {
+   return (
+     <section className="mentorship-directory-section" id="mentor-directory">
+       <div className="container">
+@@ -104,23 +119,35 @@ function MentorDirectorySection({ initialResult }: { initialResult: MentorSearch
+           </div>
+           <span className="mentorship-directory-aside">پروفایل‌های منتشرشده در چکاد</span>
+         </div>
+-        <MentorDirectory initialResult={initialResult} />
++        <MentorDirectory initialResult={initialResult} queryFilters={filters} />
+       </div>
+     </section>
+   );
+ }
+ 
+-export default async function MentorshipPage() {
++type SearchParams = Record<string, string | string[] | undefined>;
++const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || "" : value || "";
++const mentorTrackValues = new Set<MentorTrack>(["entrance_exam", "physics_olympiad", "computer_olympiad"]);
++
++export default async function MentorshipPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
++  const search = await searchParams;
++  const requestedTrack = first(search.mentor_track);
++  const mentorTrack = mentorTrackValues.has(requestedTrack as MentorTrack) ? requestedTrack as MentorTrack : "all";
++  const q = normalizePublicSearchText(first(search.q)).slice(0, 100);
++  const requestedPage = Number(first(search.page) || "1");
++  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 8334 ? requestedPage : 1;
++  const filters: MentorPageFilters = { q, mentorTrack, page };
+   const [initialResult, cmsPage] = await Promise.all([
+-    fetchPublicMentorSearch(),
++    fetchPublicMentorSearch({ q, mentorTrack: mentorTrack === "all" ? undefined : mentorTrack, page }),
+     getCmsPage("mentorship").catch(() => null),
+   ]);
++  if (initialResult && page > Math.max(1, initialResult.pages ?? 0)) notFound();
+ 
+   if (cmsPage) {
+     return (
+       <CmsPageRenderer page={cmsPage}>
+         <StructuredData pathname="/mentorship" kind="collection" record={cmsPage} name={cmsPage.title} description={cmsPage.description} />
+-        <MentorDirectorySection initialResult={initialResult} />
++        <MentorDirectorySection initialResult={initialResult} filters={filters} />
+       </CmsPageRenderer>
+     );
+   }
+@@ -168,7 +195,7 @@ export default async function MentorshipPage() {
+           </div>
+         </section>
+ 
+-        <MentorDirectorySection initialResult={initialResult} />
++        <MentorDirectorySection initialResult={initialResult} filters={filters} />
+ 
+         <section className="mentorship-benefits-section">
+           <div className="container">
+diff --git a/frontend/app/question-sets/page.tsx b/frontend/app/question-sets/page.tsx
+index a188455..e88c015 100644
+--- a/frontend/app/question-sets/page.tsx
++++ b/frontend/app/question-sets/page.tsx
+@@ -71,10 +71,10 @@ export default async function QuestionSetsPage({
+           مجموعه‌های موضوعی از سؤال‌های منتشرشده و دارای مجوز؛ وضعیت انتشار مجموعه با وضعیت تک‌تک سؤال‌های عضو آن کنترل می‌شود.
+         </p>
+ 
+-                  <label className="text-sm font-semibold text-slate-700">جست‌وجو در مجموعه سؤال‌ها
++        <form method="get" action="/question-sets" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3">
++          <label className="text-sm font-semibold text-slate-700">جست‌وجو در مجموعه سؤال‌ها
+             <input type="search" name="q" maxLength={120} defaultValue={filters.q} placeholder="عنوان، متن یا مبحث" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+           </label>
+-        <form method="get" action="/question-sets" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3">
+           <label className="text-sm font-semibold text-slate-700">مسیر آموزشی
+             <select name="track" defaultValue={filters.track} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5">
+               <option value="">همه مسیرها</option>
+diff --git a/frontend/app/questions/page.tsx b/frontend/app/questions/page.tsx
+index 58904b1..faa0012 100644
+--- a/frontend/app/questions/page.tsx
++++ b/frontend/app/questions/page.tsx
+@@ -73,10 +73,10 @@ export default async function QuestionsPage({
+           سؤال‌های آموزشی منتشرشده، با تفکیک مسیر المپیاد و کنکور، درس و مبحث. دسترسی عمومی تنها برای محتوای دارای مجوز انتشار فعال است.
+         </p>
+ 
+-                  <label className="text-sm font-semibold text-slate-700">جست‌وجو در سؤال‌ها
++        <form method="get" action="/questions" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3">
++          <label className="text-sm font-semibold text-slate-700">جست‌وجو در سؤال‌ها
+             <input type="search" name="q" maxLength={120} defaultValue={filters.q} placeholder="عنوان، متن یا مبحث" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+           </label>
+-        <form method="get" action="/questions" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3">
+           <label className="text-sm font-semibold text-slate-700">مسیر آموزشی
+             <select name="track" defaultValue={filters.track} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5">
+               <option value="">همه مسیرها</option>
+diff --git a/frontend/app/tutoring/page.tsx b/frontend/app/tutoring/page.tsx
+index 36ab7e4..03fdcc4 100644
+--- a/frontend/app/tutoring/page.tsx
++++ b/frontend/app/tutoring/page.tsx
+@@ -1,10 +1,12 @@
+ import { getCmsPage } from "../../lib/cms-pages";
+ import { StructuredData } from "../../components/structured-data";
+ import type { Metadata } from "next";
++import { notFound } from "next/navigation";
+ import Link from "next/link";
+ import Image from "next/image";
+ import { TutorDirectory } from "../../components/tutor-directory";
+-import { fetchPublicTutors } from "../../lib/server-people";
++import { fetchPublicTutorSearch } from "../../lib/server-people";
++import { normalizePublicSearchText } from "../../lib/public-seo";
+ import { RequestForm } from "../../components/request-form";
+ import { isPublicApplicationIntakeEnabled } from "../../lib/public-intake";
+ import "./tutoring.css";
+@@ -15,11 +17,17 @@ const metadata: Metadata = {
+   title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد",
+   description: "مدرسان تخصصی المپیاد فیزیک و کامپیوتر چکاد را بشناسید؛ سوابق، زمینه‌های تدریس و شیوه آموزش هر مدرس را بررسی و درخواست کلاس خصوصی ثبت کنید.",
+   openGraph: { title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد", description: "شناخت مدرس، بررسی تخصص و ثبت درخواست کلاس خصوصی برای المپیاد فیزیک و کامپیوتر.", type: "website", locale: "fa_IR" },
++  alternates: { canonical: "/tutoring" },
+ };
+ 
+-export async function generateMetadata(): Promise<Metadata> {
++type SearchParams = Record<string, string | string[] | undefined>;
++const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || "" : value || "";
++
++export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
++  const search = await searchParams;
++  const hasFilters = Object.keys(search).some((key) => key !== "_rsc");
+   const cms = await getCmsPage("tutoring").catch(() => null);
+-  return { ...metadata, robots: { index: cms?.robots_index ?? true, follow: cms?.robots_follow ?? true } };
++  return { ...metadata, robots: { index: !hasFilters && (cms?.robots_index ?? true), follow: cms?.robots_follow ?? true } };
+ }
+ 
+ const faqs = [
+@@ -63,9 +71,16 @@ const steps = [
+ ];
+ function Arrow() { return <span aria-hidden="true">←</span>; }
+ 
+-export default async function TutoringPage() {
++export default async function TutoringPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
++  const search = await searchParams;
++  const requestedField = first(search.field);
++  const field = requestedField === "physics" || requestedField === "computer" ? requestedField : "all";
++  const q = normalizePublicSearchText(first(search.q)).slice(0, 100);
++  const requestedPage = Number(first(search.page) || "1");
++  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 8334 ? requestedPage : 1;
+   const intakeEnabled = isPublicApplicationIntakeEnabled();
+-  const initialTutors = await fetchPublicTutors();
++  const initialTutors = await fetchPublicTutorSearch({ q, field: field === "all" ? undefined : field, page });
++  if (initialTutors && page > Math.max(1, initialTutors.pages)) notFound();
+   return (
+     <main id="main-content" className="tutors-page">
+       <StructuredData pathname="/tutoring" kind="collection" name="مدرسان"
+@@ -142,7 +157,7 @@ export default async function TutoringPage() {
+ 
+       <section className="tutors-directory-section" id="tutor-directory"><div className="container">
+         <header className="tutors-section-heading tutors-directory-heading"><div><span className="tutors-kicker">MEET THE TUTORS</span><h2>مدرسان چکاد را بشناس</h2><p>تخصص، سوابق و شیوه تدریس هر مدرس را بررسی کن و بعد درباره کلاس تصمیم بگیر.</p></div><span className="tutors-directory-note">فقط پروفایل‌های عمومی و فعال نمایش داده می‌شوند.</span></header>
+-        <TutorDirectory initialTutors={initialTutors} />
++        <TutorDirectory initialResult={initialTutors} queryFilters={{ q, field, page }} />
+       </div></section>
+ 
+       <section className="tutors-profile-guide"><div className="container tutors-profile-guide-layout">
+diff --git a/frontend/app/tutoring/tutoring-redesign.css b/frontend/app/tutoring/tutoring-redesign.css
+index 3f1cbc6..a83c596 100644
+--- a/frontend/app/tutoring/tutoring-redesign.css
++++ b/frontend/app/tutoring/tutoring-redesign.css
+@@ -116,3 +116,10 @@
+   .tutors-service-card{min-height:0}
+   .tutors-service-note{padding:15px;gap:9px}
+ }
++
++.tutors-directory-search-form { min-width:245px; flex:1 1 300px; display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
++.tutors-directory-search-form .tutors-search { max-width:none; min-width:0; }
++.tutors-directory-search-submit,.tutors-directory-reset { min-height:39px; display:inline-flex; align-items:center; justify-content:center; padding:0 12px; border:1px solid #d8e2eb; border-radius:8px; color:#285477; background:#fff; font-size:10px; font-weight:850; }
++.tutors-directory-search-submit { border-color:#244d70; color:#fff; background:#1c3d5d; cursor:pointer; }
++.tutors-directory-pagination { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:26px; color:#718197; font-size:11px; }
++.tutors-directory-pagination a { padding:9px 14px; border:1px solid #dce5ed; border-radius:9px; color:#285477; background:#fff; font-weight:850; }
+diff --git a/frontend/components/editorial-list.tsx b/frontend/components/editorial-list.tsx
+index 42e17a3..74332dd 100644
+--- a/frontend/components/editorial-list.tsx
++++ b/frontend/components/editorial-list.tsx
+@@ -54,6 +54,119 @@ function formatArticleDate(value?: string | null) {
+   return new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(date);
+ }
+ 
++
++type ExamQueryFilters = {
++  q: string;
++  track: ExamTrackFilter;
++  field: ExamFieldFilter;
++  status: ExamStatusFilter | "published" | "upcoming";
++};
++type ExamPagination = { total: number; page: number; pages: number };
++
++function examPageHref(filters: ExamQueryFilters, page: number): string {
++  const params = new URLSearchParams();
++  if (filters.q) params.set("q", filters.q);
++  if (filters.track !== "all") params.set("track", filters.track);
++  if (filters.field !== "all") params.set("field", filters.field);
++  if (filters.status !== "all") params.set("status", filters.status);
++  if (page > 1) params.set("page", String(page));
++  const query = params.toString();
++  return "/exams" + (query ? "?" + query : "");
++}
++
++function ExamDirectory({ items, pagination, filters }: {
++  items: EditorialItem[];
++  pagination: ExamPagination;
++  filters: ExamQueryFilters;
++}) {
++  const fieldOptions = filters.track === "olympiad"
++    ? [["physics", "فیزیک"], ["computer", "کامپیوتر"]]
++    : filters.track === "konkur"
++      ? [["humanities", "علوم انسانی"], ["mathematics", "ریاضی و فیزیک"], ["experimental_sciences", "علوم تجربی"]]
++      : [["physics", "فیزیک"], ["computer", "کامپیوتر"], ["humanities", "علوم انسانی"], ["mathematics", "ریاضی و فیزیک"], ["experimental_sciences", "علوم تجربی"]];
++  const pageCount = Math.max(1, pagination.pages);
++  const hasFilters = Boolean(filters.q || filters.track !== "all" || filters.field !== "all" || filters.status !== "all");
 +  return (
-+    <nav aria-label="مسیرهای مرتبط آموزشی" className="mt-5 flex flex-wrap gap-2">
-+      {links.map((item) => (
-+        <Link key={item.href} href={item.href}
-+          className="inline-flex rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">
-+          {item.label}
-+        </Link>
-+      ))}
-+    </nav>
++    <div className="exam-catalog">
++      <form method="get" action="/exams" className="exam-catalog-toolbar">
++        <div className="exam-field-filters">
++          <label className="text-sm font-bold">مسیر آموزشی
++            <select name="track" defaultValue={filters.track} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
++              <option value="all">همه مسیرها</option><option value="olympiad">المپیاد</option><option value="konkur">کنکور</option>
++            </select>
++          </label>
++          <label className="text-sm font-bold">گروه / رشته
++            <select name="field" defaultValue={filters.field} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
++              <option value="all">همه گروه‌ها</option>
++              {fieldOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
++            </select>
++          </label>
++          <label className="text-sm font-bold">وضعیت آزمون
++            <select name="status" defaultValue={filters.status} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
++              <option value="all">همه وضعیت‌ها</option><option value="registering">قابل ثبت‌نام</option>
++              <option value="published">ثبت‌نام فعال</option><option value="upcoming">پیش‌رو</option>
++              <option value="closed">ثبت‌نام بسته</option><option value="completed">برگزارشده</option>
++            </select>
++          </label>
++        </div>
++        <label className="exam-search">
++          <span className="exam-search-icon" aria-hidden="true">⌕</span><span className="sr-only">جست‌وجو در آزمون‌ها</span>
++          <input type="search" name="q" maxLength={120} defaultValue={filters.q} placeholder="جست‌وجوی عنوان، مرحله یا توضیحات..." />
++        </label>
++        <div className="flex flex-wrap gap-2">
++          <button type="submit" className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white">اعمال فیلترها</button>
++          {hasFilters ? <Link href="/exams" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">حذف فیلترها</Link> : null}
++        </div>
++      </form>
++      <div className="exam-results-line" aria-live="polite">
++        <p><strong>{pagination.total.toLocaleString("fa-IR")}</strong> آزمون منطبق با این فیلترها</p>
++        <span className="exam-results-hint">صفحه {pagination.page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
++      </div>
++      {items.length ? (
++        <div className="exam-card-grid">
++          {items.map((item) => {
++            const isPhysics = item.field === "physics";
++            const examFieldLabel = item.track === "konkur"
++              ? item.field === "humanities" ? "کنکور علوم انسانی"
++                : item.field === "mathematics" ? "کنکور ریاضی و فیزیک" : "کنکور علوم تجربی"
++              : (isPhysics ? "المپیاد فیزیک" : "المپیاد کامپیوتر");
++            const trackLabel = item.track === "konkur" ? "کنکور" : "المپیاد";
++            const statusLabel = examStatusLabels[item.status] || "اطلاعات آزمون";
++            const statusClass = ["published", "upcoming", "closed", "completed"].includes(item.status) ? item.status : "unknown";
++            const actionHref = item.track === "konkur" ? "/contact" : "/dashboard/exams";
++            const actionLabel = item.track === "konkur" ? "ارتباط با چکاد" : item.status === "closed" ? "بررسی وضعیت در پنل" : "ورود به پنل دانش‌آموزی";
++            return (
++              <article className={"exam-catalog-card exam-catalog-card-" + (isPhysics ? "physics" : "computer")} key={item.slug}>
++                <div className="exam-card-visual">
++                  {item.cover_image_url ? <img className="exam-cover-image" src={item.cover_image_url} alt={item.cover_image_alt || item.title} loading="lazy" /> : (
++                    <div className={"exam-cover-art exam-cover-art-" + (isPhysics ? "physics" : "computer")} aria-hidden="true"><span className="exam-cover-symbol">{isPhysics ? "∑" : "{ }"}</span><span className="exam-cover-orbit exam-cover-orbit-one" /><span className="exam-cover-orbit exam-cover-orbit-two" /><span className="exam-cover-caption">CHEKAD · OLYMPIAD</span></div>
++                  )}
++                  <div className="exam-card-visual-top"><span className="exam-field-tag">{examFieldLabel}</span><span className={"exam-status-chip exam-status-" + statusClass}>{statusLabel}</span></div>
++                  <span className="exam-cover-index" aria-hidden="true">EXAM / {item.year || "CHEKAD"}</span>
++                </div>
++                <div className="exam-card-content">
++                  <div className="exam-card-stage"><span>{item.stage || item.exam_type || "نوع آزمون اعلام نشده"}</span><span className="exam-card-category">{trackLabel}</span></div>
++                  <h3><Link href={"/exams/" + item.slug}>{item.title}</Link></h3>
++                  <p className="exam-card-description">{item.description || "اطلاعات تکمیلی این آزمون در اطلاعیه رسمی اعلام می‌شود."}</p>
++                  <div className="exam-card-facts"><div><span className="exam-fact-icon" aria-hidden="true">◷</span><span><small>زمان برگزاری</small><b>{formatExamDate(item.starts_at)}</b></span></div><div><span className="exam-fact-icon" aria-hidden="true">◫</span><span><small>مدت آزمون</small><b>{item.duration_minutes ? item.duration_minutes.toLocaleString("fa-IR") + " دقیقه" : "اعلام نشده"}</b></span></div></div>
++                  <div className="exam-card-footer"><Link className="exam-card-primary" href={"/exams/" + item.slug}>مشاهده جزئیات<span aria-hidden="true">←</span></Link><Link className="exam-card-notice" href={actionHref}>{actionLabel}</Link></div>
++                </div>
++              </article>
++            );
++          })}
++        </div>
++      ) : (
++        <div className="exam-filter-empty"><span aria-hidden="true">⌕</span><h3>آزمونی با این مشخصات پیدا نشد</h3><p>رشته، وضعیت یا عبارت جست‌وجو را تغییر بده تا آزمون‌های بیشتری ببینی.</p>{hasFilters ? <Link href="/exams">نمایش همه آزمون‌ها</Link> : null}</div>
++      )}
++      {pageCount > 1 ? <nav aria-label="صفحه‌بندی آزمون‌ها" className="mt-8 flex items-center justify-center gap-3">
++        {pagination.page > 1 ? <Link rel="prev" href={examPageHref(filters, pagination.page - 1)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">صفحه قبل</Link> : null}
++        <span className="text-sm text-slate-500">{pagination.page.toLocaleString("fa-IR")} / {pageCount.toLocaleString("fa-IR")}</span>
++        {pagination.page < pageCount ? <Link rel="next" href={examPageHref(filters, pagination.page + 1)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">صفحه بعد</Link> : null}
++      </nav> : null}
++    </div>
 +  );
 +}
-diff --git a/frontend/components/site-footer.tsx b/frontend/components/site-footer.tsx
-index 25ccc19..d3fd8a0 100644
---- a/frontend/components/site-footer.tsx
-+++ b/frontend/components/site-footer.tsx
-@@ -7,15 +7,33 @@ const footerGroups = [
-     links: [
-       { href: "/mentorship", label: "مشاوره و منتورینگ" },
-       { href: "/tutoring", label: "کلاس خصوصی" },
--      { href: "/exams", label: "آزمون‌های آزمایشی" },
-+      { href: "/exams", label: "آزمون‌های منتشرشده" },
-     ],
-   },
-   {
--    title: "المپیادها",
-+    title: "المپیاد",
-     links: [
-       { href: "/olympiads/physics", label: "المپیاد فیزیک" },
-       { href: "/olympiads/computer", label: "المپیاد کامپیوتر" },
--      { href: "/blog", label: "مجله تخصصی" },
-+      { href: "/resources/olympiad/physics", label: "منابع فیزیک" },
-+      { href: "/resources/olympiad/computer", label: "منابع کامپیوتر" },
-+    ],
-+  },
-+  {
-+    title: "کنکور",
-+    links: [
-+      { href: "/resources/konkur/humanities", label: "منابع علوم انسانی" },
-+      { href: "/resources/konkur/mathematics", label: "منابع ریاضی" },
-+      { href: "/resources/konkur/experimental_sciences", label: "منابع علوم تجربی" },
-+    ],
-+  },
-+  {
-+    title: "منابع و یادگیری",
-+    links: [
-+      { href: "/resources", label: "مرکز منابع" },
-+      { href: "/questions", label: "بانک سؤال" },
-+      { href: "/question-sets", label: "مجموعه سؤال‌ها" },
-+      { href: "/blog", label: "مجله و مقالات" },
-     ],
-   },
-   {
-@@ -45,7 +63,7 @@ export function SiteFooter() {
-               />
-             </Link>
-             <p>
--              همراهی تخصصی برای دانش‌آموزانی که مسیر المپیاد فیزیک و کامپیوتر را جدی و آگاهانه دنبال می‌کنند.
-+              مسیرهای آموزشی المپیاد و کنکور، آزمون‌ها، منابع و محتوای یادگیری چکاد را از مسیرهای مرتبط دنبال کنید.
-             </p>
-           </div>
-           {footerGroups.map((group) => (
-diff --git a/frontend/components/site-header.tsx b/frontend/components/site-header.tsx
-index 287de2b..ac56cec 100644
---- a/frontend/components/site-header.tsx
-+++ b/frontend/components/site-header.tsx
-@@ -101,6 +101,8 @@ export function SiteHeader() {
-             <Link href="/mentorship">مشاوران</Link>
-             <Link href="/tutoring">مدرسان</Link>
-             <Link href="/exams">آزمون</Link>
-+            <Link href="/resources">مرکز منابع</Link>
-+            <Link href="/questions">بانک سؤال</Link>
-             <Link href="/blog">مقالات</Link>
-             <Link href="/about">درباره ما</Link>
-           </nav>
-@@ -115,6 +117,8 @@ export function SiteHeader() {
-               <Link href="/mentorship">مشاوران</Link>
-               <Link href="/tutoring">مدرسان</Link>
-               <Link href="/exams">آزمون</Link>
-+              <Link href="/resources">مرکز منابع</Link>
-+              <Link href="/questions">بانک سؤال</Link>
-               <Link href="/blog">مقالات</Link>
-               <Link href="/about">درباره ما</Link>
-               {mobileAccount}
-diff --git a/frontend/lib/resource-center.ts b/frontend/lib/resource-center.ts
-index 94fb8ec..8152288 100644
---- a/frontend/lib/resource-center.ts
-+++ b/frontend/lib/resource-center.ts
-@@ -1,4 +1,5 @@
- import { isValidResourceTrackField, type ResourceField, type ResourceTrack } from "./routes";
-+import { LEARNING_PATHS } from "./taxonomy";
- 
- export type ResourceCategory = {
-   id: number; parent_id: number | null; track_scope: ResourceTrack | null; field_scope: ResourceField | null;
-@@ -30,14 +31,7 @@ export type ResourcePage = {
- 
- const origin = () => process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
- 
--export const RESOURCE_TRACKS: Record<ResourceTrack, { title: string; fields: Array<{ value: ResourceField; title: string }> }> = {
--  olympiad: { title: "المپیاد", fields: [{ value: "physics", title: "المپیاد فیزیک" }, { value: "computer", title: "المپیاد کامپیوتر" }] },
--  konkur: { title: "کنکور", fields: [
--    { value: "humanities", title: "کنکور علوم انسانی" },
--    { value: "mathematics", title: "کنکور ریاضی" },
--    { value: "experimental_sciences", title: "کنکور علوم تجربی" },
--  ] },
--};
-+export const RESOURCE_TRACKS = LEARNING_PATHS;
- 
- export function isResourceTrack(value: string): value is ResourceTrack {
-   return value === "olympiad" || value === "konkur";
-diff --git a/frontend/lib/taxonomy.test.ts b/frontend/lib/taxonomy.test.ts
-new file mode 100644
-index 0000000..59622c9
---- /dev/null
-+++ b/frontend/lib/taxonomy.test.ts
-@@ -0,0 +1,32 @@
-+import test from "node:test";
-+import assert from "node:assert/strict";
-+import {
-+  LEARNING_PATHS,
-+  learningFieldTitle,
-+  learningPathBreadcrumbs,
-+  learningPathLinks,
-+  normalizeTaxonomyLabel,
-+} from "./taxonomy.ts";
 +
-+test("Persian and Arabic glyphs and half-space variants share a comparison key", () => {
-+  assert.equal(normalizeTaxonomyLabel("فيزيك"), normalizeTaxonomyLabel("فیزیک"));
-+  assert.equal(normalizeTaxonomyLabel("نیم‌فاصله"), normalizeTaxonomyLabel("نیم فاصله"));
-+});
-+
-+test("all five approved learning fields have stable resource and question destinations", () => {
-+  const expected = {
-+    olympiad: ["physics", "computer"],
-+    konkur: ["humanities", "mathematics", "experimental_sciences"],
-+  };
-+  for (const [track, fields] of Object.entries(expected)) {
-+    assert.deepEqual(LEARNING_PATHS[track as keyof typeof LEARNING_PATHS].fields.map((item) => item.value), fields);
-+    for (const field of fields) {
-+      const links = learningPathLinks(track, field);
-+      assert.equal(links[0].href, `/resources/${track}/${field}`);
-+      assert.equal(links[1].href, `/questions?track=${track}&field=${field}`);
-+      const crumbs = learningPathBreadcrumbs(track as keyof typeof LEARNING_PATHS, field as never);
-+      assert.equal(crumbs.at(-1)?.label, learningFieldTitle(track, field));
-+      assert.equal(crumbs.at(-1)?.href, undefined);
+ function normalizeSearch(value: string) {
+   return value
+     .trim()
+@@ -63,8 +176,14 @@ function normalizeSearch(value: string) {
+     .replace(/\s+/g, " ");
+ }
+ 
+-export function EditorialList({ kind, initialItems }: { kind: "articles" | "exams"; initialItems?: EditorialItem[] }) {
+-  const [items, setItems] = useState<EditorialItem[]>(initialItems ?? []);
++export function EditorialList({ kind, initialItems, pagination, filters }: {
++  kind: "articles" | "exams";
++  initialItems?: EditorialItem[];
++  pagination?: ExamPagination;
++  filters?: ExamQueryFilters;
++}) {
++  const [remoteItems, setRemoteItems] = useState<EditorialItem[]>([]);
++  const items = initialItems ?? remoteItems;
+   const [loading, setLoading] = useState(initialItems === undefined);
+   const [failed, setFailed] = useState(false);
+   const [selectedCategory, setSelectedCategory] = useState("همه مطالب");
+@@ -74,7 +193,11 @@ export function EditorialList({ kind, initialItems }: { kind: "articles" | "exam
+   const [query, setQuery] = useState("");
+ 
+   useEffect(() => {
+-    if (initialItems !== undefined) return;
++    if (initialItems !== undefined) {
++      setLoading(false);
++      setFailed(false);
++      return;
 +    }
+     let active = true;
+     fetch("/api/content/" + kind, {
+       headers: { Accept: "application/json" },
+@@ -85,7 +208,7 @@ export function EditorialList({ kind, initialItems }: { kind: "articles" | "exam
+         return response.json();
+       })
+       .then((data: unknown) => {
+-        if (active && Array.isArray(data)) setItems(data as EditorialItem[]);
++        if (active && Array.isArray(data)) setRemoteItems(data as EditorialItem[]);
+         else if (active) throw new Error("invalid response");
+       })
+       .catch(() => {
+@@ -127,6 +250,10 @@ export function EditorialList({ kind, initialItems }: { kind: "articles" | "exam
+     return matchesStatus && (!normalizedQuery || searchableText.includes(normalizedQuery));
+   }), [fieldItems, normalizedQuery, selectedStatus]);
+ 
++  if (kind === "exams" && pagination && filters) {
++    return <ExamDirectory items={items} pagination={pagination} filters={filters} />;
 +  }
++
+   const trackFilters: { value: ExamTrackFilter; label: string; count: number }[] = [
+     { value: "all", label: "همه مسیرها", count: items.length },
+     { value: "olympiad", label: "المپیاد", count: items.filter((item) => item.track === "olympiad").length },
+diff --git a/frontend/components/mentor-directory.tsx b/frontend/components/mentor-directory.tsx
+index 9b2226e..993d86e 100644
+--- a/frontend/components/mentor-directory.tsx
++++ b/frontend/components/mentor-directory.tsx
+@@ -1,8 +1,8 @@
+ "use client";
+ 
+ import Link from "next/link";
+-import { useEffect, useMemo, useRef, useState } from "react";
+-import { ApiError, searchPublicMentors, type MentorSearchResult, type MentorTrack, type PublicPerson } from "../lib/api";
++import { useState } from "react";
++import type { MentorSearchResult, MentorTrack, PublicPerson } from "../lib/api";
+ 
+ type TrackFilter = "all" | MentorTrack;
+ type MentorFacets = Record<TrackFilter, number>;
+@@ -18,7 +18,6 @@ const filters: Array<{ value: TrackFilter; label: string }> = [
+   { value: "physics_olympiad", label: "المپیاد فیزیک" },
+   { value: "computer_olympiad", label: "المپیاد کامپیوتر" },
+ ];
+-const PAGE_SIZE = 12;
+ const EMPTY_FACETS: MentorFacets = {
+   all: 0,
+   entrance_exam: 0,
+@@ -110,181 +109,85 @@ function MentorCard({ person }: { person: PublicPerson }) {
+   );
+ }
+ 
+-export function MentorDirectory({ initialResult = null }: { initialResult?: MentorSearchResult | null } = {}) {
+-  const skipInitialFetch = useRef(initialResult !== null);
+-  const [people, setPeople] = useState<PublicPerson[]>(initialResult?.items ?? []);
+-  const [selectedTrack, setSelectedTrack] = useState<TrackFilter>("all");
+-  const [query, setQuery] = useState("");
+-  const [debouncedQuery, setDebouncedQuery] = useState("");
+-  const [facets, setFacets] = useState<MentorFacets>(initialResult?.facets ?? EMPTY_FACETS);
+-  const [total, setTotal] = useState(initialResult?.total ?? 0);
+-  const [page, setPage] = useState(0);
+-  const [loading, setLoading] = useState(initialResult === null);
+-  const [failed, setFailed] = useState(initialResult === null);
+-  const [failure, setFailure] = useState<{ message: string; status?: number } | null>(
+-    initialResult === null ? { message: "دریافت اولیه فهرست مشاوران از سرویس اطلاعات ممکن نشد." } : null,
+-  );
+-  const [retry, setRetry] = useState(0);
+-
+-  useEffect(() => {
+-    const timeout = window.setTimeout(() => setDebouncedQuery(query.trim()), 300);
+-    return () => window.clearTimeout(timeout);
+-  }, [query]);
+-
+-  useEffect(() => {
+-    if (skipInitialFetch.current) {
+-      skipInitialFetch.current = false;
+-      return;
+-    }
+-    let active = true;
+-    setLoading(true);
+-    setFailed(false);
+-    setFailure(null);
+-    searchPublicMentors({
+-      track: selectedTrack === "all" ? undefined : selectedTrack,
+-      query: debouncedQuery,
+-      offset: page * PAGE_SIZE,
+-      limit: PAGE_SIZE,
+-    })
+-      .then((result) => {
+-        if (!active) return;
+-        setPeople(result.items);
+-        setTotal(result.total);
+-        setFacets(result.facets);
+-        setFailure(null);
+-        setFailed(false);
+-      })
+-      .catch((error: unknown) => {
+-        if (!active) return;
+-        setFailed(true);
+-        setFailure(
+-          error instanceof ApiError
+-            ? { message: error.message, status: error.status }
+-            : { message: "خطای پیش‌بینی‌نشده هنگام دریافت فهرست مشاوران رخ داد." },
+-        );
+-      })
+-      .finally(() => {
+-        if (active) setLoading(false);
+-      });
+-    return () => {
+-      active = false;
+-    };
+-  }, [selectedTrack, debouncedQuery, page, retry]);
+-
+-  const pageCount = useMemo(() => Math.max(1, Math.ceil(total / PAGE_SIZE)), [total]);
++type MentorDirectoryFilters = { q: string; mentorTrack: TrackFilter; page: number };
+ 
+-  function selectTrack(track: TrackFilter) {
+-    if (selectedTrack !== track) setLoading(true);
+-    setSelectedTrack(track);
+-    setPage(0);
+-  }
++function mentorDirectoryHref(filters: MentorDirectoryFilters, page: number): string {
++  const params = new URLSearchParams();
++  if (filters.q) params.set("q", filters.q);
++  if (filters.mentorTrack !== "all") params.set("mentor_track", filters.mentorTrack);
++  if (page > 1) params.set("page", String(page));
++  const query = params.toString();
++  return "/mentorship" + (query ? "?" + query : "");
++}
+ 
+-  function updateSearch(value: string) {
+-    if (value.trim() !== debouncedQuery) setLoading(true);
+-    setQuery(value);
+-    setPage(0);
+-  }
++export function MentorDirectory({
++  initialResult,
++  queryFilters,
++}: {
++  initialResult: MentorSearchResult | null;
++  queryFilters: MentorDirectoryFilters;
++}) {
++  const people = initialResult?.items ?? [];
++  const facets = initialResult?.facets ?? EMPTY_FACETS;
++  const total = initialResult?.total ?? 0;
++  const page = queryFilters.page;
++  const pageCount = Math.max(1, initialResult?.pages ?? 0);
++  const hasFilters = Boolean(queryFilters.q || queryFilters.mentorTrack !== "all");
+ 
+   return (
+     <div className="mentor-directory">
+       <div className="mentor-directory-controls">
+         <div className="mentor-directory-filters" role="group" aria-label="فیلتر زمینه مشاوره">
+-          {filters.map((filter) => (
+-            <button
+-              type="button"
+-              key={filter.value}
+-              className={selectedTrack === filter.value ? "mentor-filter is-active" : "mentor-filter"}
+-              aria-pressed={selectedTrack === filter.value}
+-              onClick={() => selectTrack(filter.value)}
+-            >
+-              <span>{filter.label}</span>
+-              <b>{(facets[filter.value] ?? 0).toLocaleString("fa-IR")}</b>
+-            </button>
+-          ))}
++          {filters.map((filter) => {
++            const href = mentorDirectoryHref({ ...queryFilters, mentorTrack: filter.value }, 1);
++            return (
++              <Link
++                href={href}
++                key={filter.value}
++                className={queryFilters.mentorTrack === filter.value ? "mentor-filter is-active" : "mentor-filter"}
++                aria-current={queryFilters.mentorTrack === filter.value ? "page" : undefined}
++              >
++                <span>{filter.label}</span>
++                <b>{(facets[filter.value] ?? 0).toLocaleString("fa-IR")}</b>
++              </Link>
++            );
++          })}
+         </div>
+-        <label className="mentor-directory-search">
+-          <span aria-hidden="true">⌕</span>
+-          <input
+-            type="search"
+-            value={query}
+-            onChange={(event) => updateSearch(event.target.value)}
+-            placeholder="جست‌وجوی نام، تخصص یا سابقه..."
+-            aria-label="جست‌وجوی مشاوران"
+-          />
+-          {query && (
+-            <button type="button" onClick={() => updateSearch("")} aria-label="پاک کردن جست‌وجو">×</button>
+-          )}
+-        </label>
++        <form method="get" action="/mentorship" className="mentor-directory-search-form">
++          {queryFilters.mentorTrack !== "all" ? <input type="hidden" name="mentor_track" value={queryFilters.mentorTrack} /> : null}
++          <label className="mentor-directory-search">
++            <span aria-hidden="true">⌕</span>
++            <input type="search" name="q" maxLength={100} defaultValue={queryFilters.q} placeholder="جست‌وجوی نام، تخصص یا سابقه..." aria-label="جست‌وجوی مشاوران" />
++          </label>
++          <button type="submit" className="mentor-directory-search-submit">جست‌وجو</button>
++          {hasFilters ? <Link href="/mentorship" className="mentor-directory-reset">حذف فیلترها</Link> : null}
++        </form>
+       </div>
+       <div className="mentor-directory-results" aria-live="polite">
+-        <span>{loading ? "در حال دریافت فهرست مشاوران..." : `${total.toLocaleString("fa-IR")} مشاور`}</span>
+-        {!loading && !failed && selectedTrack !== "all" && (
+-          <span>زمینه انتخاب‌شده: {trackLabels[selectedTrack]}</span>
+-        )}
++        <span>{initialResult ? `${total.toLocaleString("fa-IR")} مشاور` : "فهرست مشاوران در دسترس نیست"}</span>
++        {queryFilters.mentorTrack !== "all" ? <span>زمینه انتخاب‌شده: {trackLabels[queryFilters.mentorTrack]}</span> : null}
+       </div>
+-      {loading ? (
+-        <div className="mentor-directory-grid" aria-label="در حال بارگذاری مشاوران">
+-          {[1, 2, 3].map((item) => (
+-            <div className="mentor-directory-skeleton" key={item}>
+-              <i /><b /><span /><span /><span />
+-            </div>
+-          ))}
+-        </div>
+-      ) : failed ? (
+-        <div className="mentor-directory-empty" role="alert">
+-          <span className="mentor-directory-empty-icon">!</span>
+-          <h3>دریافت فهرست مشاوران ممکن نشد.</h3>
+-          <p>{failure?.message ?? "ارتباط با سرویس اطلاعات مشاوران برقرار نشد. وضعیت سرویس را بررسی کن و دوباره تلاش کن."}</p>
+-          {failure?.status && <small>کد پاسخ درگاه: HTTP {failure.status}</small>}
+-          <button
+-            type="button"
+-            onClick={() => {
+-              setLoading(true);
+-              setFailed(false);
+-              setFailure(null);
+-              setRetry((value) => value + 1);
+-            }}
+-          >
+-            تلاش دوباره
+-          </button>
+-        </div>
++      {!initialResult ? (
++        <div className="mentor-directory-empty" role="alert"><span className="mentor-directory-empty-icon">!</span><h3>دریافت فهرست مشاوران ممکن نشد.</h3><p>سرویس اطلاعات مشاوران در دسترس نیست. کمی بعد دوباره تلاش کن.</p></div>
+       ) : people.length === 0 ? (
+         <div className="mentor-directory-empty">
+           <span className="mentor-directory-empty-icon">⌕</span>
+           <h3>{facets.all === 0 ? "هنوز پروفایل مشاوری برای نمایش منتشر نشده است." : "مشاوری با این مشخصات پیدا نشد."}</h3>
+-          <p>
+-            {facets.all === 0
+-              ? "پس از ثبت و انتشار پروفایل مشاوران در پنل مدیریت، اطلاعات آن‌ها در همین بخش نمایش داده می‌شود."
+-              : "فیلتر دیگری را امتحان کن یا جست‌وجویت را کوتاه‌تر بنویس."}
+-          </p>
+-          {(query || selectedTrack !== "all") && (
+-            <button type="button" onClick={() => { updateSearch(""); selectTrack("all"); }}>حذف فیلترها</button>
+-          )}
++          <p>{facets.all === 0 ? "پس از ثبت و انتشار پروفایل مشاوران در پنل مدیریت، اطلاعات آن‌ها در همین بخش نمایش داده می‌شود." : "فیلتر دیگری را امتحان کن یا جست‌وجویت را کوتاه‌تر بنویس."}</p>
++          {hasFilters ? <Link href="/mentorship">نمایش همه مشاوران</Link> : null}
+         </div>
+       ) : (
+         <>
+           <div className="mentor-directory-grid">
+             {people.map((person) => <MentorCard key={person.id} person={person} />)}
+           </div>
+-          {pageCount > 1 && (
++          {pageCount > 1 ? (
+             <nav className="mentor-directory-pagination" aria-label="صفحه‌بندی مشاوران">
+-              <button
+-                type="button"
+-                disabled={page === 0}
+-                onClick={() => { setLoading(true); setPage((value) => Math.max(0, value - 1)); }}
+-              >
+-                صفحه قبل
+-              </button>
+-              <span>صفحه { (page + 1).toLocaleString("fa-IR") } از { pageCount.toLocaleString("fa-IR") }</span>
+-              <button
+-                type="button"
+-                disabled={page + 1 >= pageCount}
+-                onClick={() => { setLoading(true); setPage((value) => Math.min(pageCount - 1, value + 1)); }}
+-              >
+-                صفحه بعد
+-              </button>
++              {page > 1 ? <Link rel="prev" href={mentorDirectoryHref(queryFilters, page - 1)}>صفحه قبل</Link> : null}
++              <span>صفحه {page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
++              {page < pageCount ? <Link rel="next" href={mentorDirectoryHref(queryFilters, page + 1)}>صفحه بعد</Link> : null}
+             </nav>
+-          )}
++          ) : null}
+         </>
+       )}
+     </div>
+diff --git a/frontend/components/tutor-directory.tsx b/frontend/components/tutor-directory.tsx
+index 09956cc..acb6447 100644
+--- a/frontend/components/tutor-directory.tsx
++++ b/frontend/components/tutor-directory.tsx
+@@ -1,8 +1,8 @@
+ "use client";
+ 
+ import Link from "next/link";
+-import { useEffect, useMemo, useRef, useState } from "react";
+-import { ApiError, fetchPublicPeople, type OlympiadField, type PublicPerson } from "../lib/api";
++import { useState } from "react";
++import type { OlympiadField, PublicPerson } from "../lib/api";
+ 
+ type FieldFilter = "all" | OlympiadField;
+ const filters: Array<{ value: FieldFilter; label: string }> = [
+@@ -10,9 +10,6 @@ const filters: Array<{ value: FieldFilter; label: string }> = [
+   { value: "physics", label: "المپیاد فیزیک" },
+   { value: "computer", label: "المپیاد کامپیوتر" },
+ ];
+-function normalize(value: string) {
+-  return value.toLocaleLowerCase("fa").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\u200c/g, " ");
+-}
+ function TutorCard({ tutor }: { tutor: PublicPerson }) {
+   const [imageFailed, setImageFailed] = useState(false);
+   const name = (tutor.first_name + " " + tutor.last_name).trim();
+@@ -34,66 +31,61 @@ function TutorCard({ tutor }: { tutor: PublicPerson }) {
+     </article>
+   );
+ }
+-export function TutorDirectory({ initialTutors = null }: { initialTutors?: PublicPerson[] | null } = {}) {
+-  const skipInitialFetch = useRef(initialTutors !== null);
+-  const [tutors, setTutors] = useState<PublicPerson[]>(initialTutors ?? []);
+-  const [filter, setFilter] = useState<FieldFilter>("all");
+-  const [query, setQuery] = useState("");
+-  const [loading, setLoading] = useState(initialTutors === null);
+-  const [failed, setFailed] = useState(false);
+-  const [errorMessage, setErrorMessage] = useState("");
+-  const [retry, setRetry] = useState(0);
+-  useEffect(() => {
+-    if (skipInitialFetch.current) {
+-      skipInitialFetch.current = false;
+-      return;
+-    }
+-    let active = true;
+-    setLoading(true);
+-    setFailed(false);
+-    fetchPublicPeople("tutors").then((result) => { if (active) setTutors(result); })
+-      .catch((error: unknown) => {
+-        if (!active) return;
+-        setFailed(true);
+-        setErrorMessage(error instanceof ApiError ? error.message : "ارتباط با فهرست مدرسان برقرار نشد. دوباره تلاش کن.");
+-      })
+-      .finally(() => { if (active) setLoading(false); });
+-    return () => { active = false; };
+-  }, [retry]);
+-  const counts = useMemo(() => ({
+-    all: tutors.length,
+-    physics: tutors.filter((item) => item.field === "physics").length,
+-    computer: tutors.filter((item) => item.field === "computer").length,
+-  }), [tutors]);
+-  const visibleTutors = useMemo(() => {
+-    const term = normalize(query.trim());
+-    return tutors.filter((tutor) => {
+-      if (filter !== "all" && tutor.field !== filter) return false;
+-      if (!term) return true;
+-      const searchable = normalize([
+-        tutor.first_name, tutor.last_name, tutor.bio || "", tutor.specialties || "",
+-        tutor.experience || "", tutor.education || "", tutor.medals || "",
+-        tutor.teaching_method || "", tutor.teaching_topics || "",
+-      ].join(" "));
+-      return searchable.includes(term);
+-    });
+-  }, [tutors, filter, query]);
++type TutorPageResult = { items: PublicPerson[]; total: number; page: number; pages: number };
++type TutorDirectoryFilters = { q: string; field: "all" | OlympiadField; page: number };
++
++function tutorDirectoryHref(filters: TutorDirectoryFilters, page: number): string {
++  const params = new URLSearchParams();
++  if (filters.q) params.set("q", filters.q);
++  if (filters.field !== "all") params.set("field", filters.field);
++  if (page > 1) params.set("page", String(page));
++  const query = params.toString();
++  return "/tutoring" + (query ? "?" + query : "");
++}
++
++export function TutorDirectory({ initialResult, queryFilters }: {
++  initialResult: TutorPageResult | null;
++  queryFilters: TutorDirectoryFilters;
++}) {
++  const tutors = initialResult?.items ?? [];
++  const pageCount = Math.max(1, initialResult?.pages ?? 0);
++  const hasFilters = Boolean(queryFilters.q || queryFilters.field !== "all");
+   return (
+     <div className="tutors-directory">
+       <div className="tutors-directory-controls">
+         <div className="tutors-directory-filters" role="group" aria-label="فیلتر رشته مدرسان">
+-          {filters.map((item) => <button type="button" key={item.value} onClick={() => setFilter(item.value)} className={filter === item.value ? "tutors-filter is-active" : "tutors-filter"} aria-pressed={filter === item.value}><span>{item.label}</span><b>{counts[item.value].toLocaleString("fa-IR")}</b></button>)}
++          {filters.map((item) => <Link
++            key={item.value}
++            href={tutorDirectoryHref({ ...queryFilters, field: item.value }, 1)}
++            className={queryFilters.field === item.value ? "tutors-filter is-active" : "tutors-filter"}
++            aria-current={queryFilters.field === item.value ? "page" : undefined}
++          ><span>{item.label}</span></Link>)}
+         </div>
+-        <label className="tutors-search"><span aria-hidden="true">⌕</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جست‌وجوی نام، مبحث یا تخصص..." aria-label="جست‌وجوی مدرسان" />{query && <button type="button" onClick={() => setQuery("")} aria-label="پاک کردن جست‌وجو">×</button>}</label>
++        <form method="get" action="/tutoring" className="tutors-directory-search-form">
++          {queryFilters.field !== "all" ? <input type="hidden" name="field" value={queryFilters.field} /> : null}
++          <label className="tutors-search"><span aria-hidden="true">⌕</span><input type="search" name="q" maxLength={100} defaultValue={queryFilters.q} placeholder="جست‌وجوی نام، مبحث یا تخصص..." aria-label="جست‌وجوی مدرسان" /></label>
++          <button type="submit" className="tutors-directory-search-submit">جست‌وجو</button>
++          {hasFilters ? <Link href="/tutoring" className="tutors-directory-reset">حذف فیلترها</Link> : null}
++        </form>
++      </div>
++      <div className="tutors-directory-meta" aria-live="polite">
++        {initialResult ? `${initialResult.total.toLocaleString("fa-IR")} مدرس` : "فهرست مدرسان در دسترس نیست"}
++        {queryFilters.field !== "all" ? <span>رشته: {queryFilters.field === "physics" ? "فیزیک" : "کامپیوتر"}</span> : null}
+       </div>
+-      <div className="tutors-directory-meta" aria-live="polite">{loading ? "در حال دریافت فهرست مدرسان..." : failed ? "فهرست مدرسان دریافت نشد" : String(visibleTutors.length.toLocaleString("fa-IR")) + " مدرس"}{!loading && !failed && filter !== "all" && <span>رشته: {filter === "physics" ? "فیزیک" : "کامپیوتر"}</span>}</div>
+-      {loading ? (
+-        <div className="tutors-directory-grid" aria-label="در حال بارگذاری مدرسان">{[1, 2, 3].map((item) => <div className="tutors-card-skeleton" key={item}><i /><b /><span /><span /></div>)}</div>
+-      ) : failed ? (
+-        <div className="tutors-directory-state" role="alert"><span className="tutors-state-icon">!</span><h3>دریافت فهرست مدرسان ممکن نشد.</h3><p>{errorMessage}</p><button type="button" onClick={() => { setLoading(true); setFailed(false); setRetry((value) => value + 1); }}>تلاش دوباره</button></div>
+-      ) : visibleTutors.length === 0 ? (
+-        <div className="tutors-directory-state"><span className="tutors-state-icon">⌕</span><h3>{tutors.length === 0 ? "پروفایل عمومی مدرسان هنوز منتشر نشده است." : "مدرسی با این مشخصات پیدا نشد."}</h3><p>{tutors.length === 0 ? "پس از ثبت و انتشار پروفایل مدرسان در پنل مدیریت، اطلاعات آن‌ها در همین بخش نمایش داده می‌شود." : "فیلتر دیگری را امتحان کن یا عبارت جست‌وجو را تغییر بده."}</p>{(query || filter !== "all") && <button type="button" onClick={() => { setQuery(""); setFilter("all"); }}>حذف فیلترها</button>}</div>
+-      ) : <div className="tutors-directory-grid">{visibleTutors.map((tutor) => <TutorCard key={tutor.id} tutor={tutor} />)}</div>}
++      {!initialResult ? (
++        <div className="tutors-directory-state" role="alert"><span className="tutors-state-icon">!</span><h3>دریافت فهرست مدرسان ممکن نشد.</h3><p>سرویس اطلاعات مدرسان در دسترس نیست. کمی بعد دوباره تلاش کن.</p></div>
++      ) : tutors.length === 0 ? (
++        <div className="tutors-directory-state"><span className="tutors-state-icon">⌕</span><h3>{initialResult.total === 0 && !hasFilters ? "پروفایل عمومی مدرسان هنوز منتشر نشده است." : "مدرسی با این مشخصات پیدا نشد."}</h3><p>{initialResult.total === 0 && !hasFilters ? "پس از ثبت و انتشار پروفایل مدرسان در پنل مدیریت، اطلاعات آن‌ها در همین بخش نمایش داده می‌شود." : "فیلتر دیگری را امتحان کن یا عبارت جست‌وجو را تغییر بده."}</p>{hasFilters ? <Link href="/tutoring">نمایش همه مدرسان</Link> : null}</div>
++      ) : (
++        <>
++          <div className="tutors-directory-grid">{tutors.map((tutor) => <TutorCard key={tutor.id} tutor={tutor} />)}</div>
++          {pageCount > 1 ? <nav className="tutors-directory-pagination" aria-label="صفحه‌بندی مدرسان">
++            {queryFilters.page > 1 ? <Link rel="prev" href={tutorDirectoryHref(queryFilters, queryFilters.page - 1)}>صفحه قبل</Link> : null}
++            <span>صفحه {queryFilters.page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
++            {queryFilters.page < pageCount ? <Link rel="next" href={tutorDirectoryHref(queryFilters, queryFilters.page + 1)}>صفحه بعد</Link> : null}
++          </nav> : null}
++        </>
++      )}
+     </div>
+   );
+ }
+diff --git a/frontend/lib/api.ts b/frontend/lib/api.ts
+index 7e7632b..8fb038e 100644
+--- a/frontend/lib/api.ts
++++ b/frontend/lib/api.ts
+@@ -41,6 +41,9 @@ export interface MentorSearchResult {
+   facets: Record<"all" | MentorTrack, number>;
+   offset: number;
+   limit: number;
++  page?: number;
++  page_size?: number;
++  pages?: number;
+ }
+ export interface PublicApplicationPayload {
+   first_name: string;
+diff --git a/frontend/lib/public-seo.test.ts b/frontend/lib/public-seo.test.ts
+index 833f736..03cd8ad 100644
+--- a/frontend/lib/public-seo.test.ts
++++ b/frontend/lib/public-seo.test.ts
+@@ -194,4 +194,34 @@ test("resource list query policy only applies to listing routes and bounds textu
+ test("Persian search normalization unifies Arabic letters, diacritics and half-spaces", () => {
+   assert.equal(normalizePublicSearchText("  فِيزيك‌  "), "فیزیک");
+   assert.equal(normalizePublicSearchText("نیم\u200cفاصله"), "نیم فاصله");
++  assert.equal(normalizePublicSearchText("  ＣＨＥＫＡＤ   Physics "), "chekad physics");
 +});
-diff --git a/frontend/lib/taxonomy.ts b/frontend/lib/taxonomy.ts
-new file mode 100644
-index 0000000..333fb1c
---- /dev/null
-+++ b/frontend/lib/taxonomy.ts
-@@ -0,0 +1,71 @@
-+export type ResourceTrack = "olympiad" | "konkur";
-+export type ResourceField = "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences";
 +
-+export type LearningBreadcrumb = { label: string; href?: string };
++test("exam list URLs retain only supported, normalized filters and pagination", () => {
++  const url = new URL("https://chekad.test-domain.org/exams?sort=popular&page_size=100&q=%20%D9%81%D9%90%D9%8A%D8%B2%D9%8A%DA%A9%E2%80%8C&track=olympiad&field=physics&status=registering&page=02");
++  assert.equal(normalizePublicListQuery(url), true);
++  assert.equal(url.search, "?q=%D9%81%DB%8C%D8%B2%DB%8C%DA%A9&track=olympiad&field=physics&status=registering&page=2");
++  assert.equal(indexingHeader(url), "noindex, follow");
++});
 +
-+export const LEARNING_PATHS: Record<ResourceTrack, {
-+  title: string;
-+  fields: readonly { value: ResourceField; title: string }[];
-+}> = {
-+  olympiad: {
-+    title: "المپیاد",
-+    fields: [
-+      { value: "physics", title: "المپیاد فیزیک" },
-+      { value: "computer", title: "المپیاد کامپیوتر" },
-+    ],
-+  },
-+  konkur: {
-+    title: "کنکور",
-+    fields: [
-+      { value: "humanities", title: "کنکور علوم انسانی" },
-+      { value: "mathematics", title: "کنکور ریاضی" },
-+      { value: "experimental_sciences", title: "کنکور علوم تجربی" },
-+    ],
-+  },
++test("mentor and tutor list URLs use bounded route-specific filter contracts", () => {
++  const mentor = new URL("https://chekad.test-domain.org/mentorship?mentor_track=physics_olympiad&q=%20%D8%B9%D9%84%D9%8A%E2%80%8C%D8%B1%D8%B6%D8%A7%20&extra=1&page=2");
++  assert.equal(normalizePublicListQuery(mentor), true);
++  assert.equal(mentor.search, "?q=%D8%B9%D9%84%DB%8C+%D8%B1%D8%B6%D8%A7&mentor_track=physics_olympiad&page=2");
++  assert.equal(indexingHeader(mentor), "noindex, follow");
++
++  const tutor = new URL("https://chekad.test-domain.org/tutoring?field=humanities&q=physics&page=1&unknown=1");
++  assert.equal(normalizePublicListQuery(tutor), true);
++  assert.equal(tutor.search, "?q=physics");
++  assert.equal(indexingHeader(tutor), "noindex, follow");
++});
++
++test("resource route contracts reject unsupported filters on past-exam and taxonomy landing lists", () => {
++  const archive = new URL("https://chekad.test-domain.org/resources/olympiad/physics/past-exams?resource_kind=book&year=1404&page=1&sort=latest");
++  assert.equal(normalizePublicListQuery(archive), true);
++  assert.equal(archive.search, "?year=1404");
++
++  const landing = new URL("https://chekad.test-domain.org/resources/olympiad/physics?unknown=1&page=2");
++  assert.equal(normalizePublicListQuery(landing), true);
++  assert.equal(landing.search, "");
+ });
+diff --git a/frontend/lib/public-seo.ts b/frontend/lib/public-seo.ts
+index f69791c..00364da 100644
+--- a/frontend/lib/public-seo.ts
++++ b/frontend/lib/public-seo.ts
+@@ -83,7 +83,7 @@ type PublicListQueryKey =
+   | "q" | "category" | "track" | "field" | "status" | "resource_kind"
+   | "subject_id" | "topic_id" | "topic" | "difficulty" | "question_type"
+   | "year" | "stage" | "level" | "audience" | "round" | "language"
+-  | "author" | "publisher" | "exam_organization" | "page";
++  | "author" | "publisher" | "exam_organization" | "mentor_track" | "page";
+ 
+ const TRACK_FIELDS: Record<string, ReadonlySet<string>> = {
+   olympiad: new Set(["physics", "computer"]),
+@@ -99,8 +99,11 @@ const LIST_QUERY_POLICIES: Record<string, readonly PublicListQueryKey[]> = {
+   "/questions": ["q", "track", "field", "subject_id", "topic_id", "topic", "difficulty", "question_type", "page"],
+   "/question-sets": ["q", "track", "field", "subject_id", "topic_id", "difficulty", "page"],
+   "/resources": ["q", "resource_kind", "page"],
++  "/mentorship": ["q", "mentor_track", "page"],
++  "/tutoring": ["q", "field", "page"],
+ };
+-const RESOURCE_LIST_PATH = /^\/resources\/(?:olympiad\/(?:physics|computer)|konkur\/(?:humanities|mathematics|experimental_sciences))(?:\/past-exams|\/categories\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
++const RESOURCE_FILTER_LIST_PATH = /^\/resources\/(?:olympiad\/(?:physics|computer)|konkur\/(?:humanities|mathematics|experimental_sciences))(?:\/past-exams|\/categories\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)$/;
++const RESOURCE_UNFILTERED_LIST_PATH = /^\/resources\/(?:olympiad|konkur)(?:\/(?:physics|computer|humanities|mathematics|experimental_sciences))?$/;
+ 
+ export function normalizePublicSearchText(value: string): string {
+   return value.normalize("NFKC")
+@@ -123,16 +126,21 @@ function normalizeListQueryValue(key: PublicListQueryKey, raw: string, pathname:
+   if (key === "page") {
+     if (!/^[0-9]{1,5}$/.test(value)) return null;
+     const page = Number(value);
+-    const maximum = pathname === "/blog" ? 8334 : 10000;
++    const maximum = ["/blog", "/exams", "/mentorship", "/tutoring"].includes(pathname) ? 8334 : 5001;
+     return Number.isSafeInteger(page) && page >= 1 && page <= maximum && page > 1 ? String(page) : null;
+   }
+   if (key === "q") {
+     const normalized = normalizePublicSearchText(value);
+-    return normalized ? normalized.slice(0, pathname === "/blog" ? 100 : 120) : null;
++    const maximum = ["/blog", "/mentorship", "/tutoring"].includes(pathname) ? 100 : 120;
++    return normalized ? normalized.slice(0, maximum) : null;
++  }
++  if (key === "mentor_track") {
++    return new Set(["entrance_exam", "physics_olympiad", "computer_olympiad"]).has(value) ? value : null;
+   }
+   if (key === "track") return value === "olympiad" || value === "konkur" ? value : null;
+   if (key === "field") {
+     const fields = new Set(["physics", "computer", "humanities", "mathematics", "experimental_sciences"]);
++    if (pathname === "/tutoring") return new Set(["physics", "computer"]).has(value) ? value : null;
+     return fields.has(value) ? value : null;
+   }
+   if (key === "status") return new Set(["registering", "published", "upcoming", "closed", "completed"]).has(value) ? value : null;
+@@ -163,10 +171,13 @@ function normalizeListQueryValue(key: PublicListQueryKey, raw: string, pathname:
+  * internal Next.js RSC state remains untouched. A changed URL is redirected by proxy.
+  */
+ export function normalizePublicListQuery(url: URL): boolean {
++  const resourceKeys = url.pathname.endsWith("/past-exams")
++    ? ["q", "year", "stage", "topic_id", "level", "audience", "round", "language", "author", "publisher", "exam_organization", "page"] as const
++    : ["q", "resource_kind", "year", "stage", "topic_id", "level", "audience", "round", "language", "author", "publisher", "exam_organization", "page"] as const;
+   const keys = LIST_QUERY_POLICIES[url.pathname]
+-    ?? (RESOURCE_LIST_PATH.test(url.pathname)
+-      ? ["q", "resource_kind", "year", "stage", "topic_id", "level", "audience", "round", "language", "author", "publisher", "exam_organization", "page"] as const
+-      : null);
++    ?? (RESOURCE_FILTER_LIST_PATH.test(url.pathname)
++      ? resourceKeys
++      : RESOURCE_UNFILTERED_LIST_PATH.test(url.pathname) ? [] as const : null);
+   if (!keys) return false;
+ 
+   const normalized = new URLSearchParams();
+diff --git a/frontend/lib/question-bank.test.ts b/frontend/lib/question-bank.test.ts
+index 4065498..24c3802 100644
+--- a/frontend/lib/question-bank.test.ts
++++ b/frontend/lib/question-bank.test.ts
+@@ -27,3 +27,9 @@ test("public question pagination links omit defaults and internal page size", ()
+   assert.equal(secondPage.includes("page_size"), false);
+   assert.equal(hasQuestionFilters(filters), true);
+ });
++
++test("question search uses the shared Persian/Arabic Unicode normalization policy", () => {
++  const parsed = parseQuestionFilters({ q: "  فِيزيك‌  " });
++  assert.equal(parsed.q, "فیزیک");
++  assert.equal(parseQuestionFilters({ page: "5002" }).page, 1);
++});
+diff --git a/frontend/lib/question-bank.ts b/frontend/lib/question-bank.ts
+index fbb6581..8c3ff14 100644
+--- a/frontend/lib/question-bank.ts
++++ b/frontend/lib/question-bank.ts
+@@ -1,5 +1,6 @@
+ import type { MediaAssetMetadataMap } from "./media";
+-import { normalizeTaxonomyLabel } from "./taxonomy";
++import { normalizeTaxonomyLabel } from "./taxonomy.ts";
++import { normalizePublicSearchText } from "./public-seo.ts";
+ export type QuestionSearchParams = Record<string, string | string[] | undefined>;
+ 
+ export type QuestionFilters = {
+@@ -140,8 +141,8 @@ export function parseQuestionFilters(params: QuestionSearchParams): QuestionFilt
+     topic: first(params.topic).trim().slice(0, 160),
+     difficulty,
+     question_type,
+-    q: normalizeTaxonomyLabel(first(params.q)).slice(0, 120),
+-    page: positiveInteger(first(params.page), 1),
++    q: normalizePublicSearchText(first(params.q)).slice(0, 120),
++    page: positiveInteger(first(params.page), 1, 5001),
+   };
+ }
+ 
+@@ -229,10 +230,8 @@ export async function getPublicQuestionSets(
+   filters: QuestionFilters,
+ ): Promise<PaginatedResult<PublicQuestionSet>> {
+   const params = new URLSearchParams();
+-  if (filters.track && filters.field) {
+-    params.set("track", filters.track);
+-    params.set("field", filters.field);
+-  }
++  if (filters.track) params.set("track", filters.track);
++  if (filters.field) params.set("field", filters.field);
+   if (filters.subject_id) params.set("subject_id", filters.subject_id);
+   if (filters.topic_id) params.set("topic_id", filters.topic_id);
+   if (filters.difficulty) params.set("difficulty", filters.difficulty);
+diff --git a/frontend/lib/server-people.ts b/frontend/lib/server-people.ts
+index 2dc4634..12d4ce0 100644
+--- a/frontend/lib/server-people.ts
++++ b/frontend/lib/server-people.ts
+@@ -146,11 +146,37 @@ function nonNegativeInteger(value: unknown): number | null {
+   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+ }
+ 
+-/** Fetch the first page of public mentors for server-rendered HTML. */
+-export async function fetchPublicMentorSearch(): Promise<MentorSearchResult | null> {
+-  const payload = await readPeopleService("/mentors/search?offset=0&limit=12").catch(() => null);
+-  if (!isObject(payload) || !Array.isArray(payload.items) || !isObject(payload.facets)) return null;
++export type PublicPeoplePage = {
++  items: PublicPerson[];
++  total: number;
++  page: number;
++  page_size: number;
++  pages: number;
 +};
 +
-+export function learningFieldTitle(track: string, field: string): string {
-+  if (track !== "olympiad" && track !== "konkur") return field;
-+  return LEARNING_PATHS[track].fields.find((item) => item.value === field)?.title || field;
++const PUBLIC_PEOPLE_PAGE_SIZE = 12;
++const MAX_PUBLIC_PEOPLE_PAGE = Math.floor(100_000 / PUBLIC_PEOPLE_PAGE_SIZE) + 1;
++
++function safePage(value: number | undefined): number {
++  return Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= MAX_PUBLIC_PEOPLE_PAGE
++    ? value as number
++    : 1;
 +}
 +
-+export function learningTrackTitle(track: string): string {
-+  return track === "olympiad" ? "المپیاد" : track === "konkur" ? "کنکور" : track;
-+}
-+
-+export function learningPathBreadcrumbs(track: ResourceTrack, field: ResourceField): LearningBreadcrumb[] {
-+  return [
-+    { href: "/", label: "خانه" },
-+    { href: "/resources", label: "مرکز منابع" },
-+    { href: `/resources/${track}`, label: learningTrackTitle(track) },
-+    { label: learningFieldTitle(track, field) },
-+  ];
-+}
-+
-+export function learningPathLinks(track: ResourceTrack, field: ResourceField) {
-+  return [
-+    {
-+      href: `/resources/${track}/${field}`,
-+      label: `منابع ${learningFieldTitle(track, field)}`,
-+    },
-+    {
-+      href: `/questions?track=${encodeURIComponent(track)}&field=${encodeURIComponent(field)}`,
-+      label: `سؤال‌های ${learningFieldTitle(track, field)}`,
-+    },
-+  ] as const;
-+}
-+
-+export function normalizeTaxonomyLabel(value: string): string {
-+  return value.normalize("NFKC")
-+    .replace(/[يى]/g, "ی")
-+    .replace(/[ك]/g, "ک")
-+    .replace(/[ۀة]/g, "ه")
-+    .replace(/[ؤ]/g, "و")
-+    .replace(/[إأ]/g, "ا")
-+    .replace(/[\u0640]/g, "")
-+    .replace(/[\u200c\u200d]/g, " ")
-+    .replace(/\p{M}/gu, "")
-+    .replace(/[\t\r\n\f\v ]+/g, " ")
-+    .trim()
-+    .toLocaleLowerCase("fa");
-+}
-diff --git a/frontend/package.json b/frontend/package.json
-index c7aead1..a3526b9 100644
---- a/frontend/package.json
-+++ b/frontend/package.json
-@@ -14,7 +14,9 @@
-     "test:routes": "node --experimental-strip-types --test lib/routes.test.ts",
-     "test:public-seo": "node --experimental-strip-types --test lib/public-seo.test.ts",
-     "test:media": "node scripts/media-component-contract.mjs",
--    "test:seo-http": "node scripts/seo-http-smoke.mjs"
-+    "test:seo-http": "node scripts/seo-http-smoke.mjs",
-+    "test:taxonomy": "node --experimental-strip-types --test lib/taxonomy.test.ts",
-+    "test:internal-links": "node scripts/internal-links-contract.mjs"
-   },
-   "dependencies": {
-     "next": "16.4.6",
-diff --git a/frontend/scripts/internal-links-contract.mjs b/frontend/scripts/internal-links-contract.mjs
-new file mode 100644
-index 0000000..e5d5e74
---- /dev/null
-+++ b/frontend/scripts/internal-links-contract.mjs
-@@ -0,0 +1,97 @@
-+import assert from "node:assert/strict";
-+import { readFile, readdir } from "node:fs/promises";
-+import path from "node:path";
-+
-+const source = async (path) => readFile(new URL(path, import.meta.url), "utf8");
-+const [header, footer, resources, resourceTrack, resourceField, resourceCategory, article, exam, question, questionList, questionSets, resourceDetail, routeRegistry] = await Promise.all([
-+  source("../components/site-header.tsx"),
-+  source("../components/site-footer.tsx"),
-+  source("../app/resources/page.tsx"),
-+  source("../app/resources/[track]/page.tsx"),
-+  source("../app/resources/[track]/[field]/page.tsx"),
-+  source("../app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx"),
-+  source("../app/blog/[slug]/page.tsx"),
-+  source("../app/exams/[slug]/page.tsx"),
-+  source("../app/questions/[slug]/page.tsx"),
-+  source("../app/questions/page.tsx"),
-+  source("../app/question-sets/page.tsx"),
-+  source("../app/resources/[track]/[field]/items/[slug]/page.tsx"),
-+  source("../lib/routes.ts"),
-+]);
-+
-+assert.match(header, /href="\/resources"/, "Main navigation must expose the resource center");
-+assert.match(header, /href="\/questions"/, "Main navigation must expose the question bank");
-+assert.match(resources, /href="\/resources\/olympiad"/);
-+assert.match(resources, /href="\/resources\/konkur"/);
-+for (const path of [
-+  "/resources/olympiad/physics",
-+  "/resources/olympiad/computer",
-+  "/resources/konkur/humanities",
-+  "/resources/konkur/mathematics",
-+  "/resources/konkur/experimental_sciences",
-+]) {
-+  assert.ok(footer.includes(path), `Footer must expose ${path}`);
-+}
-+assert.ok(footer.includes('{ href: "/questions"'), "Footer must link to the question bank");
-+assert.ok(footer.includes('{ href: "/question-sets"'), "Footer must link to question sets");
-+for (const [name, content] of Object.entries({
-+  resourceTrack, resourceField, resourceCategory, article, exam, question, questionList, questionSets, resourceDetail,
-+})) {
-+  assert.match(content, /PageBreadcrumbs/, `${name} must render visible and structured breadcrumbs`);
-+}
-+for (const [name, content] of Object.entries({ article, exam, question, resourceDetail, resourceField, resourceCategory })) {
-+  assert.match(content, /LearningPathLinks/, `${name} must link to the matching learning path`);
-+}
-+assert.match(exam, /مطالب مرتبط با این مسیر/, "Exam details should expose real related editorial content when available");
-+
-+
-+const routePatterns = [...routeRegistry.matchAll(/\{ path: "([^"]+)", access: "(?:public|student|mentor|teacher|admin)"/g)]
-+  .map((match) => match[1]);
-+
-+function matchesRoute(pathname, pattern) {
-+  const actual = pathname.split("/").filter(Boolean);
-+  const expected = pattern.split("/").filter(Boolean);
-+  for (let index = 0; index < expected.length; index += 1) {
-+    const segment = expected[index];
-+    if (segment.startsWith("[...")) return actual.length > index;
-+    if (index >= actual.length) return false;
-+    if (segment.startsWith("[") && segment.endsWith("]")) continue;
-+    if (segment !== actual[index]) return false;
+ 
++/** Fetch a bounded, server-rendered mentor result page from the public API. */
++export async function fetchPublicMentorSearch(filters: {
++  q?: string;
++  mentorTrack?: MentorTrack;
++  page?: number;
++} = {}): Promise<(MentorSearchResult & { pages: number }) | null> {
++  const page = safePage(filters.page);
++  const offset = (page - 1) * PUBLIC_PEOPLE_PAGE_SIZE;
++  const params = new URLSearchParams({ offset: String(offset), limit: String(PUBLIC_PEOPLE_PAGE_SIZE) });
++  if (filters.q?.trim()) params.set("q", filters.q.trim().slice(0, 100));
++  if (filters.mentorTrack) params.set("mentor_tracks", filters.mentorTrack);
++  const payload = await readPeopleService("/mentors/search?" + params.toString()).catch(() => null);
++  if (!isObject(payload) || !Array.isArray(payload.items) || !isObject(payload.facets)) return null;
+   const items = payload.items
+     .map((item) => toPublicPerson(item, "mentors"))
+     .filter((item): item is PublicPerson => item !== null);
+@@ -159,30 +185,47 @@ export async function fetchPublicMentorSearch(): Promise<MentorSearchResult | nu
+   const physics = nonNegativeInteger(payload.facets.physics_olympiad);
+   const computer = nonNegativeInteger(payload.facets.computer_olympiad);
+   const total = nonNegativeInteger(payload.total);
+-  if (all === null || entranceExam === null || physics === null || computer === null || total === null) return null;
++  const pages = nonNegativeInteger(payload.pages);
++  if (all === null || entranceExam === null || physics === null || computer === null || total === null || pages === null) return null;
+ 
+   return {
+     items: await attachPeopleMediaAssets(items, "mentors"),
+     total,
+-    facets: {
+-      all,
+-      entrance_exam: entranceExam,
+-      physics_olympiad: physics,
+-      computer_olympiad: computer,
+-    },
+-    offset: 0,
+-    limit: 12,
++    facets: { all, entrance_exam: entranceExam, physics_olympiad: physics, computer_olympiad: computer },
++    offset,
++    limit: PUBLIC_PEOPLE_PAGE_SIZE,
++    page,
++    page_size: PUBLIC_PEOPLE_PAGE_SIZE,
++    pages,
+   };
+ }
+ 
+-/** Fetch all currently public tutors for server-rendered HTML. */
+-export async function fetchPublicTutors(): Promise<PublicPerson[] | null> {
+-  const payload = await readPeopleService("/tutors").catch(() => null);
+-  if (!Array.isArray(payload)) return null;
+-  const tutors = payload
++/** Fetch a bounded, server-rendered tutor result page from the public API. */
++export async function fetchPublicTutorSearch(filters: {
++  q?: string;
++  field?: OlympiadField;
++  page?: number;
++} = {}): Promise<PublicPeoplePage | null> {
++  const page = safePage(filters.page);
++  const offset = (page - 1) * PUBLIC_PEOPLE_PAGE_SIZE;
++  const params = new URLSearchParams({ offset: String(offset), limit: String(PUBLIC_PEOPLE_PAGE_SIZE) });
++  if (filters.q?.trim()) params.set("q", filters.q.trim().slice(0, 100));
++  if (filters.field) params.set("field", filters.field);
++  const payload = await readPeopleService("/tutors/search?" + params.toString()).catch(() => null);
++  if (!isObject(payload) || !Array.isArray(payload.items)) return null;
++  const items = payload.items
+     .map((item) => toPublicPerson(item, "tutors"))
+     .filter((item): item is PublicPerson => item !== null);
+-  return attachPeopleMediaAssets(tutors, "tutors");
++  const total = nonNegativeInteger(payload.total);
++  const pages = nonNegativeInteger(payload.pages);
++  if (total === null || pages === null) return null;
++  return {
++    items: await attachPeopleMediaAssets(items, "tutors"),
++    total,
++    page,
++    page_size: PUBLIC_PEOPLE_PAGE_SIZE,
++    pages,
++  };
+ }
+ 
+ /** Fetch one currently public mentor; private and inactive profiles resolve to null. */
+@@ -204,17 +247,24 @@ export async function fetchPublicTutorProfile(id: number): Promise<PublicPerson
+ /** No media lookups or operational fields are needed for discovery. */
+ export async function fetchPublicPeopleSitemapEntries(signal: AbortSignal) {
+   async function profiles(kind: PersonKind) {
+-    const rows = await readPeopleService("/" + kind, signal);
+-    if (!Array.isArray(rows)) throw new Error("Invalid profile collection");
+     const result = [];
+-    for (const row of rows) {
+-      // The public API already restricts status and visibility.
+-      if (isObject(row) && (row.is_public === false || (row.status && row.status !== "active"))) continue;
+-      const person = toPublicPerson(row, kind);
+-      if (!person) throw new Error("Invalid public profile");
+-      const url = (kind === "mentors" ? "/mentorship/" : "/tutoring/") + person.id;
+-      if (person.robots_index !== true || (person.canonical_path && person.canonical_path !== url)) continue;
+-      result.push({ url, last_modified: person.seo_updated_at });
++    const limit = 100;
++    for (let offset = 0; ; offset += limit) {
++      const path = kind === "mentors"
++        ? `/mentors/search?offset=${offset}&limit=${limit}`
++        : `/tutors/search?offset=${offset}&limit=${limit}`;
++      const payload = await readPeopleService(path, signal);
++      if (!isObject(payload) || !Array.isArray(payload.items)) throw new Error("Invalid profile collection");
++      const total = nonNegativeInteger(payload.total);
++      for (const row of payload.items) {
++        const person = toPublicPerson(row, kind);
++        if (!person) throw new Error("Invalid public profile");
++        const url = (kind === "mentors" ? "/mentorship/" : "/tutoring/") + person.id;
++        if (person.robots_index !== true || (person.canonical_path && person.canonical_path !== url)) continue;
++        result.push({ url, last_modified: person.seo_updated_at });
++      }
++      if (payload.items.length < limit || (total !== null && offset + payload.items.length >= total)) break;
++      if (offset >= 100_000) throw new Error("Public profile sitemap exceeded the pagination safety limit");
+     }
+     return result;
+   }
+diff --git a/frontend/proxy.ts b/frontend/proxy.ts
+index f732a22..c1b85f1 100644
+--- a/frontend/proxy.ts
++++ b/frontend/proxy.ts
+@@ -46,7 +46,7 @@ export async function proxy(request: NextRequest) {
+   }
+ 
+   const contentOrigin = process.env.CONTENT_INTERNAL_URL;
+-  if (!contentOrigin) return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl);
++  if (!contentOrigin) return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl, originalUrl);
+ 
+   const sourcePath = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+   try {
+@@ -70,7 +70,7 @@ export async function proxy(request: NextRequest) {
+     // A redirect lookup outage must not take down the public page.
+   }
+ 
+-  return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl);
++  return continueRequest(request, canonicalRequestUrl, mustNormalizeUrl, originalUrl);
+ }
+ 
+ export const config = {
+diff --git a/frontend/scripts/seo-http-smoke.mjs b/frontend/scripts/seo-http-smoke.mjs
+index c65cdf8..59d1a28 100644
+--- a/frontend/scripts/seo-http-smoke.mjs
++++ b/frontend/scripts/seo-http-smoke.mjs
+@@ -238,6 +238,21 @@ const peopleServer = createServer((request, response) => {
+       facets: { all: 1, entrance_exam: 0, physics_olympiad: 1, computer_olympiad: 0 },
+       offset: 0,
+       limit: 12,
++      page: 1,
++      page_size: 12,
++      pages: 1,
++    }));
++    return;
 +  }
-+  return actual.length === expected.length;
-+}
-+
-+async function collectSourceFiles(directory) {
-+  const entries = await readdir(directory, { withFileTypes: true });
-+  const files = [];
-+  for (const entry of entries) {
-+    const target = path.join(directory, entry.name);
-+    if (entry.isDirectory()) files.push(...await collectSourceFiles(target));
-+    else if (/\.(?:tsx|ts)$/.test(entry.name)) files.push(target);
-+  }
-+  return files;
-+}
-+
-+const sourceFiles = [
-+  ...await collectSourceFiles(new URL("../app", import.meta.url).pathname),
-+  ...await collectSourceFiles(new URL("../components", import.meta.url).pathname),
-+];
-+const brokenStaticLinks = [];
-+for (const file of sourceFiles) {
-+  const content = await readFile(file, "utf8");
-+  const matches = [
-+    ...content.matchAll(/\bhref\s*=\s*["'](\/[^"'{}]*)["']/g),
-+    ...content.matchAll(/\bhref\s*:\s*["'](\/[^"'{}]*)["']/g),
-+  ];
-+  for (const match of matches) {
-+    const raw = match[1];
-+    if (raw.startsWith("/api/")) continue;
-+    const pathname = raw.split(/[?#]/, 1)[0];
-+    if (!routePatterns.some((pattern) => matchesRoute(pathname, pattern))) {
-+      brokenStaticLinks.push(`${path.relative(new URL("../", import.meta.url).pathname, file)} -> ${raw}`);
-+    }
-+  }
-+}
-+assert.deepEqual(brokenStaticLinks, [], `Static internal links missing from the route registry: ${brokenStaticLinks.join("; ")}`);
-+
-+console.log("Internal discovery and learning-path link contracts passed.");
++  if (pathname === "/tutors/search") {
++    response.writeHead(200).end(JSON.stringify({
++      items: [publicTutorFixture],
++      total: 1,
++      offset: 0,
++      limit: 12,
++      page: 1,
++      page_size: 12,
++      pages: 1,
+     }));
+     return;
+   }
+@@ -935,7 +950,8 @@ try {
+     assert.match(result.headers.get("x-robots-tag") || "", /noindex, nofollow/, path);
+   }
+   for (const path of ["/exams?field=physics", "/blog?sort=date", "/questions?page=2",
+-    "/resources?q=term", "/question-sets/known-set?page=2", landing + "/categories/primary/nested?year=1403"]) {
++    "/resources?q=term", "/question-sets/known-set?page=2", landing + "/categories/primary/nested?year=1403",
++    "/mentorship?mentor_track=physics_olympiad&q=fixture", "/tutoring?field=physics&q=fixture"]) {
+     const result = await fetch(base + path, { redirect: "manual" });
+     assert.equal(result.headers.get("x-robots-tag"), "noindex, follow", path);
+     assertCanonical(await result.text(), path.split("?")[0]);
 diff --git a/services/content/app/main.py b/services/content/app/main.py
-index 51a673a..403fd2e 100644
+index 91918a0..134ac6e 100644
 --- a/services/content/app/main.py
 +++ b/services/content/app/main.py
-@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
+@@ -29,6 +29,11 @@ _SEARCH_CHARACTER_REPLACEMENTS = (
+     ("ي", "ی"), ("ى", "ی"), ("ك", "ک"), ("ۀ", "ه"), ("ة", "ه"),
+     ("ؤ", "و"), ("إ", "ا"), ("أ", "ا"), ("\u0640", ""),
+     ("\u200c", " "), ("\u200d", " "),
++    ("\u00a0", " "), ("\u2000", " "), ("\u2001", " "),
++    ("\u2002", " "), ("\u2003", " "), ("\u2004", " "),
++    ("\u2005", " "), ("\u2006", " "), ("\u2007", " "),
++    ("\u2008", " "), ("\u2009", " "), ("\u200a", " "),
++    ("\u202f", " "), ("\u205f", " "), ("\u3000", " "),
+ )
+ _SEARCH_MARKS = tuple(chr(codepoint) for codepoint in (*range(0x064B, 0x0660), 0x0670))
+ 
+@@ -64,6 +69,15 @@ def _apply_public_search(query, value: str | None, *columns):
+     ]))
+ 
+ 
++MAX_PUBLIC_PAGE_OFFSET = 100_000
++
++
++def validate_public_pagination(page: int, page_size: int) -> None:
++    """Bound deep offsets so public list endpoints cannot trigger unbounded scans."""
++    if (page - 1) * page_size > MAX_PUBLIC_PAGE_OFFSET:
++        raise HTTPException(422, "صفحه‌بندی خارج از محدوده مجاز است.")
++
++
+ def is_allowed_image_url(value: str | None) -> bool:
+     """Accept owned media or HTTPS images hosted by an explicitly configured exact hostname."""
+     if value is None or value == "":
+@@ -1617,7 +1631,7 @@ def public_articles(
+     track: str | None = None,
+     field: str | None = None,
+     archive: bool = False,
+-    offset: int = Query(default=0, ge=0, le=100000),
++    offset: int = Query(default=0, ge=0, le=MAX_PUBLIC_PAGE_OFFSET),
+     limit: int = Query(default=12, ge=1, le=50),
+     db: Session = Depends(get_db),
+ ):
+@@ -1664,6 +1678,9 @@ def public_articles(
+         "total": total,
+         "offset": offset,
+         "limit": limit,
++        "page": (offset // limit) + 1,
++        "page_size": limit,
++        "pages": (total + limit - 1) // limit,
+         "categories": categories,
+     }
+ 
+@@ -1737,6 +1754,7 @@ def public_exams(
+         return [public_exam_dict(row, db=db) for row in ordering.limit(20).all()]
+     current_page = page or 1
+     current_size = page_size or 20
++    validate_public_pagination(current_page, current_size)
+     total = query.count()
+     rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
+     return {
+@@ -3254,6 +3272,7 @@ def public_questions(
+         return [question_dict(row, db=db, public=True) for row in ordering.limit(20).all()]
+     current_page = page or 1
+     current_size = page_size or 20
++    validate_public_pagination(current_page, current_size)
+     total = query.count()
+     rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
+     return {
+@@ -3421,6 +3440,7 @@ def public_question_sets(
+         return [question_set_dict(row, db, public=True) for row in ordering.limit(20).all()]
+     current_page = page or 1
+     current_size = page_size or 20
++    validate_public_pagination(current_page, current_size)
+     total = query.count()
+     rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
+     return {
+@@ -3447,8 +3467,11 @@ def public_question_set(
+         raise HTTPException(404, "question set not found")
+     if page is None and page_size is None:
+         return question_set_dict(row, db, public=True, include_questions=True)
++    current_page = page or 1
++    current_size = page_size or 20
++    validate_public_pagination(current_page, current_size)
+     return question_set_dict(
+-        row, db, public=True, page=page or 1, page_size=page_size or 20,
++        row, db, public=True, page=current_page, page_size=current_size,
+         include_questions=True,
+     )
+ 
+@@ -4252,6 +4275,7 @@ def public_resources(
+             _normalized_search_expression(models.LearningResource.topic).ilike(pattern, escape="\\"),
+             models.LearningResource.id.in_(topic_matches),
+         ))
++    validate_public_pagination(page, page_size)
+     total = query.count()
+     rows = (
+         query.order_by(models.LearningResource.updated_at.desc(), models.LearningResource.id.desc())
+diff --git a/services/content/tests/test_public_library_api.py b/services/content/tests/test_public_library_api.py
+index 72ee7e6..f0d6865 100644
+--- a/services/content/tests/test_public_library_api.py
++++ b/services/content/tests/test_public_library_api.py
+@@ -1050,3 +1050,64 @@ def test_resource_sitemap_uses_real_scope_permissions_and_direct_membership():
+         data.update(status="draft", publication_permission_status="revoked")
+         assert c.put(route, json=data).status_code == 200
+         assert not paths()
++
++
++def test_public_question_pagination_is_bounded_stable_and_returns_empty_out_of_range():
++    app.dependency_overrides[require_admin] = admin
++    c = client()
++    common = {
++        "track": "olympiad",
++        "field": "physics",
++        "permission_status": "approved",
++        "permission_note": "test fixture permission",
++        "status": "published",
++        "robots_index": True,
++    }
++    created = []
++    for slug, title in (("phase14-first", "نیم‌فاصله در فیزیک"), ("phase14-second", "فِيزيك و حرکت")):
++        response = c.post("/admin/questions", json=question_payload(
++            **common, slug=slug, title=title, prompt="پرسش آزمایشی برای قرارداد صفحه‌بندی.",
++            source_reference=slug,
++        ))
++        assert response.status_code == 201, response.text
++        created.append(response.json())
++
++    first_page = c.get("/questions?page=1&page_size=1")
++    second_page = c.get("/questions?page=2&page_size=1")
++    assert first_page.status_code == 200
++    assert second_page.status_code == 200
++    assert first_page.json()["total"] == 2
++    assert second_page.json()["total"] == 2
++    assert first_page.json()["items"][0]["id"] > second_page.json()["items"][0]["id"]
++    assert first_page.json()["pages"] == 2
++
++    outside = c.get("/questions?page=3&page_size=1")
++    assert outside.status_code == 200
++    assert outside.json()["items"] == []
++    assert outside.json()["total"] == 2
++
++    assert c.get("/questions?page=5002&page_size=20").status_code == 422
++    assert c.get("/questions?page=1&page_size=101").status_code == 422
++
++
++def test_public_question_search_matches_arabic_persian_and_half_space_variants():
++    app.dependency_overrides[require_admin] = admin
++    c = client()
++    response = c.post("/admin/questions", json=question_payload(
++        slug="phase14-search-normalization",
++        title="نیم‌فاصله در فیزیک",
++        prompt="متن تست برای جست‌وجوی نرمال‌شده.",
++        source_reference="phase14-search-normalization",
++        permission_status="approved",
++        permission_note="test fixture permission",
++        status="published",
++        robots_index=True,
++    ))
++    assert response.status_code == 201, response.text
++    half_space = c.get("/questions", params={"q": "نيم فاصله", "page": 1, "page_size": 20})
++    arabic_letters = c.get("/questions", params={"q": "فِيزيك", "page": 1, "page_size": 20})
++    assert half_space.status_code == 200, half_space.text
++    assert arabic_letters.status_code == 200, arabic_letters.text
++    assert half_space.json()["total"] == 1
++    assert arabic_letters.json()["total"] == 1
++    assert half_space.json()["items"][0]["slug"] == "phase14-search-normalization"
+diff --git a/services/people/app/main.py b/services/people/app/main.py
+index e655808..6874584 100644
+--- a/services/people/app/main.py
++++ b/services/people/app/main.py
+@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
  from app.config import settings
  from app.db import engine, get_db
  from app import models
-+from app.taxonomy import has_duplicate_label, normalize_controlled_tags, normalize_taxonomy_display
++from app.search_normalization import normalize_search_text
  
- app = FastAPI(title=f"Chekad {settings.service_name}", version="0.3.0")
+ app = FastAPI(title=f"Chekad {settings.service_name}", version="0.4.0")
  
-@@ -266,11 +267,16 @@ class ArticleInput(SEOInput):
-     @field_validator("title", "category")
-     @classmethod
-     def validate_article_required_text(cls, value):
--        normalized = value.strip()
-+        normalized = normalize_taxonomy_display(value)
-         if not normalized:
-             raise ValueError("عنوان و دسته‌بندی مقاله نباید خالی باشند.")
-         return normalized
+@@ -21,6 +22,51 @@ MENTOR_TRACK_LABELS = {
+ }
  
-+    @field_validator("tags")
-+    @classmethod
-+    def normalize_article_tags(cls, value):
-+        return normalize_controlled_tags(value)
+ 
++MAX_PUBLIC_PAGE_OFFSET = 100_000
++_SEARCH_CHARACTER_REPLACEMENTS = (
++    ("ي", "ی"), ("ى", "ی"), ("ك", "ک"), ("ۀ", "ه"), ("ة", "ه"),
++    ("ؤ", "و"), ("إ", "ا"), ("أ", "ا"), ("ـ", ""),
++    ("‌", " "), ("‍", " "),
++    ("\u00a0", " "), ("\u2000", " "), ("\u2001", " "),
++    ("\u2002", " "), ("\u2003", " "), ("\u2004", " "),
++    ("\u2005", " "), ("\u2006", " "), ("\u2007", " "),
++    ("\u2008", " "), ("\u2009", " "), ("\u200a", " "),
++    ("\u202f", " "), ("\u205f", " "), ("\u3000", " "),
++)
++_SEARCH_MARKS = tuple(chr(codepoint) for codepoint in (*range(0x064B, 0x0660), 0x0670))
 +
-     @field_validator("author_name")
-     @classmethod
-     def normalize_article_author(cls, value):
-@@ -633,6 +639,14 @@ class QuestionSubjectInput(BaseModel):
-     status: Literal["active", "inactive"] = "active"
-     sort_order: int = Field(default=0, ge=0, le=100000)
- 
-+    @field_validator("title")
-+    @classmethod
-+    def normalize_subject_title(cls, value):
-+        normalized = normalize_taxonomy_display(value)
-+        if not normalized:
-+            raise ValueError("عنوان درس نباید خالی باشد.")
-+        return normalized
 +
-     @model_validator(mode="after")
-     def validate_subject_scope(self):
-         validate_resource_taxonomy(self.track, self.field)
-@@ -647,6 +661,14 @@ class QuestionTopicInput(BaseModel):
-     status: Literal["active", "inactive"] = "active"
-     sort_order: int = Field(default=0, ge=0, le=100000)
- 
-+    @field_validator("title")
-+    @classmethod
-+    def normalize_question_topic_title(cls, value):
-+        normalized = normalize_taxonomy_display(value)
-+        if not normalized:
-+            raise ValueError("عنوان مبحث نباید خالی باشد.")
-+        return normalized
++def _normalized_search_expression(column):
++    """Normalize stored profile text with the same Arabic/Persian rules as Content."""
++    expression = func.lower(column)
++    for source, target in _SEARCH_CHARACTER_REPLACEMENTS:
++        expression = func.replace(expression, source, target)
++    for mark in _SEARCH_MARKS:
++        expression = func.replace(expression, mark, "")
++    for whitespace in ("\t", "\r", "\n", "\f", "\v"):
++        expression = func.replace(expression, whitespace, " ")
++    for _ in range(3):
++        expression = func.replace(expression, "  ", " ")
++    return expression
 +
- 
- class ResourceCategoryInput(SEOInput):
-     parent_id: int | None = Field(default=None, ge=1)
-@@ -658,6 +680,14 @@ class ResourceCategoryInput(SEOInput):
-     status: Literal["active", "inactive"] = "active"
-     sort_order: int = Field(default=0, ge=0, le=100000)
- 
-+    @field_validator("title")
-+    @classmethod
-+    def normalize_category_title(cls, value):
-+        normalized = normalize_taxonomy_display(value)
-+        if not normalized:
-+            raise ValueError("عنوان دسته‌بندی نباید خالی باشد.")
-+        return normalized
 +
-     @model_validator(mode="after")
-     def validate_category_scope(self):
-         if self.field_scope is not None and self.track_scope is None:
-@@ -677,6 +707,14 @@ class ResourceTopicInput(BaseModel):
-     status: Literal["active", "inactive"] = "active"
-     sort_order: int = Field(default=0, ge=0, le=100000)
- 
-+    @field_validator("title")
-+    @classmethod
-+    def normalize_resource_topic_title(cls, value):
-+        normalized = normalize_taxonomy_display(value)
-+        if not normalized:
-+            raise ValueError("عنوان مبحث نباید خالی باشد.")
-+        return normalized
++def _apply_public_search(query, value: str | None, *columns):
++    normalized = normalize_search_text(value or "")
++    if not normalized:
++        return query
++    escaped = normalized.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
++    pattern = f"%{escaped}%"
++    return query.filter(or_(*[
++        _normalized_search_expression(column).ilike(pattern, escape="\\")
++        for column in columns if column is not None
++    ]))
 +
-     @model_validator(mode="after")
-     def validate_topic_scope(self):
-         if self.field_scope is not None and self.track_scope is None:
-@@ -2981,6 +3019,11 @@ def _validate_topic_parent(db: Session, subject_id: int, parent_topic_id: int |
- 
- @app.post("/admin/question-subjects", status_code=201)
- def create_question_subject(payload: QuestionSubjectInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
-+    _assert_unique_taxonomy_title(
-+        db, models.QuestionSubject, payload.title,
-+        {"track": payload.track, "field": payload.field},
-+        message="در این گروه آموزشی درسی با همین عنوان نرمال‌شده وجود دارد.",
++
++def validate_public_offset(offset: int) -> None:
++    if offset > MAX_PUBLIC_PAGE_OFFSET:
++        raise HTTPException(422, "صفحه‌بندی خارج از محدوده مجاز است.")
++
++
+ async def require_admin(request: Request) -> dict:
+     if request.method not in {"GET", "HEAD", "OPTIONS"}:
+         origin = request.headers.get("origin")
+@@ -362,47 +408,25 @@ def apply_mentor_filters(query, field: str | None, tracks: list[str], search: st
+     term = (search or "").strip()
+     if len(term) > 100:
+         raise HTTPException(422, "عبارت جست‌وجو نباید بیشتر از ۱۰۰ نویسه باشد.")
+-    if term:
+-        normalized_term = term.replace("ي", "ی").replace("ك", "ک")
+-        pattern = f"%{normalized_term}%"
+-
+-        def normalized_column(column):
+-            return func.replace(func.replace(column, "ي", "ی"), "ك", "ک").ilike(pattern)
+-
+-        query = query.filter(
+-            or_(
+-                normalized_column(models.Mentor.first_name),
+-                normalized_column(models.Mentor.last_name),
+-                normalized_column(models.Mentor.bio),
+-                normalized_column(models.Mentor.specialties),
+-                normalized_column(models.Mentor.experience),
+-                normalized_column(models.Mentor.achievements),
+-                normalized_column(models.Mentor.medals),
+-                normalized_column(models.Mentor.education),
+-            )
+-        )
+-    return query
+-
+-
+-def list_people(db, model, field):
+-    query = db.query(model).filter(model.is_public.is_(True), model.status == "active")
+-    if field:
+-        if field not in {"physics", "computer"}:
+-            raise HTTPException(422, "فیلتر رشته علمی معتبر نیست.")
+-        query = query.filter(model.field == field)
+-    return [person_dict(person) for person in query.order_by(model.id).all()]
++    return _apply_public_search(
++        query, term,
++        models.Mentor.first_name, models.Mentor.last_name, models.Mentor.bio,
++        models.Mentor.specialties, models.Mentor.experience, models.Mentor.achievements,
++        models.Mentor.medals, models.Mentor.education,
 +    )
-     row = models.QuestionSubject(**payload.model_dump())
-     db.add(row)
-     try:
-@@ -2997,6 +3040,12 @@ def update_question_subject(subject_id: int, payload: QuestionSubjectInput, db:
-     row = db.get(models.QuestionSubject, subject_id)
-     if row is None:
-         raise HTTPException(404, "درس پیدا نشد.")
-+    _assert_unique_taxonomy_title(
-+        db, models.QuestionSubject, payload.title,
-+        {"track": payload.track, "field": payload.field},
-+        current_id=subject_id,
-+        message="در این گروه آموزشی درسی با همین عنوان نرمال‌شده وجود دارد.",
-+    )
-     if (row.track, row.field) != (payload.track, payload.field) and (
-         db.query(models.SampleQuestion).filter_by(subject_id=subject_id).first()
-         or db.query(models.QuestionSet).filter_by(subject_id=subject_id).first()
-@@ -3035,6 +3084,11 @@ def create_question_topic(payload: QuestionTopicInput, db: Session = Depends(get
-     if db.get(models.QuestionSubject, payload.subject_id) is None:
-         raise HTTPException(422, "درس انتخاب‌شده وجود ندارد.")
-     _validate_topic_parent(db, payload.subject_id, payload.parent_topic_id)
-+    _assert_unique_taxonomy_title(
-+        db, models.QuestionTopic, payload.title,
-+        {"subject_id": payload.subject_id, "parent_topic_id": payload.parent_topic_id},
-+        message="در این شاخه از درس، مبحثی با همین عنوان نرمال‌شده وجود دارد.",
-+    )
-     row = models.QuestionTopic(**payload.model_dump())
-     db.add(row)
-     try:
-@@ -3057,6 +3111,12 @@ def update_question_topic(topic_id: int, payload: QuestionTopicInput, db: Sessio
-     if db.get(models.QuestionSubject, payload.subject_id) is None:
-         raise HTTPException(422, "درس انتخاب‌شده وجود ندارد.")
-     _validate_topic_parent(db, payload.subject_id, payload.parent_topic_id, current_id=topic_id)
-+    _assert_unique_taxonomy_title(
-+        db, models.QuestionTopic, payload.title,
-+        {"subject_id": payload.subject_id, "parent_topic_id": payload.parent_topic_id},
-+        current_id=topic_id,
-+        message="در این شاخه از درس، مبحثی با همین عنوان نرمال‌شده وجود دارد.",
-+    )
-     if row.subject_id != payload.subject_id and (
-         db.query(models.SampleQuestion).filter_by(topic_id=topic_id).first()
-         or db.query(models.QuestionSet).filter_by(topic_id=topic_id).first()
-@@ -3690,6 +3750,23 @@ def _validate_resource_category(db: Session, category_id: int | None, track: str
-             raise HTTPException(422, "دسته والد فعال نیست.")
  
  
-+def _assert_unique_taxonomy_title(
-+    db: Session,
-+    model,
-+    title: str,
-+    scope: dict,
-+    *,
-+    current_id: int | None = None,
-+    message: str = "عنوان تکراری در همین شاخه طبقه‌بندی وجود دارد.",
-+) -> None:
-+    query = db.query(model.title).filter_by(**scope)
-+    if current_id is not None:
-+        query = query.filter(model.id != current_id)
-+    existing = [row[0] for row in query.all()]
-+    if has_duplicate_label(existing, title):
-+        raise HTTPException(409, message)
+ @app.get("/mentors/search")
+ def search_mentors(
+     field: str | None = None,
+-    mentor_tracks: list[str] = Query(default=[]),
+-    q: str | None = None,
+-    offset: int = Query(default=0, ge=0),
++    mentor_tracks: list[str] = Query(default=[], max_length=3),
++    q: str | None = Query(default=None, max_length=100),
++    offset: int = Query(default=0, ge=0, le=MAX_PUBLIC_PAGE_OFFSET),
+     limit: int = Query(default=24, ge=1, le=100),
+     db: Session = Depends(get_db),
+ ):
+     tracks = validate_track_filters(mentor_tracks)
++    validate_public_offset(offset)
+     base = mentor_base_query(db)
+     filtered = apply_mentor_filters(base, field, tracks, q)
+     total = filtered.order_by(None).count()
+@@ -426,6 +450,9 @@ def search_mentors(
+         "facets": facets,
+         "offset": offset,
+         "limit": limit,
++        "page": (offset // limit) + 1,
++        "page_size": limit,
++        "pages": (total + limit - 1) // limit,
+     }
+ 
+ 
+@@ -433,15 +460,18 @@ def search_mentors(
+ def list_mentors(
+     field: str | None = None,
+     mentor_track: str | None = None,
+-    mentor_tracks: list[str] = Query(default=[]),
++    mentor_tracks: list[str] = Query(default=[], max_length=3),
++    offset: int = Query(default=0, ge=0, le=MAX_PUBLIC_PAGE_OFFSET),
++    limit: int = Query(default=100, ge=1, le=100),
+     db: Session = Depends(get_db),
+ ):
+     requested = list(mentor_tracks)
+     if mentor_track:
+         requested.append(mentor_track)
+     tracks = validate_track_filters(requested)
++    validate_public_offset(offset)
+     query = apply_mentor_filters(mentor_base_query(db), field, tracks, None)
+-    return [person_dict(person) for person in query.order_by(models.Mentor.id).all()]
++    return [person_dict(person) for person in query.order_by(models.Mentor.id).offset(offset).limit(limit).all()]
+ 
+ 
+ @app.get("/mentors/{person_id}")
+@@ -457,8 +487,51 @@ def get_mentor(person_id: int, db: Session = Depends(get_db)):
+ 
+ 
+ @app.get("/tutors")
+-def list_tutors(field: str | None = None, db: Session = Depends(get_db)):
+-    return list_people(db, models.Tutor, field)
++def list_tutors(
++    field: str | None = None,
++    offset: int = Query(default=0, ge=0, le=MAX_PUBLIC_PAGE_OFFSET),
++    limit: int = Query(default=100, ge=1, le=100),
++    db: Session = Depends(get_db),
++):
++    validate_public_offset(offset)
++    query = db.query(models.Tutor).filter(models.Tutor.is_public.is_(True), models.Tutor.status == "active")
++    if field:
++        if field not in {"physics", "computer"}:
++            raise HTTPException(422, "فیلتر رشته علمی معتبر نیست.")
++        query = query.filter(models.Tutor.field == field)
++    return [person_dict(person) for person in query.order_by(models.Tutor.id).offset(offset).limit(limit).all()]
 +
 +
- def _validate_category_parent(db: Session, payload: ResourceCategoryInput, current_id: int | None = None):
-     duplicate_query = db.query(models.ResourceCategory.id).filter_by(
-         parent_id=payload.parent_id,
-@@ -3701,6 +3778,12 @@ def _validate_category_parent(db: Session, payload: ResourceCategoryInput, curre
-         duplicate_query = duplicate_query.filter(models.ResourceCategory.id != current_id)
-     if duplicate_query.first():
-         raise HTTPException(409, "این Slug در همین شاخه دسته‌بندی قبلاً ثبت شده است.")
-+    _assert_unique_taxonomy_title(
-+        db, models.ResourceCategory, payload.title,
-+        {"parent_id": payload.parent_id, "track_scope": payload.track_scope, "field_scope": payload.field_scope},
-+        current_id=current_id,
-+        message="دسته‌ای با همین عنوان پس از یکسان‌سازی حروف فارسی و عربی در این شاخه وجود دارد.",
++@app.get("/tutors/search")
++def search_tutors(
++    field: str | None = None,
++    q: str | None = Query(default=None, max_length=100),
++    offset: int = Query(default=0, ge=0, le=MAX_PUBLIC_PAGE_OFFSET),
++    limit: int = Query(default=12, ge=1, le=100),
++    db: Session = Depends(get_db),
++):
++    validate_public_offset(offset)
++    if field and field not in {"physics", "computer"}:
++        raise HTTPException(422, "فیلتر رشته علمی معتبر نیست.")
++    query = db.query(models.Tutor).filter(models.Tutor.is_public.is_(True), models.Tutor.status == "active")
++    if field:
++        query = query.filter(models.Tutor.field == field)
++    query = _apply_public_search(
++        query, q, models.Tutor.first_name, models.Tutor.last_name, models.Tutor.bio,
++        models.Tutor.specialties, models.Tutor.experience, models.Tutor.education,
++        models.Tutor.medals, models.Tutor.teaching_topics, models.Tutor.teaching_method,
 +    )
-     if payload.parent_id is None:
-         return
-     parent = db.get(models.ResourceCategory, payload.parent_id)
-@@ -3889,6 +3972,12 @@ def _validate_resource_topic_parent(db: Session, payload: ResourceTopicInput, cu
-         duplicate = duplicate.filter(models.ResourceTopic.id != current_id)
-     if duplicate.first():
-         raise HTTPException(409, "این شناسه مبحث در همین شاخه قبلاً ثبت شده است.")
-+    _assert_unique_taxonomy_title(
-+        db, models.ResourceTopic, payload.title,
-+        {"parent_topic_id": payload.parent_topic_id, "track_scope": payload.track_scope, "field_scope": payload.field_scope},
-+        current_id=current_id,
-+        message="مبحثی با همین عنوان نرمال‌شده در این شاخه وجود دارد.",
-+    )
-     if payload.parent_topic_id is None:
-         return
-     parent = db.get(models.ResourceTopic, payload.parent_topic_id)
-diff --git a/services/content/app/taxonomy.py b/services/content/app/taxonomy.py
++    total = query.count()
++    items = query.order_by(models.Tutor.id).offset(offset).limit(limit).all()
++    return {
++        "items": [person_dict(person) for person in items],
++        "total": total,
++        "offset": offset,
++        "limit": limit,
++        "page": (offset // limit) + 1,
++        "page_size": limit,
++        "pages": (total + limit - 1) // limit,
++    }
+ 
+ 
+ @app.get("/tutors/{person_id}")
+diff --git a/services/people/app/search_normalization.py b/services/people/app/search_normalization.py
 new file mode 100644
-index 0000000..64bd139
+index 0000000..107032e
 --- /dev/null
-+++ b/services/content/app/taxonomy.py
-@@ -0,0 +1,61 @@
-+"""Shared normalization and validation primitives for public content taxonomy."""
++++ b/services/people/app/search_normalization.py
+@@ -0,0 +1,25 @@
++"""Unicode search normalization contract mirrored by the Content service."""
 +
 +from __future__ import annotations
 +
 +import re
 +import unicodedata
-+from collections.abc import Iterable
-+
-+TRACK_FIELDS: dict[str, frozenset[str]] = {
-+    "olympiad": frozenset({"physics", "computer"}),
-+    "konkur": frozenset({"humanities", "mathematics", "experimental_sciences"}),
-+}
 +
 +_ARABIC_TO_PERSIAN = str.maketrans({
 +    "ي": "ی",
@@ -967,151 +1831,90 @@ index 0000000..64bd139
 +})
 +
 +
-+def normalize_taxonomy_display(value: str) -> str:
-+    """Normalize visible labels without changing their meaning or transliterating them."""
++def normalize_search_text(value: str) -> str:
 +    normalized = unicodedata.normalize("NFKC", value or "").translate(_ARABIC_TO_PERSIAN)
-+    normalized = normalized.replace("\u0640", "")
-+    normalized = re.sub(r"[\t\r\n\f\v ]+", " ", normalized)
-+    return normalized.strip()
-+
-+
-+def normalize_taxonomy_key(value: str) -> str:
-+    """Comparison key tolerant of Arabic/Persian glyphs, diacritics and half-spaces."""
-+    normalized = normalize_taxonomy_display(value).casefold()
-+    normalized = normalized.replace("\u200c", " ").replace("\u200d", " ")
++    normalized = normalized.replace("ـ", "").replace("\u200c", " ").replace("\u200d", " ")
 +    normalized = "".join(char for char in normalized if unicodedata.category(char) != "Mn")
-+    return re.sub(r"\s+", " ", normalized).strip()
++    normalized = re.sub(r"[\t\r\n\f\v ]+", " ", normalized)
++    return re.sub(r"\s+", " ", normalized.casefold()).strip()
+diff --git a/services/people/tests/test_profiles_api.py b/services/people/tests/test_profiles_api.py
+index 2de3d06..dfa6a45 100644
+--- a/services/people/tests/test_profiles_api.py
++++ b/services/people/tests/test_profiles_api.py
+@@ -169,6 +169,11 @@ def test_search_endpoint_supports_server_side_filter_search_and_pagination():
+     assert body["total"] == 3
+     assert len(body["items"]) == 1
+     assert body["facets"]["physics_olympiad"] == 3
++    assert c.get("/mentors/search?q=ADVISOR").json()["total"] == 3
++    beyond = c.get("/mentors/search?offset=3&limit=1")
++    assert beyond.status_code == 200
++    assert beyond.json()["items"] == []
++    assert beyond.json()["total"] == 3
+ 
+ 
+ def test_inactive_mentor_is_not_available_by_public_id():
+@@ -518,3 +523,64 @@ def test_profile_images_require_exact_https_host_allowlist(monkeypatch):
+         },
+     )
+     assert rejected_og.status_code == 422
 +
 +
-+def normalize_controlled_tags(value: str) -> str:
-+    """Keep the existing comma-separated API contract while de-duplicating tag labels."""
-+    result: list[str] = []
-+    seen: set[str] = set()
-+    for raw in re.split(r"[,،;؛\n\r]+", value or ""):
-+        label = normalize_taxonomy_display(raw)
-+        key = normalize_taxonomy_key(label)
-+        if label and key and key not in seen:
-+            seen.add(key)
-+            result.append(label)
-+    return ", ".join(result)
-+
-+
-+def valid_track_field(track: str, field: str) -> bool:
-+    return field in TRACK_FIELDS.get(track, frozenset())
-+
-+
-+def has_duplicate_label(values: Iterable[str], candidate: str) -> bool:
-+    key = normalize_taxonomy_key(candidate)
-+    return bool(key) and any(normalize_taxonomy_key(value) == key for value in values)
-diff --git a/services/content/tests/test_taxonomy_normalization.py b/services/content/tests/test_taxonomy_normalization.py
-new file mode 100644
-index 0000000..a26c407
---- /dev/null
-+++ b/services/content/tests/test_taxonomy_normalization.py
-@@ -0,0 +1,106 @@
-+import os
-+os.environ.setdefault("DB_URL", "sqlite://")
-+os.environ.setdefault("MEDIA_ALLOWED_EXTERNAL_HOSTS", "cdn.example.org")
-+
-+from fastapi.testclient import TestClient
-+from sqlalchemy import create_engine
-+from sqlalchemy.orm import sessionmaker
-+from sqlalchemy.pool import StaticPool
-+
-+from app.db import Base, get_db
-+from app.main import app, require_admin
-+
-+
-+engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-+TestingSession = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-+
-+
-+def setup_function():
-+    Base.metadata.drop_all(bind=engine)
-+    Base.metadata.create_all(bind=engine)
-+    app.dependency_overrides.clear()
-+
-+
-+def teardown_function():
-+    app.dependency_overrides.clear()
-+
-+
-+def override_db():
-+    db = TestingSession()
-+    try:
-+        yield db
-+    finally:
-+        db.close()
-+
-+
-+def client():
-+    app.dependency_overrides[get_db] = override_db
-+    app.dependency_overrides[require_admin] = lambda: {"id": 1}
-+    return TestClient(app)
-+
-+
-+def test_persian_arabic_category_titles_are_normalized_and_deduplicated():
++def test_mentor_search_normalizes_arabic_letters_diacritics_and_half_spaces():
++    app.dependency_overrides[require_admin] = admin
 +    c = client()
-+    first = c.post("/admin/resource-categories", json={
-+        "slug": "physics", "title": "فیزیک", "track_scope": "olympiad", "field_scope": "physics",
++    created = c.post("/admin/mentors", json={
++        "first_name": "علی‌رضا", "last_name": "مشاور",
++        "mentor_tracks": ["physics_olympiad"],
++        "specialties": "فیزیک و مکانیک",
++        "is_public": True, "status": "active",
 +    })
-+    assert first.status_code == 201
-+    assert first.json()["title"] == "فیزیک"
++    assert created.status_code == 201, created.text
 +
-+    duplicate = c.post("/admin/resource-categories", json={
-+        "slug": "physics-alt", "title": "فيزيك", "track_scope": "olympiad", "field_scope": "physics",
++    result = c.get("/mentors/search", params={
++        "mentor_tracks": "physics_olympiad", "q": "عَلِي رضا", "offset": 0, "limit": 12,
 +    })
-+    assert duplicate.status_code == 409
++    specialty = c.get("/mentors/search", params={"q": "فِيزيك", "offset": 0, "limit": 12})
++    assert result.status_code == 200, result.text
++    assert specialty.status_code == 200, specialty.text
++    assert result.json()["total"] == 1
++    assert specialty.json()["total"] == 1
++    assert result.json()["items"][0]["id"] == created.json()["id"]
++    assert result.json()["page"] == 1
++    assert result.json()["pages"] == 1
++
++    assert c.get("/mentors/search", params={"offset": 100001}).status_code == 422
++    assert c.get("/mentors/search", params={"q": "x" * 101}).status_code == 422
 +
 +
-+def test_half_space_variants_are_not_duplicate_topic_labels():
++def test_tutor_search_is_server_filtered_paginated_bounded_and_stable():
++    app.dependency_overrides[require_admin] = admin
 +    c = client()
-+    first = c.post("/admin/resource-topics", json={
-+        "slug": "half-space", "title": "نیم‌فاصله",
-+        "track_scope": "olympiad", "field_scope": "physics",
-+    })
-+    assert first.status_code == 201
-+    duplicate = c.post("/admin/resource-topics", json={
-+        "slug": "half-space-alt", "title": "نیم فاصله",
-+        "track_scope": "olympiad", "field_scope": "physics",
-+    })
-+    assert duplicate.status_code == 409
++    created_ids = []
++    for first_name, field, specialties in (
++        ("Alpha", "physics", "مکانیک کلاسیک"),
++        ("Beta", "computer", "الگوریتم و برنامه‌نویسی"),
++        ("Gamma", "computer", "الگوریتم پیشرفته"),
++    ):
++        created = c.post("/admin/tutors", json={
++            "first_name": first_name, "last_name": "Tutor", "field": field,
++            "specialties": specialties, "is_public": True, "status": "active",
++        })
++        assert created.status_code == 201, created.text
++        created_ids.append(created.json()["id"])
 +
++    filtered = c.get("/tutors/search", params={"field": "computer", "q": "الگوريتم", "offset": 0, "limit": 1})
++    assert filtered.status_code == 200, filtered.text
++    assert filtered.json()["total"] == 2
++    assert len(filtered.json()["items"]) == 1
++    assert filtered.json()["items"][0]["id"] == created_ids[1]
++    assert filtered.json()["pages"] == 2
 +
-+def test_question_subjects_reject_arabic_persian_duplicate_titles():
-+    c = client()
-+    first = c.post("/admin/question-subjects", json={
-+        "track": "olympiad", "field": "physics", "slug": "mechanics", "title": "مکانیک",
-+    })
-+    assert first.status_code == 201
-+    duplicate = c.post("/admin/question-subjects", json={
-+        "track": "olympiad", "field": "physics", "slug": "mechanics-2", "title": "مكانيك",
-+    })
-+    assert duplicate.status_code == 409
-+
-+
-+def test_article_tags_are_normalized_and_deduplicated():
-+    c = client()
-+    response = c.post("/admin/articles", json={
-+        "slug": "normalized-tags", "title": "عنوان آزمایشی", "body": "",
-+        "tags": "فیزیک, فيزيك, نیم‌فاصله، نیم فاصله", "status": "draft",
-+    })
-+    assert response.status_code == 201, response.text
-+    assert response.json()["tags"] == "فیزیک, نیم‌فاصله"
-+
-+
-+def test_duplicate_question_topics_are_checked_within_parent_scope():
-+    c = client()
-+    subject = c.post("/admin/question-subjects", json={
-+        "track": "olympiad", "field": "physics", "slug": "mechanics", "title": "مکانیک",
-+    })
-+    assert subject.status_code == 201
-+    subject_id = subject.json()["id"]
-+    first = c.post("/admin/question-topics", json={
-+        "subject_id": subject_id, "slug": "motion", "title": "حرکت",
-+    })
-+    assert first.status_code == 201
-+    duplicate = c.post("/admin/question-topics", json={
-+        "subject_id": subject_id, "slug": "motion-2", "title": "حَرَکت",
-+    })
-+    assert duplicate.status_code == 409
++    next_page = c.get("/tutors/search", params={"field": "computer", "q": "الگوريتم", "offset": 1, "limit": 1})
++    assert next_page.json()["items"][0]["id"] == created_ids[2]
++    beyond = c.get("/tutors/search", params={"field": "computer", "q": "الگوريتم", "offset": 2, "limit": 1})
++    assert beyond.status_code == 200
++    assert beyond.json()["items"] == []
++    assert beyond.json()["total"] == 2
++    assert c.get("/tutors/search", params={"offset": 100001}).status_code == 422
++    assert c.get("/tutors/search", params={"limit": 101}).status_code == 422
++    assert c.get("/tutors/search", params={"field": "humanities"}).status_code == 422

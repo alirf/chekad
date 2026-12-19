@@ -1,5 +1,6 @@
 import type { MediaAssetMetadataMap } from "./media";
-import { normalizeTaxonomyLabel } from "./taxonomy";
+import { normalizeTaxonomyLabel } from "./taxonomy.ts";
+import { normalizePublicSearchText } from "./public-seo.ts";
 export type QuestionSearchParams = Record<string, string | string[] | undefined>;
 
 export type QuestionFilters = {
@@ -140,8 +141,8 @@ export function parseQuestionFilters(params: QuestionSearchParams): QuestionFilt
     topic: first(params.topic).trim().slice(0, 160),
     difficulty,
     question_type,
-    q: normalizeTaxonomyLabel(first(params.q)).slice(0, 120),
-    page: positiveInteger(first(params.page), 1),
+    q: normalizePublicSearchText(first(params.q)).slice(0, 120),
+    page: positiveInteger(first(params.page), 1, 5001),
   };
 }
 
@@ -229,10 +230,8 @@ export async function getPublicQuestionSets(
   filters: QuestionFilters,
 ): Promise<PaginatedResult<PublicQuestionSet>> {
   const params = new URLSearchParams();
-  if (filters.track && filters.field) {
-    params.set("track", filters.track);
-    params.set("field", filters.field);
-  }
+  if (filters.track) params.set("track", filters.track);
+  if (filters.field) params.set("field", filters.field);
   if (filters.subject_id) params.set("subject_id", filters.subject_id);
   if (filters.topic_id) params.set("topic_id", filters.topic_id);
   if (filters.difficulty) params.set("difficulty", filters.difficulty);

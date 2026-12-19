@@ -29,6 +29,11 @@ _SEARCH_CHARACTER_REPLACEMENTS = (
     ("ي", "ی"), ("ى", "ی"), ("ك", "ک"), ("ۀ", "ه"), ("ة", "ه"),
     ("ؤ", "و"), ("إ", "ا"), ("أ", "ا"), ("\u0640", ""),
     ("\u200c", " "), ("\u200d", " "),
+    ("\u00a0", " "), ("\u2000", " "), ("\u2001", " "),
+    ("\u2002", " "), ("\u2003", " "), ("\u2004", " "),
+    ("\u2005", " "), ("\u2006", " "), ("\u2007", " "),
+    ("\u2008", " "), ("\u2009", " "), ("\u200a", " "),
+    ("\u202f", " "), ("\u205f", " "), ("\u3000", " "),
 )
 _SEARCH_MARKS = tuple(chr(codepoint) for codepoint in (*range(0x064B, 0x0660), 0x0670))
 
@@ -62,6 +67,15 @@ def _apply_public_search(query, value: str | None, *columns):
         _normalized_search_expression(column).ilike(pattern, escape="\\")
         for column in columns if column is not None
     ]))
+
+
+MAX_PUBLIC_PAGE_OFFSET = 100_000
+
+
+def validate_public_pagination(page: int, page_size: int) -> None:
+    """Bound deep offsets so public list endpoints cannot trigger unbounded scans."""
+    if (page - 1) * page_size > MAX_PUBLIC_PAGE_OFFSET:
+        raise HTTPException(422, "صفحه‌بندی خارج از محدوده مجاز است.")
 
 
 def is_allowed_image_url(value: str | None) -> bool:
@@ -1617,7 +1631,7 @@ def public_articles(
     track: str | None = None,
     field: str | None = None,
     archive: bool = False,
-    offset: int = Query(default=0, ge=0, le=100000),
+    offset: int = Query(default=0, ge=0, le=MAX_PUBLIC_PAGE_OFFSET),
     limit: int = Query(default=12, ge=1, le=50),
     db: Session = Depends(get_db),
 ):
@@ -1664,6 +1678,9 @@ def public_articles(
         "total": total,
         "offset": offset,
         "limit": limit,
+        "page": (offset // limit) + 1,
+        "page_size": limit,
+        "pages": (total + limit - 1) // limit,
         "categories": categories,
     }
 
@@ -1737,6 +1754,7 @@ def public_exams(
         return [public_exam_dict(row, db=db) for row in ordering.limit(20).all()]
     current_page = page or 1
     current_size = page_size or 20
+    validate_public_pagination(current_page, current_size)
     total = query.count()
     rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
     return {
@@ -3254,6 +3272,7 @@ def public_questions(
         return [question_dict(row, db=db, public=True) for row in ordering.limit(20).all()]
     current_page = page or 1
     current_size = page_size or 20
+    validate_public_pagination(current_page, current_size)
     total = query.count()
     rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
     return {
@@ -3421,6 +3440,7 @@ def public_question_sets(
         return [question_set_dict(row, db, public=True) for row in ordering.limit(20).all()]
     current_page = page or 1
     current_size = page_size or 20
+    validate_public_pagination(current_page, current_size)
     total = query.count()
     rows = ordering.offset((current_page - 1) * current_size).limit(current_size).all()
     return {
@@ -3447,8 +3467,11 @@ def public_question_set(
         raise HTTPException(404, "question set not found")
     if page is None and page_size is None:
         return question_set_dict(row, db, public=True, include_questions=True)
+    current_page = page or 1
+    current_size = page_size or 20
+    validate_public_pagination(current_page, current_size)
     return question_set_dict(
-        row, db, public=True, page=page or 1, page_size=page_size or 20,
+        row, db, public=True, page=current_page, page_size=current_size,
         include_questions=True,
     )
 
@@ -4252,6 +4275,7 @@ def public_resources(
             _normalized_search_expression(models.LearningResource.topic).ilike(pattern, escape="\\"),
             models.LearningResource.id.in_(topic_matches),
         ))
+    validate_public_pagination(page, page_size)
     total = query.count()
     rows = (
         query.order_by(models.LearningResource.updated_at.desc(), models.LearningResource.id.desc())

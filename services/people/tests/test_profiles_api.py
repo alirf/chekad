@@ -169,6 +169,11 @@ def test_search_endpoint_supports_server_side_filter_search_and_pagination():
     assert body["total"] == 3
     assert len(body["items"]) == 1
     assert body["facets"]["physics_olympiad"] == 3
+    assert c.get("/mentors/search?q=ADVISOR").json()["total"] == 3
+    beyond = c.get("/mentors/search?offset=3&limit=1")
+    assert beyond.status_code == 200
+    assert beyond.json()["items"] == []
+    assert beyond.json()["total"] == 3
 
 
 def test_inactive_mentor_is_not_available_by_public_id():
@@ -518,3 +523,64 @@ def test_profile_images_require_exact_https_host_allowlist(monkeypatch):
         },
     )
     assert rejected_og.status_code == 422
+
+
+def test_mentor_search_normalizes_arabic_letters_diacritics_and_half_spaces():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    created = c.post("/admin/mentors", json={
+        "first_name": "علی‌رضا", "last_name": "مشاور",
+        "mentor_tracks": ["physics_olympiad"],
+        "specialties": "فیزیک و مکانیک",
+        "is_public": True, "status": "active",
+    })
+    assert created.status_code == 201, created.text
+
+    result = c.get("/mentors/search", params={
+        "mentor_tracks": "physics_olympiad", "q": "عَلِي رضا", "offset": 0, "limit": 12,
+    })
+    specialty = c.get("/mentors/search", params={"q": "فِيزيك", "offset": 0, "limit": 12})
+    assert result.status_code == 200, result.text
+    assert specialty.status_code == 200, specialty.text
+    assert result.json()["total"] == 1
+    assert specialty.json()["total"] == 1
+    assert result.json()["items"][0]["id"] == created.json()["id"]
+    assert result.json()["page"] == 1
+    assert result.json()["pages"] == 1
+
+    assert c.get("/mentors/search", params={"offset": 100001}).status_code == 422
+    assert c.get("/mentors/search", params={"q": "x" * 101}).status_code == 422
+
+
+def test_tutor_search_is_server_filtered_paginated_bounded_and_stable():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    created_ids = []
+    for first_name, field, specialties in (
+        ("Alpha", "physics", "مکانیک کلاسیک"),
+        ("Beta", "computer", "الگوریتم و برنامه‌نویسی"),
+        ("Gamma", "computer", "الگوریتم پیشرفته"),
+    ):
+        created = c.post("/admin/tutors", json={
+            "first_name": first_name, "last_name": "Tutor", "field": field,
+            "specialties": specialties, "is_public": True, "status": "active",
+        })
+        assert created.status_code == 201, created.text
+        created_ids.append(created.json()["id"])
+
+    filtered = c.get("/tutors/search", params={"field": "computer", "q": "الگوريتم", "offset": 0, "limit": 1})
+    assert filtered.status_code == 200, filtered.text
+    assert filtered.json()["total"] == 2
+    assert len(filtered.json()["items"]) == 1
+    assert filtered.json()["items"][0]["id"] == created_ids[1]
+    assert filtered.json()["pages"] == 2
+
+    next_page = c.get("/tutors/search", params={"field": "computer", "q": "الگوريتم", "offset": 1, "limit": 1})
+    assert next_page.json()["items"][0]["id"] == created_ids[2]
+    beyond = c.get("/tutors/search", params={"field": "computer", "q": "الگوريتم", "offset": 2, "limit": 1})
+    assert beyond.status_code == 200
+    assert beyond.json()["items"] == []
+    assert beyond.json()["total"] == 2
+    assert c.get("/tutors/search", params={"offset": 100001}).status_code == 422
+    assert c.get("/tutors/search", params={"limit": 101}).status_code == 422
+    assert c.get("/tutors/search", params={"field": "humanities"}).status_code == 422

@@ -194,4 +194,34 @@ test("resource list query policy only applies to listing routes and bounds textu
 test("Persian search normalization unifies Arabic letters, diacritics and half-spaces", () => {
   assert.equal(normalizePublicSearchText("  فِيزيك‌  "), "فیزیک");
   assert.equal(normalizePublicSearchText("نیم\u200cفاصله"), "نیم فاصله");
+  assert.equal(normalizePublicSearchText("  ＣＨＥＫＡＤ   Physics "), "chekad physics");
+});
+
+test("exam list URLs retain only supported, normalized filters and pagination", () => {
+  const url = new URL("https://chekad.test-domain.org/exams?sort=popular&page_size=100&q=%20%D9%81%D9%90%D9%8A%D8%B2%D9%8A%DA%A9%E2%80%8C&track=olympiad&field=physics&status=registering&page=02");
+  assert.equal(normalizePublicListQuery(url), true);
+  assert.equal(url.search, "?q=%D9%81%DB%8C%D8%B2%DB%8C%DA%A9&track=olympiad&field=physics&status=registering&page=2");
+  assert.equal(indexingHeader(url), "noindex, follow");
+});
+
+test("mentor and tutor list URLs use bounded route-specific filter contracts", () => {
+  const mentor = new URL("https://chekad.test-domain.org/mentorship?mentor_track=physics_olympiad&q=%20%D8%B9%D9%84%D9%8A%E2%80%8C%D8%B1%D8%B6%D8%A7%20&extra=1&page=2");
+  assert.equal(normalizePublicListQuery(mentor), true);
+  assert.equal(mentor.search, "?q=%D8%B9%D9%84%DB%8C+%D8%B1%D8%B6%D8%A7&mentor_track=physics_olympiad&page=2");
+  assert.equal(indexingHeader(mentor), "noindex, follow");
+
+  const tutor = new URL("https://chekad.test-domain.org/tutoring?field=humanities&q=physics&page=1&unknown=1");
+  assert.equal(normalizePublicListQuery(tutor), true);
+  assert.equal(tutor.search, "?q=physics");
+  assert.equal(indexingHeader(tutor), "noindex, follow");
+});
+
+test("resource route contracts reject unsupported filters on past-exam and taxonomy landing lists", () => {
+  const archive = new URL("https://chekad.test-domain.org/resources/olympiad/physics/past-exams?resource_kind=book&year=1404&page=1&sort=latest");
+  assert.equal(normalizePublicListQuery(archive), true);
+  assert.equal(archive.search, "?year=1404");
+
+  const landing = new URL("https://chekad.test-domain.org/resources/olympiad/physics?unknown=1&page=2");
+  assert.equal(normalizePublicListQuery(landing), true);
+  assert.equal(landing.search, "");
 });

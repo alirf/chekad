@@ -146,11 +146,37 @@ function nonNegativeInteger(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
-/** Fetch the first page of public mentors for server-rendered HTML. */
-export async function fetchPublicMentorSearch(): Promise<MentorSearchResult | null> {
-  const payload = await readPeopleService("/mentors/search?offset=0&limit=12").catch(() => null);
-  if (!isObject(payload) || !Array.isArray(payload.items) || !isObject(payload.facets)) return null;
+export type PublicPeoplePage = {
+  items: PublicPerson[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+};
 
+const PUBLIC_PEOPLE_PAGE_SIZE = 12;
+const MAX_PUBLIC_PEOPLE_PAGE = Math.floor(100_000 / PUBLIC_PEOPLE_PAGE_SIZE) + 1;
+
+function safePage(value: number | undefined): number {
+  return Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= MAX_PUBLIC_PEOPLE_PAGE
+    ? value as number
+    : 1;
+}
+
+
+/** Fetch a bounded, server-rendered mentor result page from the public API. */
+export async function fetchPublicMentorSearch(filters: {
+  q?: string;
+  mentorTrack?: MentorTrack;
+  page?: number;
+} = {}): Promise<(MentorSearchResult & { pages: number }) | null> {
+  const page = safePage(filters.page);
+  const offset = (page - 1) * PUBLIC_PEOPLE_PAGE_SIZE;
+  const params = new URLSearchParams({ offset: String(offset), limit: String(PUBLIC_PEOPLE_PAGE_SIZE) });
+  if (filters.q?.trim()) params.set("q", filters.q.trim().slice(0, 100));
+  if (filters.mentorTrack) params.set("mentor_tracks", filters.mentorTrack);
+  const payload = await readPeopleService("/mentors/search?" + params.toString()).catch(() => null);
+  if (!isObject(payload) || !Array.isArray(payload.items) || !isObject(payload.facets)) return null;
   const items = payload.items
     .map((item) => toPublicPerson(item, "mentors"))
     .filter((item): item is PublicPerson => item !== null);
@@ -159,30 +185,47 @@ export async function fetchPublicMentorSearch(): Promise<MentorSearchResult | nu
   const physics = nonNegativeInteger(payload.facets.physics_olympiad);
   const computer = nonNegativeInteger(payload.facets.computer_olympiad);
   const total = nonNegativeInteger(payload.total);
-  if (all === null || entranceExam === null || physics === null || computer === null || total === null) return null;
+  const pages = nonNegativeInteger(payload.pages);
+  if (all === null || entranceExam === null || physics === null || computer === null || total === null || pages === null) return null;
 
   return {
     items: await attachPeopleMediaAssets(items, "mentors"),
     total,
-    facets: {
-      all,
-      entrance_exam: entranceExam,
-      physics_olympiad: physics,
-      computer_olympiad: computer,
-    },
-    offset: 0,
-    limit: 12,
+    facets: { all, entrance_exam: entranceExam, physics_olympiad: physics, computer_olympiad: computer },
+    offset,
+    limit: PUBLIC_PEOPLE_PAGE_SIZE,
+    page,
+    page_size: PUBLIC_PEOPLE_PAGE_SIZE,
+    pages,
   };
 }
 
-/** Fetch all currently public tutors for server-rendered HTML. */
-export async function fetchPublicTutors(): Promise<PublicPerson[] | null> {
-  const payload = await readPeopleService("/tutors").catch(() => null);
-  if (!Array.isArray(payload)) return null;
-  const tutors = payload
+/** Fetch a bounded, server-rendered tutor result page from the public API. */
+export async function fetchPublicTutorSearch(filters: {
+  q?: string;
+  field?: OlympiadField;
+  page?: number;
+} = {}): Promise<PublicPeoplePage | null> {
+  const page = safePage(filters.page);
+  const offset = (page - 1) * PUBLIC_PEOPLE_PAGE_SIZE;
+  const params = new URLSearchParams({ offset: String(offset), limit: String(PUBLIC_PEOPLE_PAGE_SIZE) });
+  if (filters.q?.trim()) params.set("q", filters.q.trim().slice(0, 100));
+  if (filters.field) params.set("field", filters.field);
+  const payload = await readPeopleService("/tutors/search?" + params.toString()).catch(() => null);
+  if (!isObject(payload) || !Array.isArray(payload.items)) return null;
+  const items = payload.items
     .map((item) => toPublicPerson(item, "tutors"))
     .filter((item): item is PublicPerson => item !== null);
-  return attachPeopleMediaAssets(tutors, "tutors");
+  const total = nonNegativeInteger(payload.total);
+  const pages = nonNegativeInteger(payload.pages);
+  if (total === null || pages === null) return null;
+  return {
+    items: await attachPeopleMediaAssets(items, "tutors"),
+    total,
+    page,
+    page_size: PUBLIC_PEOPLE_PAGE_SIZE,
+    pages,
+  };
 }
 
 /** Fetch one currently public mentor; private and inactive profiles resolve to null. */
@@ -204,17 +247,24 @@ export async function fetchPublicTutorProfile(id: number): Promise<PublicPerson 
 /** No media lookups or operational fields are needed for discovery. */
 export async function fetchPublicPeopleSitemapEntries(signal: AbortSignal) {
   async function profiles(kind: PersonKind) {
-    const rows = await readPeopleService("/" + kind, signal);
-    if (!Array.isArray(rows)) throw new Error("Invalid profile collection");
     const result = [];
-    for (const row of rows) {
-      // The public API already restricts status and visibility.
-      if (isObject(row) && (row.is_public === false || (row.status && row.status !== "active"))) continue;
-      const person = toPublicPerson(row, kind);
-      if (!person) throw new Error("Invalid public profile");
-      const url = (kind === "mentors" ? "/mentorship/" : "/tutoring/") + person.id;
-      if (person.robots_index !== true || (person.canonical_path && person.canonical_path !== url)) continue;
-      result.push({ url, last_modified: person.seo_updated_at });
+    const limit = 100;
+    for (let offset = 0; ; offset += limit) {
+      const path = kind === "mentors"
+        ? `/mentors/search?offset=${offset}&limit=${limit}`
+        : `/tutors/search?offset=${offset}&limit=${limit}`;
+      const payload = await readPeopleService(path, signal);
+      if (!isObject(payload) || !Array.isArray(payload.items)) throw new Error("Invalid profile collection");
+      const total = nonNegativeInteger(payload.total);
+      for (const row of payload.items) {
+        const person = toPublicPerson(row, kind);
+        if (!person) throw new Error("Invalid public profile");
+        const url = (kind === "mentors" ? "/mentorship/" : "/tutoring/") + person.id;
+        if (person.robots_index !== true || (person.canonical_path && person.canonical_path !== url)) continue;
+        result.push({ url, last_modified: person.seo_updated_at });
+      }
+      if (payload.items.length < limit || (total !== null && offset + payload.items.length >= total)) break;
+      if (offset >= 100_000) throw new Error("Public profile sitemap exceeded the pagination safety limit");
     }
     return result;
   }
