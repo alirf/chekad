@@ -1,4 +1,4 @@
-import { StructuredData } from "../../components/structured-data";
+import { PageBreadcrumbs } from "../../components/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -63,7 +63,7 @@ export default async function QuestionsPage({
 
   return (
     <main id="main-content" className="content-section">
-      <StructuredData pathname="/questions" kind="collection" name="بانک سؤال چکاد" />
+      <PageBreadcrumbs pathname="/questions" kind="collection" name="بانک سؤال چکاد" items={[{ href: "/", label: "خانه" }, { label: "بانک سؤال" }]} />
       <div className="container content-narrow" dir="rtl">
         <p className="eyebrow">CHEKAD · QUESTION BANK</p>
         <h1 className="section-heading">بانک سؤال چکاد</h1>

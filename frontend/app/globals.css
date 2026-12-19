@@ -189,7 +189,7 @@ img, svg { max-width: 100%; }
 .cta-copy p { margin:0; color:#bdc9d8; font-size:13px; }
 .cta-banner > .button { z-index:2; flex:0 0 auto; }
 .site-footer { padding-top:60px; color:#cad4e1; background:#101c2d; }
-.footer-main { display:grid; grid-template-columns:1.5fr repeat(3,1fr); gap:48px; padding-bottom:47px; }
+.footer-main { display:grid; grid-template-columns:1.35fr repeat(5, minmax(0,1fr)); gap:28px; padding-bottom:47px; }
 .brand-light .brand-mark { color:var(--navy); background:#fff; }
 .brand-light .brand-copy strong { color:#fff; }
 .brand-light .brand-copy small { color:#8295ad; }
@@ -295,7 +295,7 @@ img, svg { max-width: 100%; }
   .hero-visual { width:100%; }
   .section { padding-block:75px; }
   .process-layout { grid-template-columns:1fr 1.2fr; gap:35px; }
-  .footer-main { gap:28px; grid-template-columns:1.4fr 1fr 1fr 1fr; }
+  .footer-main { gap:28px; grid-template-columns:repeat(3, minmax(0,1fr)); }
   .request-layout { grid-template-columns:1fr; gap:25px; }
   .request-aside { max-width:700px; }
 }

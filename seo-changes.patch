@@ -1,0 +1,1117 @@
+diff --git a/docs/SEO_IMPLEMENTATION_ROADMAP.md b/docs/SEO_IMPLEMENTATION_ROADMAP.md
+index ce192aa..41dafa4 100644
+--- a/docs/SEO_IMPLEMENTATION_ROADMAP.md
++++ b/docs/SEO_IMPLEMENTATION_ROADMAP.md
+@@ -12,7 +12,7 @@
+ - فناوری‌های مشاهده‌شده در مخزن: Next.js App Router 16، TypeScript، React، FastAPI، SQLAlchemy، PostgreSQL، Nginx و Docker Compose.
+ - زبان اصلی وب‌سایت: فارسی؛ ویژگی‌های سند و صفحات عمومی باید با `lang="fa"`، `dir="rtl"` و تنظیمات محلی فارسی سازگار باشند.
+ - تاریخ تدوین: 2026-12-18
+-- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08، 09، 11 و 12 تکمیل شده‌اند؛ مرحله 01 بنا به دستور مالک SKIPPED است؛ مرحله 10 در حال اجرا است.**
++- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08، 09، 11 و 12 تکمیل شده‌اند؛ مراحل 01 و 10 بنا به دستور مالک SKIPPED هستند؛ مرحله 13 در حال تکمیل و اعتبارسنجی است.**
+ 
+ ---
+ 
+@@ -111,10 +111,10 @@
+ | 07 | SSR و SEO پروفایل مشاوران و مدرسان | DONE |
+ | 08 | طراحی و پیاده‌سازی بانک سؤال و مجموعه سؤال عمومی | DONE |
+ | 09 | مرکز منابع دسته‌بندی‌شده، آرشیو آزمون‌های سال‌های قبل، کتاب‌ها و PDFها | DONE |
+-| 10 | معماری رسانه، تصویر، متن جایگزین و فایل‌ها | IN_PROGRESS |
++| 10 | معماری رسانه، تصویر، متن جایگزین و فایل‌ها | SKIPPED |
+ | 11 | داده‌های ساختاریافته و JSON-LD | DONE |
+ | 12 | Sitemap، Robots و سیاست ایندکس | DONE |
+-| 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | PENDING |
++| 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | IN_PROGRESS |
+ | 14 | جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش | PENDING |
+ | 15 | عملکرد، Cache و Core Web Vitals | PENDING |
+ | 16 | دسترس‌پذیری، HTML معنایی و کیفیت طراحی RTL | PENDING |
+@@ -1012,6 +1012,8 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س
+ 
+ ## مرحله 10 — معماری رسانه، تصویر، متن جایگزین و فایل‌ها
+ 
++> وضعیت جاری این مرحله در این نوبت، طبق دستور صریح مالک پروژه، `SKIPPED` است؛ هیچ‌یک از وظایف این مرحله در اجرای فعلی انجام نشده است. متن گزارش پیشین زیر صرفاً سابقه‌ی موجود در نسخه ZIP است.
++
+ **هدف:** تمام رسانه‌های سایت از مسیر استاندارد و قابل مدیریت استفاده کنند و تصاویر هم از منظر SEO، Performance و Accessibility آماده باشند.
+ 
+ ### کارهای اجرایی
+@@ -1247,6 +1249,41 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س
+ 
+ ---
+ 
++
++### گزارش اجرای مرحله ۱۳ — IN_PROGRESS — 2026-12-19
++
++**محدوده اجرا:** فقط مرحله ۱۳. مرحله‌های ۹، ۱۱ و ۱۲ بدون اجرای مجدد حفظ شدند. مرحله ۱۰ مطابق دستور مالک `SKIPPED` شد و هیچ‌یک از وظایف اجرایی آن در این نوبت انجام نشد.
++
++**پیاده‌سازی انجام‌شده:**
++
++1. رجیستری مشترک مسیرهای آموزشی و پنج گروه/رشته در Frontend ایجاد شد و مسیرهای منابع، سؤال‌ها و Breadcrumb از همان واژگان استفاده می‌کنند.
++2. Header و Footer به مسیرهای مرکز منابع، بانک سؤال، مجموعه سؤال‌ها و هر پنج گروه هدف لینک مستقیم دارند.
++3. برای صفحات جزئیات مقاله، آزمون، سؤال و منبع، لینک‌های HTML واقعی به منابع و سؤال‌های همان مسیر آموزشی اضافه شد.
++4. در جزئیات آزمون، مقاله‌های منتشرشده‌ی همان مسیر آموزشی به‌عنوان محتوای مرتبط نمایش داده می‌شوند؛ در صورت نبود رابطه/محتوای واقعی، بخش Related نمایش داده نمی‌شود.
++5. Breadcrumbهای صفحات مرکز منابع، مسیر آموزشی، گروه/رشته، دسته و جزئیات منبع از یک قرارداد مشترک ساخته می‌شوند. فهرست آیتم‌ها به‌صورت هم‌زمان به Breadcrumb UI و Breadcrumb Schema داده می‌شود.
++6. صفحات فهرست بانک سؤال و مجموعه سؤال‌ها نیز Breadcrumb قابل مشاهده دارند.
++7. نرمال‌سازی برچسب‌های فارسی/عربی، فاصله و نیم‌فاصله به سرویس Content اضافه شد. برچسب‌های مقاله در ورودی پاک‌سازی و موارد تکراری پس از نرمال‌سازی حذف می‌شوند.
++8. کنترل عنوان تکراری برای دسته‌ها، مباحث منابع، درس‌ها و مباحث بانک سؤال با مقایسه‌ی نرمال‌شده اضافه شد؛ Scope و والد همچنان در تعیین یکتایی لحاظ می‌شوند.
++9. تست قراردادی لینک‌های ثابت داخلی اضافه شد تا مقصدهای Header/Footer و لینک‌های literal در صفحات و کامپوننت‌ها با Route Registry تطبیق داده شوند.
++10. Migration جدید لازم نبود؛ ساختار فعلی داده و مالکیت جدول‌ها حفظ شد.
++
++**شواهد تست:**
++
++- `pytest tests/test_taxonomy_normalization.py tests/test_public_library_api.py tests/test_editorial_api.py`: تعداد 49 تست موفق.
++- `node --experimental-strip-types --test lib/taxonomy.test.ts`: تعداد 2 تست موفق.
++- `node scripts/internal-links-contract.mjs`: موفق.
++- `node --experimental-strip-types --test lib/routes.test.ts`: تعداد 4 تست موفق.
++- `node --experimental-strip-types --test lib/public-seo.test.ts`: تعداد 13 تست موفق.
++- `node --experimental-strip-types --test lib/site-config.test.ts`: تعداد 10 تست موفق.
++- اجرای کل تست‌های Content Service: 58 موفق و 1 ناموفق. تست ناموفق `test_media_api.py::test_media_admin_api_requires_authentication_and_legacy_uuid_images_remain_readable` به خطای موجود نبودن جدول `media_assets` در SQLite تست منجر شد؛ این مسیر متعلق به زیرساخت رسانه‌ی مرحله ۱۰ است و در محدوده‌ی این نوبت اصلاح نشد.
++- Build، Lint و Type Check فرانت‌اند اجرا نشدند: محیط دارای Node `v22.16.0` است، در حالی که `frontend/package.json` نسخه‌ی `>=26.0.0` را الزام می‌کند؛ نصب وابستگی‌ها با `npm ci` نیز در محیط اجرا به Timeout رسید. در نتیجه TypeScript Build و Crawl زنده‌ی HTTP هنوز تأیید نشده‌اند.
++
++**فایل‌های اصلی تغییرکرده:** `services/content/app/main.py`، `services/content/app/taxonomy.py`، `services/content/tests/test_taxonomy_normalization.py`، `frontend/lib/taxonomy.ts`، `frontend/lib/taxonomy.test.ts`، `frontend/components/learning-path-links.tsx`، `frontend/scripts/internal-links-contract.mjs`، صفحات منابع/مقاله/آزمون/سؤال، Header، Footer، CSS و `frontend/package.json`.
++
++**معیارهای پذیرش:** مسیرهای داخلی و لینک‌های ثابت با Route Registry تطبیق داده شدند؛ Breadcrumb مشترک UI/Schema در کد تضمین شده است؛ ارتباطات Related بر اساس Track/Field یا Topic/Category موجود استفاده می‌شوند. با این حال، به دلیل نبود Runtime و وابستگی‌های Frontend سازگار، Build/Type Check و Crawl زنده انجام نشده‌اند؛ بنابراین مرحله فعلاً `IN_PROGRESS` باقی می‌ماند و `DONE` اعلام نمی‌شود.
++
++---
++
+ ## مرحله 14 — جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش
+ 
+ **هدف:** قابلیت جست‌وجو و فیلتر برای کاربر مناسب باشد، اما تعداد بی‌نهایت URL کم‌ارزش و تکراری برای خزنده ایجاد نکند.
+diff --git a/frontend/app/blog/[slug]/page.tsx b/frontend/app/blog/[slug]/page.tsx
+index 6811605..00d2226 100644
+--- a/frontend/app/blog/[slug]/page.tsx
++++ b/frontend/app/blog/[slug]/page.tsx
+@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
+ import Link from "next/link";
+ import { PageBreadcrumbs } from "../../../components/structured-data";
+ import { MarkdownContent } from "../../../components/markdown-content";
++import { LearningPathLinks } from "../../../components/learning-path-links";
+ import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
+ import { isoTimestamp } from "../../../lib/structured-data";
+ import { isValidContentSlug } from "../../../lib/routes";
+@@ -105,6 +106,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
+           {article.cover_image_url ? <ResponsiveMediaImage src={article.cover_image_url} media={article.media_assets} alt={article.cover_image_alt || undefined} fallbackAlt={article.title}
+             width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority className="blog-detail-cover" /> : null}
+           <MarkdownContent source={article.body} />
++          {article.track && article.field ? <LearningPathLinks track={article.track} field={article.field} /> : null}
+           <footer className="blog-article-footer"><Link href="/blog">بازگشت به مجله چکاد</Link><Link href="/about">درباره چکاد</Link></footer>
+         </div>
+       </article>
+diff --git a/frontend/app/exams/[slug]/page.tsx b/frontend/app/exams/[slug]/page.tsx
+index aa1905d..a63e163 100644
+--- a/frontend/app/exams/[slug]/page.tsx
++++ b/frontend/app/exams/[slug]/page.tsx
+@@ -5,6 +5,7 @@ import { cache } from "react";
+ import { notFound } from "next/navigation";
+ import Link from "next/link";
+ import { PageBreadcrumbs } from "../../../components/structured-data";
++import { LearningPathLinks } from "../../../components/learning-path-links";
+ import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
+ import { isValidContentSlug } from "../../../lib/routes";
+ 
+@@ -51,6 +52,27 @@ const statusLabels: Record<PublicExam["status"], string> = {
+   published: "ثبت‌نام فعال", upcoming: "پیش‌رو", closed: "ثبت‌نام بسته", completed: "برگزارشده",
+ };
+ 
++type RelatedArticle = { slug: string; title: string; excerpt?: string };
++
++async function getRelatedArticles(track: string, field: string, currentSlug: string): Promise<RelatedArticle[]> {
++  try {
++    const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
++    const query = new URLSearchParams({ track, field, archive: "true", offset: "0", limit: "4" });
++    const response = await fetch(new URL(`/articles?${query.toString()}`, origin), { cache: "no-store" });
++    if (!response.ok) return [];
++    const payload: unknown = await response.json();
++    if (!payload || typeof payload !== "object" || !Array.isArray((payload as { items?: unknown }).items)) return [];
++    return ((payload as { items: unknown[] }).items).filter((item): item is RelatedArticle =>
++      !!item && typeof item === "object" && typeof (item as RelatedArticle).slug === "string"
++      && typeof (item as RelatedArticle).title === "string"
++      && (item as RelatedArticle).slug !== currentSlug
++    ).slice(0, 3);
++  } catch {
++    // Related content is optional; the exam page remains available if the archive is unavailable.
++    return [];
++  }
++}
++
+ export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+   const { slug } = await params;
+   if (!isValidContentSlug(slug, 160)) return { title: "آزمون پیدا نشد", robots: { index: false, follow: false } };
+@@ -69,6 +91,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
+   if (!isValidContentSlug(slug, 160)) notFound();
+   const exam = await getExam(slug);
+   if (!exam) notFound();
++  const relatedArticles = await getRelatedArticles(exam.track, exam.field, exam.slug);
+   const taxonomy = fieldLabel(exam);
+   const eventLabel = exam.track === "olympiad"
+     ? (exam.stage?.trim() || exam.exam_type?.trim())
+@@ -102,6 +125,20 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
+             {exam.published_at ? <div><dt className="text-xs text-slate-500">تاریخ انتشار</dt><dd className="mt-1 font-bold"><time dateTime={exam.published_at}>{displayDate(exam.published_at)}</time></dd></div> : null}
+             {exam.updated_at ? <div><dt className="text-xs text-slate-500">آخرین به‌روزرسانی</dt><dd className="mt-1 font-bold"><time dateTime={exam.updated_at}>{displayDate(exam.updated_at)}</time></dd></div> : null}
+           </dl>
++          <LearningPathLinks track={exam.track} field={exam.field} />
++          {relatedArticles.length ? (
++            <section aria-labelledby="related-exam-content" className="mt-8 border-t border-slate-200 pt-6">
++              <h2 id="related-exam-content" className="mb-3 text-lg font-extrabold text-slate-900">مطالب مرتبط با این مسیر</h2>
++              <ul className="grid gap-3 sm:grid-cols-2">
++                {relatedArticles.map((article) => (
++                  <li key={article.slug} className="rounded-xl border border-slate-200 bg-white p-4">
++                    <Link href={`/blog/${article.slug}`} className="font-bold text-slate-900 hover:text-blue-700">{article.title}</Link>
++                    {article.excerpt ? <p className="mt-2 text-sm leading-6 text-slate-600">{article.excerpt}</p> : null}
++                  </li>
++                ))}
++              </ul>
++            </section>
++          ) : null}
+           <div className="mt-8 flex flex-wrap gap-3">
+             <Link href={actionHref} className="inline-flex items-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
+               {actionLabel}
+diff --git a/frontend/app/globals.css b/frontend/app/globals.css
+index 07ae6c3..2de10b4 100644
+--- a/frontend/app/globals.css
++++ b/frontend/app/globals.css
+@@ -189,7 +189,7 @@ img, svg { max-width: 100%; }
+ .cta-copy p { margin:0; color:#bdc9d8; font-size:13px; }
+ .cta-banner > .button { z-index:2; flex:0 0 auto; }
+ .site-footer { padding-top:60px; color:#cad4e1; background:#101c2d; }
+-.footer-main { display:grid; grid-template-columns:1.5fr repeat(3,1fr); gap:48px; padding-bottom:47px; }
++.footer-main { display:grid; grid-template-columns:1.35fr repeat(5, minmax(0,1fr)); gap:28px; padding-bottom:47px; }
+ .brand-light .brand-mark { color:var(--navy); background:#fff; }
+ .brand-light .brand-copy strong { color:#fff; }
+ .brand-light .brand-copy small { color:#8295ad; }
+@@ -295,7 +295,7 @@ img, svg { max-width: 100%; }
+   .hero-visual { width:100%; }
+   .section { padding-block:75px; }
+   .process-layout { grid-template-columns:1fr 1.2fr; gap:35px; }
+-  .footer-main { gap:28px; grid-template-columns:1.4fr 1fr 1fr 1fr; }
++  .footer-main { gap:28px; grid-template-columns:repeat(3, minmax(0,1fr)); }
+   .request-layout { grid-template-columns:1fr; gap:25px; }
+   .request-aside { max-width:700px; }
+ }
+diff --git a/frontend/app/question-sets/page.tsx b/frontend/app/question-sets/page.tsx
+index ea6001e..ea6537e 100644
+--- a/frontend/app/question-sets/page.tsx
++++ b/frontend/app/question-sets/page.tsx
+@@ -1,4 +1,4 @@
+-import { StructuredData } from "../../components/structured-data";
++import { PageBreadcrumbs } from "../../components/structured-data";
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import {
+@@ -61,7 +61,7 @@ export default async function QuestionSetsPage({
+ 
+   return (
+     <main id="main-content" className="content-section">
+-      <StructuredData pathname="/question-sets" kind="collection" name="مجموعه سؤال‌ها" />
++      <PageBreadcrumbs pathname="/question-sets" kind="collection" name="مجموعه سؤال‌ها" items={[{ href: "/", label: "خانه" }, { href: "/questions", label: "بانک سؤال" }, { label: "مجموعه سؤال‌ها" }]} />
+       <div className="container content-narrow" dir="rtl">
+         <p className="eyebrow">CHEKAD · QUESTION SETS</p>
+         <h1 className="section-heading">مجموعه سؤال‌ها</h1>
+diff --git a/frontend/app/questions/[slug]/page.tsx b/frontend/app/questions/[slug]/page.tsx
+index 06a597d..f68dfcb 100644
+--- a/frontend/app/questions/[slug]/page.tsx
++++ b/frontend/app/questions/[slug]/page.tsx
+@@ -4,6 +4,7 @@ import Link from "next/link";
+ import { notFound } from "next/navigation";
+ import { PageBreadcrumbs } from "../../../components/structured-data";
+ import { MarkdownContent } from "../../../components/markdown-content";
++import { LearningPathLinks } from "../../../components/learning-path-links";
+ import { buildContentMetadata } from "../../../lib/content-seo";
+ import { isValidContentSlug } from "../../../lib/routes";
+ import {
+@@ -135,6 +136,7 @@ export default async function QuestionDetailPage({
+             </section>
+           ) : null}
+ 
++          <LearningPathLinks track={question.track} field={question.field} />
+           <footer className="mt-8 border-t border-slate-100 pt-5 text-xs leading-7 text-slate-500">
+             منبع: {question.source_owner}{question.source_reference ? " · " + question.source_reference : ""}
+           </footer>
+diff --git a/frontend/app/questions/page.tsx b/frontend/app/questions/page.tsx
+index 0a77ba1..1fdaad1 100644
+--- a/frontend/app/questions/page.tsx
++++ b/frontend/app/questions/page.tsx
+@@ -1,4 +1,4 @@
+-import { StructuredData } from "../../components/structured-data";
++import { PageBreadcrumbs } from "../../components/structured-data";
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import {
+@@ -63,7 +63,7 @@ export default async function QuestionsPage({
+ 
+   return (
+     <main id="main-content" className="content-section">
+-      <StructuredData pathname="/questions" kind="collection" name="بانک سؤال چکاد" />
++      <PageBreadcrumbs pathname="/questions" kind="collection" name="بانک سؤال چکاد" items={[{ href: "/", label: "خانه" }, { label: "بانک سؤال" }]} />
+       <div className="container content-narrow" dir="rtl">
+         <p className="eyebrow">CHEKAD · QUESTION BANK</p>
+         <h1 className="section-heading">بانک سؤال چکاد</h1>
+diff --git a/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx b/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx
+index 6322d84..2345bf4 100644
+--- a/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx
++++ b/frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx
+@@ -2,8 +2,10 @@ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+ import { PageBreadcrumbs } from "../../../../../../components/structured-data";
++import { learningPathBreadcrumbs } from "../../../../../../lib/taxonomy";
++import { LearningPathLinks } from "../../../../../../components/learning-path-links";
+ import { buildContentMetadata } from "../../../../../../lib/content-seo";
+-import { getResourceCategories, getResourcePage, getResourceTopics, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
++import { getResourceCategories, getResourcePage, getResourceTopics, type ResourceCategory } from "../../../../../../lib/resource-center";
+ import { isValidResourceTrackField } from "../../../../../../lib/routes";
+ 
+ export const dynamic = "force-dynamic";
+@@ -66,9 +68,6 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
+   const resolved = await resolveCategory(track, field, categoryPath);
+   if (!resolved) notFound();
+   const { categories, category } = resolved;
+-  const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
+-  const trackTitle = trackEntry.title;
+-  const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || field;
+   const [topics, page, children] = await Promise.all([
+     getResourceTopics(track, field),
+     getResourcePage({ track, field, categoryId: category.id, q, resourceKind, year, stage, topicId, level, audience, round, language, author, publisher, examOrganization, page: pageNumber, pageSize: 20 }),
+@@ -102,9 +101,10 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
+   return (
+     <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
+       <PageBreadcrumbs pathname={`/resources/${track}/${field}/categories/${categoryPath.join("/")}`}
+-        kind="collection" record={category} description={category.description} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackTitle }, { href: `/resources/${track}/${field}`, label: fieldTitle }, ...crumbs]} />
++        kind="collection" record={category} description={category.description} items={[...learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences"), ...crumbs]} />
+       <h1 className="section-heading">{category.title}</h1>
+       {category.description && <p className="mb-7 leading-8 text-slate-600">{category.description}</p>}
++      <LearningPathLinks track={track} field={field} />
+       <form method="get" className="mb-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+         <label className="text-sm font-semibold">جست‌وجو<input name="q" defaultValue={q} maxLength={120} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
+         <label className="text-sm font-semibold">نوع منبع<select name="resource_kind" defaultValue={resourceKind} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"><option value="">همه انواع</option>{kinds.map((kind) => <option key={kind} value={kind}>{kindLabels[kind]}</option>)}</select></label>
+diff --git a/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx b/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx
+index 81a56b6..890080f 100644
+--- a/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx
++++ b/frontend/app/resources/[track]/[field]/items/[slug]/page.tsx
+@@ -4,6 +4,8 @@ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+ import { PageBreadcrumbs } from "../../../../../../components/structured-data";
++import { LearningPathLinks } from "../../../../../../components/learning-path-links";
++import { learningPathBreadcrumbs } from "../../../../../../lib/taxonomy";
+ import { buildContentMetadata, type SEORecord } from "../../../../../../lib/content-seo";
+ import { getResourceCategories, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
+ import { isValidContentSlug, isValidResourceTrackField } from "../../../../../../lib/routes";
+@@ -91,7 +93,6 @@ export default async function ResourceDetailPage({
+   if (!resource) notFound();
+   const categories = resource.category_id ? await getResourceCategories(track, field) : [];
+   const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
+-  const trackTitle = trackEntry.title;
+   const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || field;
+   const categoryChain: ResourceCategory[] = [];
+   let category = categories.find((item) => item.id === resource.category_id);
+@@ -123,10 +124,7 @@ export default async function ResourceDetailPage({
+       <div className="container content-narrow" dir="rtl">
+         <PageBreadcrumbs pathname={`/resources/${track}/${field}/items/${slug}`} kind="resource"
+           record={resource} description={resource.description} kindLabel={kindLabel} items={[
+-          { href: "/", label: "خانه" },
+-          { href: "/resources", label: "مرکز منابع" },
+-          { href: `/resources/${track}`, label: trackTitle },
+-          { href: `/resources/${track}/${field}`, label: fieldTitle },
++          ...learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences"),
+           ...categoryChain.map((item, index) => ({
+             href: `/resources/${track}/${field}/categories/${categoryChain.slice(0, index + 1).map((part) => part.slug).join("/")}`,
+             label: item.title,
+@@ -160,6 +158,7 @@ export default async function ResourceDetailPage({
+             {resource.license_name ? <div><dt className="text-xs text-slate-500">مجوز</dt><dd className="mt-1 font-bold">{resource.license_name}</dd></div> : null}
+             {resource.source_reference ? <div><dt className="text-xs text-slate-500">منبع</dt><dd className="mt-1 break-all font-bold" dir="ltr">{resource.source_reference}</dd></div> : null}
+           </dl>
++          <LearningPathLinks track={track} field={field} />
+           {resource.download_url ? (
+             <a href={resource.download_url} rel="noreferrer" className="mt-8 inline-flex rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">دریافت فایل PDF</a>
+           ) : null}
+diff --git a/frontend/app/resources/[track]/[field]/page.tsx b/frontend/app/resources/[track]/[field]/page.tsx
+index be36966..d4099d3 100644
+--- a/frontend/app/resources/[track]/[field]/page.tsx
++++ b/frontend/app/resources/[track]/[field]/page.tsx
+@@ -2,6 +2,8 @@ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+ import { PageBreadcrumbs } from "../../../../components/structured-data";
++import { LearningPathLinks } from "../../../../components/learning-path-links";
++import { learningPathBreadcrumbs } from "../../../../lib/taxonomy";
+ import { CmsPageRenderer } from "../../../../components/cms-page-renderer";
+ import { getCmsPage } from "../../../../lib/cms-pages";
+ import { buildContentMetadata } from "../../../../lib/content-seo";
+@@ -84,8 +86,9 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
+   const content = (
+     <div className="container content-narrow" dir="rtl">
+       <PageBreadcrumbs pathname={`/resources/${track}/${field}`} kind="collection" name={cmsPage?.title || fieldTitle}
+-        record={cmsPage} description={cmsPage?.description} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackEntry.title }, { label: fieldTitle }]} />
++        record={cmsPage} description={cmsPage?.description} items={learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences")} />
+       {!cmsPage && <><h1 className="section-heading">{fieldTitle}</h1><p className="mb-7 leading-8 text-slate-600">فهرست دسته‌ها و منابع منتشرشده در این گروه آموزشی. فقط محتوای واقعی و دارای مجوز نمایش داده می‌شود.</p></>}
++      <LearningPathLinks track={track} field={field} />
+       <form method="get" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+         <label className="text-sm font-semibold">جست‌وجو<input name="q" defaultValue={q} maxLength={120} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" placeholder="عنوان، توضیح یا مبحث" /></label>
+         <label className="text-sm font-semibold">نوع منبع<select name="resource_kind" defaultValue={resourceKind} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"><option value="">همه انواع</option>{kinds.map((kind) => <option key={kind} value={kind}>{kindLabels[kind]}</option>)}</select></label>
+diff --git a/frontend/app/resources/[track]/page.tsx b/frontend/app/resources/[track]/page.tsx
+index bd90d64..d0deaad 100644
+--- a/frontend/app/resources/[track]/page.tsx
++++ b/frontend/app/resources/[track]/page.tsx
+@@ -1,4 +1,4 @@
+-import { StructuredData } from "../../../components/structured-data";
++import { PageBreadcrumbs } from "../../../components/structured-data";
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+@@ -41,8 +41,9 @@ export default async function ResourceTrackPage({ params }: { params: Promise<{
+   ]);
+   const content = (
+     <div className="container content-narrow" dir="rtl">
+-      <StructuredData pathname={`/resources/${track}`} kind="collection" record={cmsPage}
+-        name={cmsPage?.title || `منابع آموزشی ${entry.title}`} description={cmsPage?.description} />
++      <PageBreadcrumbs pathname={`/resources/${track}`} kind="collection" record={cmsPage}
++        name={cmsPage?.title || `منابع آموزشی ${entry.title}`} description={cmsPage?.description}
++        items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { label: entry.title }]} />
+       <ul className="grid gap-3 sm:grid-cols-2">{entry.fields.map((item, index) => <li key={item.value}><Link href={`/resources/${track}/${item.value}`} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="font-extrabold text-slate-900">{item.title}</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold tabular-nums">{pages[index].pagination.total}</span></Link></li>)}</ul>
+       <Link href="/resources" className="mt-6 inline-flex text-sm font-bold text-blue-700">بازگشت به مرکز منابع</Link>
+     </div>
+diff --git a/frontend/app/resources/page.tsx b/frontend/app/resources/page.tsx
+index f32fbcb..3e1d498 100644
+--- a/frontend/app/resources/page.tsx
++++ b/frontend/app/resources/page.tsx
+@@ -1,4 +1,4 @@
+-import { StructuredData } from "../../components/structured-data";
++import { PageBreadcrumbs } from "../../components/structured-data";
+ import type { Metadata } from "next";
+ import Link from "next/link";
+ import { CmsPageRenderer } from "../../components/cms-page-renderer";
+@@ -85,8 +85,9 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
+   const suffix = query.toString() ? `&${query.toString()}` : "";
+   const directory = (
+     <div className="container content-narrow" dir="rtl">
+-      <StructuredData pathname="/resources" kind="collection" record={cmsPage}
+-        name={cmsPage?.title || "مرکز منابع آموزشی"} description={cmsPage?.description} />
++      <PageBreadcrumbs pathname="/resources" kind="collection" record={cmsPage}
++        name={cmsPage?.title || "مرکز منابع آموزشی"} description={cmsPage?.description}
++        items={[{ href: "/", label: "خانه" }, { label: "مرکز منابع" }]} />
+       <div className="mb-8 grid gap-4 sm:grid-cols-2">
+         <Link href="/resources/olympiad" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="block font-extrabold text-slate-900">منابع المپیاد</span><span className="mt-1 block text-sm text-slate-600">فیزیک و کامپیوتر</span></Link>
+         <Link href="/resources/konkur" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="block font-extrabold text-slate-900">منابع کنکور</span><span className="mt-1 block text-sm text-slate-600">علوم انسانی، ریاضی و تجربی</span></Link>
+diff --git a/frontend/components/learning-path-links.tsx b/frontend/components/learning-path-links.tsx
+new file mode 100644
+index 0000000..954037f
+--- /dev/null
++++ b/frontend/components/learning-path-links.tsx
+@@ -0,0 +1,18 @@
++import Link from "next/link";
++import { isValidResourceTrackField, type ResourceField, type ResourceTrack } from "../lib/routes";
++import { learningPathLinks } from "../lib/taxonomy";
++
++export function LearningPathLinks({ track, field }: { track: string; field: string }) {
++  if (!isValidResourceTrackField(track, field)) return null;
++  const links = learningPathLinks(track as ResourceTrack, field as ResourceField);
++  return (
++    <nav aria-label="مسیرهای مرتبط آموزشی" className="mt-5 flex flex-wrap gap-2">
++      {links.map((item) => (
++        <Link key={item.href} href={item.href}
++          className="inline-flex rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">
++          {item.label}
++        </Link>
++      ))}
++    </nav>
++  );
++}
+diff --git a/frontend/components/site-footer.tsx b/frontend/components/site-footer.tsx
+index 25ccc19..d3fd8a0 100644
+--- a/frontend/components/site-footer.tsx
++++ b/frontend/components/site-footer.tsx
+@@ -7,15 +7,33 @@ const footerGroups = [
+     links: [
+       { href: "/mentorship", label: "مشاوره و منتورینگ" },
+       { href: "/tutoring", label: "کلاس خصوصی" },
+-      { href: "/exams", label: "آزمون‌های آزمایشی" },
++      { href: "/exams", label: "آزمون‌های منتشرشده" },
+     ],
+   },
+   {
+-    title: "المپیادها",
++    title: "المپیاد",
+     links: [
+       { href: "/olympiads/physics", label: "المپیاد فیزیک" },
+       { href: "/olympiads/computer", label: "المپیاد کامپیوتر" },
+-      { href: "/blog", label: "مجله تخصصی" },
++      { href: "/resources/olympiad/physics", label: "منابع فیزیک" },
++      { href: "/resources/olympiad/computer", label: "منابع کامپیوتر" },
++    ],
++  },
++  {
++    title: "کنکور",
++    links: [
++      { href: "/resources/konkur/humanities", label: "منابع علوم انسانی" },
++      { href: "/resources/konkur/mathematics", label: "منابع ریاضی" },
++      { href: "/resources/konkur/experimental_sciences", label: "منابع علوم تجربی" },
++    ],
++  },
++  {
++    title: "منابع و یادگیری",
++    links: [
++      { href: "/resources", label: "مرکز منابع" },
++      { href: "/questions", label: "بانک سؤال" },
++      { href: "/question-sets", label: "مجموعه سؤال‌ها" },
++      { href: "/blog", label: "مجله و مقالات" },
+     ],
+   },
+   {
+@@ -45,7 +63,7 @@ export function SiteFooter() {
+               />
+             </Link>
+             <p>
+-              همراهی تخصصی برای دانش‌آموزانی که مسیر المپیاد فیزیک و کامپیوتر را جدی و آگاهانه دنبال می‌کنند.
++              مسیرهای آموزشی المپیاد و کنکور، آزمون‌ها، منابع و محتوای یادگیری چکاد را از مسیرهای مرتبط دنبال کنید.
+             </p>
+           </div>
+           {footerGroups.map((group) => (
+diff --git a/frontend/components/site-header.tsx b/frontend/components/site-header.tsx
+index 287de2b..ac56cec 100644
+--- a/frontend/components/site-header.tsx
++++ b/frontend/components/site-header.tsx
+@@ -101,6 +101,8 @@ export function SiteHeader() {
+             <Link href="/mentorship">مشاوران</Link>
+             <Link href="/tutoring">مدرسان</Link>
+             <Link href="/exams">آزمون</Link>
++            <Link href="/resources">مرکز منابع</Link>
++            <Link href="/questions">بانک سؤال</Link>
+             <Link href="/blog">مقالات</Link>
+             <Link href="/about">درباره ما</Link>
+           </nav>
+@@ -115,6 +117,8 @@ export function SiteHeader() {
+               <Link href="/mentorship">مشاوران</Link>
+               <Link href="/tutoring">مدرسان</Link>
+               <Link href="/exams">آزمون</Link>
++              <Link href="/resources">مرکز منابع</Link>
++              <Link href="/questions">بانک سؤال</Link>
+               <Link href="/blog">مقالات</Link>
+               <Link href="/about">درباره ما</Link>
+               {mobileAccount}
+diff --git a/frontend/lib/resource-center.ts b/frontend/lib/resource-center.ts
+index 94fb8ec..8152288 100644
+--- a/frontend/lib/resource-center.ts
++++ b/frontend/lib/resource-center.ts
+@@ -1,4 +1,5 @@
+ import { isValidResourceTrackField, type ResourceField, type ResourceTrack } from "./routes";
++import { LEARNING_PATHS } from "./taxonomy";
+ 
+ export type ResourceCategory = {
+   id: number; parent_id: number | null; track_scope: ResourceTrack | null; field_scope: ResourceField | null;
+@@ -30,14 +31,7 @@ export type ResourcePage = {
+ 
+ const origin = () => process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
+ 
+-export const RESOURCE_TRACKS: Record<ResourceTrack, { title: string; fields: Array<{ value: ResourceField; title: string }> }> = {
+-  olympiad: { title: "المپیاد", fields: [{ value: "physics", title: "المپیاد فیزیک" }, { value: "computer", title: "المپیاد کامپیوتر" }] },
+-  konkur: { title: "کنکور", fields: [
+-    { value: "humanities", title: "کنکور علوم انسانی" },
+-    { value: "mathematics", title: "کنکور ریاضی" },
+-    { value: "experimental_sciences", title: "کنکور علوم تجربی" },
+-  ] },
+-};
++export const RESOURCE_TRACKS = LEARNING_PATHS;
+ 
+ export function isResourceTrack(value: string): value is ResourceTrack {
+   return value === "olympiad" || value === "konkur";
+diff --git a/frontend/lib/taxonomy.test.ts b/frontend/lib/taxonomy.test.ts
+new file mode 100644
+index 0000000..59622c9
+--- /dev/null
++++ b/frontend/lib/taxonomy.test.ts
+@@ -0,0 +1,32 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import {
++  LEARNING_PATHS,
++  learningFieldTitle,
++  learningPathBreadcrumbs,
++  learningPathLinks,
++  normalizeTaxonomyLabel,
++} from "./taxonomy.ts";
++
++test("Persian and Arabic glyphs and half-space variants share a comparison key", () => {
++  assert.equal(normalizeTaxonomyLabel("فيزيك"), normalizeTaxonomyLabel("فیزیک"));
++  assert.equal(normalizeTaxonomyLabel("نیم‌فاصله"), normalizeTaxonomyLabel("نیم فاصله"));
++});
++
++test("all five approved learning fields have stable resource and question destinations", () => {
++  const expected = {
++    olympiad: ["physics", "computer"],
++    konkur: ["humanities", "mathematics", "experimental_sciences"],
++  };
++  for (const [track, fields] of Object.entries(expected)) {
++    assert.deepEqual(LEARNING_PATHS[track as keyof typeof LEARNING_PATHS].fields.map((item) => item.value), fields);
++    for (const field of fields) {
++      const links = learningPathLinks(track, field);
++      assert.equal(links[0].href, `/resources/${track}/${field}`);
++      assert.equal(links[1].href, `/questions?track=${track}&field=${field}`);
++      const crumbs = learningPathBreadcrumbs(track as keyof typeof LEARNING_PATHS, field as never);
++      assert.equal(crumbs.at(-1)?.label, learningFieldTitle(track, field));
++      assert.equal(crumbs.at(-1)?.href, undefined);
++    }
++  }
++});
+diff --git a/frontend/lib/taxonomy.ts b/frontend/lib/taxonomy.ts
+new file mode 100644
+index 0000000..333fb1c
+--- /dev/null
++++ b/frontend/lib/taxonomy.ts
+@@ -0,0 +1,71 @@
++export type ResourceTrack = "olympiad" | "konkur";
++export type ResourceField = "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences";
++
++export type LearningBreadcrumb = { label: string; href?: string };
++
++export const LEARNING_PATHS: Record<ResourceTrack, {
++  title: string;
++  fields: readonly { value: ResourceField; title: string }[];
++}> = {
++  olympiad: {
++    title: "المپیاد",
++    fields: [
++      { value: "physics", title: "المپیاد فیزیک" },
++      { value: "computer", title: "المپیاد کامپیوتر" },
++    ],
++  },
++  konkur: {
++    title: "کنکور",
++    fields: [
++      { value: "humanities", title: "کنکور علوم انسانی" },
++      { value: "mathematics", title: "کنکور ریاضی" },
++      { value: "experimental_sciences", title: "کنکور علوم تجربی" },
++    ],
++  },
++};
++
++export function learningFieldTitle(track: string, field: string): string {
++  if (track !== "olympiad" && track !== "konkur") return field;
++  return LEARNING_PATHS[track].fields.find((item) => item.value === field)?.title || field;
++}
++
++export function learningTrackTitle(track: string): string {
++  return track === "olympiad" ? "المپیاد" : track === "konkur" ? "کنکور" : track;
++}
++
++export function learningPathBreadcrumbs(track: ResourceTrack, field: ResourceField): LearningBreadcrumb[] {
++  return [
++    { href: "/", label: "خانه" },
++    { href: "/resources", label: "مرکز منابع" },
++    { href: `/resources/${track}`, label: learningTrackTitle(track) },
++    { label: learningFieldTitle(track, field) },
++  ];
++}
++
++export function learningPathLinks(track: ResourceTrack, field: ResourceField) {
++  return [
++    {
++      href: `/resources/${track}/${field}`,
++      label: `منابع ${learningFieldTitle(track, field)}`,
++    },
++    {
++      href: `/questions?track=${encodeURIComponent(track)}&field=${encodeURIComponent(field)}`,
++      label: `سؤال‌های ${learningFieldTitle(track, field)}`,
++    },
++  ] as const;
++}
++
++export function normalizeTaxonomyLabel(value: string): string {
++  return value.normalize("NFKC")
++    .replace(/[يى]/g, "ی")
++    .replace(/[ك]/g, "ک")
++    .replace(/[ۀة]/g, "ه")
++    .replace(/[ؤ]/g, "و")
++    .replace(/[إأ]/g, "ا")
++    .replace(/[\u0640]/g, "")
++    .replace(/[\u200c\u200d]/g, " ")
++    .replace(/\p{M}/gu, "")
++    .replace(/[\t\r\n\f\v ]+/g, " ")
++    .trim()
++    .toLocaleLowerCase("fa");
++}
+diff --git a/frontend/package.json b/frontend/package.json
+index c7aead1..a3526b9 100644
+--- a/frontend/package.json
++++ b/frontend/package.json
+@@ -14,7 +14,9 @@
+     "test:routes": "node --experimental-strip-types --test lib/routes.test.ts",
+     "test:public-seo": "node --experimental-strip-types --test lib/public-seo.test.ts",
+     "test:media": "node scripts/media-component-contract.mjs",
+-    "test:seo-http": "node scripts/seo-http-smoke.mjs"
++    "test:seo-http": "node scripts/seo-http-smoke.mjs",
++    "test:taxonomy": "node --experimental-strip-types --test lib/taxonomy.test.ts",
++    "test:internal-links": "node scripts/internal-links-contract.mjs"
+   },
+   "dependencies": {
+     "next": "16.4.6",
+diff --git a/frontend/scripts/internal-links-contract.mjs b/frontend/scripts/internal-links-contract.mjs
+new file mode 100644
+index 0000000..e5d5e74
+--- /dev/null
++++ b/frontend/scripts/internal-links-contract.mjs
+@@ -0,0 +1,97 @@
++import assert from "node:assert/strict";
++import { readFile, readdir } from "node:fs/promises";
++import path from "node:path";
++
++const source = async (path) => readFile(new URL(path, import.meta.url), "utf8");
++const [header, footer, resources, resourceTrack, resourceField, resourceCategory, article, exam, question, questionList, questionSets, resourceDetail, routeRegistry] = await Promise.all([
++  source("../components/site-header.tsx"),
++  source("../components/site-footer.tsx"),
++  source("../app/resources/page.tsx"),
++  source("../app/resources/[track]/page.tsx"),
++  source("../app/resources/[track]/[field]/page.tsx"),
++  source("../app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx"),
++  source("../app/blog/[slug]/page.tsx"),
++  source("../app/exams/[slug]/page.tsx"),
++  source("../app/questions/[slug]/page.tsx"),
++  source("../app/questions/page.tsx"),
++  source("../app/question-sets/page.tsx"),
++  source("../app/resources/[track]/[field]/items/[slug]/page.tsx"),
++  source("../lib/routes.ts"),
++]);
++
++assert.match(header, /href="\/resources"/, "Main navigation must expose the resource center");
++assert.match(header, /href="\/questions"/, "Main navigation must expose the question bank");
++assert.match(resources, /href="\/resources\/olympiad"/);
++assert.match(resources, /href="\/resources\/konkur"/);
++for (const path of [
++  "/resources/olympiad/physics",
++  "/resources/olympiad/computer",
++  "/resources/konkur/humanities",
++  "/resources/konkur/mathematics",
++  "/resources/konkur/experimental_sciences",
++]) {
++  assert.ok(footer.includes(path), `Footer must expose ${path}`);
++}
++assert.ok(footer.includes('{ href: "/questions"'), "Footer must link to the question bank");
++assert.ok(footer.includes('{ href: "/question-sets"'), "Footer must link to question sets");
++for (const [name, content] of Object.entries({
++  resourceTrack, resourceField, resourceCategory, article, exam, question, questionList, questionSets, resourceDetail,
++})) {
++  assert.match(content, /PageBreadcrumbs/, `${name} must render visible and structured breadcrumbs`);
++}
++for (const [name, content] of Object.entries({ article, exam, question, resourceDetail, resourceField, resourceCategory })) {
++  assert.match(content, /LearningPathLinks/, `${name} must link to the matching learning path`);
++}
++assert.match(exam, /مطالب مرتبط با این مسیر/, "Exam details should expose real related editorial content when available");
++
++
++const routePatterns = [...routeRegistry.matchAll(/\{ path: "([^"]+)", access: "(?:public|student|mentor|teacher|admin)"/g)]
++  .map((match) => match[1]);
++
++function matchesRoute(pathname, pattern) {
++  const actual = pathname.split("/").filter(Boolean);
++  const expected = pattern.split("/").filter(Boolean);
++  for (let index = 0; index < expected.length; index += 1) {
++    const segment = expected[index];
++    if (segment.startsWith("[...")) return actual.length > index;
++    if (index >= actual.length) return false;
++    if (segment.startsWith("[") && segment.endsWith("]")) continue;
++    if (segment !== actual[index]) return false;
++  }
++  return actual.length === expected.length;
++}
++
++async function collectSourceFiles(directory) {
++  const entries = await readdir(directory, { withFileTypes: true });
++  const files = [];
++  for (const entry of entries) {
++    const target = path.join(directory, entry.name);
++    if (entry.isDirectory()) files.push(...await collectSourceFiles(target));
++    else if (/\.(?:tsx|ts)$/.test(entry.name)) files.push(target);
++  }
++  return files;
++}
++
++const sourceFiles = [
++  ...await collectSourceFiles(new URL("../app", import.meta.url).pathname),
++  ...await collectSourceFiles(new URL("../components", import.meta.url).pathname),
++];
++const brokenStaticLinks = [];
++for (const file of sourceFiles) {
++  const content = await readFile(file, "utf8");
++  const matches = [
++    ...content.matchAll(/\bhref\s*=\s*["'](\/[^"'{}]*)["']/g),
++    ...content.matchAll(/\bhref\s*:\s*["'](\/[^"'{}]*)["']/g),
++  ];
++  for (const match of matches) {
++    const raw = match[1];
++    if (raw.startsWith("/api/")) continue;
++    const pathname = raw.split(/[?#]/, 1)[0];
++    if (!routePatterns.some((pattern) => matchesRoute(pathname, pattern))) {
++      brokenStaticLinks.push(`${path.relative(new URL("../", import.meta.url).pathname, file)} -> ${raw}`);
++    }
++  }
++}
++assert.deepEqual(brokenStaticLinks, [], `Static internal links missing from the route registry: ${brokenStaticLinks.join("; ")}`);
++
++console.log("Internal discovery and learning-path link contracts passed.");
+diff --git a/services/content/app/main.py b/services/content/app/main.py
+index 51a673a..403fd2e 100644
+--- a/services/content/app/main.py
++++ b/services/content/app/main.py
+@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
+ from app.config import settings
+ from app.db import engine, get_db
+ from app import models
++from app.taxonomy import has_duplicate_label, normalize_controlled_tags, normalize_taxonomy_display
+ 
+ app = FastAPI(title=f"Chekad {settings.service_name}", version="0.3.0")
+ 
+@@ -266,11 +267,16 @@ class ArticleInput(SEOInput):
+     @field_validator("title", "category")
+     @classmethod
+     def validate_article_required_text(cls, value):
+-        normalized = value.strip()
++        normalized = normalize_taxonomy_display(value)
+         if not normalized:
+             raise ValueError("عنوان و دسته‌بندی مقاله نباید خالی باشند.")
+         return normalized
+ 
++    @field_validator("tags")
++    @classmethod
++    def normalize_article_tags(cls, value):
++        return normalize_controlled_tags(value)
++
+     @field_validator("author_name")
+     @classmethod
+     def normalize_article_author(cls, value):
+@@ -633,6 +639,14 @@ class QuestionSubjectInput(BaseModel):
+     status: Literal["active", "inactive"] = "active"
+     sort_order: int = Field(default=0, ge=0, le=100000)
+ 
++    @field_validator("title")
++    @classmethod
++    def normalize_subject_title(cls, value):
++        normalized = normalize_taxonomy_display(value)
++        if not normalized:
++            raise ValueError("عنوان درس نباید خالی باشد.")
++        return normalized
++
+     @model_validator(mode="after")
+     def validate_subject_scope(self):
+         validate_resource_taxonomy(self.track, self.field)
+@@ -647,6 +661,14 @@ class QuestionTopicInput(BaseModel):
+     status: Literal["active", "inactive"] = "active"
+     sort_order: int = Field(default=0, ge=0, le=100000)
+ 
++    @field_validator("title")
++    @classmethod
++    def normalize_question_topic_title(cls, value):
++        normalized = normalize_taxonomy_display(value)
++        if not normalized:
++            raise ValueError("عنوان مبحث نباید خالی باشد.")
++        return normalized
++
+ 
+ class ResourceCategoryInput(SEOInput):
+     parent_id: int | None = Field(default=None, ge=1)
+@@ -658,6 +680,14 @@ class ResourceCategoryInput(SEOInput):
+     status: Literal["active", "inactive"] = "active"
+     sort_order: int = Field(default=0, ge=0, le=100000)
+ 
++    @field_validator("title")
++    @classmethod
++    def normalize_category_title(cls, value):
++        normalized = normalize_taxonomy_display(value)
++        if not normalized:
++            raise ValueError("عنوان دسته‌بندی نباید خالی باشد.")
++        return normalized
++
+     @model_validator(mode="after")
+     def validate_category_scope(self):
+         if self.field_scope is not None and self.track_scope is None:
+@@ -677,6 +707,14 @@ class ResourceTopicInput(BaseModel):
+     status: Literal["active", "inactive"] = "active"
+     sort_order: int = Field(default=0, ge=0, le=100000)
+ 
++    @field_validator("title")
++    @classmethod
++    def normalize_resource_topic_title(cls, value):
++        normalized = normalize_taxonomy_display(value)
++        if not normalized:
++            raise ValueError("عنوان مبحث نباید خالی باشد.")
++        return normalized
++
+     @model_validator(mode="after")
+     def validate_topic_scope(self):
+         if self.field_scope is not None and self.track_scope is None:
+@@ -2981,6 +3019,11 @@ def _validate_topic_parent(db: Session, subject_id: int, parent_topic_id: int |
+ 
+ @app.post("/admin/question-subjects", status_code=201)
+ def create_question_subject(payload: QuestionSubjectInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
++    _assert_unique_taxonomy_title(
++        db, models.QuestionSubject, payload.title,
++        {"track": payload.track, "field": payload.field},
++        message="در این گروه آموزشی درسی با همین عنوان نرمال‌شده وجود دارد.",
++    )
+     row = models.QuestionSubject(**payload.model_dump())
+     db.add(row)
+     try:
+@@ -2997,6 +3040,12 @@ def update_question_subject(subject_id: int, payload: QuestionSubjectInput, db:
+     row = db.get(models.QuestionSubject, subject_id)
+     if row is None:
+         raise HTTPException(404, "درس پیدا نشد.")
++    _assert_unique_taxonomy_title(
++        db, models.QuestionSubject, payload.title,
++        {"track": payload.track, "field": payload.field},
++        current_id=subject_id,
++        message="در این گروه آموزشی درسی با همین عنوان نرمال‌شده وجود دارد.",
++    )
+     if (row.track, row.field) != (payload.track, payload.field) and (
+         db.query(models.SampleQuestion).filter_by(subject_id=subject_id).first()
+         or db.query(models.QuestionSet).filter_by(subject_id=subject_id).first()
+@@ -3035,6 +3084,11 @@ def create_question_topic(payload: QuestionTopicInput, db: Session = Depends(get
+     if db.get(models.QuestionSubject, payload.subject_id) is None:
+         raise HTTPException(422, "درس انتخاب‌شده وجود ندارد.")
+     _validate_topic_parent(db, payload.subject_id, payload.parent_topic_id)
++    _assert_unique_taxonomy_title(
++        db, models.QuestionTopic, payload.title,
++        {"subject_id": payload.subject_id, "parent_topic_id": payload.parent_topic_id},
++        message="در این شاخه از درس، مبحثی با همین عنوان نرمال‌شده وجود دارد.",
++    )
+     row = models.QuestionTopic(**payload.model_dump())
+     db.add(row)
+     try:
+@@ -3057,6 +3111,12 @@ def update_question_topic(topic_id: int, payload: QuestionTopicInput, db: Sessio
+     if db.get(models.QuestionSubject, payload.subject_id) is None:
+         raise HTTPException(422, "درس انتخاب‌شده وجود ندارد.")
+     _validate_topic_parent(db, payload.subject_id, payload.parent_topic_id, current_id=topic_id)
++    _assert_unique_taxonomy_title(
++        db, models.QuestionTopic, payload.title,
++        {"subject_id": payload.subject_id, "parent_topic_id": payload.parent_topic_id},
++        current_id=topic_id,
++        message="در این شاخه از درس، مبحثی با همین عنوان نرمال‌شده وجود دارد.",
++    )
+     if row.subject_id != payload.subject_id and (
+         db.query(models.SampleQuestion).filter_by(topic_id=topic_id).first()
+         or db.query(models.QuestionSet).filter_by(topic_id=topic_id).first()
+@@ -3690,6 +3750,23 @@ def _validate_resource_category(db: Session, category_id: int | None, track: str
+             raise HTTPException(422, "دسته والد فعال نیست.")
+ 
+ 
++def _assert_unique_taxonomy_title(
++    db: Session,
++    model,
++    title: str,
++    scope: dict,
++    *,
++    current_id: int | None = None,
++    message: str = "عنوان تکراری در همین شاخه طبقه‌بندی وجود دارد.",
++) -> None:
++    query = db.query(model.title).filter_by(**scope)
++    if current_id is not None:
++        query = query.filter(model.id != current_id)
++    existing = [row[0] for row in query.all()]
++    if has_duplicate_label(existing, title):
++        raise HTTPException(409, message)
++
++
+ def _validate_category_parent(db: Session, payload: ResourceCategoryInput, current_id: int | None = None):
+     duplicate_query = db.query(models.ResourceCategory.id).filter_by(
+         parent_id=payload.parent_id,
+@@ -3701,6 +3778,12 @@ def _validate_category_parent(db: Session, payload: ResourceCategoryInput, curre
+         duplicate_query = duplicate_query.filter(models.ResourceCategory.id != current_id)
+     if duplicate_query.first():
+         raise HTTPException(409, "این Slug در همین شاخه دسته‌بندی قبلاً ثبت شده است.")
++    _assert_unique_taxonomy_title(
++        db, models.ResourceCategory, payload.title,
++        {"parent_id": payload.parent_id, "track_scope": payload.track_scope, "field_scope": payload.field_scope},
++        current_id=current_id,
++        message="دسته‌ای با همین عنوان پس از یکسان‌سازی حروف فارسی و عربی در این شاخه وجود دارد.",
++    )
+     if payload.parent_id is None:
+         return
+     parent = db.get(models.ResourceCategory, payload.parent_id)
+@@ -3889,6 +3972,12 @@ def _validate_resource_topic_parent(db: Session, payload: ResourceTopicInput, cu
+         duplicate = duplicate.filter(models.ResourceTopic.id != current_id)
+     if duplicate.first():
+         raise HTTPException(409, "این شناسه مبحث در همین شاخه قبلاً ثبت شده است.")
++    _assert_unique_taxonomy_title(
++        db, models.ResourceTopic, payload.title,
++        {"parent_topic_id": payload.parent_topic_id, "track_scope": payload.track_scope, "field_scope": payload.field_scope},
++        current_id=current_id,
++        message="مبحثی با همین عنوان نرمال‌شده در این شاخه وجود دارد.",
++    )
+     if payload.parent_topic_id is None:
+         return
+     parent = db.get(models.ResourceTopic, payload.parent_topic_id)
+diff --git a/services/content/app/taxonomy.py b/services/content/app/taxonomy.py
+new file mode 100644
+index 0000000..64bd139
+--- /dev/null
++++ b/services/content/app/taxonomy.py
+@@ -0,0 +1,61 @@
++"""Shared normalization and validation primitives for public content taxonomy."""
++
++from __future__ import annotations
++
++import re
++import unicodedata
++from collections.abc import Iterable
++
++TRACK_FIELDS: dict[str, frozenset[str]] = {
++    "olympiad": frozenset({"physics", "computer"}),
++    "konkur": frozenset({"humanities", "mathematics", "experimental_sciences"}),
++}
++
++_ARABIC_TO_PERSIAN = str.maketrans({
++    "ي": "ی",
++    "ى": "ی",
++    "ك": "ک",
++    "ۀ": "ه",
++    "ة": "ه",
++    "ؤ": "و",
++    "إ": "ا",
++    "أ": "ا",
++})
++
++
++def normalize_taxonomy_display(value: str) -> str:
++    """Normalize visible labels without changing their meaning or transliterating them."""
++    normalized = unicodedata.normalize("NFKC", value or "").translate(_ARABIC_TO_PERSIAN)
++    normalized = normalized.replace("\u0640", "")
++    normalized = re.sub(r"[\t\r\n\f\v ]+", " ", normalized)
++    return normalized.strip()
++
++
++def normalize_taxonomy_key(value: str) -> str:
++    """Comparison key tolerant of Arabic/Persian glyphs, diacritics and half-spaces."""
++    normalized = normalize_taxonomy_display(value).casefold()
++    normalized = normalized.replace("\u200c", " ").replace("\u200d", " ")
++    normalized = "".join(char for char in normalized if unicodedata.category(char) != "Mn")
++    return re.sub(r"\s+", " ", normalized).strip()
++
++
++def normalize_controlled_tags(value: str) -> str:
++    """Keep the existing comma-separated API contract while de-duplicating tag labels."""
++    result: list[str] = []
++    seen: set[str] = set()
++    for raw in re.split(r"[,،;؛\n\r]+", value or ""):
++        label = normalize_taxonomy_display(raw)
++        key = normalize_taxonomy_key(label)
++        if label and key and key not in seen:
++            seen.add(key)
++            result.append(label)
++    return ", ".join(result)
++
++
++def valid_track_field(track: str, field: str) -> bool:
++    return field in TRACK_FIELDS.get(track, frozenset())
++
++
++def has_duplicate_label(values: Iterable[str], candidate: str) -> bool:
++    key = normalize_taxonomy_key(candidate)
++    return bool(key) and any(normalize_taxonomy_key(value) == key for value in values)
+diff --git a/services/content/tests/test_taxonomy_normalization.py b/services/content/tests/test_taxonomy_normalization.py
+new file mode 100644
+index 0000000..a26c407
+--- /dev/null
++++ b/services/content/tests/test_taxonomy_normalization.py
+@@ -0,0 +1,106 @@
++import os
++os.environ.setdefault("DB_URL", "sqlite://")
++os.environ.setdefault("MEDIA_ALLOWED_EXTERNAL_HOSTS", "cdn.example.org")
++
++from fastapi.testclient import TestClient
++from sqlalchemy import create_engine
++from sqlalchemy.orm import sessionmaker
++from sqlalchemy.pool import StaticPool
++
++from app.db import Base, get_db
++from app.main import app, require_admin
++
++
++engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
++TestingSession = sessionmaker(bind=engine, autoflush=False, autocommit=False)
++
++
++def setup_function():
++    Base.metadata.drop_all(bind=engine)
++    Base.metadata.create_all(bind=engine)
++    app.dependency_overrides.clear()
++
++
++def teardown_function():
++    app.dependency_overrides.clear()
++
++
++def override_db():
++    db = TestingSession()
++    try:
++        yield db
++    finally:
++        db.close()
++
++
++def client():
++    app.dependency_overrides[get_db] = override_db
++    app.dependency_overrides[require_admin] = lambda: {"id": 1}
++    return TestClient(app)
++
++
++def test_persian_arabic_category_titles_are_normalized_and_deduplicated():
++    c = client()
++    first = c.post("/admin/resource-categories", json={
++        "slug": "physics", "title": "فیزیک", "track_scope": "olympiad", "field_scope": "physics",
++    })
++    assert first.status_code == 201
++    assert first.json()["title"] == "فیزیک"
++
++    duplicate = c.post("/admin/resource-categories", json={
++        "slug": "physics-alt", "title": "فيزيك", "track_scope": "olympiad", "field_scope": "physics",
++    })
++    assert duplicate.status_code == 409
++
++
++def test_half_space_variants_are_not_duplicate_topic_labels():
++    c = client()
++    first = c.post("/admin/resource-topics", json={
++        "slug": "half-space", "title": "نیم‌فاصله",
++        "track_scope": "olympiad", "field_scope": "physics",
++    })
++    assert first.status_code == 201
++    duplicate = c.post("/admin/resource-topics", json={
++        "slug": "half-space-alt", "title": "نیم فاصله",
++        "track_scope": "olympiad", "field_scope": "physics",
++    })
++    assert duplicate.status_code == 409
++
++
++def test_question_subjects_reject_arabic_persian_duplicate_titles():
++    c = client()
++    first = c.post("/admin/question-subjects", json={
++        "track": "olympiad", "field": "physics", "slug": "mechanics", "title": "مکانیک",
++    })
++    assert first.status_code == 201
++    duplicate = c.post("/admin/question-subjects", json={
++        "track": "olympiad", "field": "physics", "slug": "mechanics-2", "title": "مكانيك",
++    })
++    assert duplicate.status_code == 409
++
++
++def test_article_tags_are_normalized_and_deduplicated():
++    c = client()
++    response = c.post("/admin/articles", json={
++        "slug": "normalized-tags", "title": "عنوان آزمایشی", "body": "",
++        "tags": "فیزیک, فيزيك, نیم‌فاصله، نیم فاصله", "status": "draft",
++    })
++    assert response.status_code == 201, response.text
++    assert response.json()["tags"] == "فیزیک, نیم‌فاصله"
++
++
++def test_duplicate_question_topics_are_checked_within_parent_scope():
++    c = client()
++    subject = c.post("/admin/question-subjects", json={
++        "track": "olympiad", "field": "physics", "slug": "mechanics", "title": "مکانیک",
++    })
++    assert subject.status_code == 201
++    subject_id = subject.json()["id"]
++    first = c.post("/admin/question-topics", json={
++        "subject_id": subject_id, "slug": "motion", "title": "حرکت",
++    })
++    assert first.status_code == 201
++    duplicate = c.post("/admin/question-topics", json={
++        "subject_id": subject_id, "slug": "motion-2", "title": "حَرَکت",
++    })
++    assert duplicate.status_code == 409

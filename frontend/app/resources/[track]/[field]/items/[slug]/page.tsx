@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageBreadcrumbs } from "../../../../../../components/structured-data";
+import { LearningPathLinks } from "../../../../../../components/learning-path-links";
+import { learningPathBreadcrumbs } from "../../../../../../lib/taxonomy";
 import { buildContentMetadata, type SEORecord } from "../../../../../../lib/content-seo";
 import { getResourceCategories, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
 import { isValidContentSlug, isValidResourceTrackField } from "../../../../../../lib/routes";
@@ -91,7 +93,6 @@ export default async function ResourceDetailPage({
   if (!resource) notFound();
   const categories = resource.category_id ? await getResourceCategories(track, field) : [];
   const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
-  const trackTitle = trackEntry.title;
   const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || field;
   const categoryChain: ResourceCategory[] = [];
   let category = categories.find((item) => item.id === resource.category_id);
@@ -123,10 +124,7 @@ export default async function ResourceDetailPage({
       <div className="container content-narrow" dir="rtl">
         <PageBreadcrumbs pathname={`/resources/${track}/${field}/items/${slug}`} kind="resource"
           record={resource} description={resource.description} kindLabel={kindLabel} items={[
-          { href: "/", label: "خانه" },
-          { href: "/resources", label: "مرکز منابع" },
-          { href: `/resources/${track}`, label: trackTitle },
-          { href: `/resources/${track}/${field}`, label: fieldTitle },
+          ...learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences"),
           ...categoryChain.map((item, index) => ({
             href: `/resources/${track}/${field}/categories/${categoryChain.slice(0, index + 1).map((part) => part.slug).join("/")}`,
             label: item.title,
@@ -160,6 +158,7 @@ export default async function ResourceDetailPage({
             {resource.license_name ? <div><dt className="text-xs text-slate-500">مجوز</dt><dd className="mt-1 font-bold">{resource.license_name}</dd></div> : null}
             {resource.source_reference ? <div><dt className="text-xs text-slate-500">منبع</dt><dd className="mt-1 break-all font-bold" dir="ltr">{resource.source_reference}</dd></div> : null}
           </dl>
+          <LearningPathLinks track={track} field={field} />
           {resource.download_url ? (
             <a href={resource.download_url} rel="noreferrer" className="mt-8 inline-flex rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">دریافت فایل PDF</a>
           ) : null}

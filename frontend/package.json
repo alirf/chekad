@@ -14,7 +14,9 @@
     "test:routes": "node --experimental-strip-types --test lib/routes.test.ts",
     "test:public-seo": "node --experimental-strip-types --test lib/public-seo.test.ts",
     "test:media": "node scripts/media-component-contract.mjs",
-    "test:seo-http": "node scripts/seo-http-smoke.mjs"
+    "test:seo-http": "node scripts/seo-http-smoke.mjs",
+    "test:taxonomy": "node --experimental-strip-types --test lib/taxonomy.test.ts",
+    "test:internal-links": "node scripts/internal-links-contract.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

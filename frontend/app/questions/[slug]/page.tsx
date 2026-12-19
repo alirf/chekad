@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageBreadcrumbs } from "../../../components/structured-data";
 import { MarkdownContent } from "../../../components/markdown-content";
+import { LearningPathLinks } from "../../../components/learning-path-links";
 import { buildContentMetadata } from "../../../lib/content-seo";
 import { isValidContentSlug } from "../../../lib/routes";
 import {
@@ -135,6 +136,7 @@ export default async function QuestionDetailPage({
             </section>
           ) : null}
 
+          <LearningPathLinks track={question.track} field={question.field} />
           <footer className="mt-8 border-t border-slate-100 pt-5 text-xs leading-7 text-slate-500">
             منبع: {question.source_owner}{question.source_reference ? " · " + question.source_reference : ""}
           </footer>

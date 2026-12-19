@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import engine, get_db
 from app import models
+from app.taxonomy import has_duplicate_label, normalize_controlled_tags, normalize_taxonomy_display
 
 app = FastAPI(title=f"Chekad {settings.service_name}", version="0.3.0")
 
@@ -266,10 +267,15 @@ class ArticleInput(SEOInput):
     @field_validator("title", "category")
     @classmethod
     def validate_article_required_text(cls, value):
-        normalized = value.strip()
+        normalized = normalize_taxonomy_display(value)
         if not normalized:
             raise ValueError("عنوان و دسته‌بندی مقاله نباید خالی باشند.")
         return normalized
+
+    @field_validator("tags")
+    @classmethod
+    def normalize_article_tags(cls, value):
+        return normalize_controlled_tags(value)
 
     @field_validator("author_name")
     @classmethod
@@ -633,6 +639,14 @@ class QuestionSubjectInput(BaseModel):
     status: Literal["active", "inactive"] = "active"
     sort_order: int = Field(default=0, ge=0, le=100000)
 
+    @field_validator("title")
+    @classmethod
+    def normalize_subject_title(cls, value):
+        normalized = normalize_taxonomy_display(value)
+        if not normalized:
+            raise ValueError("عنوان درس نباید خالی باشد.")
+        return normalized
+
     @model_validator(mode="after")
     def validate_subject_scope(self):
         validate_resource_taxonomy(self.track, self.field)
@@ -647,6 +661,14 @@ class QuestionTopicInput(BaseModel):
     status: Literal["active", "inactive"] = "active"
     sort_order: int = Field(default=0, ge=0, le=100000)
 
+    @field_validator("title")
+    @classmethod
+    def normalize_question_topic_title(cls, value):
+        normalized = normalize_taxonomy_display(value)
+        if not normalized:
+            raise ValueError("عنوان مبحث نباید خالی باشد.")
+        return normalized
+
 
 class ResourceCategoryInput(SEOInput):
     parent_id: int | None = Field(default=None, ge=1)
@@ -657,6 +679,14 @@ class ResourceCategoryInput(SEOInput):
     description: str = Field(default="", max_length=5000)
     status: Literal["active", "inactive"] = "active"
     sort_order: int = Field(default=0, ge=0, le=100000)
+
+    @field_validator("title")
+    @classmethod
+    def normalize_category_title(cls, value):
+        normalized = normalize_taxonomy_display(value)
+        if not normalized:
+            raise ValueError("عنوان دسته‌بندی نباید خالی باشد.")
+        return normalized
 
     @model_validator(mode="after")
     def validate_category_scope(self):
@@ -676,6 +706,14 @@ class ResourceTopicInput(BaseModel):
     description: str = Field(default="", max_length=5000)
     status: Literal["active", "inactive"] = "active"
     sort_order: int = Field(default=0, ge=0, le=100000)
+
+    @field_validator("title")
+    @classmethod
+    def normalize_resource_topic_title(cls, value):
+        normalized = normalize_taxonomy_display(value)
+        if not normalized:
+            raise ValueError("عنوان مبحث نباید خالی باشد.")
+        return normalized
 
     @model_validator(mode="after")
     def validate_topic_scope(self):
@@ -2981,6 +3019,11 @@ def _validate_topic_parent(db: Session, subject_id: int, parent_topic_id: int | 
 
 @app.post("/admin/question-subjects", status_code=201)
 def create_question_subject(payload: QuestionSubjectInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    _assert_unique_taxonomy_title(
+        db, models.QuestionSubject, payload.title,
+        {"track": payload.track, "field": payload.field},
+        message="در این گروه آموزشی درسی با همین عنوان نرمال‌شده وجود دارد.",
+    )
     row = models.QuestionSubject(**payload.model_dump())
     db.add(row)
     try:
@@ -2997,6 +3040,12 @@ def update_question_subject(subject_id: int, payload: QuestionSubjectInput, db: 
     row = db.get(models.QuestionSubject, subject_id)
     if row is None:
         raise HTTPException(404, "درس پیدا نشد.")
+    _assert_unique_taxonomy_title(
+        db, models.QuestionSubject, payload.title,
+        {"track": payload.track, "field": payload.field},
+        current_id=subject_id,
+        message="در این گروه آموزشی درسی با همین عنوان نرمال‌شده وجود دارد.",
+    )
     if (row.track, row.field) != (payload.track, payload.field) and (
         db.query(models.SampleQuestion).filter_by(subject_id=subject_id).first()
         or db.query(models.QuestionSet).filter_by(subject_id=subject_id).first()
@@ -3035,6 +3084,11 @@ def create_question_topic(payload: QuestionTopicInput, db: Session = Depends(get
     if db.get(models.QuestionSubject, payload.subject_id) is None:
         raise HTTPException(422, "درس انتخاب‌شده وجود ندارد.")
     _validate_topic_parent(db, payload.subject_id, payload.parent_topic_id)
+    _assert_unique_taxonomy_title(
+        db, models.QuestionTopic, payload.title,
+        {"subject_id": payload.subject_id, "parent_topic_id": payload.parent_topic_id},
+        message="در این شاخه از درس، مبحثی با همین عنوان نرمال‌شده وجود دارد.",
+    )
     row = models.QuestionTopic(**payload.model_dump())
     db.add(row)
     try:
@@ -3057,6 +3111,12 @@ def update_question_topic(topic_id: int, payload: QuestionTopicInput, db: Sessio
     if db.get(models.QuestionSubject, payload.subject_id) is None:
         raise HTTPException(422, "درس انتخاب‌شده وجود ندارد.")
     _validate_topic_parent(db, payload.subject_id, payload.parent_topic_id, current_id=topic_id)
+    _assert_unique_taxonomy_title(
+        db, models.QuestionTopic, payload.title,
+        {"subject_id": payload.subject_id, "parent_topic_id": payload.parent_topic_id},
+        current_id=topic_id,
+        message="در این شاخه از درس، مبحثی با همین عنوان نرمال‌شده وجود دارد.",
+    )
     if row.subject_id != payload.subject_id and (
         db.query(models.SampleQuestion).filter_by(topic_id=topic_id).first()
         or db.query(models.QuestionSet).filter_by(topic_id=topic_id).first()
@@ -3690,6 +3750,23 @@ def _validate_resource_category(db: Session, category_id: int | None, track: str
             raise HTTPException(422, "دسته والد فعال نیست.")
 
 
+def _assert_unique_taxonomy_title(
+    db: Session,
+    model,
+    title: str,
+    scope: dict,
+    *,
+    current_id: int | None = None,
+    message: str = "عنوان تکراری در همین شاخه طبقه‌بندی وجود دارد.",
+) -> None:
+    query = db.query(model.title).filter_by(**scope)
+    if current_id is not None:
+        query = query.filter(model.id != current_id)
+    existing = [row[0] for row in query.all()]
+    if has_duplicate_label(existing, title):
+        raise HTTPException(409, message)
+
+
 def _validate_category_parent(db: Session, payload: ResourceCategoryInput, current_id: int | None = None):
     duplicate_query = db.query(models.ResourceCategory.id).filter_by(
         parent_id=payload.parent_id,
@@ -3701,6 +3778,12 @@ def _validate_category_parent(db: Session, payload: ResourceCategoryInput, curre
         duplicate_query = duplicate_query.filter(models.ResourceCategory.id != current_id)
     if duplicate_query.first():
         raise HTTPException(409, "این Slug در همین شاخه دسته‌بندی قبلاً ثبت شده است.")
+    _assert_unique_taxonomy_title(
+        db, models.ResourceCategory, payload.title,
+        {"parent_id": payload.parent_id, "track_scope": payload.track_scope, "field_scope": payload.field_scope},
+        current_id=current_id,
+        message="دسته‌ای با همین عنوان پس از یکسان‌سازی حروف فارسی و عربی در این شاخه وجود دارد.",
+    )
     if payload.parent_id is None:
         return
     parent = db.get(models.ResourceCategory, payload.parent_id)
@@ -3889,6 +3972,12 @@ def _validate_resource_topic_parent(db: Session, payload: ResourceTopicInput, cu
         duplicate = duplicate.filter(models.ResourceTopic.id != current_id)
     if duplicate.first():
         raise HTTPException(409, "این شناسه مبحث در همین شاخه قبلاً ثبت شده است.")
+    _assert_unique_taxonomy_title(
+        db, models.ResourceTopic, payload.title,
+        {"parent_topic_id": payload.parent_topic_id, "track_scope": payload.track_scope, "field_scope": payload.field_scope},
+        current_id=current_id,
+        message="مبحثی با همین عنوان نرمال‌شده در این شاخه وجود دارد.",
+    )
     if payload.parent_topic_id is None:
         return
     parent = db.get(models.ResourceTopic, payload.parent_topic_id)

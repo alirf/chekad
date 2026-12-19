@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageBreadcrumbs } from "../../../components/structured-data";
 import { MarkdownContent } from "../../../components/markdown-content";
+import { LearningPathLinks } from "../../../components/learning-path-links";
 import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
 import { isoTimestamp } from "../../../lib/structured-data";
 import { isValidContentSlug } from "../../../lib/routes";
@@ -105,6 +106,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
           {article.cover_image_url ? <ResponsiveMediaImage src={article.cover_image_url} media={article.media_assets} alt={article.cover_image_alt || undefined} fallbackAlt={article.title}
             width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority className="blog-detail-cover" /> : null}
           <MarkdownContent source={article.body} />
+          {article.track && article.field ? <LearningPathLinks track={article.track} field={article.field} /> : null}
           <footer className="blog-article-footer"><Link href="/blog">بازگشت به مجله چکاد</Link><Link href="/about">درباره چکاد</Link></footer>
         </div>
       </article>

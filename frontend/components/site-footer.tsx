@@ -7,15 +7,33 @@ const footerGroups = [
     links: [
       { href: "/mentorship", label: "مشاوره و منتورینگ" },
       { href: "/tutoring", label: "کلاس خصوصی" },
-      { href: "/exams", label: "آزمون‌های آزمایشی" },
+      { href: "/exams", label: "آزمون‌های منتشرشده" },
     ],
   },
   {
-    title: "المپیادها",
+    title: "المپیاد",
     links: [
       { href: "/olympiads/physics", label: "المپیاد فیزیک" },
       { href: "/olympiads/computer", label: "المپیاد کامپیوتر" },
-      { href: "/blog", label: "مجله تخصصی" },
+      { href: "/resources/olympiad/physics", label: "منابع فیزیک" },
+      { href: "/resources/olympiad/computer", label: "منابع کامپیوتر" },
+    ],
+  },
+  {
+    title: "کنکور",
+    links: [
+      { href: "/resources/konkur/humanities", label: "منابع علوم انسانی" },
+      { href: "/resources/konkur/mathematics", label: "منابع ریاضی" },
+      { href: "/resources/konkur/experimental_sciences", label: "منابع علوم تجربی" },
+    ],
+  },
+  {
+    title: "منابع و یادگیری",
+    links: [
+      { href: "/resources", label: "مرکز منابع" },
+      { href: "/questions", label: "بانک سؤال" },
+      { href: "/question-sets", label: "مجموعه سؤال‌ها" },
+      { href: "/blog", label: "مجله و مقالات" },
     ],
   },
   {
@@ -45,7 +63,7 @@ export function SiteFooter() {
               />
             </Link>
             <p>
-              همراهی تخصصی برای دانش‌آموزانی که مسیر المپیاد فیزیک و کامپیوتر را جدی و آگاهانه دنبال می‌کنند.
+              مسیرهای آموزشی المپیاد و کنکور، آزمون‌ها، منابع و محتوای یادگیری چکاد را از مسیرهای مرتبط دنبال کنید.
             </p>
           </div>
           {footerGroups.map((group) => (

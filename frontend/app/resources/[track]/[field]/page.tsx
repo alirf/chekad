@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageBreadcrumbs } from "../../../../components/structured-data";
+import { LearningPathLinks } from "../../../../components/learning-path-links";
+import { learningPathBreadcrumbs } from "../../../../lib/taxonomy";
 import { CmsPageRenderer } from "../../../../components/cms-page-renderer";
 import { getCmsPage } from "../../../../lib/cms-pages";
 import { buildContentMetadata } from "../../../../lib/content-seo";
@@ -84,8 +86,9 @@ export default async function ResourceFieldPage({ params, searchParams }: { para
   const content = (
     <div className="container content-narrow" dir="rtl">
       <PageBreadcrumbs pathname={`/resources/${track}/${field}`} kind="collection" name={cmsPage?.title || fieldTitle}
-        record={cmsPage} description={cmsPage?.description} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackEntry.title }, { label: fieldTitle }]} />
+        record={cmsPage} description={cmsPage?.description} items={learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences")} />
       {!cmsPage && <><h1 className="section-heading">{fieldTitle}</h1><p className="mb-7 leading-8 text-slate-600">فهرست دسته‌ها و منابع منتشرشده در این گروه آموزشی. فقط محتوای واقعی و دارای مجوز نمایش داده می‌شود.</p></>}
+      <LearningPathLinks track={track} field={field} />
       <form method="get" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
         <label className="text-sm font-semibold">جست‌وجو<input name="q" defaultValue={q} maxLength={120} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" placeholder="عنوان، توضیح یا مبحث" /></label>
         <label className="text-sm font-semibold">نوع منبع<select name="resource_kind" defaultValue={resourceKind} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"><option value="">همه انواع</option>{kinds.map((kind) => <option key={kind} value={kind}>{kindLabels[kind]}</option>)}</select></label>

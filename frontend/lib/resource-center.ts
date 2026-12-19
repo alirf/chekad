@@ -1,4 +1,5 @@
 import { isValidResourceTrackField, type ResourceField, type ResourceTrack } from "./routes";
+import { LEARNING_PATHS } from "./taxonomy";
 
 export type ResourceCategory = {
   id: number; parent_id: number | null; track_scope: ResourceTrack | null; field_scope: ResourceField | null;
@@ -30,14 +31,7 @@ export type ResourcePage = {
 
 const origin = () => process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
 
-export const RESOURCE_TRACKS: Record<ResourceTrack, { title: string; fields: Array<{ value: ResourceField; title: string }> }> = {
-  olympiad: { title: "المپیاد", fields: [{ value: "physics", title: "المپیاد فیزیک" }, { value: "computer", title: "المپیاد کامپیوتر" }] },
-  konkur: { title: "کنکور", fields: [
-    { value: "humanities", title: "کنکور علوم انسانی" },
-    { value: "mathematics", title: "کنکور ریاضی" },
-    { value: "experimental_sciences", title: "کنکور علوم تجربی" },
-  ] },
-};
+export const RESOURCE_TRACKS = LEARNING_PATHS;
 
 export function isResourceTrack(value: string): value is ResourceTrack {
   return value === "olympiad" || value === "konkur";

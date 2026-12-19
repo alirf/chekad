@@ -1,4 +1,4 @@
-import { StructuredData } from "../../components/structured-data";
+import { PageBreadcrumbs } from "../../components/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CmsPageRenderer } from "../../components/cms-page-renderer";
@@ -85,8 +85,9 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
   const suffix = query.toString() ? `&${query.toString()}` : "";
   const directory = (
     <div className="container content-narrow" dir="rtl">
-      <StructuredData pathname="/resources" kind="collection" record={cmsPage}
-        name={cmsPage?.title || "مرکز منابع آموزشی"} description={cmsPage?.description} />
+      <PageBreadcrumbs pathname="/resources" kind="collection" record={cmsPage}
+        name={cmsPage?.title || "مرکز منابع آموزشی"} description={cmsPage?.description}
+        items={[{ href: "/", label: "خانه" }, { label: "مرکز منابع" }]} />
       <div className="mb-8 grid gap-4 sm:grid-cols-2">
         <Link href="/resources/olympiad" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="block font-extrabold text-slate-900">منابع المپیاد</span><span className="mt-1 block text-sm text-slate-600">فیزیک و کامپیوتر</span></Link>
         <Link href="/resources/konkur" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-400"><span className="block font-extrabold text-slate-900">منابع کنکور</span><span className="mt-1 block text-sm text-slate-600">علوم انسانی، ریاضی و تجربی</span></Link>

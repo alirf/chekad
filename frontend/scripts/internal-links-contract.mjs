@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import path from "node:path";
+
+const source = async (path) => readFile(new URL(path, import.meta.url), "utf8");
+const [header, footer, resources, resourceTrack, resourceField, resourceCategory, article, exam, question, questionList, questionSets, resourceDetail, routeRegistry] = await Promise.all([
+  source("../components/site-header.tsx"),
+  source("../components/site-footer.tsx"),
+  source("../app/resources/page.tsx"),
+  source("../app/resources/[track]/page.tsx"),
+  source("../app/resources/[track]/[field]/page.tsx"),
+  source("../app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx"),
+  source("../app/blog/[slug]/page.tsx"),
+  source("../app/exams/[slug]/page.tsx"),
+  source("../app/questions/[slug]/page.tsx"),
+  source("../app/questions/page.tsx"),
+  source("../app/question-sets/page.tsx"),
+  source("../app/resources/[track]/[field]/items/[slug]/page.tsx"),
+  source("../lib/routes.ts"),
+]);
+
+assert.match(header, /href="\/resources"/, "Main navigation must expose the resource center");
+assert.match(header, /href="\/questions"/, "Main navigation must expose the question bank");
+assert.match(resources, /href="\/resources\/olympiad"/);
+assert.match(resources, /href="\/resources\/konkur"/);
+for (const path of [
+  "/resources/olympiad/physics",
+  "/resources/olympiad/computer",
+  "/resources/konkur/humanities",
+  "/resources/konkur/mathematics",
+  "/resources/konkur/experimental_sciences",
+]) {
+  assert.ok(footer.includes(path), `Footer must expose ${path}`);
+}
+assert.ok(footer.includes('{ href: "/questions"'), "Footer must link to the question bank");
+assert.ok(footer.includes('{ href: "/question-sets"'), "Footer must link to question sets");
+for (const [name, content] of Object.entries({
+  resourceTrack, resourceField, resourceCategory, article, exam, question, questionList, questionSets, resourceDetail,
+})) {
+  assert.match(content, /PageBreadcrumbs/, `${name} must render visible and structured breadcrumbs`);
+}
+for (const [name, content] of Object.entries({ article, exam, question, resourceDetail, resourceField, resourceCategory })) {
+  assert.match(content, /LearningPathLinks/, `${name} must link to the matching learning path`);
+}
+assert.match(exam, /مطالب مرتبط با این مسیر/, "Exam details should expose real related editorial content when available");
+
+
+const routePatterns = [...routeRegistry.matchAll(/\{ path: "([^"]+)", access: "(?:public|student|mentor|teacher|admin)"/g)]
+  .map((match) => match[1]);
+
+function matchesRoute(pathname, pattern) {
+  const actual = pathname.split("/").filter(Boolean);
+  const expected = pattern.split("/").filter(Boolean);
+  for (let index = 0; index < expected.length; index += 1) {
+    const segment = expected[index];
+    if (segment.startsWith("[...")) return actual.length > index;
+    if (index >= actual.length) return false;
+    if (segment.startsWith("[") && segment.endsWith("]")) continue;
+    if (segment !== actual[index]) return false;
+  }
+  return actual.length === expected.length;
+}
+
+async function collectSourceFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const target = path.join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...await collectSourceFiles(target));
+    else if (/\.(?:tsx|ts)$/.test(entry.name)) files.push(target);
+  }
+  return files;
+}
+
+const sourceFiles = [
+  ...await collectSourceFiles(new URL("../app", import.meta.url).pathname),
+  ...await collectSourceFiles(new URL("../components", import.meta.url).pathname),
+];
+const brokenStaticLinks = [];
+for (const file of sourceFiles) {
+  const content = await readFile(file, "utf8");
+  const matches = [
+    ...content.matchAll(/\bhref\s*=\s*["'](\/[^"'{}]*)["']/g),
+    ...content.matchAll(/\bhref\s*:\s*["'](\/[^"'{}]*)["']/g),
+  ];
+  for (const match of matches) {
+    const raw = match[1];
+    if (raw.startsWith("/api/")) continue;
+    const pathname = raw.split(/[?#]/, 1)[0];
+    if (!routePatterns.some((pattern) => matchesRoute(pathname, pattern))) {
+      brokenStaticLinks.push(`${path.relative(new URL("../", import.meta.url).pathname, file)} -> ${raw}`);
+    }
+  }
+}
+assert.deepEqual(brokenStaticLinks, [], `Static internal links missing from the route registry: ${brokenStaticLinks.join("; ")}`);
+
+console.log("Internal discovery and learning-path link contracts passed.");

@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageBreadcrumbs } from "../../../../../../components/structured-data";
+import { learningPathBreadcrumbs } from "../../../../../../lib/taxonomy";
+import { LearningPathLinks } from "../../../../../../components/learning-path-links";
 import { buildContentMetadata } from "../../../../../../lib/content-seo";
-import { getResourceCategories, getResourcePage, getResourceTopics, RESOURCE_TRACKS, type ResourceCategory } from "../../../../../../lib/resource-center";
+import { getResourceCategories, getResourcePage, getResourceTopics, type ResourceCategory } from "../../../../../../lib/resource-center";
 import { isValidResourceTrackField } from "../../../../../../lib/routes";
 
 export const dynamic = "force-dynamic";
@@ -66,9 +68,6 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
   const resolved = await resolveCategory(track, field, categoryPath);
   if (!resolved) notFound();
   const { categories, category } = resolved;
-  const trackEntry = RESOURCE_TRACKS[track as keyof typeof RESOURCE_TRACKS];
-  const trackTitle = trackEntry.title;
-  const fieldTitle = trackEntry.fields.find((item) => item.value === field)?.title || field;
   const [topics, page, children] = await Promise.all([
     getResourceTopics(track, field),
     getResourcePage({ track, field, categoryId: category.id, q, resourceKind, year, stage, topicId, level, audience, round, language, author, publisher, examOrganization, page: pageNumber, pageSize: 20 }),
@@ -102,9 +101,10 @@ export default async function ResourceCategoryPage({ params, searchParams }: { p
   return (
     <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
       <PageBreadcrumbs pathname={`/resources/${track}/${field}/categories/${categoryPath.join("/")}`}
-        kind="collection" record={category} description={category.description} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: trackTitle }, { href: `/resources/${track}/${field}`, label: fieldTitle }, ...crumbs]} />
+        kind="collection" record={category} description={category.description} items={[...learningPathBreadcrumbs(track as "olympiad" | "konkur", field as "physics" | "computer" | "humanities" | "mathematics" | "experimental_sciences"), ...crumbs]} />
       <h1 className="section-heading">{category.title}</h1>
       {category.description && <p className="mb-7 leading-8 text-slate-600">{category.description}</p>}
+      <LearningPathLinks track={track} field={field} />
       <form method="get" className="mb-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
         <label className="text-sm font-semibold">جست‌وجو<input name="q" defaultValue={q} maxLength={120} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
         <label className="text-sm font-semibold">نوع منبع<select name="resource_kind" defaultValue={resourceKind} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"><option value="">همه انواع</option>{kinds.map((kind) => <option key={kind} value={kind}>{kindLabels[kind]}</option>)}</select></label>

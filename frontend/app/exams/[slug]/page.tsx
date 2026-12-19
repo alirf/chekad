@@ -5,6 +5,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageBreadcrumbs } from "../../../components/structured-data";
+import { LearningPathLinks } from "../../../components/learning-path-links";
 import { buildContentMetadata, type SEORecord } from "../../../lib/content-seo";
 import { isValidContentSlug } from "../../../lib/routes";
 
@@ -51,6 +52,27 @@ const statusLabels: Record<PublicExam["status"], string> = {
   published: "ثبت‌نام فعال", upcoming: "پیش‌رو", closed: "ثبت‌نام بسته", completed: "برگزارشده",
 };
 
+type RelatedArticle = { slug: string; title: string; excerpt?: string };
+
+async function getRelatedArticles(track: string, field: string, currentSlug: string): Promise<RelatedArticle[]> {
+  try {
+    const origin = process.env.CONTENT_INTERNAL_URL || "http://content-service:8000";
+    const query = new URLSearchParams({ track, field, archive: "true", offset: "0", limit: "4" });
+    const response = await fetch(new URL(`/articles?${query.toString()}`, origin), { cache: "no-store" });
+    if (!response.ok) return [];
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== "object" || !Array.isArray((payload as { items?: unknown }).items)) return [];
+    return ((payload as { items: unknown[] }).items).filter((item): item is RelatedArticle =>
+      !!item && typeof item === "object" && typeof (item as RelatedArticle).slug === "string"
+      && typeof (item as RelatedArticle).title === "string"
+      && (item as RelatedArticle).slug !== currentSlug
+    ).slice(0, 3);
+  } catch {
+    // Related content is optional; the exam page remains available if the archive is unavailable.
+    return [];
+  }
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   if (!isValidContentSlug(slug, 160)) return { title: "آزمون پیدا نشد", robots: { index: false, follow: false } };
@@ -69,6 +91,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
   if (!isValidContentSlug(slug, 160)) notFound();
   const exam = await getExam(slug);
   if (!exam) notFound();
+  const relatedArticles = await getRelatedArticles(exam.track, exam.field, exam.slug);
   const taxonomy = fieldLabel(exam);
   const eventLabel = exam.track === "olympiad"
     ? (exam.stage?.trim() || exam.exam_type?.trim())
@@ -102,6 +125,20 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
             {exam.published_at ? <div><dt className="text-xs text-slate-500">تاریخ انتشار</dt><dd className="mt-1 font-bold"><time dateTime={exam.published_at}>{displayDate(exam.published_at)}</time></dd></div> : null}
             {exam.updated_at ? <div><dt className="text-xs text-slate-500">آخرین به‌روزرسانی</dt><dd className="mt-1 font-bold"><time dateTime={exam.updated_at}>{displayDate(exam.updated_at)}</time></dd></div> : null}
           </dl>
+          <LearningPathLinks track={exam.track} field={exam.field} />
+          {relatedArticles.length ? (
+            <section aria-labelledby="related-exam-content" className="mt-8 border-t border-slate-200 pt-6">
+              <h2 id="related-exam-content" className="mb-3 text-lg font-extrabold text-slate-900">مطالب مرتبط با این مسیر</h2>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {relatedArticles.map((article) => (
+                  <li key={article.slug} className="rounded-xl border border-slate-200 bg-white p-4">
+                    <Link href={`/blog/${article.slug}`} className="font-bold text-slate-900 hover:text-blue-700">{article.title}</Link>
+                    {article.excerpt ? <p className="mt-2 text-sm leading-6 text-slate-600">{article.excerpt}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href={actionHref} className="inline-flex items-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
               {actionLabel}

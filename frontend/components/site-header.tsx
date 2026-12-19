@@ -101,6 +101,8 @@ export function SiteHeader() {
             <Link href="/mentorship">مشاوران</Link>
             <Link href="/tutoring">مدرسان</Link>
             <Link href="/exams">آزمون</Link>
+            <Link href="/resources">مرکز منابع</Link>
+            <Link href="/questions">بانک سؤال</Link>
             <Link href="/blog">مقالات</Link>
             <Link href="/about">درباره ما</Link>
           </nav>
@@ -115,6 +117,8 @@ export function SiteHeader() {
               <Link href="/mentorship">مشاوران</Link>
               <Link href="/tutoring">مدرسان</Link>
               <Link href="/exams">آزمون</Link>
+              <Link href="/resources">مرکز منابع</Link>
+              <Link href="/questions">بانک سؤال</Link>
               <Link href="/blog">مقالات</Link>
               <Link href="/about">درباره ما</Link>
               {mobileAccount}
