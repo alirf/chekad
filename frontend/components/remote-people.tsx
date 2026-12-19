@@ -3,7 +3,7 @@
 import { ResponsiveMediaImage } from "./responsive-media-image";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchPublicPeople, type OlympiadField, type PeopleKind, type PublicPerson } from "../lib/api";
 import { EmptyState } from "./site-ui";
 
@@ -30,8 +30,28 @@ export function RemotePeople({
   const [people, setPeople] = useState<PublicPerson[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [nearViewport, setNearViewport] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const target = containerRef.current;
+    if (!target || typeof IntersectionObserver === "undefined") {
+      setNearViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setNearViewport(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "400px 0px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!nearViewport) return;
     let active = true;
 
     fetchPublicPeople(kind, field)
@@ -48,11 +68,11 @@ export function RemotePeople({
     return () => {
       active = false;
     };
-  }, [kind, field]);
+  }, [kind, field, nearViewport]);
 
-  if (loading) {
+  if (!nearViewport || loading) {
     return (
-      <div className="people-grid" aria-label="در حال دریافت اطلاعات">
+      <div ref={containerRef} className="people-grid" aria-label="در حال دریافت اطلاعات">
         {[1, 2].map((item) => <div className="person-skeleton" key={item}><span /><i /><i /><i /></div>)}
       </div>
     );
