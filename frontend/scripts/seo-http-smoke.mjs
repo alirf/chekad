@@ -877,6 +877,7 @@ try {
 
   lifecycleTitle = "CMS lifecycle updated title";
   lifecycleSeoTitle = "CMS lifecycle updated SEO title";
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:cms-pages"]);
   const lifecycleUpdated = await fetch(base + "/pages/lifecycle-page");
   assert.equal(lifecycleUpdated.status, 200);
   const lifecycleUpdatedHtml = await lifecycleUpdated.text();
@@ -886,6 +887,7 @@ try {
   assert.doesNotMatch(lifecycleUpdatedHtml, /CMS lifecycle initial title/);
 
   lifecycleStatus = "draft";
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:cms-pages"]);
   assert.equal((await (await fetch(base + "/sitemap.xml")).text()).includes(lifecyclePage.canonical_path), false);
   const lifecycleUnpublished = await fetch(base + "/pages/lifecycle-page", { redirect: "manual" });
   assert.equal(lifecycleUnpublished.status, 404);
@@ -898,6 +900,7 @@ try {
   assert.equal((await (await fetch(base + "/sitemap.xml")).text()).includes(lifecyclePage.canonical_path), true);
   lifecycleTitle = "CMS lifecycle republished title";
   lifecycleSeoTitle = "CMS lifecycle republished SEO title";
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:cms-pages"]);
   const lifecycleRepublished = await fetch(base + "/pages/lifecycle-page");
   assert.equal(lifecycleRepublished.status, 200);
   const lifecycleRepublishedHtml = await lifecycleRepublished.text();
@@ -905,6 +908,7 @@ try {
   assert.match(lifecycleRepublishedHtml, /CMS lifecycle republished SEO title/);
 
   lifecycleStatus = "deleted";
+  await invalidateCacheTags(["chekad:content:public", "chekad:content:cms-pages"]);
   assert.equal((await (await fetch(base + "/sitemap.xml")).text()).includes(lifecyclePage.canonical_path), false);
   assert.equal((await fetch(base + "/pages/lifecycle-page", { redirect: "manual" })).status, 404);
   lifecycleStatus = "published";
