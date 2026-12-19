@@ -754,7 +754,7 @@ try {
         const lcpElement = lcpNode?.selector || lcpNode?.snippet || "not identified";
         const networkItems = report.audits["network-requests"]?.details?.items || [];
         const fontRequests = networkItems.filter((request) =>
-          request.resourceType === "Font" || /\\.(?:woff2?|ttf|otf)(?:\\?|$)/i.test(request.url || ""),
+          request.resourceType === "Font" || /\.(?:woff2?|ttf|otf)(?:\?|$)/i.test(request.url || ""),
         );
         const fontTransferBytes = fontRequests.reduce((total, request) => total + Number(request.transferSize || 0), 0);
         const score = Math.round((report.categories.performance?.score ?? 0) * 100);
