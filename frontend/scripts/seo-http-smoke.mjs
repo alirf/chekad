@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { assertGraph, assertNoGraph } from "./structured-data-contract.mjs";
 import { createServer } from "node:http";
 import { execFileSync, spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 const appPort = 3187;
@@ -98,6 +100,7 @@ let showOverrides = true;
 const scriptText = "Fixture </script><script>window.unexpected = true</script> & \u2028 \u2029 end";
 let articleOverrides = {};
 let bookOverrides = {};
+let lighthouseAssetsEnabled = false;
 let peopleServiceUnavailable = false;
 let sitemapMode = "normal";
 const resourcePath = "/resources/olympiad/physics/items/known-resource";
@@ -485,7 +488,7 @@ const contentServer = createServer((request, response) => {
     subject_id: 7, topic_id: 9, subject_title: "Mechanics", topic_title: "Kinematics",
     topic: "mechanics", difficulty: "intermediate", question_type: "multiple_choice",
     options: ["Option A", "Option B"],
-    image_url: "https://cdn.example.org/question-image.webp",
+    image_url: lighthouseAssetsEnabled ? "/chekad-logo.svg" : "https://cdn.example.org/question-image.webp",
     image_alt: "Question diagram alternative", image_caption: "Question image caption",
     image_width: 1280, image_height: 720,
     attachment_url: "/api/content/questions/known-question/attachment",
@@ -693,6 +696,75 @@ function assertCanonical(html, pathname) {
 try {
   await waitForNext();
   const base = `http://127.0.0.1:${appPort}`;
+
+  if (process.env.RUN_LIGHTHOUSE === "true") {
+    const originalExamCover = exam.cover_image_url;
+    const originalMentorImage = publicMentorFixture.image_url;
+    const reportDirectory = join(process.env.RUNNER_TEMP || "/tmp", "chekad-lighthouse-reports");
+    mkdirSync(reportDirectory, { recursive: true });
+
+    // Keep Lighthouse runs deterministic and local: fixture hosts intentionally use
+    // example.org URLs for SEO assertions, so use the real local brand asset here.
+    lighthouseAssetsEnabled = true;
+    articleOverrides = { cover_image_url: "/chekad-logo.svg", cover_image_alt: "Chekad test fixture" };
+    exam.cover_image_url = "/chekad-logo.svg";
+    publicMentorFixture.image_url = "/chekad-logo.svg";
+
+    try {
+      const lighthouseCases = [
+        { name: "home-mobile", path: "/" },
+        { name: "article-mobile", path: "/blog/known-article" },
+        { name: "exam-mobile", path: "/exams/known-exam" },
+        { name: "mentor-mobile", path: "/mentorship/43" },
+        { name: "question-mobile", path: "/questions/known-question" },
+        { name: "pdf-resource-mobile", path: resourcePath },
+        { name: "home-desktop", path: "/", preset: "desktop" },
+      ];
+
+      for (const item of lighthouseCases) {
+        const args = [
+          "--yes",
+          "lighthouse@12.8.2",
+          base + item.path,
+          "--only-categories=performance",
+          "--output=json",
+          "--output-path=stdout",
+          "--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage",
+          "--max-wait-for-load=45000",
+          "--max-wait-for-fcp=45000",
+          "--quiet",
+        ];
+        if (item.preset) args.push(`--preset=${item.preset}`);
+
+        const output = execFileSync("npx", args, {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "inherit"],
+          timeout: 180_000,
+          maxBuffer: 40 * 1024 * 1024,
+        });
+        const report = JSON.parse(output.slice(output.indexOf("{")));
+        const lcp = report.audits["largest-contentful-paint"]?.numericValue;
+        const cls = report.audits["cumulative-layout-shift"]?.numericValue;
+        const tbt = report.audits["total-blocking-time"]?.numericValue;
+        assert.ok(Number.isFinite(lcp), `Lighthouse did not report LCP for ${item.name}`);
+        assert.ok(Number.isFinite(cls), `Lighthouse did not report CLS for ${item.name}`);
+        assert.ok(Number.isFinite(tbt), `Lighthouse did not report TBT for ${item.name}`);
+
+        const lcpNode = report.audits["largest-contentful-paint-element"]?.details?.items?.[0]?.node;
+        const lcpElement = lcpNode?.selector || lcpNode?.snippet || "not identified";
+        const score = Math.round((report.categories.performance?.score ?? 0) * 100);
+        console.log(
+          `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms LCP-element=${lcpElement}`,
+        );
+        writeFileSync(join(reportDirectory, `${item.name}.json`), JSON.stringify(report));
+      }
+    } finally {
+      articleOverrides = {};
+      exam.cover_image_url = originalExamCover;
+      publicMentorFixture.image_url = originalMentorImage;
+      lighthouseAssetsEnabled = false;
+    }
+  }
 
   for (const path of [
     "/blog/unknown-article",
