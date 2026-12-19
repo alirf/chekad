@@ -130,6 +130,7 @@ export default function Home() {
             fill
             priority
             sizes="(max-width: 760px) 100vw, 60vw"
+            unoptimized
             className="home-hero-image"
           />
           <div
