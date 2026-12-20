@@ -1,7 +1,7 @@
 # ADR-001 — سیاست استفاده از محتوای عمومی چکاد در Search و آموزش مدل‌ها
 
 - تاریخ: 2026-12-21
-- وضعیت: **PROPOSED / BLOCKED — تصمیم مالک دریافت نشده**
+- وضعیت: **ACCEPTED — تصمیم مالک در 2026-12-21 ثبت شد**
 - حوزه: GEO، robots.txt و سیاست استفاده از محتوای عمومی
 - سند مرجع: [GEO_CRAWLER_POLICY.md](../GEO_CRAWLER_POLICY.md)
 
@@ -11,20 +11,18 @@
 
 ## تصمیم
 
-**تصمیم نهایی به تعویق افتاده است؛ این ADR هیچ مجوز یا ممنوعیت تازه‌ای صادر نمی‌کند.**
+مالک پروژه در تاریخ **2026-12-21** تصمیم گرفت استفاده از محتوای عمومی و منتشرشده Host رسمی `chekadschool.ir` برای هر سه مورد زیر **ALLOW** باشد:
+- `GPTBot` برای استفاده احتمالی در آموزش مدل‌های OpenAI.
+- `ClaudeBot` برای استفاده احتمالی در توسعه و آموزش مدل‌های Anthropic.
+- `Google-Extended` برای آموزش و grounding محصولات AI گوگل خارج از Search.
 
-تا زمان تأیید صریح مالک:
-- `GPTBot`، `ClaudeBot` و `Google-Extended` هرکدام به‌صورت مستقل نیازمند انتخاب ALLOW یا DISALLOW هستند.
-- پیشنهاد ALLOW برای `OAI-SearchBot`، `PerplexityBot` و `Claude-SearchBot` فقط توصیه است و هنوز سیاست مصوب نیست.
-- `ChatGPT-User`، `Perplexity-User` و `Claude-User` به‌عنوان واکشی‌های User-triggered از Search خودکار و Training تفکیک می‌شوند.
-- سیاست عمومی فعلی در `frontend/app/robots.ts` تغییر نمی‌کند.
-- تنظیمات WAF/CDN، Nginx، Search Console و Bing Webmaster Tools در این ADR تغییر داده نمی‌شوند.
+این مجوز به مسیرهای خصوصی، داده‌های شخصی، Draftها، Previewها، APIهای محافظت‌شده یا فایل‌های فاقد مجوز انتشار تعلق ندارد. پیشنهاد فعلی برای Search crawlerها مطابق Rule عمومی موجود نگه داشته می‌شود؛ User-triggered fetcherها همچنان دسته مستقل‌اند. تغییر کد robots و Gateway به مرحله 02 موکول می‌شود.
 
 ## پیامدها
 
-- از تصمیم‌گیری ضمنی درباره مالکیت و استفاده آموزشی از محتوای سایت جلوگیری می‌شود.
-- چون سیاست فعلی `User-agent: *` صفحات عمومی را مجاز می‌کند، وضعیت فعلی opt-out آموزشی نیست؛ این موضوع باید هنگام تصمیم‌گیری مالک در نظر گرفته شود.
-- اجرای مرحله 02 تا زمان رفع این وابستگی آغاز نمی‌شود.
+- اجازه استفاده آموزشی/غیر Search به‌صورت آگاهانه و با دامنه روشن ثبت شده است.
+- چون سیاست فعلی `User-agent: *` صفحات عمومی را مجاز می‌کند، رفتار فعلی با تصمیم ALLOW سازگار است؛ Ruleهای اختصاصی و محافظت از مسیرهای حساس باید در مرحله 02 پیاده شوند.
+- مرحله 02 پس از تکمیل این ADR می‌تواند آغاز شود.
 
 ## گزینه‌های نیازمند تأیید مالک
 
@@ -43,3 +41,8 @@
 - [Anthropic crawler policy](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler)
 - [Google-Extended](https://developers.google.com/crawling/docs/google-extended)
 - [Google Search generative AI controls](https://developers.google.com/search/docs/fundamentals/gen-ai-controls)
+
+
+## دامنه مصوبه
+
+مصوبه فعلی فقط Host رسمی Canonical یعنی `https://chekadschool.ir` و محتوای عمومی و منتشرشده دارای مجوز را پوشش می‌دهد. Host یا زیردامنه عمومی دیگری در مستندات بررسی‌شده تأیید نشده است؛ هر Host تازه باید پیش از انتشار در فهرست دامنه‌ها ثبت و سیاست آن بررسی شود.
