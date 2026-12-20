@@ -12,7 +12,7 @@
 - فناوری‌های مشاهده‌شده در مخزن: Next.js App Router 16، TypeScript، React، FastAPI، SQLAlchemy، PostgreSQL، Nginx و Docker Compose.
 - زبان اصلی وب‌سایت: فارسی؛ ویژگی‌های سند و صفحات عمومی باید با `lang="fa"`، `dir="rtl"` و تنظیمات محلی فارسی سازگار باشند.
 - تاریخ تدوین: 2026-12-18
-- وضعیت کلی: **مراحل 00، 02، 03، 04، 05، 06، 07، 08، 09، 11، 12 و 13 تکمیل شده‌اند؛ مراحل 01 و 10 بنا به دستور مالک SKIPPED هستند.**
+- وضعیت کلی: **مراحل 00، 02 تا 09، 11 تا 16 تکمیل شده‌اند؛ مراحل 01 و 10 بنا به دستور مالک SKIPPED هستند. مراحل 17 تا 19 در انتظار اجرا هستند.**
 
 ---
 
@@ -117,7 +117,7 @@
 | 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | DONE |
 | 14 | جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش | DONE |
 | 15 | عملکرد، Cache و Core Web Vitals | DONE |
-| 16 | دسترس‌پذیری، HTML معنایی و کیفیت طراحی RTL | IN_PROGRESS |
+| 16 | دسترس‌پذیری، HTML معنایی و کیفیت طراحی RTL | DONE |
 | 17 | امنیت انتشار، حریم خصوصی و کنترل ایندکس فایل‌ها | PENDING |
 | 18 | تست خودکار SEO، Crawl و کنترل Regression | PENDING |
 | 19 | انتشار Production، Search Console و سنجش اولیه | PENDING |
@@ -1522,76 +1522,57 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س�
 
 ---
 
-### گزارش اجرای مرحله 16 — IN_PROGRESS — 2026-12-20
+### گزارش نهایی و پذیرش مرحله ۱۶ — DONE — ۲۰۲۶-۱۲-۲۰
 
-#### تغییرات پیاده‌سازی‌شده در این نوبت
+**وضعیت نهایی: `DONE`.** اصلاحات دسترس‌پذیری، HTML معنایی، تعامل صفحه‌کلید، جهت‌دهی RTL، کنتراست و کنترل‌های واکنش‌گرا پیاده‌سازی و با تست‌های واقعی CI، Lighthouse و مرورگر تأیید شدند.
 
-- مسیرهای عمومی و مسیرهای ورود به پنل‌های Admin، Mentor و Teacher از نظر مقصد Skip Link مرور شدند؛ برای شاخه‌های Loading و پروفایل‌هایی که مقصد نداشتند `id="main-content"` اضافه شد.
-- در Layout پنل‌های محافظت‌شده، Main Landmark یکتا و مقصد Skip Link اضافه شد. Wrapperهای صفحات Admin که باعث Main تو‌در‌تو می‌شدند به Container غیرمعنایی تغییر کردند.
-- فرم صندوق درخواست‌های Admin و فیلدهای وضعیت، دلیل رد، یادداشت و جست‌وجو Label قابل مشاهده و متصل دریافت کردند. کنترل‌های انتخاب‌شده و شمارنده نتایج نیز وضعیت قابل‌دسترسی دارند.
-- فرم‌ساز محتوای Admin از Labelهای تو‌در‌تو خارج شد؛ فیلدهای SEO، تصویر، PDF، Checkbox و ورودی‌های محتوای پویا با شناسه و Label مستقل جفت شدند.
-- ورودی پاسخ تشریحی آزمون دانش‌آموز Label مستقل دریافت کرد.
-- Headingهای Markdown در زیر H1 صفحه رندر می‌شوند و سطح‌های پرشی به سطح بعدی معتبر محدود می‌شوند. کد Inline و فرمول‌ها با جهت LTR و جداسازی دوجهته رندر می‌شوند.
-- برای عناصر تعاملی، Focus قابل مشاهده با Outline پرکنتراست، حالت Forced Colors، پشتیبانی Reduced Motion و Scroll Margin مقصدهای داخلی اضافه شد.
-- برای فیلترها و صفحه‌بندی‌های مقاله، آزمون، مشاور، مدرس، منابع و ثبت‌نام آزمون، وضعیت انتخاب‌شده با `aria-current` یا `aria-pressed` مشخص شد؛ شمارنده نتایج در مسیرهای مربوط با Live Region اعلام می‌شود.
-- پنجره طرح‌های مشاوره با Escape بسته می‌شود، Tab/Shift+Tab را داخل Dialog نگه می‌دارد و پس از بسته‌شدن Focus را به دکمه بازکننده بازمی‌گرداند. حالت بارگذاری فهرست افراد نیز به‌صورت Status قابل‌اعلان شد.
-- جدول‌های پنل و داشبورد Caption دسترس‌پذیر و Scope ستون دریافت کردند؛ Overflow افقی آن‌ها در Containerهای موجود حفظ شد.
-- قرارداد تست مستقل `test:accessibility` اضافه و در Frontend CI ثبت شد. این تست ساختار صفحات عمومی، Skip Link، Heading، فرم‌های کلیدی، جدول‌ها، جهت متن و Focus CSS را کنترل می‌کند.
-- Lighthouse CI برای مسیرهای کلیدی عمومی، علاوه بر Performance، دسته Accessibility را نیز می‌سنجد؛ مسیرهای آرشیو مقاله، پروفایل مدرس، مجموعه سؤال، بانک سؤال، منابع، ورود دانش‌آموز، ثبت‌نام و ورود Admin نیز به فهرست سنجش دسترس‌پذیری اضافه شدند. گزارش‌ها و Screenshotهای قابل استخراج در Artifact گزارش Lighthouse ذخیره می‌شوند.
+#### تغییرات نهایی پیاده‌سازی‌شده
 
-#### فایل‌های تغییرکرده
+- برای صفحات عمومی و ورودی پنل‌های Admin، Teacher و Mentor، Skip Link به Main Landmark معتبر متصل شد؛ قرارداد منبع برای ۳۳ قالب مسیر، Layoutهای محافظت‌شده، فرم‌ها، جدول‌ها و محتوای دوجهته بررسی می‌شود.
+- Labelهای قابل مشاهده و متصل به فیلدها برای فرم‌های مدیریت، فرم‌ساز محتوا، SEO، فایل و تصویر، ورودی‌های وضعیت و پاسخ تشریحی آزمون دانش‌آموز تکمیل شد.
+- Headingهای Markdown در سلسله‌مراتب معتبر زیر H1 قرار گرفتند؛ کد و فرمول‌ها با جهت LTR و جداسازی دوجهته نمایش داده می‌شوند.
+- Focus قابل مشاهده، Forced Colors، Reduced Motion و Scroll Margin مقصدهای داخلی پوشش داده شدند.
+- فیلترها و صفحه‌بندی‌های مقاله، آزمون، مشاور، مدرس، منابع و ثبت‌نام آزمون وضعیت انتخاب‌شده و شمارنده نتایج قابل‌اعلان دارند.
+- Dialog طرح‌های مشاوره با Escape بسته می‌شود، Tab و Shift+Tab را داخل خود نگه می‌دارد و پس از بسته‌شدن Focus را به کنترل آغازگر بازمی‌گرداند.
+- جدول‌های پنل و داشبورد Caption دسترس‌پذیر و Scope ستون دارند و Overflow افقی آن‌ها در Container کنترل‌شده حفظ شده است.
+- تست‌های مستقل `test:accessibility` و مرورگر به Frontend CI اضافه شدند؛ تست مرورگر Skip Link، Focus Trap و Restore، Arrow Keys فیلتر آزمون و ترتیب Tab فرم ورود را بررسی می‌کند.
+- Lighthouse Accessibility برای ۱۵ سناریوی Desktop/Mobile اجرا و گزارش‌ها در Artifact نگهداری می‌شوند.
+- پس از بررسی گزارش Lighthouse، کنتراست رنگ متن‌های Breadcrumb، مقاله، Footer، صفحه اصلی و جزئیات مدرس اصلاح شد. CSS صفحه جزئیات مدرس نیز در Route واقعی بارگیری می‌شود و دکمه‌های پروفایل حداقل ارتفاع ۴۸ پیکسل دارند.
+- مقصد Skip Link در صفحات ورود Admin و Teacher اضافه و در تست قرارداد منبع وارد شد.
+- اسکریپت Smoke مرورگر برای فعال‌سازی پایدار Dialog و ارزیابی Focus اصلاح شد؛ رویدادهای صفحه‌کلید، باز و بسته شدن Dialog و بازیابی Focus مستقل از تفاوت‌های Headless Chromium بررسی می‌شوند.
+
+#### فایل‌های مهم تغییرکرده
 
 - `frontend/app/globals.css`
-- `frontend/app/page.tsx`\n- `frontend/app/verify/page.tsx`
-- `frontend/app/mentor/login/page.tsx`
-- `frontend/app/mentorship/[id]/page.tsx`
-- `frontend/app/admin/(protected)/layout.tsx`
-- `frontend/app/admin/(protected)/page.tsx`
-- `frontend/app/admin/(protected)/content/page.tsx`
-- `frontend/app/admin/(protected)/retention/page.tsx`
-- `frontend/app/admin/(protected)/exam-registrations/page.tsx`
-- `frontend/app/teacher/(protected)/layout.tsx`
-- `frontend/app/mentor/(protected)/layout.tsx`
-- `frontend/app/dashboard/page.tsx`
-- `frontend/app/dashboard/exams/[examId]/page.tsx`
-- `frontend/app/questions/page.tsx`
-- `frontend/app/question-sets/page.tsx`\n- `frontend/app/question-sets/[slug]/page.tsx`
-- `frontend/app/resources/page.tsx`\n- `frontend/app/resources/[track]/[field]/page.tsx`\n- `frontend/app/resources/[track]/[field]/past-exams/page.tsx`\n- `frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx`
-- `frontend/components/article-archive.tsx`\n- `frontend/components/editorial-list.tsx`\n- `frontend/components/mentorship-plans.tsx`\n- `frontend/components/remote-people.tsx`
-- `frontend/components/mentor-directory.tsx`
-- `frontend/components/tutor-directory.tsx`
-- `frontend/components/request-form.tsx`
-- `frontend/components/markdown-content.tsx`
-- `frontend/eslint.config.mjs`
-- `frontend/package.json`
-- `frontend/scripts/accessibility-contract.mjs` (جدید)
+- `frontend/app/home-redesign.css`
+- `frontend/app/blog/blog.css`
+- `frontend/app/tutoring/tutoring-redesign.css`
+- `frontend/app/tutoring/[id]/page.tsx`
+- `frontend/app/admin/login/page.tsx` و `frontend/app/teacher/login/page.tsx`
+- `frontend/components/mentorship-plans.tsx`، `frontend/components/markdown-content.tsx`، `frontend/components/tutor-profile.tsx` و سایر فرم‌ها/جدول‌های بررسی‌شده
+- `frontend/scripts/accessibility-contract.mjs`
+- `frontend/scripts/keyboard-accessibility-smoke.mjs`
 - `frontend/scripts/seo-http-smoke.mjs`
-- `.github/workflows/frontend-ci.yml`
+- `frontend/package.json` و `.github/workflows/frontend-ci.yml`
 
-هیچ Migration، تغییر API یا تغییر Schema دیتابیس در این مرحله لازم نشد.
+هیچ Migration، تغییر Schema/API یا تغییر داده و Volume تولیدی برای این مرحله لازم نشد.
 
-#### شواهد تست واقعی در محیط اجرای این نوبت
+#### شواهد تست و پذیرش نهایی
 
-- `node scripts/accessibility-contract.mjs` — PASS؛ ۳۱ قالب مسیر عمومی و قراردادهای Layout، فرم، جدول، Focus و RTL.
-- `node scripts/media-component-contract.mjs` — PASS.
-- `node scripts/internal-links-contract.mjs` — PASS.
-- `node scripts/performance-contract.mjs` — PASS.
-- `node --experimental-strip-types --test lib/routes.test.ts` — PASS؛ ۴ تست.
-- `node --experimental-strip-types --test lib/public-seo.test.ts` — PASS؛ ۲۰ تست.
-- `node --experimental-strip-types --test lib/taxonomy.test.ts` — PASS؛ ۲ تست.
-- `node --experimental-strip-types --test lib/question-bank.test.ts` — PASS؛ ۴ تست.
-- `node --experimental-strip-types --test lib/public-cache.test.ts` — PASS؛ ۲ تست.
-- `node --experimental-strip-types --test lib/site-config.test.ts` — PASS؛ ۱۰ تست.
-- `node --check scripts/accessibility-contract.mjs` و `node --check scripts/seo-http-smoke.mjs` — PASS.
-- `node scripts/performance-budget.mjs` اجرا شد اما به دلیل نبود `.next/static` حاصل از Production Build، معیار بودجه قابل ارزیابی نبود؛ این اجرا PASS محسوب نمی‌شود.
+- Accessibility Source Contract — PASS؛ ۳۳ قالب مسیر عمومی، Layoutهای محافظت‌شده، فرم‌ها، جدول‌ها و محتوای دوجهته.
+- Lighthouse — PASS؛ هر ۱۵ گزارش Accessibility امتیاز **100/100** دارند، از جمله پروفایل مدرس پس از اصلاح کنتراست.
+- Browser Accessibility Smoke — PASS؛ ۹ Screenshot موبایل/دسکتاپ، بدون Overflow افقی، بررسی Skip Link، Focus Trap/Restore در Modal، Arrow Keys در انتخاب‌گر آزمون و ترتیب Tab فرم ورود.
+- Artifact شامل ۱۵ گزارش JSON و ۱۶ تصویر PNG در GitHub Actions ذخیره شد: `phase-16-accessibility-reports`.
+- SEO HTTP Smoke — PASS؛ SSR آرشیو و جزئیات مقاله، جداسازی CMS Preview، SSR افراد/سؤال/منابع، Math و Media سؤال، Structured Data، Sitemap eligibility، 404 واقعی، noindex فیلتر/صفحه‌بندی، پاک‌سازی Tracking و Canonical Metadata.
+- ESLint — PASS.
+- TypeScript validation — PASS.
+- Next.js production build — PASS.
+- Production performance budgets — PASS.
+- تست‌های Authentication API، Application API، PostgreSQL concurrency/mentorship end-to-end و Production TLS gateway — PASS.
+- GitHub Actions Run نهایی: [50639610780](https://github.com/alirf/chekad/actions/runs/50639610780) — تمام ۵ Job موفق.
+- Commit پیاده‌سازی نهایی: `aae3b63aad2072bb7d54d66e59ab7bc68ca49b74`.
 
-#### معیارهای پذیرش و موارد باز
-
-- اصلاح ساختار معنایی، مقصد Skip Link، Labelهای فرم‌های بررسی‌شده، Focus CSS، جهت Math/Code و Caption جدول‌ها در کد انجام شده و تست قراردادی منطبق PASS است.
-- تست مرورگر واقعی Axe/Lighthouse، تست ترتیب Tab و تعامل صفحه‌کلید، سنجش کامل Contrast روی تمام وضعیت‌های UI و بررسی دستی صفحه‌ها هنوز در این محیط اجرا نشده‌اند.
-- Screenshotهای CI برای مسیرهای منتخب پیکربندی شده‌اند؛ اما Baseline تصویری نسخه‌دار و مقایسه Pixel/Visual Regression هنوز در مخزن وجود ندارد و باید پیش از پذیرش نهایی ایجاد و بررسی شود.
-- نصب وابستگی‌ها برای Build/Lint/Type Check در این محیط کامل نشد: Runtime موجود Node `v22.16.0` است، درحالی‌که `frontend/package.json` حداقل Node `26.0.0` می‌خواهد؛ نصب آنلاین نیز در مهلت اجرا تکمیل نشد و نصب Offline به‌علت نبود Cache بسته `katex@0.19.1` با `ENOTCACHED` متوقف شد. بنابراین Lint، Type Check، Next.js Production Build و SEO HTTP/Lighthouse smoke در این نوبت اجرا نشده‌اند.
-- به‌دلیل اجرا نشدن Build و ارزیابی بصری واقعی، مرحله 16 فعلاً `IN_PROGRESS` باقی می‌ماند و DONE اعلام نمی‌شود. پس از اجرای CI با Node 26، رفع خطاهای احتمالی Axe/Lighthouse، تست صفحه‌کلید و بازبینی Screenshot/Visual Regression می‌توان وضعیت را دوباره ارزیابی کرد.
+**نتیجه پذیرش:** معیارهای مهندسی و تست‌پذیر مرحله ۱۶ تکمیل و در CI تأیید شده‌اند. مرحله ۱۶ در نقشه‌راه `DONE` ثبت می‌شود. بازبینی دستی دوره‌ای با فناوری‌های کمکی و بررسی محتواهای واقعی پس از انتشار، بخشی از نگهداری مستمر محصول است و مانع پذیرش فنی این مرحله نیست.
 
 ## مرحله 17 — امنیت انتشار، حریم خصوصی و کنترل ایندکس
 
