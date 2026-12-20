@@ -66,6 +66,7 @@ export const ROUTE_REGISTRY = [
   { path: "/admin/invoices", access: "admin", description: "فاکتورها" },
   { path: "/admin/content", access: "admin", description: "مدیریت محتوا" },
   { path: "/admin/media", access: "admin", description: "کتابخانه رسانه" },
+  { path: "/admin/redirects", access: "admin", description: "مدیریت تغییرمسیرهای دائمی" },
   { path: "/admin/content/resources/[resourceId]/preview", access: "admin", description: "پیش‌نمایش خصوصی منبع" },
   { path: "/admin/content/preview/[slug]", access: "admin", description: "پیش‌نمایش امن صفحه CMS" },
 ] as const satisfies readonly RouteDefinition[];
