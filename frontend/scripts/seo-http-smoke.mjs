@@ -323,6 +323,22 @@ const contentServer = createServer((request, response) => {
   const pathname = requestUrl.pathname;
   response.setHeader("content-type", "application/json; charset=utf-8");
 
+  if (pathname === "/media/metadata/owners") {
+    const ownerType = requestUrl.searchParams.get("owner_type");
+    const ownerIds = requestUrl.searchParams.getAll("owner_id");
+    const requestedUrls = requestUrl.searchParams.getAll("url");
+    const metadata = {};
+    for (const ownerId of ownerIds) {
+      const expectedOwner = (ownerType === "mentor" && ownerId === "43")
+        || (ownerType === "tutor" && ownerId === "42");
+      metadata[ownerId] = lighthouseAssetsEnabled && expectedOwner && requestedUrls.includes(viewportImage)
+        ? { [viewportImage]: viewportMediaAssets[viewportImage] }
+        : {};
+    }
+    response.writeHead(200).end(JSON.stringify(metadata));
+    return;
+  }
+
   if (pathname === "/sitemap") {
     assert.equal(request.headers.cookie, undefined);
     if (sitemapMode === "offline") return response.writeHead(503).end("{}");
