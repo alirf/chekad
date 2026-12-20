@@ -110,7 +110,7 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
 
     // Student login form: accessible names and stable phone -> password -> submit order.
     await navigate("/login");
-    const controls = await evaluate("(() => { const f=document.querySelector('form'); return f ? [...f.querySelectorAll('input,button[type=\"submit\"]')].map(e=>Boolean(e.labels?.length || e.getAttribute('aria-label') || e.getAttribute('aria-labelledby'))) : null; })()");
+    const controls = await evaluate("(() => { const f=document.querySelector('form'); return f ? [...f.querySelectorAll('input,button[type=\"submit\"]')].map(e=>Boolean(e.labels?.length || e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || (e.tagName === 'BUTTON' && e.textContent?.trim()))) : null; })()");
     assert.ok(controls && controls.length >= 3 && controls.every(Boolean), "Login controls must expose accessible names");
     await evaluate("document.querySelector('form input').focus()");
     await key("Tab", "Tab", 9);
