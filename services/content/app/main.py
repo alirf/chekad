@@ -1091,8 +1091,11 @@ def exam_dict(row, *, include_focus_terms: bool = False):
     data = {k: getattr(row, k) for k in (
         "id", "slug", "title", "description", "track", "field", "exam_type", "stage",
         "year", "session", "starts_at", "duration_minutes", "registration_url", "status",
-        "cover_image_url", "cover_image_alt", "published_at", "content_updated_at", "results_published", "updated_at",
+        "cover_image_url", "cover_image_alt", "results_published",
     )}
+    data["published_at"] = _article_timestamp(row.published_at)
+    data["content_updated_at"] = _article_timestamp(row.content_updated_at)
+    data["updated_at"] = _article_timestamp(row.updated_at)
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
     return data
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { getPublicSiteOrigin, SITE_BRAND_NAME, SITE_DEFAULT_TITLE, SITE_LOGO_PATH } from "./site-config";
-import { canonicalUrl } from "./public-seo";
+import { getPublicSiteOrigin, SITE_BRAND_NAME, SITE_DEFAULT_TITLE, SITE_LOGO_PATH } from "./site-config.ts";
+import { canonicalUrl } from "./public-seo.ts";
 
 export type SEORecord = {
   seo_title?: string | null;

@@ -1,6 +1,6 @@
 """Track meaningful public article and exam content changes separately from SEO edits.
 
-Revision ID: content_0019_public_content_timestamps
+Revision ID: content_0019_public_dates
 Revises: content_0018_public_read_indexes
 """
 from typing import Sequence, Union
@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "content_0019_public_content_timestamps"
+revision: str = "content_0019_public_dates"
 down_revision: Union[str, None] = "content_0018_public_read_indexes"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
