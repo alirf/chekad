@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type RedirectRow = {
@@ -101,7 +102,7 @@ export default function AdminRedirectsPage() {
             <h1 className="mt-1 text-2xl font-black text-slate-900">مدیریت تغییرمسیرها</h1>
             <p className="mt-2 text-sm leading-7 text-slate-600">تغییرمسیرهای دائمی 301 برای آدرس‌های عمومی قدیمی.</p>
           </div>
-          <a href="/admin/content" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700">بازگشت به مدیریت محتوا</a>
+          <Link href="/admin/content" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700">بازگشت به مدیریت محتوا</Link>
         </header>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
