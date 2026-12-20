@@ -6,7 +6,7 @@ import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
 import { StudentSessionProvider } from "../components/student-session-provider";
 import {
-  getPublicSiteOrigin, SITE_BRAND_NAME, SITE_DEFAULT_DESCRIPTION,
+  getPublicSiteOrigin, SITE_BRAND_NAME, SITE_DEFAULT_DESCRIPTION, SITE_LOGO_PATH,
   SITE_DEFAULT_TITLE, SITE_TITLE_TEMPLATE,
 } from "../lib/site-config";
 
@@ -21,10 +21,12 @@ const baseMetadata: Metadata = {
   openGraph: {
     type: "website", locale: "fa_IR", siteName: SITE_BRAND_NAME,
     title: SITE_DEFAULT_TITLE, description: SITE_DEFAULT_DESCRIPTION,
+    images: [{ url: SITE_LOGO_PATH, alt: "لوگوی چکاد" }],
   },
   twitter: {
     card: "summary_large_image", title: SITE_DEFAULT_TITLE,
     description: SITE_DEFAULT_DESCRIPTION,
+    images: [SITE_LOGO_PATH],
   },
 };
 
