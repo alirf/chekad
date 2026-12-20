@@ -98,7 +98,7 @@ export default function AdminRetentionPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-right text-xs">
               <caption className="sr-only">گزارش ماندگاری کاربران بر اساس گروه ثبت‌نام</caption>
-              <th scope="col"ead className="bg-slate-50 text-slate-500"><tr>
+              <thead className="bg-slate-50 text-slate-500"><tr>
                 <th scope="col" className="p-3">تاریخ ورود اولیه</th><th scope="col" className="p-3">اندازه Cohort</th>
                 <th scope="col" className="p-3">D1 بازگشته</th><th scope="col" className="p-3">D1</th>
                 <th scope="col" className="p-3">D7 بازگشته</th><th scope="col" className="p-3">D7</th>
