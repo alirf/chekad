@@ -37,7 +37,6 @@ export default function AdminInboxPage() {
   const [message,setMessage]=useState("");
 
   const load=useCallback(async()=>{
-    setError("");
     const params=new URLSearchParams({kind,limit:"50"});
     if(status) params.set("status",status);
     if(field) params.set("field",field);
@@ -46,28 +45,16 @@ export default function AdminInboxPage() {
       const response=await fetch("/api/application/admin/applications?"+params.toString(),{credentials:"same-origin",cache:"no-store"});
       const data=await response.json();
       if(!response.ok) throw new Error(data.detail || "دریافت درخواست‌ها انجام نشد.");
+      setError("");
       setItems(data.items); setTotal(data.total);
     } catch(e){setError(e instanceof Error?e.message:"خطای ارتباط");}
   },[kind,status,field,q]);
 
   useEffect(()=>{
     let active=true;
-    setLoading(true);
-    const params=new URLSearchParams({kind,limit:"50"});
-    if(status) params.set("status",status);
-    if(field) params.set("field",field);
-    if(q.trim()) params.set("q",q.trim());
-    fetch("/api/application/admin/applications?"+params.toString(),{credentials:"same-origin",cache:"no-store"})
-      .then(async response=>{
-        const data=await response.json();
-        if(!response.ok) throw new Error(data.detail || "دریافت درخواست‌ها انجام نشد.");
-        return data;
-      })
-      .then(data=>{if(active){setItems(data.items);setTotal(data.total);setError("");}})
-      .catch(error=>{if(active)setError(error instanceof Error?error.message:"خطای ارتباط");})
-      .finally(()=>{if(active)setLoading(false);});
+    void load().finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
-  },[kind,status,field,q]);
+  },[load]);
 
   async function openDetail(item:Application){
     setError(""); setMessage("");
@@ -115,19 +102,19 @@ export default function AdminInboxPage() {
     {message&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
     <section aria-label="فیلتر درخواست‌ها" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-4">
       <label className="grid gap-1 text-xs font-bold text-slate-600"><span>نوع درخواست</span>
-        <select value={kind} onChange={e=>setKind(e.target.value)} className="rounded-lg border p-3"><option value="all">همه درخواست‌ها</option><option value="mentorship">منتورینگ</option><option value="tutoring">کلاس خصوصی</option></select>
+        <select value={kind} onChange={e=>{setLoading(true);setKind(e.target.value);}} className="rounded-lg border p-3"><option value="all">همه درخواست‌ها</option><option value="mentorship">منتورینگ</option><option value="tutoring">کلاس خصوصی</option></select>
       </label>
       <label className="grid gap-1 text-xs font-bold text-slate-600"><span>وضعیت</span>
-        <select value={status} onChange={e=>setStatus(e.target.value)} className="rounded-lg border p-3"><option value="">همه وضعیت‌ها</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select>
+        <select value={status} onChange={e=>{setLoading(true);setStatus(e.target.value);}} className="rounded-lg border p-3"><option value="">همه وضعیت‌ها</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select>
       </label>
       <label className="grid gap-1 text-xs font-bold text-slate-600"><span>رشته</span>
-        <select value={field} onChange={e=>setField(e.target.value)} className="rounded-lg border p-3"><option value="">همه رشته‌ها</option><option value="physics">فیزیک</option><option value="computer">کامپیوتر</option></select>
+        <select value={field} onChange={e=>{setLoading(true);setField(e.target.value);}} className="rounded-lg border p-3"><option value="">همه رشته‌ها</option><option value="physics">فیزیک</option><option value="computer">کامپیوتر</option></select>
       </label>
       <label className="grid gap-1 text-xs font-bold text-slate-600"><span>جست‌وجوی نام یا شماره سرپرست</span>
-        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="نام یا شماره سرپرست" className="rounded-lg border p-3"/>
+        <input value={q} onChange={e=>{setLoading(true);setQ(e.target.value);}} placeholder="نام یا شماره سرپرست" className="rounded-lg border p-3"/>
       </label>
     </section>
-    <div className="text-sm text-slate-600" role="status" aria-live="polite" aria-atomic="true">{total.toLocaleString("fa-IR")} درخواست</div>
+    <div className="text-sm text-slate-600" role="status" aria-live="polite" aria-atomic="true" aria-busy={loading}>{loading ? "در حال دریافت درخواست‌ها..." : total.toLocaleString("fa-IR") + " درخواست"}</div>
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(340px,.9fr)]">
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="divide-y divide-slate-100">
