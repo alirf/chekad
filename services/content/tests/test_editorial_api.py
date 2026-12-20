@@ -143,7 +143,7 @@ def test_exam_create_and_public_filter():
     published_results = c.patch(
         f"/admin/exams/{response.json()['id']}/results",
         json={"results_published": True},
-        headers={"origin": "http://testserver"},
+        headers={"Origin": "http://testserver"},
     )
     assert published_results.status_code == 200
     exam_after_results = c.get("/exams/physics-stage-one").json()
@@ -151,7 +151,7 @@ def test_exam_create_and_public_filter():
     unchanged_results = c.patch(
         f"/admin/exams/{response.json()['id']}/results",
         json={"results_published": True},
-        headers={"origin": "http://testserver"},
+        headers={"Origin": "http://testserver"},
     )
     assert unchanged_results.status_code == 200
     assert c.get("/exams/physics-stage-one").json()["content_updated_at"] == exam_after_results["content_updated_at"]
@@ -632,7 +632,6 @@ def test_online_exam_auto_and_manual_grading_only_reveal_released_results():
         f"/admin/exams/{exam_id}/results",
         headers={"Origin": "http://testserver"},
         json={"results_published": True},
-        headers={"origin": "http://testserver"},
     )
     assert published.status_code == 200
     result = c.get(f"/student/exams/{exam_id}/result")
