@@ -62,9 +62,35 @@ export default function AdminInboxPage() {
   },[kind,status,field,q]);
 
   useEffect(()=>{
-    void load();
+    const requestId=++requestSequence.current;
+    const filterKey=[kind,status,field,q].join("\u001f");
+    const params=new URLSearchParams({kind,limit:"50"});
+    if(status) params.set("status",status);
+    if(field) params.set("field",field);
+    if(q.trim()) params.set("q",q.trim());
+
+    fetch("/api/application/admin/applications?"+params.toString(),{credentials:"same-origin",cache:"no-store"})
+      .then(async response=>{
+        const data=await response.json();
+        if(!response.ok) throw new Error(data.detail || "دریافت درخواست‌ها انجام نشد.");
+        return data;
+      })
+      .then(data=>{
+        if(requestId===requestSequence.current){
+          setError("");
+          setItems(data.items);
+          setTotal(data.total);
+        }
+      })
+      .catch(error=>{
+        if(requestId===requestSequence.current)setError(error instanceof Error?error.message:"خطای ارتباط");
+      })
+      .finally(()=>{
+        if(requestId===requestSequence.current)setLoadedFilterKey(filterKey);
+      });
+
     return ()=>{requestSequence.current+=1;};
-  },[load]);
+  },[kind,status,field,q]);
 
   async function openDetail(item:Application){
     setError(""); setMessage("");
