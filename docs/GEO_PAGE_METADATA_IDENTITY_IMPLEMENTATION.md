@@ -3,7 +3,9 @@
 - تاریخ اجرا: 2026-12-21
 - مخزن: `alirf/chekad`
 - دامنه رسمی قراردادی: `https://chekadschool.ir`
-- وضعیت: **IN_PROGRESS — پیاده‌سازی انجام شده؛ CI و پذیرش نهایی در انتظار**
+- وضعیت: **DONE — پیاده‌سازی، تست‌ها و تمام Jobهای CI موفق شدند**
+- Commit نهایی کد مرحله: `0c35d0235fed5993d732ba0b6e1b83bd2ba8660d`
+- CI جامع: [Workflow #738 — success](https://github.com/alirf/chekad/actions/runs/50689416346)
 - فایل قرارداد اصلی: `frontend/lib/content-seo.ts`
 - منبع هویت و تماس: `frontend/lib/site-config.ts`
 - داده ساختاریافته: `frontend/lib/structured-data.ts`
@@ -22,7 +24,7 @@
 
 ## 2. تاریخ معتبر محتوایی
 
-فیلد مستقل `content_updated_at` برای Article و Exam اضافه و با Migration `content_0019_public_content_timestamps` ایجاد شد.
+فیلد مستقل `content_updated_at` برای Article و Exam اضافه و با Migration `content_0019_public_dates` ایجاد شد.
 
 - برای رکوردهای قدیمی، تنها `published_at` موجود به‌عنوان خط مبنای قابل‌اثبات استفاده می‌شود.
 - رکورد قدیمی فاقد `published_at` با تاریخ حدسی پر نمی‌شود؛ مقدار آن NULL می‌ماند تا اولین ویرایش محتوایی معنادار.
@@ -48,7 +50,7 @@
 - `services/content/tests/test_editorial_api.py`: عدم تغییر `content_updated_at` در ویرایش صرفاً SEO و تغییر آن پس از تغییر واقعی مقاله/آزمون.
 - `services/content/tests/test_seo_migrations.py`: مهاجرت و مقداردهی محافظه‌کارانه زمان محتوایی.
 
-**وضعیت پذیرش:** نتیجه نهایی CI برای Commit این مرحله هنوز ثبت نشده است. تا پایان موفق همه Jobهای مرتبط، این مرحله DONE تلقی نمی‌شود.
+**نتیجه پذیرش: DONE.** Workflow شماره 738 برای Commit نهایی این مرحله با نتیجه `success` پایان یافت. ESLint، TypeScript، Build تولیدی Next.js، Performance Budget، SSR SEO/Sitemap Crawl/Visual Regression، آزمون‌های Metadata و Contact، APIهای محتوا و آزمون، Migration دیتابیس، Authentication، PostgreSQL concurrency/mentorship و TLS همگی موفق شدند.
 
 ## 5. محدودیت‌ها
 

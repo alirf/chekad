@@ -16,7 +16,7 @@
 - زبان اصلی: فارسی؛ صفحات عمومی باید با `lang="fa"`، `dir="rtl"` و نمایش صحیح اعداد، تاریخ‌ها و متن فارسی سازگار باشند.
 - تاریخ تدوین: 2026-12-20
 - وضعیت کلی اولیه: همه مراحل این سند `PENDING` هستند؛ تا زمان ممیزی مخزن و محیط Production، هیچ قابلیت GEO تکمیل‌شده فرض نمی‌شود.
-- آخرین ثبت ممیزی: مرحله 00 در تاریخ 2026-12-21 تکمیل شد؛ مرحله 03 با موفقیت Workflow شماره 731 تکمیل و مرحله 04 در حال اجرا است. مرحله 02 به‌دلیل نبود شواهد زنده Production/CDN/WAF همچنان BLOCKED است.
+- آخرین ثبت ممیزی: مرحله 00 در تاریخ 2026-12-21 تکمیل شد؛ مرحله 03 با موفقیت Workflow شماره 731 و مرحله 04 با موفقیت Workflow شماره 738 تکمیل شدند. مرحله 02 به‌دلیل نبود شواهد زنده Production/CDN/WAF همچنان BLOCKED است.
 
 ---
 
@@ -128,7 +128,7 @@
 | 01 | سیاست مالکیت محتوا و تصمیم‌گیری خزنده‌ها | DONE |
 | 02 | Robots، دسترسی خزنده‌ها، CDN و WAF | BLOCKED |
 | 03 | قابلیت کشف، رندر HTML و واکشی صفحات عمومی | DONE |
-| 04 | قرارداد هویت، Metadata و اطلاعات صفحه | IN_PROGRESS |
+| 04 | قرارداد هویت، Metadata و اطلاعات صفحه | DONE |
 | 05 | داده‌های ساختاریافته و Entity Graph | PENDING |
 | 06 | ساختار محتوایی و قابلیت استخراج پاسخ | PENDING |
 | 07 | اعتبار، نویسندگی، شواهد و به‌روزرسانی محتوا | PENDING |
@@ -419,20 +419,23 @@ Sitemap: https://chekadschool.ir/sitemap.xml
 ---
 
 
-### ثبت اجرای مرحله 04 — 2026-12-21
+### نتیجه تکمیل مرحله 04 — 2026-12-21
 
-**وضعیت: IN_PROGRESS — تغییرات پیاده‌سازی شده؛ نتیجه CI هنوز در انتظار است.**
+**وضعیت: DONE — پیاده‌سازی، تست‌ها و تمام Jobهای CI موفق شدند.**
+
+- Commit نهایی کد مرحله: `0c35d0235fed5993d732ba0b6e1b83bd2ba8660d`.
+- Workflow جامع: [شماره 738 — success](https://github.com/alirf/chekad/actions/runs/50689416346).
 
 - قرارداد Metadata مشترک در `frontend/lib/content-seo.ts` توسعه یافت و برای صفحات آرشیو مقاله/آزمون، بانک سؤال، مجموعه سؤال، منتورینگ، تدریس خصوصی و صفحات CMS/ثابت بازاستفاده شد.
 - Title با پسوند برند یکسان‌سازی شد؛ Description و Open Graph از یک مقدار معتبر مشترک ساخته می‌شوند. Canonical و Open Graph URL از Origin معتبر سایت می‌آیند؛ تصویر OG به URL مطلق مجاز تبدیل می‌شود.
 - تاریخ محتوایی مقاله/آزمون از زمان ذخیره SEO جدا شد. Migration شماره 0019 مقدار تاریخی را فقط از `published_at` قابل‌اثبات مقداردهی می‌کند؛ رکورد قدیمی فاقد آن تاریخ NULL باقی می‌ماند. ذخیره SEO به‌تنهایی `content_updated_at` را تغییر نمی‌دهد.
 - Schema برای آزمون به `Event`، صفحات منتورینگ/تدریس به `Service`، مقاله به `BlogPosting` و صفحات پروفایل به `Person` تفکیک شد؛ هویت Organization شامل نام، لوگو، تماس موجود و حساب Telegram درج می‌شود.
 - اطلاعات تماس در Contact/Privacy/Organization از `getSiteContactDetails` خوانده می‌شود. آدرس و بازبین علمی به دلیل نبود داده معتبر در مخزن تولید نشده‌اند؛ نام نویسنده فقط در صورت تأیید قبلی سرویس محتوا در دسترس است.
-- قرارداد HTML اکنون برابری Title و Open Graph Title و نیز Meta Description و Open Graph Description را بررسی می‌کند.
+- قرارداد HTML وجود و سقف طول Title/Description و OG Title/Description، وجود دقیقاً یک Canonical و برابری `og:url` با Canonical را بررسی می‌کند. عنوان و توضیح OG اختصاصیِ تنظیم‌شده توسط سردبیر حفظ می‌شوند و الزاماً با Metadata اصلی یکسان فرض نمی‌شوند.
 
 **گزارش تفصیلی:** `docs/GEO_PAGE_METADATA_IDENTITY_IMPLEMENTATION.md`.
 
-**تست‌های در انتظار نتیجه CI:** Lint/TypeScript/Build، SSR Crawl، آزمون‌های Node Metadata/Contact، API محتوای مقاله و آزمون و Migration دیتابیس.
+**نتیجه پذیرش CI:** Workflow شماره 738 با نتیجه `success` پایان یافت. ESLint، TypeScript، Build تولیدی Next.js، Performance Budget، SSR SEO/Sitemap Crawl/Visual Regression، آزمون‌های Node Metadata/Contact، Migration و APIهای محتوا و آزمون، Authentication، آزمون‌های PostgreSQL/mentorship و پیکربندی TLS همگی موفق شدند.
 
 ---
 
