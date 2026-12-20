@@ -1,3 +1,4 @@
+import { SITE_LOGO_PATH } from "../../lib/site-config";
 import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -21,6 +22,7 @@ const fallbackMetadata: Metadata = {
     description: "زمینه مشاوره را انتخاب کن، تخصص مشاوران را ببین و مسیر مناسب خودت را پیدا کن.",
     type: "website",
     locale: "fa_IR",
+      images: [{ url: SITE_LOGO_PATH, alt: "لوگوی چکاد" }],
   },
   alternates: { canonical: "/mentorship" },
 };

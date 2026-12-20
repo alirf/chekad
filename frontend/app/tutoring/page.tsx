@@ -1,3 +1,4 @@
+import { SITE_LOGO_PATH } from "../../lib/site-config";
 import { getCmsPage } from "../../lib/cms-pages";
 import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
@@ -15,7 +16,8 @@ import "./tutoring-redesign.css";
 const metadata: Metadata = {
   title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد",
   description: "مدرسان تخصصی المپیاد فیزیک و کامپیوتر چکاد را بشناسید؛ سوابق، زمینه‌های تدریس و شیوه آموزش هر مدرس را بررسی و درخواست کلاس خصوصی ثبت کنید.",
-  openGraph: { title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد", description: "شناخت مدرس، بررسی تخصص و ثبت درخواست کلاس خصوصی برای المپیاد فیزیک و کامپیوتر.", type: "website", locale: "fa_IR" },
+  openGraph: { title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد", description: "شناخت مدرس، بررسی تخصص و ثبت درخواست کلاس خصوصی برای المپیاد فیزیک و کامپیوتر.", type: "website", locale: "fa_IR"     images: [{ url: SITE_LOGO_PATH, alt: "لوگوی چکاد" }],
+  },
   alternates: { canonical: "/tutoring" },
 };
 
