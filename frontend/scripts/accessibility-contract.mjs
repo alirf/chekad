@@ -26,6 +26,8 @@ const publicRoutes = [
   "frontend/app/resources/[track]/[field]/past-exams/page.tsx",
   "frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx",
   "frontend/app/mentor/login/page.tsx",
+  "frontend/app/admin/login/page.tsx",
+  "frontend/app/teacher/login/page.tsx",
   "frontend/app/contact/page.tsx",
   "frontend/app/olympiads/physics/page.tsx",
   "frontend/app/olympiads/computer/page.tsx",
