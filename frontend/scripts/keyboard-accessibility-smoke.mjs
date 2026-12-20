@@ -93,12 +93,14 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
           mainWidth: bounds?.width || 0,
           mainHeight: bounds?.height || 0,
           hasH1: Boolean(main?.querySelector("h1")),
+          hasSkipTarget: Boolean(document.querySelector('a.skip-link[href="#main-content"]') && document.getElementById("main-content")),
           language: document.documentElement.lang,
           direction: document.documentElement.dir
         };
       })()`);
       assert.ok(geometry.mainWidth > 0 && geometry.mainHeight > 0, name + " must render a visible main landmark");
       assert.ok(geometry.hasH1, name + " must render a primary heading");
+      assert.ok(geometry.hasSkipTarget, name + " must connect the skip link to the main landmark");
       assert.equal(geometry.language, "fa", name + " must declare Persian as its document language");
       assert.equal(geometry.direction, "rtl", name + " must declare RTL document direction");
       assert.ok(
@@ -126,6 +128,10 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
     await captureVisual("/mentorship", "mentorship-mobile", mobileViewport);
     await captureVisual("/exams", "exams-mobile", mobileViewport);
     await captureVisual("/login", "login-mobile", mobileViewport);
+    await captureVisual("/admin/login", "admin-login-mobile", mobileViewport);
+    await captureVisual("/teacher/login", "teacher-login-mobile", mobileViewport);
+    await captureVisual("/mentor/login", "mentor-login-mobile", mobileViewport);
+    await captureVisual("/tutoring/42", "tutor-profile-mobile", mobileViewport);
     await captureVisual("/", "home-desktop", desktopViewport);
 
     // Global skip link: first Tab stop and correct main landmark target.
@@ -174,7 +180,7 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
     await key("Tab", "Tab", 9);
     assert.equal(await evaluate("document.activeElement===document.querySelector('form button[type=\"submit\"]')"), true, "Tab must move from password to submit");
 
-    console.log("Accessibility browser smoke passed: 5 mobile/Desktop visual screenshots, no horizontal overflow, skip link, modal focus trap/restore, exam select arrows, and login form tab order.");
+    console.log("Accessibility browser smoke passed: 9 mobile/Desktop visual screenshots, no horizontal overflow, skip link, modal focus trap/restore, exam select arrows, and login form tab order.");
   } finally {
     if (targetId) {
       try { await send("Target.closeTarget", { targetId }); } catch { /* Target may already be closed. */ }
