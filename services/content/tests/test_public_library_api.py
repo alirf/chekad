@@ -1111,3 +1111,233 @@ def test_public_question_search_matches_arabic_persian_and_half_space_variants()
     assert half_space.json()["total"] == 1
     assert arabic_letters.json()["total"] == 1
     assert half_space.json()["items"][0]["slug"] == "phase14-search-normalization"
+
+def test_shared_content_types_publish_and_expose_seo_sitemaps_for_all_five_track_field_pairs():
+    c = client()
+    valid_pairs = (
+        ("olympiad", "physics"),
+        ("olympiad", "computer"),
+        ("konkur", "humanities"),
+        ("konkur", "mathematics"),
+        ("konkur", "experimental_sciences"),
+    )
+
+    def global_paths():
+        response = c.get("/sitemap")
+        assert response.status_code == 200, response.text
+        assert response.headers["cache-control"] == "no-store"
+        assert "SEO_MATRIX_PRIVATE_PERMISSION" not in response.text
+        return {item["url"] for item in response.json()["items"]}
+
+    for track, field in valid_pairs:
+        field_slug = field.replace("_", "-")
+        article_slug = f"seo-matrix-article-{field_slug}"
+        exam_slug = f"seo-matrix-exam-{field_slug}"
+        resource_slug = f"seo-matrix-resource-{field_slug}"
+        question_set_slug = f"seo-matrix-set-{field_slug}"
+
+        article_payload = {
+            "slug": article_slug,
+            "title": f"SEO matrix article {track} {field}",
+            "excerpt": "Temporary automated SEO integration fixture.",
+            "body": "Temporary article body for the automated taxonomy regression test.",
+            "track": track,
+            "field": field,
+            "status": "draft",
+            "robots_index": False,
+            "canonical_path": f"/blog/{article_slug}",
+            "seo_title": f"SEO matrix article title {field}",
+            "seo_description": f"SEO matrix article description {field}",
+            "og_title": f"SEO matrix article OG {field}",
+            "og_description": f"SEO matrix article social description {field}",
+        }
+        created_article = c.post("/admin/articles", json=article_payload)
+        assert created_article.status_code == 201, created_article.text
+        article_id = created_article.json()["id"]
+        assert c.get(f"/articles/{article_slug}").status_code == 404
+        assert f"/blog/{article_slug}" not in global_paths()
+
+        published_article = {**article_payload, "status": "published", "robots_index": True}
+        updated_article = c.put(f"/admin/articles/{article_id}", json=published_article)
+        assert updated_article.status_code == 200, updated_article.text
+        public_article = c.get(f"/articles/{article_slug}")
+        assert public_article.status_code == 200, public_article.text
+        assert public_article.json()["track"] == track
+        assert public_article.json()["field"] == field
+        assert public_article.json()["seo_title"] == published_article["seo_title"]
+        assert public_article.json()["canonical_path"] == published_article["canonical_path"]
+        assert f"/blog/{article_slug}" in global_paths()
+
+        exam_payload = {
+            "slug": exam_slug,
+            "title": f"SEO matrix exam {track} {field}",
+            "description": "Temporary automated SEO integration fixture.",
+            "track": track,
+            "field": field,
+            "status": "draft",
+            "robots_index": False,
+            "canonical_path": f"/exams/{exam_slug}",
+            "seo_title": f"SEO matrix exam title {field}",
+            "seo_description": f"SEO matrix exam description {field}",
+            "og_title": f"SEO matrix exam OG {field}",
+            "og_description": f"SEO matrix exam social description {field}",
+        }
+        created_exam = c.post("/admin/exams", json=exam_payload)
+        assert created_exam.status_code == 201, created_exam.text
+        exam_id = created_exam.json()["id"]
+        assert c.get(f"/exams/{exam_slug}").status_code == 404
+        assert f"/exams/{exam_slug}" not in global_paths()
+
+        published_exam = {**exam_payload, "status": "upcoming", "robots_index": True}
+        updated_exam = c.put(f"/admin/exams/{exam_id}", json=published_exam)
+        assert updated_exam.status_code == 200, updated_exam.text
+        public_exam = c.get(f"/exams/{exam_slug}")
+        assert public_exam.status_code == 200, public_exam.text
+        assert public_exam.json()["track"] == track
+        assert public_exam.json()["field"] == field
+        assert public_exam.json()["seo_title"] == published_exam["seo_title"]
+        assert public_exam.json()["canonical_path"] == published_exam["canonical_path"]
+        assert f"/exams/{exam_slug}" in global_paths()
+
+        published_question_ids = []
+        question_slugs = []
+        for index in range(3):
+            question_slug = f"seo-matrix-question-{field_slug}-{index + 1}"
+            question_payload_data = question_payload(
+                slug=question_slug,
+                title=f"SEO matrix question {field} {index + 1}",
+                prompt=f"Temporary question fixture {index + 1} for {track}/{field}.",
+                track=track,
+                field=field,
+                status="draft",
+                permission_status="unknown",
+                permission_note=None,
+                robots_index=False,
+                canonical_path=f"/questions/{question_slug}",
+                source_reference=question_slug,
+                seo_title=f"SEO matrix question title {field} {index + 1}",
+                seo_description=f"SEO matrix question description {field} {index + 1}",
+                og_title=f"SEO matrix question OG {field} {index + 1}",
+                og_description=f"SEO matrix question social description {field} {index + 1}",
+            )
+            created_question = c.post("/admin/questions", json=question_payload_data)
+            assert created_question.status_code == 201, created_question.text
+            question_id = created_question.json()["id"]
+            assert c.get(f"/questions/{question_slug}").status_code == 404
+
+            published_question = {
+                **question_payload_data,
+                "status": "published",
+                "permission_status": "approved",
+                "permission_note": "SEO_MATRIX_PRIVATE_PERMISSION test-only evidence",
+                "robots_index": True,
+            }
+            updated_question = c.put(f"/admin/questions/{question_id}", json=published_question)
+            assert updated_question.status_code == 200, updated_question.text
+            public_question = c.get(f"/questions/{question_slug}")
+            assert public_question.status_code == 200, public_question.text
+            assert public_question.json()["track"] == track
+            assert public_question.json()["field"] == field
+            assert public_question.json()["seo_title"] == published_question["seo_title"]
+            assert public_question.json()["canonical_path"] == published_question["canonical_path"]
+            assert "permission_note" not in public_question.json()
+            assert "solution_explanation" not in public_question.json()
+            published_question_ids.append(question_id)
+            question_slugs.append(question_slug)
+
+        set_payload = {
+            "slug": question_set_slug,
+            "title": f"SEO matrix question set {track} {field}",
+            "description": "Temporary question-set fixture for the automated SEO regression test.",
+            "track": track,
+            "field": field,
+            "question_ids": published_question_ids,
+            "permission_status": "unknown",
+            "status": "draft",
+            "robots_index": False,
+            "canonical_path": f"/question-sets/{question_set_slug}",
+            "seo_title": f"SEO matrix question-set title {field}",
+            "seo_description": f"SEO matrix question-set description {field}",
+            "og_title": f"SEO matrix question-set OG {field}",
+            "og_description": f"SEO matrix question-set social description {field}",
+        }
+        created_set = c.post("/admin/question-sets", json=set_payload)
+        assert created_set.status_code == 201, created_set.text
+        set_id = created_set.json()["id"]
+        assert c.get(f"/question-sets/{question_set_slug}").status_code == 404
+        assert f"/question-sets/{question_set_slug}" not in {
+            item["url"] for item in c.get("/question-sets/sitemap?min_questions=1").json()["items"]
+        }
+
+        published_set = {
+            **set_payload,
+            "permission_status": "approved",
+            "permission_note": "SEO_MATRIX_PRIVATE_PERMISSION test-only evidence",
+            "status": "published",
+            "robots_index": True,
+        }
+        updated_set = c.put(f"/admin/question-sets/{set_id}", json=published_set)
+        assert updated_set.status_code == 200, updated_set.text
+        public_set = c.get(f"/question-sets/{question_set_slug}")
+        assert public_set.status_code == 200, public_set.text
+        assert public_set.json()["track"] == track
+        assert public_set.json()["field"] == field
+        assert len(public_set.json()["questions"]) == 3
+        assert public_set.json()["seo_title"] == published_set["seo_title"]
+        assert public_set.json()["canonical_path"] == published_set["canonical_path"]
+        assert "question_ids" not in public_set.json()
+        set_sitemap = c.get("/question-sets/sitemap?min_questions=1")
+        assert set_sitemap.status_code == 200
+        assert f"/question-sets/{question_set_slug}" in {item["url"] for item in set_sitemap.json()["items"]}
+
+        question_sitemap = c.get("/questions/sitemap")
+        assert question_sitemap.status_code == 200
+        question_sitemap_urls = {item["url"] for item in question_sitemap.json()["items"]}
+        assert set(f"/questions/{slug}" for slug in question_slugs).issubset(question_sitemap_urls)
+
+        resource_payload = {
+            "slug": resource_slug,
+            "title": f"SEO matrix resource {track} {field}",
+            "description": "Temporary book fixture for the automated SEO regression test.",
+            "track": track,
+            "field": field,
+            "resource_kind": "book",
+            "resource_type": "book",
+            "author": "SEO regression fixture author",
+            "publisher": "SEO regression fixture publisher",
+            "publication_year": 2025,
+            "publication_permission_status": "unknown",
+            "status": "draft",
+            "access_level": "restricted",
+            "robots_index": False,
+            "canonical_path": f"/resources/{track}/{field}/items/{resource_slug}",
+            "seo_title": f"SEO matrix resource title {field}",
+            "seo_description": f"SEO matrix resource description {field}",
+            "og_title": f"SEO matrix resource OG {field}",
+            "og_description": f"SEO matrix resource social description {field}",
+        }
+        created_resource = c.post("/admin/resources", json=resource_payload)
+        assert created_resource.status_code == 201, created_resource.text
+        resource_id = created_resource.json()["id"]
+        resource_path = resource_payload["canonical_path"]
+        assert c.get(resource_path).status_code == 404
+        assert resource_path not in global_paths()
+
+        published_resource = {
+            **resource_payload,
+            "publication_permission_status": "approved",
+            "permission_note": "SEO_MATRIX_PRIVATE_PERMISSION test-only evidence",
+            "status": "published",
+            "access_level": "public",
+            "robots_index": True,
+        }
+        updated_resource = c.put(f"/admin/resources/{resource_id}", json=published_resource)
+        assert updated_resource.status_code == 200, updated_resource.text
+        public_resource = c.get(resource_path)
+        assert public_resource.status_code == 200, public_resource.text
+        assert public_resource.json()["track"] == track
+        assert public_resource.json()["field"] == field
+        assert public_resource.json()["seo_title"] == published_resource["seo_title"]
+        assert public_resource.json()["canonical_path"] == resource_path
+        assert resource_path in global_paths()
+

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { assertGraph, assertNoGraph } from "./structured-data-contract.mjs";
+import { assertSeoHtmlContract } from "./seo-html-contract.mjs";
 import { createServer } from "node:http";
 import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -1037,6 +1038,7 @@ try {
   assert.doesNotMatch(sitemapXml, /\/mentorship\/46|\/tutoring\/46/, "public but explicitly noindex profiles must stay out of the sitemap");
   assert.doesNotMatch(sitemapXml, /\/questions\/noindex-question/, "noindex question records must stay out of the sitemap");
   const sitemapLocations = parseSitemap(sitemapXml, "urlset");
+  const sitemapTitles = new Map();
   assert.doesNotMatch(sitemapXml, /fake\.invalid|localhost|PRIVATE_SENTINEL|download|draft-only|known-page|<loc>[^<]*\?/);
   assert.ok(sitemapXml.includes("<lastmod>" + new Date(article.updated_at).toISOString() + "</lastmod>"));
   assert.equal(new Set(sitemapLocations).size, sitemapLocations.length);
@@ -1054,6 +1056,7 @@ try {
     assert.doesNotMatch(result.headers.get("x-robots-tag") || "", /noindex/, href);
     const html = await result.text();
     assert.doesNotMatch(html, /name="robots" content="[^"]*noindex/, href);
+    assertSeoHtmlContract(html, parsed.pathname, sitemapTitles);
     assertCanonical(html, parsed.pathname);
   }
   // Crawl the rendered internal-link graph from the homepage. Every indexable
@@ -1064,6 +1067,7 @@ try {
     .filter((pathname) => pathname !== lifecyclePage.canonical_path));
   const crawlQueue = ["/"];
   const crawledPaths = new Set();
+  const internalLinkTargets = new Set();
   const canLeadToIndexablePage = (pathname) => expectedInternalPaths.has(pathname)
     || [...expectedInternalPaths].some((target) => target.startsWith(pathname === "/" ? "/" : pathname + "/"));
 
@@ -1083,13 +1087,26 @@ try {
       } catch {
         continue;
       }
-      if (target.origin !== base || target.search) continue;
+      if (target.origin !== base || target.search || target.hash) continue;
       const targetPath = target.pathname.replace(/\/+$/, "") || "/";
+      if (targetPath.startsWith("/api/")) continue;
+      internalLinkTargets.add(targetPath);
       if (!crawledPaths.has(targetPath) && canLeadToIndexablePage(targetPath)) {
         crawlQueue.push(targetPath);
       }
     }
   }
+
+  for (const path of internalLinkTargets) {
+    const linkedResponse = await fetch(base + path, { redirect: "manual" });
+    assert.ok([200, 301, 302, 307, 308].includes(linkedResponse.status), "Broken internal anchor " + path + ": HTTP " + linkedResponse.status);
+    if ([301, 302, 307, 308].includes(linkedResponse.status)) {
+      const location = linkedResponse.headers.get("location");
+      assert.ok(location, "Internal redirect has no Location header: " + path);
+      assert.equal(new URL(location, base).origin, base, "Internal redirect escapes the site origin: " + path);
+    }
+  }
+  console.log("Internal anchor status audit passed for", internalLinkTargets.size, "unique page links.");
 
   const orphanedIndexablePaths = [...expectedInternalPaths].filter((pathname) => !crawledPaths.has(pathname));
   assert.deepEqual(orphanedIndexablePaths, [], `Indexable sitemap pages are not internally discoverable from the homepage: ${orphanedIndexablePaths.join(", ")}`);
@@ -1515,12 +1532,20 @@ try {
           );
 
           const screenshot = report.audits["final-screenshot"]?.details?.data;
-          if (typeof screenshot === "string" && screenshot.startsWith("data:image/")) {
-            writeFileSync(
-              join(reportDirectory, `${item.name}.png`),
-              Buffer.from(screenshot.slice(screenshot.indexOf(",") + 1), "base64"),
-            );
+          const screenshotMatch = typeof screenshot === "string"
+            ? screenshot.match(/^data:image\/(png|jpeg);base64,([\s\S]+)$/)
+            : null;
+          assert.ok(screenshotMatch, "Lighthouse did not capture a visual screenshot for " + item.name);
+          const screenshotBytes = Buffer.from(screenshotMatch[2], "base64");
+          assert.ok(screenshotBytes.length > 1024, "Lighthouse screenshot is unexpectedly small for " + item.name);
+          const screenshotExtension = screenshotMatch[1] === "jpeg" ? "jpg" : "png";
+          if (screenshotExtension === "png") {
+            assert.deepEqual([...screenshotBytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+          } else {
+            assert.equal(screenshotBytes[0], 0xff);
+            assert.equal(screenshotBytes[1], 0xd8);
           }
+          writeFileSync(join(reportDirectory, item.name + "." + screenshotExtension), screenshotBytes);
 
           if (item.accessibilityOnly) {
             console.log(`LIGHTHOUSE ACCESSIBILITY ${item.name}: ${accessibilityPercent}/100`);

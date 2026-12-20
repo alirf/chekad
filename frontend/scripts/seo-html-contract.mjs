@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+
+function decodeEntities(value) {
+  return value
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">");
+}
+
+function attributes(tag) {
+  const result = new Map();
+  for (const match of tag.matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+    const key = match[1].toLowerCase();
+    const value = decodeEntities(match[2] ?? match[3] ?? match[4] ?? "");
+    result.set(key, value);
+  }
+  return result;
+}
+
+function oneMeta(html, key, value, pathname) {
+  const matches = [...html.matchAll(/<meta\b[^>]*>/gi)]
+    .map((match) => attributes(match[0]))
+    .filter((item) => item.get(key) === value);
+  assert.equal(matches.length, 1, 'Expected exactly one meta ' + key + '="' + value + '" at ' + pathname);
+  const content = matches[0].get("content")?.trim() ?? "";
+  assert.ok(content, 'Empty meta ' + key + '="' + value + '" at ' + pathname);
+  return content;
+}
+
+/** Audit the raw SSR response for the common SEO and document contract. */
+export function assertSeoHtmlContract(html, pathname, titleRegistry = new Map()) {
+  const htmlTag = html.match(/<html\b[^>]*>/i)?.[0];
+  assert.ok(htmlTag, "Missing <html> element at " + pathname);
+  const htmlAttributes = attributes(htmlTag);
+  assert.equal(htmlAttributes.get("lang"), "fa", "Wrong document language at " + pathname);
+  assert.equal(htmlAttributes.get("dir"), "rtl", "Wrong document direction at " + pathname);
+
+  const titleMatches = [...html.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)];
+  assert.equal(titleMatches.length, 1, "Expected exactly one document title at " + pathname);
+  const title = decodeEntities(titleMatches[0][1].replace(/<!--([\s\S]*?)-->/g, "").replace(/<[^>]*>/g, ""))
+    .replace(/\s+/g, " ")
+    .trim();
+  assert.ok(title, "Empty document title at " + pathname);
+  const titleKey = title.normalize("NFKC").toLocaleLowerCase("fa");
+  const duplicatePath = titleRegistry.get(titleKey);
+  assert.equal(duplicatePath, undefined, "Duplicate document title at " + pathname + "; also used by " + duplicatePath);
+  titleRegistry.set(titleKey, pathname);
+
+  const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
+  assert.equal(headings.length, 1, "Expected exactly one primary H1 at " + pathname);
+  const headingText = decodeEntities(headings[0][1].replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
+  assert.ok(headingText, "Empty primary H1 at " + pathname);
+
+  const description = oneMeta(html, "name", "description", pathname);
+  assert.ok(description.length <= 320, "Meta description exceeds 320 characters at " + pathname);
+  oneMeta(html, "property", "og:title", pathname);
+  oneMeta(html, "property", "og:description", pathname);
+  const ogImage = oneMeta(html, "property", "og:image", pathname);
+  const imageUrl = new URL(ogImage);
+  assert.equal(imageUrl.protocol, "https:", "OG image must use HTTPS at " + pathname);
+
+  for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
+    const imageAttributes = attributes(match[0]);
+    assert.ok(imageAttributes.has("alt"), "Image is missing an alt attribute at " + pathname + ": " + match[0].slice(0, 160));
+  }
+
+  return { title, description, headingText, ogImage };
+}
