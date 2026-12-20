@@ -805,7 +805,7 @@ try {
   assert.ok(articleHtml.includes('property="og:description" content="Article OG fixture description"'));
   assert.match(articleHtml, /property="og:title" content="Article OG fixture title | چکاد"/);
   assert.match(articleHtml, /property="og:image:alt" content="Article social image alternative"/);
-  assert.match(articleHtml, /property="article:modified_time" content="2026-02-03T00:00:00Z"/);
+  assert.match(articleHtml, /property="article:modified_time" content="2026-02-03T00:00:00.000Z"/);
   assert.ok(articleHtml.includes('alt="Article cover alternative"'));
   assert.match(articleHtml, /content="index, nofollow"/);
   const { entity: structured } = assertCanonical(articleHtml, "/blog/known-article");
