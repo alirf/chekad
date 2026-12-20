@@ -12,7 +12,7 @@
 - فناوری‌های مشاهده‌شده در مخزن: Next.js App Router 16، TypeScript، React، FastAPI، SQLAlchemy، PostgreSQL، Nginx و Docker Compose.
 - زبان اصلی وب‌سایت: فارسی؛ ویژگی‌های سند و صفحات عمومی باید با `lang="fa"`، `dir="rtl"` و تنظیمات محلی فارسی سازگار باشند.
 - تاریخ تدوین: 2026-12-18
-- وضعیت کلی: **مراحل 00، 02 تا 09، 11 تا 18 و 20 با وضعیت DONE ثبت شده‌اند؛ مرحله 01 در حال تکمیل تنظیمات دامنه رسمی است؛ مرحله 10 به درخواست مالک SKIPPED باقی مانده و مرحله 19 به دلیل نبود سرور Production مسدود (BLOCKED) است.**
+- وضعیت کلی: **مراحل 00 تا 09 (به‌جز مرحله 10)، 11 تا 18 و 20 با وضعیت DONE ثبت شده‌اند؛ مرحله 10 بنا به تصمیم مالک SKIPPED است و مرحله 19 به دلیل نبود سرور Production با وضعیت BLOCKED باقی مانده است.**
 
 ---
 
@@ -102,7 +102,7 @@
 | شماره | مرحله | وضعیت |
 |---:|---|---|
 | 00 | ممیزی پایه، تثبیت وضعیت و نقشه وابستگی‌ها | DONE |
-| 01 | پیکربندی دامنه، محیط‌ها و هویت عمومی سایت | IN_PROGRESS |
+| 01 | پیکربندی دامنه، محیط‌ها و هویت عمومی سایت | DONE |
 | 02 | موجودی مسیرها، سیاست URL و مدیریت Redirect | DONE |
 | 03 | قرارداد مرکزی SEO و فرم‌های سئو در پنل مدیریت | DONE |
 | 04 | SSR صفحات CMS و صفحات محتوایی عمومی | DONE |
@@ -167,7 +167,7 @@
 
 ## مرحله 01 — پیکربندی دامنه، محیط‌ها و هویت عمومی سایت
 
-> **وضعیت جاری: IN_PROGRESS — 2026-12-20.** دامنه رسمی سایت طبق اعلام مالک پروژه `chekadschool.ir` است و Origin اصلی (بدون پیشوند `www`) برابر `https://chekadschool.ir` در نظر گرفته می‌شود. در کد، `PUBLIC_SITE_ORIGIN` منبع واحد Origin باقی می‌ماند؛ اعتبارسنجی Production فقط HTTPS عمومی را می‌پذیرد، Headerهای دلخواه Host مبنای Canonical نمی‌شوند، نبود Origin در Production به تولید Sitemap محلی منجر نمی‌شود و `metadataBase`، Canonical، Open Graph، JSON-LD و Sitemap از تنظیم مرکزی استفاده می‌کنند. Gateway عمومی نیز فقط Host اصلی `chekadschool.ir` را می‌پذیرد، Host ناشناخته را رد می‌کند و Redirect پورت 80 را به Origin ثابت HTTPS انجام می‌دهد؛ `www` تا زمان تعریف DNS و گواهی جداگانه فعال نیست. مقدار مورد انتظار Production در README و نمونه محیط مستند شده و تست اختصاصی دامنه و قرارداد Host در CI افزوده شده است. این مرحله پس از موفقیت CI دامنه‌ای DONE می‌شود. تهیه سرور، DNS، گواهی TLS واقعی و ثبت `PUBLIC_SITE_ORIGIN` در محیط اجرایی سرور جزو استقرار مرحله 19 هستند و در این مرحله ادعای انجام آن‌ها نمی‌شود. پروفایل `docker-compose.production-local.yml` همچنان فقط برای Loopback است و نباید در اینترنت منتشر شود؛ دامنه `chekad.test-domain.org` صرفاً Fixture آزمایشی CI است.
+> **وضعیت نهایی: DONE — 2026-12-20.** دامنه رسمی سایت طبق اعلام مالک پروژه `chekadschool.ir` است و Origin اصلی (بدون پیشوند `www`) برابر `https://chekadschool.ir` تعیین شد. در کد، `PUBLIC_SITE_ORIGIN` منبع واحد Origin است؛ اعتبارسنجی Production فقط HTTPS عمومی را می‌پذیرد، Headerهای دلخواه Host مبنای Canonical نمی‌شوند، نبود Origin در Production به تولید Sitemap محلی منجر نمی‌شود و `metadataBase`، Canonical، Open Graph، JSON-LD و Sitemap از تنظیم مرکزی استفاده می‌کنند. Gateway عمومی نیز فقط Host اصلی `chekadschool.ir` را می‌پذیرد، Host ناشناخته را رد می‌کند و Redirect پورت 80 را به Origin ثابت HTTPS انجام می‌دهد؛ `www` تا زمان تعریف DNS و گواهی جداگانه فعال نیست. مقدار مورد انتظار Production در README و نمونه محیط مستند شده است. تهیه سرور، DNS، گواهی TLS واقعی و ثبت `PUBLIC_SITE_ORIGIN` در محیط اجرایی سرور جزو استقرار مرحله 19 هستند و در این مرحله ادعای انجام آن‌ها نمی‌شود. پروفایل `docker-compose.production-local.yml` همچنان فقط برای Loopback است و نباید در اینترنت منتشر شود؛ دامنه `chekad.test-domain.org` صرفاً Fixture آزمایشی CI است.
 
 **هدف:** تمام URLهای عمومی از یک منشأ قابل‌اعتماد و تنظیم‌شده ساخته شوند و هیچ آدرس محلی یا دامنه فرضی به خروجی Production راه پیدا نکند.
 
@@ -202,6 +202,18 @@
 ### معیار پذیرش
 
 هیچ URL عمومی Production از `localhost`، دامنه‌ی نمونه یا ورودی کنترل‌نشده‌ی کاربر ساخته نشود.
+
+### نتیجه تکمیل مرحله ۰۱ — 2026-12-20
+
+**وضعیت: DONE.** دامنه اصلی توسط مالک معرفی شد و پیکربندی کد و مستندات برای Origin `https://chekadschool.ir` تکمیل شد.
+
+- منبع یگانه `PUBLIC_SITE_ORIGIN` حفظ شد و متغیر Production همچنان اجباری است؛ دامنه به‌صورت ثابت در کد runtime جایگزین تنظیم محیطی نشده است.
+- تست اختصاصی پذیرش دامنه رسمی، Origin مربوط به Sitemap و ساخت Canonical مطلق اضافه و اجرا شد.
+- Nginx Production به Host اصلی محدود شد؛ Host ناشناخته با `444` رد می‌شود و HTTP به‌جای بازتاب `$host` به `https://chekadschool.ir` Redirect می‌شود.
+- README و `.env.example` مقدار مورد انتظار را برای زمان استقرار مستند می‌کنند؛ مقدار واقعی در فایل محرمانه سرور ثبت خواهد شد.
+- در Quality run 714، مراحل `Validate public site origin configuration`، `Validate production startup configuration`، `Canonical and tracking URL policy tests`، `Verify dynamic Docker DNS and development API proxy`، `Validate Nginx development and TLS configurations`، ESLint، TypeScript، Next.js production build و Performance Budget موفق شدند. اجرای کامل همان Workflow هنگام ثبت این گزارش هنوز در مرحله SSR/Crawl/Lighthouse در حال اجرا بود؛ بنابراین Success کامل Workflow ادعا نمی‌شود.
+
+DNS، سرور، گواهی TLS زنده و مقدار `PUBLIC_SITE_ORIGIN` روی میزبان Production در این مرحله اجرا نشدند؛ این موارد به مرحله ۱۹ منتقل شده‌اند. هیچ رکورد DNS یا تنظیمی در پنل NIC تغییر نکرده است.
 
 ---
 
@@ -258,7 +270,7 @@
 - **تست و پذیرش CI:** تست‌های Unit برای Slug، Route Registry، پوشش Canonical، حذف Tracking، مسیرهای مرکز منابع و عدم ایندکس مسیرهای خصوصی افزوده شده‌اند. تست HTTP روی Build واقعی Production، 404 مقاله/CMS/آزمون، SSR محتوای موجود، Canonical یکتا، حذف Tracking و حفظ Query کاربردی، نرمال‌سازی Slash، رفتار 404 مسیرهای قدیمی و جلوگیری از جعل Header Canonical را بررسی می‌کند.
 - **نتیجه CI نهایی:** اجرای GitHub Actions با نتیجه `success` شامل Frontend lint، TypeScript، Build و تست HTTP، تست‌های Authentication و Application API، Migrationها، تست‌های PostgreSQL و پیکربندی TLS Gateway است: https://github.com/alirf/chekad/actions/runs/50185516179
 
-دامنه رسمی `chekadschool.ir` اکنون توسط مالک معرفی شده و قرارداد Origin مرحله 01 برای `https://chekadschool.ir` در حال تثبیت و آزمون است. مقدار زنده‌ی `PUBLIC_SITE_ORIGIN` و اعتبار DNS/TLS تا تهیه سرور در مرحله 19 تنظیم و تأیید خواهند شد؛ قرارداد URL و Redirectهای این مرحله مستقل از آن باقی می‌مانند.
+دامنه رسمی `chekadschool.ir` توسط مالک معرفی شده و قرارداد Origin مرحله 01 برای `https://chekadschool.ir` پیاده‌سازی و در CI آزمون شده است. مقدار زنده‌ی `PUBLIC_SITE_ORIGIN` و اعتبار DNS/TLS تا تهیه سرور در مرحله 19 تنظیم و تأیید خواهند شد؛ قرارداد URL و Redirectهای این مرحله مستقل از آن باقی می‌مانند.
 
 ---
 
