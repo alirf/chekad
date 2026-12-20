@@ -117,7 +117,7 @@
 | 13 | لینک‌سازی داخلی، دسته‌بندی، Breadcrumb و مسیر محتوا | DONE |
 | 14 | جست‌وجو، فیلتر، صفحه‌بندی و جلوگیری از URLهای کم‌ارزش | DONE |
 | 15 | عملکرد، Cache و Core Web Vitals | DONE |
-| 16 | دسترس‌پذیری، HTML معنایی و کیفیت طراحی RTL | PENDING |
+| 16 | دسترس‌پذیری، HTML معنایی و کیفیت طراحی RTL | IN_PROGRESS |
 | 17 | امنیت انتشار، حریم خصوصی و کنترل ایندکس فایل‌ها | PENDING |
 | 18 | تست خودکار SEO، Crawl و کنترل Regression | PENDING |
 | 19 | انتشار Production، Search Console و سنجش اولیه | PENDING |
@@ -1521,6 +1521,77 @@ Taxonomy را برای نیازهای واقعی طراحی کنید و از س�
 هیچ صفحه‌ی جدید عمومی با کپی‌کردن خام Tailwind یا چیدمان ناسازگار ساخته نشده باشد و مسیرهای اصلی در موبایل، Desktop، RTL و صفحه‌کلید قابل استفاده باشند.
 
 ---
+
+### گزارش اجرای مرحله 16 — IN_PROGRESS — 2026-12-20
+
+#### تغییرات پیاده‌سازی‌شده در این نوبت
+
+- مسیرهای عمومی و مسیرهای ورود به پنل‌های Admin، Mentor و Teacher از نظر مقصد Skip Link مرور شدند؛ برای شاخه‌های Loading و پروفایل‌هایی که مقصد نداشتند `id="main-content"` اضافه شد.
+- در Layout پنل‌های محافظت‌شده، Main Landmark یکتا و مقصد Skip Link اضافه شد. Wrapperهای صفحات Admin که باعث Main تو‌در‌تو می‌شدند به Container غیرمعنایی تغییر کردند.
+- فرم صندوق درخواست‌های Admin و فیلدهای وضعیت، دلیل رد، یادداشت و جست‌وجو Label قابل مشاهده و متصل دریافت کردند. کنترل‌های انتخاب‌شده و شمارنده نتایج نیز وضعیت قابل‌دسترسی دارند.
+- فرم‌ساز محتوای Admin از Labelهای تو‌در‌تو خارج شد؛ فیلدهای SEO، تصویر، PDF، Checkbox و ورودی‌های محتوای پویا با شناسه و Label مستقل جفت شدند.
+- ورودی پاسخ تشریحی آزمون دانش‌آموز Label مستقل دریافت کرد.
+- Headingهای Markdown در زیر H1 صفحه رندر می‌شوند و سطح‌های پرشی به سطح بعدی معتبر محدود می‌شوند. کد Inline و فرمول‌ها با جهت LTR و جداسازی دوجهته رندر می‌شوند.
+- برای عناصر تعاملی، Focus قابل مشاهده با Outline پرکنتراست، حالت Forced Colors، پشتیبانی Reduced Motion و Scroll Margin مقصدهای داخلی اضافه شد.
+- برای فیلترها و صفحه‌بندی‌های مقاله، آزمون، مشاور، مدرس، منابع و ثبت‌نام آزمون، وضعیت انتخاب‌شده با `aria-current` یا `aria-pressed` مشخص شد؛ شمارنده نتایج در مسیرهای مربوط با Live Region اعلام می‌شود.
+- پنجره طرح‌های مشاوره با Escape بسته می‌شود، Tab/Shift+Tab را داخل Dialog نگه می‌دارد و پس از بسته‌شدن Focus را به دکمه بازکننده بازمی‌گرداند. حالت بارگذاری فهرست افراد نیز به‌صورت Status قابل‌اعلان شد.
+- جدول‌های پنل و داشبورد Caption دسترس‌پذیر و Scope ستون دریافت کردند؛ Overflow افقی آن‌ها در Containerهای موجود حفظ شد.
+- قرارداد تست مستقل `test:accessibility` اضافه و در Frontend CI ثبت شد. این تست ساختار صفحات عمومی، Skip Link، Heading، فرم‌های کلیدی، جدول‌ها، جهت متن و Focus CSS را کنترل می‌کند.
+- Lighthouse CI برای مسیرهای کلیدی عمومی، علاوه بر Performance، دسته Accessibility را نیز می‌سنجد؛ مسیرهای آرشیو مقاله، پروفایل مدرس، مجموعه سؤال، بانک سؤال، منابع، ورود دانش‌آموز، ثبت‌نام و ورود Admin نیز به فهرست سنجش دسترس‌پذیری اضافه شدند. گزارش‌ها و Screenshotهای قابل استخراج در Artifact گزارش Lighthouse ذخیره می‌شوند.
+
+#### فایل‌های تغییرکرده
+
+- `frontend/app/globals.css`
+- `frontend/app/page.tsx`\n- `frontend/app/verify/page.tsx`
+- `frontend/app/mentor/login/page.tsx`
+- `frontend/app/mentorship/[id]/page.tsx`
+- `frontend/app/admin/(protected)/layout.tsx`
+- `frontend/app/admin/(protected)/page.tsx`
+- `frontend/app/admin/(protected)/content/page.tsx`
+- `frontend/app/admin/(protected)/retention/page.tsx`
+- `frontend/app/admin/(protected)/exam-registrations/page.tsx`
+- `frontend/app/teacher/(protected)/layout.tsx`
+- `frontend/app/mentor/(protected)/layout.tsx`
+- `frontend/app/dashboard/page.tsx`
+- `frontend/app/dashboard/exams/[examId]/page.tsx`
+- `frontend/app/questions/page.tsx`
+- `frontend/app/question-sets/page.tsx`\n- `frontend/app/question-sets/[slug]/page.tsx`
+- `frontend/app/resources/page.tsx`\n- `frontend/app/resources/[track]/[field]/page.tsx`\n- `frontend/app/resources/[track]/[field]/past-exams/page.tsx`\n- `frontend/app/resources/[track]/[field]/categories/[...categoryPath]/page.tsx`
+- `frontend/components/article-archive.tsx`\n- `frontend/components/editorial-list.tsx`\n- `frontend/components/mentorship-plans.tsx`\n- `frontend/components/remote-people.tsx`
+- `frontend/components/mentor-directory.tsx`
+- `frontend/components/tutor-directory.tsx`
+- `frontend/components/request-form.tsx`
+- `frontend/components/markdown-content.tsx`
+- `frontend/eslint.config.mjs`
+- `frontend/package.json`
+- `frontend/scripts/accessibility-contract.mjs` (جدید)
+- `frontend/scripts/seo-http-smoke.mjs`
+- `.github/workflows/frontend-ci.yml`
+
+هیچ Migration، تغییر API یا تغییر Schema دیتابیس در این مرحله لازم نشد.
+
+#### شواهد تست واقعی در محیط اجرای این نوبت
+
+- `node scripts/accessibility-contract.mjs` — PASS؛ ۳۱ قالب مسیر عمومی و قراردادهای Layout، فرم، جدول، Focus و RTL.
+- `node scripts/media-component-contract.mjs` — PASS.
+- `node scripts/internal-links-contract.mjs` — PASS.
+- `node scripts/performance-contract.mjs` — PASS.
+- `node --experimental-strip-types --test lib/routes.test.ts` — PASS؛ ۴ تست.
+- `node --experimental-strip-types --test lib/public-seo.test.ts` — PASS؛ ۲۰ تست.
+- `node --experimental-strip-types --test lib/taxonomy.test.ts` — PASS؛ ۲ تست.
+- `node --experimental-strip-types --test lib/question-bank.test.ts` — PASS؛ ۴ تست.
+- `node --experimental-strip-types --test lib/public-cache.test.ts` — PASS؛ ۲ تست.
+- `node --experimental-strip-types --test lib/site-config.test.ts` — PASS؛ ۱۰ تست.
+- `node --check scripts/accessibility-contract.mjs` و `node --check scripts/seo-http-smoke.mjs` — PASS.
+- `node scripts/performance-budget.mjs` اجرا شد اما به دلیل نبود `.next/static` حاصل از Production Build، معیار بودجه قابل ارزیابی نبود؛ این اجرا PASS محسوب نمی‌شود.
+
+#### معیارهای پذیرش و موارد باز
+
+- اصلاح ساختار معنایی، مقصد Skip Link، Labelهای فرم‌های بررسی‌شده، Focus CSS، جهت Math/Code و Caption جدول‌ها در کد انجام شده و تست قراردادی منطبق PASS است.
+- تست مرورگر واقعی Axe/Lighthouse، تست ترتیب Tab و تعامل صفحه‌کلید، سنجش کامل Contrast روی تمام وضعیت‌های UI و بررسی دستی صفحه‌ها هنوز در این محیط اجرا نشده‌اند.
+- Screenshotهای CI برای مسیرهای منتخب پیکربندی شده‌اند؛ اما Baseline تصویری نسخه‌دار و مقایسه Pixel/Visual Regression هنوز در مخزن وجود ندارد و باید پیش از پذیرش نهایی ایجاد و بررسی شود.
+- نصب وابستگی‌ها برای Build/Lint/Type Check در این محیط کامل نشد: Runtime موجود Node `v22.16.0` است، درحالی‌که `frontend/package.json` حداقل Node `26.0.0` می‌خواهد؛ نصب آنلاین نیز در مهلت اجرا تکمیل نشد و نصب Offline به‌علت نبود Cache بسته `katex@0.19.1` با `ENOTCACHED` متوقف شد. بنابراین Lint، Type Check، Next.js Production Build و SEO HTTP/Lighthouse smoke در این نوبت اجرا نشده‌اند.
+- به‌دلیل اجرا نشدن Build و ارزیابی بصری واقعی، مرحله 16 فعلاً `IN_PROGRESS` باقی می‌ماند و DONE اعلام نمی‌شود. پس از اجرای CI با Node 26، رفع خطاهای احتمالی Axe/Lighthouse، تست صفحه‌کلید و بازبینی Screenshot/Visual Regression می‌توان وضعیت را دوباره ارزیابی کرد.
 
 ## مرحله 17 — امنیت انتشار، حریم خصوصی و کنترل ایندکس
 

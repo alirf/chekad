@@ -58,7 +58,7 @@ function MentorCard({ person }: { person: PublicPerson }) {
           )}
         </div>
         <div className="mentor-directory-identity">
-          <div className="mentor-directory-track-list" aria-label="زمینه‌های مشاوره">
+          <div className="mentor-directory-track-list" role="group" aria-label="زمینه‌های مشاوره">
             {tracks.length > 0 ? tracks.map((track) => (
               <span className="mentor-directory-track" key={track}>{trackLabels[track]}</span>
             )) : <span className="mentor-directory-track">زمینه مشاوره ثبت نشده</span>}
@@ -184,7 +184,7 @@ export function MentorDirectory({
           {pageCount > 1 ? (
             <nav className="mentor-directory-pagination" aria-label="صفحه‌بندی مشاوران">
               {page > 1 ? <Link rel="prev" href={mentorDirectoryHref(queryFilters, page - 1)}>صفحه قبل</Link> : null}
-              <span>صفحه {page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
+              <span aria-current="page">صفحه {page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
               {page < pageCount ? <Link rel="next" href={mentorDirectoryHref(queryFilters, page + 1)}>صفحه بعد</Link> : null}
             </nav>
           ) : null}

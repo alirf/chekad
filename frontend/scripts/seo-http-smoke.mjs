@@ -1456,6 +1456,14 @@ try {
         { name: "question-mobile", path: "/questions/known-question" },
         { name: "pdf-resource-mobile", path: resourcePath },
         { name: "home-desktop", path: "/", preset: "desktop" },
+        { name: "blog-archive-a11y-mobile", path: "/blog", accessibilityOnly: true },
+        { name: "tutor-profile-a11y-mobile", path: "/tutoring/42", accessibilityOnly: true },
+        { name: "question-set-a11y-mobile", path: "/question-sets/known-set", accessibilityOnly: true },
+        { name: "questions-archive-a11y-mobile", path: "/questions", accessibilityOnly: true },
+        { name: "resource-field-a11y-mobile", path: "/resources/olympiad/physics", accessibilityOnly: true },
+        { name: "student-login-a11y-mobile", path: "/login", accessibilityOnly: true },
+        { name: "student-register-a11y-mobile", path: "/register", accessibilityOnly: true },
+        { name: "admin-login-a11y-mobile", path: "/admin/login", accessibilityOnly: true },
       ];
 
       // Reuse a single Chrome process across all routes. Starting a fresh browser
@@ -1488,7 +1496,7 @@ try {
             {
               port: chrome.port,
               output: "json",
-              onlyCategories: ["performance"],
+              onlyCategories: item.accessibilityOnly ? ["accessibility"] : ["performance", "accessibility"],
               logLevel: "error",
               maxWaitForLoad: 30_000,
               maxWaitForFcp: 20_000,
@@ -1497,6 +1505,28 @@ try {
           );
           assert.ok(runnerResult?.lhr, `Lighthouse returned no report for ${item.name}`);
           const report = runnerResult.lhr;
+          const accessibilityScore = report.categories.accessibility?.score;
+          assert.ok(Number.isFinite(accessibilityScore), `Lighthouse did not report accessibility for ${item.name}`);
+          const accessibilityPercent = Math.round(accessibilityScore * 100);
+          assert.ok(
+            accessibilityPercent >= 90,
+            `Lighthouse accessibility score for ${item.name} was ${accessibilityPercent}/100; expected at least 90/100`,
+          );
+
+          const screenshot = report.audits["final-screenshot"]?.details?.data;
+          if (typeof screenshot === "string" && screenshot.startsWith("data:image/")) {
+            writeFileSync(
+              join(reportDirectory, `${item.name}.png`),
+              Buffer.from(screenshot.slice(screenshot.indexOf(",") + 1), "base64"),
+            );
+          }
+
+          if (item.accessibilityOnly) {
+            console.log(`LIGHTHOUSE ACCESSIBILITY ${item.name}: ${accessibilityPercent}/100`);
+            writeFileSync(join(reportDirectory, `${item.name}.json`), JSON.stringify(report));
+            continue;
+          }
+
           const lcp = report.audits["largest-contentful-paint"]?.numericValue;
           const cls = report.audits["cumulative-layout-shift"]?.numericValue;
           const tbt = report.audits["total-blocking-time"]?.numericValue;
@@ -1521,7 +1551,7 @@ try {
           const fontTransferBytes = fontRequests.reduce((total, request) => total + Number(request.transferSize || 0), 0);
           const score = Math.round((report.categories.performance?.score ?? 0) * 100);
           console.log(
-            `LIGHTHOUSE ${item.name}: score=${score}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms Long-task=${Math.round(topLongTask)}ms Font-transfer=${fontTransferBytes}B/${fontRequests.length} LCP-element=${lcpElement} LCP-detail=${lcpDebug}`,
+            `LIGHTHOUSE ${item.name}: performance=${score}/100 accessibility=${accessibilityPercent}/100 LCP=${Math.round(lcp)}ms ${lcp <= 2500 ? "good" : "needs-improvement"} CLS=${cls.toFixed(3)} ${cls <= 0.1 ? "good" : "needs-improvement"} TBT=${Math.round(tbt)}ms Long-task=${Math.round(topLongTask)}ms Font-transfer=${fontTransferBytes}B/${fontRequests.length} LCP-element=${lcpElement} LCP-detail=${lcpDebug}`,
           );
           writeFileSync(join(reportDirectory, `${item.name}.json`), JSON.stringify(report));
         }

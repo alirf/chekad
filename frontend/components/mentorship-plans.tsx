@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type MentorshipPlan = {
   number: string;
@@ -44,27 +44,59 @@ function PlanArtwork({ variant }: { variant: MentorshipPlan["variant"] }) {
 
 export function MentorshipPlans() {
   const [activePlan, setActivePlan] = useState<MentorshipPlan | null>(null);
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!activePlan) return;
 
     const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setActivePlan(null);
+    const closeOnEscapeAndTrapFocus = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActivePlan(null);
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter((element) => element.getAttribute("aria-hidden") !== "true");
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (document.activeElement === dialog) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
 
     document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", closeOnEscape);
+    dialogRef.current?.focus();
+    document.addEventListener("keydown", closeOnEscapeAndTrapFocus);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("keydown", closeOnEscapeAndTrapFocus);
+      triggerRef.current?.focus();
     };
   }, [activePlan]);
 
   return (
     <>
-      <div className="mentorship-plans" aria-label="طرح‌های مشاوره چکاد">
+      <div className="mentorship-plans" role="group" aria-label="طرح‌های مشاوره چکاد">
         <div className="mentorship-plans-heading">
           <span>CHEKAD · ADVISORY</span>
           <strong>طرح‌های مشاوره چکاد</strong>
@@ -77,8 +109,12 @@ export function MentorshipPlans() {
               className="mentorship-plan-card"
               key={plan.number}
               type="button"
-              onClick={() => setActivePlan(plan)}
+              onClick={(event) => {
+                triggerRef.current = event.currentTarget;
+                setActivePlan(plan);
+              }}
               aria-haspopup="dialog"
+              aria-expanded={activePlan?.number === plan.number}
             >
               <span className="mentorship-plan-card-copy">
                 <span className="mentorship-plan-card-number">PLAN {plan.number}</span>
@@ -101,8 +137,10 @@ export function MentorshipPlans() {
           }}
         >
           <section
+            ref={dialogRef}
             className="mentorship-plan-modal"
             role="dialog"
+            tabIndex={-1}
             aria-modal="true"
             aria-labelledby="mentorship-plan-dialog-title"
             aria-describedby="mentorship-plan-dialog-description"

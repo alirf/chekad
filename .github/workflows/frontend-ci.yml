@@ -55,6 +55,8 @@ jobs:
         run: npm run test:question-filters
       - name: Responsive media and accessibility contract tests
         run: npm run test:media
+      - name: Semantic HTML, keyboard focus and RTL accessibility contracts
+        run: npm run test:accessibility
       - name: ESLint
         run: npm run lint
       - name: TypeScript validation
@@ -71,7 +73,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase-15-lighthouse-reports
+          name: phase-16-accessibility-reports
           path: ${{ runner.temp }}/chekad-lighthouse-reports/
           if-no-files-found: warn
           retention-days: 14

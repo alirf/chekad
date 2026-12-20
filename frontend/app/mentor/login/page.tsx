@@ -27,7 +27,7 @@ export default function MentorLoginPage() {
   }
 
   return (
-    <main dir="rtl" className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+    <main id="main-content" dir="rtl" className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
       <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
         <div className="mb-7 flex items-center gap-3">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-600 text-2xl font-black text-white">چ</span>

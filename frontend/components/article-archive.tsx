@@ -149,26 +149,28 @@ export async function ArticleArchive({ searchParams }: { searchParams: Promise<S
           <div className="blog-archive-filters">
             <span className="blog-filter-label">مسیر آموزشی</span>
             <div className="blog-filter-options">
-              <Link className={"blog-filter-chip" + (!track ? " is-active" : "")} href={archiveUrl(filterParams, { track: null, field: null })}>همه مسیرها</Link>
-              <Link className={"blog-filter-chip" + (track === "olympiad" ? " is-active" : "")} href={archiveUrl(filterParams, { track: "olympiad", field: null })}>المپیاد</Link>
-              <Link className={"blog-filter-chip" + (track === "konkur" ? " is-active" : "")} href={archiveUrl(filterParams, { track: "konkur", field: null })}>کنکور</Link>
+              <Link className={"blog-filter-chip" + (!track ? " is-active" : "")} aria-current={!track ? "page" : undefined} href={archiveUrl(filterParams, { track: null, field: null })}>همه مسیرها</Link>
+              <Link className={"blog-filter-chip" + (track === "olympiad" ? " is-active" : "")} aria-current={track === "olympiad" ? "page" : undefined} href={archiveUrl(filterParams, { track: "olympiad", field: null })}>المپیاد</Link>
+              <Link className={"blog-filter-chip" + (track === "konkur" ? " is-active" : "")} aria-current={track === "konkur" ? "page" : undefined} href={archiveUrl(filterParams, { track: "konkur", field: null })}>کنکور</Link>
             </div>
           </div>
           {fieldOptions.length ? (
-            <div className="blog-archive-filters"><span className="blog-filter-label">گروه / رشته</span>
+            <div className="blog-archive-filters" role="group" aria-label="فیلتر گروه و رشته"><span className="blog-filter-label">گروه / رشته</span>
               <div className="blog-filter-options">
                 {fieldOptions.map((option) => <Link key={option}
                   className={"blog-filter-chip" + (field === option ? " is-active" : "")}
+                  aria-current={field === option ? "page" : undefined}
                   href={archiveUrl(filterParams, { field: field === option ? null : option })}>{FIELD_LABELS[option]}</Link>)}
               </div>
             </div>
           ) : null}
           {archive?.categories.length ? (
-            <div className="blog-archive-filters"><span className="blog-filter-label">دسته‌بندی</span>
+            <div className="blog-archive-filters" role="group" aria-label="فیلتر دسته‌بندی"><span className="blog-filter-label">دسته‌بندی</span>
               <div className="blog-filter-options">
-                <Link className={"blog-filter-chip" + (!category ? " is-active" : "")} href={archiveUrl(filterParams, { category: null })}>همه مطالب</Link>
+                <Link className={"blog-filter-chip" + (!category ? " is-active" : "")} aria-current={!category ? "page" : undefined} href={archiveUrl(filterParams, { category: null })}>همه مطالب</Link>
                 {archive.categories.map((item) => <Link key={item.name}
                   className={"blog-filter-chip" + (category === item.name ? " is-active" : "")}
+                  aria-current={category === item.name ? "page" : undefined}
                   href={archiveUrl(filterParams, { category: category === item.name ? null : item.name })}>
                   {item.name}<span>{item.count.toLocaleString("fa-IR")}</span>
                 </Link>)}
@@ -180,12 +182,12 @@ export async function ArticleArchive({ searchParams }: { searchParams: Promise<S
         {unavailable ? (
           <div className="blog-archive-empty" role="status"><h3>دریافت مقاله‌ها موقتاً ممکن نیست</h3><p>سرویس محتوا در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.</p></div>
         ) : !items.length ? (
-          <div className="blog-archive-empty"><h3>مقاله‌ای با این مشخصات پیدا نشد</h3><p>فیلترها را تغییر بده یا همه مقاله‌های منتشرشده را ببین.</p><Link href="/blog">نمایش همه مقاله‌ها</Link></div>
+          <div className="blog-archive-empty" role="status"><h3>مقاله‌ای با این مشخصات پیدا نشد</h3><p>فیلترها را تغییر بده یا همه مقاله‌های منتشرشده را ببین.</p><Link href="/blog">نمایش همه مقاله‌ها</Link></div>
         ) : (
           <>
-            <div className="blog-archive-results" aria-live="polite">
+            <div className="blog-archive-results" role="status" aria-live="polite" aria-atomic="true">
               <p><strong>{total.toLocaleString("fa-IR")}</strong> مقاله منتشرشده</p>
-              <span>صفحه {page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
+              <span aria-current="page">صفحه {page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
             </div>
             {items[0] ? <ArticleCard article={items[0]} featured /> : null}
             {items.length > 1 ? <div className="blog-article-grid">{items.slice(1).map((article) => <ArticleCard key={article.slug} article={article} />)}</div> : null}

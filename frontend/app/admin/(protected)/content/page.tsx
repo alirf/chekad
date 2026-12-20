@@ -599,7 +599,7 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10" dir="rtl">
+    <div className="min-h-screen bg-slate-50 px-4 py-10" dir="rtl">
       <div className="mx-auto max-w-7xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div><p className="text-sm font-bold text-blue-700">CHEKAD CMS</p><h1 className="text-3xl font-black text-slate-900">مدیریت محتوای چکاد</h1><p className="mt-2 text-sm text-slate-600">مدیریت بلاگ، آزمون‌ها، صفحات و پروفایل تیم آموزشی</p></div>
@@ -652,38 +652,40 @@ export default function AdminPage() {
                         const longField = ["seo_description", "og_description", "focus_terms"].includes(seoField);
                         const isRobots = seoField === "robots_index" || seoField === "robots_follow";
                         const disabledField = (kind === "mentors" && !selected && (seoField === "robots_index" || seoField === "canonical_path")) || (kind === "tutors" && seoField === "canonical_path" && !selected);
+                        const inputId = "seo-field-" + seoField;
                         return (
-                          <label key={seoField} className={"block text-sm font-semibold text-slate-700 " + (longField || seoField === "og_image_url" ? "sm:col-span-2" : "")}>
-                            <span className="mb-1 block">{fieldNames[seoField] || seoField}</span>
+                          <div key={seoField} className={"block text-sm font-semibold text-slate-700 " + (longField || seoField === "og_image_url" ? "sm:col-span-2" : "")}>
+                            <label htmlFor={inputId} className="mb-1 block">{fieldNames[seoField] || seoField}</label>
                             {isRobots ? (
-                              <select disabled={disabledField} value={values[seoField] ?? "false"} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100 disabled:text-slate-400">
+                              <select id={inputId} disabled={disabledField} value={values[seoField] ?? "false"} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100 disabled:text-slate-400">
                                 <option value="true">{seoField === "robots_index" ? "Index — مجاز به ایندکس" : "Follow — دنبال‌کردن لینک‌ها"}</option>
                                 <option value="false">{seoField === "robots_index" ? "Noindex — عدم ایندکس" : "Nofollow — عدم دنبال‌کردن لینک‌ها"}</option>
                               </select>
                             ) : seoField === "focus_terms" ? (
-                              <textarea rows={3} value={values[seoField] ?? ""} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} placeholder="هر عبارت در یک خط" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5" />
+                              <textarea id={inputId} rows={3} value={values[seoField] ?? ""} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} placeholder="هر عبارت در یک خط" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5" />
                             ) : longField ? (
-                              <textarea rows={3} value={values[seoField] ?? ""} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5" />
+                              <textarea id={inputId} rows={3} value={values[seoField] ?? ""} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5" />
                             ) : (
-                              <input value={values[seoField] ?? ""} disabled={disabledField} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} dir={seoField === "canonical_path" || seoField === "og_image_url" ? "ltr" : "auto"} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100 disabled:text-slate-400" placeholder={seoField === "canonical_path" && (kind === "tutors" || kind === "mentors") ? "پس از ذخیره و ایجاد شناسه فعال می‌شود" : ""} />
+                              <input id={inputId} value={values[seoField] ?? ""} disabled={disabledField} onChange={(event) => setValues((v) => ({ ...v, [seoField]: event.target.value }))} dir={seoField === "canonical_path" || seoField === "og_image_url" ? "ltr" : "auto"} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 disabled:bg-slate-100 disabled:text-slate-400" placeholder={seoField === "canonical_path" && (kind === "tutors" || kind === "mentors") ? "پس از ذخیره و ایجاد شناسه فعال می‌شود" : ""} />
                             )}
                             {["seo_title", "seo_description", "og_title", "og_description"].includes(seoField) && <span className="mt-1 block text-[11px] font-normal text-slate-500">{(values[seoField] || "").length.toLocaleString("fa-IR")} نویسه؛ شمارنده راهنماست و محدودیت قطعی موتور جست‌وجو نیست.</span>}
                             {seoField === "canonical_path" && <span className="mt-1 block text-[11px] font-normal text-slate-500">فقط مسیر عمومی داخلی متناظر با همین رکورد پذیرفته می‌شود.</span>}
                             {seoField === "focus_terms" && <span className="mt-1 block text-[11px] font-normal text-slate-500">راهنمای داخلی ویراستار است و در پاسخ عمومی API منتشر نمی‌شود.</span>}
                             {seoField === "og_image_url" && (
                               <>
-                                <input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadImage(file, { alt_text: values.og_image_alt, caption: values.og_description, is_decorative: values.og_image_decorative === "true" }, (asset) => setValues((v) => ({ ...v, og_image_url: asset.url }))); }} />
+                                <label htmlFor="seo-og-image-upload" className="mt-2 block text-xs font-semibold">بارگذاری تصویر شبکه‌های اجتماعی</label>
+                                <input id="seo-og-image-upload" type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadImage(file, { alt_text: values.og_image_alt, caption: values.og_description, is_decorative: values.og_image_decorative === "true" }, (asset) => setValues((v) => ({ ...v, og_image_url: asset.url }))); }} />
                                 <MediaAssetPicker currentUrl={values.og_image_url} onSelect={(asset: MediaPickerAsset) => {
                                   setMediaPreviewUrls((current) => ({ ...current, [asset.url]: asset.preview_url }));
                                   setValues((current) => ({ ...current, og_image_url: asset.url, og_image_alt: asset.alt_text || current.og_image_alt, og_image_decorative: String(asset.is_decorative) }));
                                 }} />
                                 <span className="mt-1 block text-[11px] font-normal text-slate-500">JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت. سپس متن جایگزین مستقل را ثبت کنید.</span>
                                 {values.og_image_url && <img src={mediaPreviewUrls[values.og_image_url] || values.og_image_url} alt={values.og_image_decorative === "true" ? "" : values.og_image_alt || ""} className="mt-3 max-h-36 rounded-lg object-contain" />}
-                                <span className="mt-2 flex items-center gap-2 text-xs font-normal"><input type="checkbox" checked={values.og_image_decorative === "true"} onChange={(event) => setValues((v) => ({ ...v, og_image_decorative: String(event.target.checked) }))} /> تصویر شبکه اجتماعی تزئینی است.</span>
+                                <label className="mt-2 flex items-center gap-2 text-xs font-normal"><input type="checkbox" checked={values.og_image_decorative === "true"} onChange={(event) => setValues((v) => ({ ...v, og_image_decorative: String(event.target.checked) }))} /> تصویر شبکه اجتماعی تزئینی است.</label>
                               </>
                             )}
                             {disabledField && <span className="mt-1 block text-[11px] font-normal text-amber-700">{kind === "mentors" ? "ابتدا پروفایل را ذخیره کنید تا شناسه و مسیر عمومی مشخص شود." : "ابتدا رکورد مدرس را ذخیره کنید تا مسیر پروفایل مشخص شود."}</span>}
-                          </label>
+                          </div>
                         );
                       })}
                     </div>
@@ -848,8 +850,9 @@ export default function AdminPage() {
                 const imageField = ["cover_image_url", "image_url"].includes(field);
                 const decorativeField = field === "cover_image_url" ? "cover_image_decorative" : "image_decorative";
                 const fieldAlt = field === "cover_image_url" ? values.cover_image_alt : values.image_alt;
-                return <label key={field} className={"block text-sm font-semibold text-slate-700 " + (long || imageField ? "sm:col-span-2" : "")}><span className="mb-1 block">{fieldNames[field] || field}</span>
-                  {options ? <select value={values[field] ?? ""} onChange={(e) => setValues((v) => ({
+                const inputId = "content-field-" + field;
+                return <div key={field} className={"block text-sm font-semibold text-slate-700 " + (long || imageField ? "sm:col-span-2" : "")}><label htmlFor={inputId} className="mb-1 block">{fieldNames[field] || field}</label>
+                  {options ? <select id={inputId} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({
                     ...v,
                     [field]: e.target.value,
                     ...(field === "track" && kind === "articles"
@@ -865,18 +868,18 @@ export default function AdminPage() {
                       ? { subject_id: "", topic_id: "", topic: "" }
                       : {}),
                   }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">{options.map((option) => <option key={option || "none"} value={option}>{choiceLabels[field]?.[option] || option}</option>)}</select> :
-                  long ? <>{field === "body" && <div className="mb-2 flex flex-wrap gap-1"><button type="button" onClick={() => formatArticle("**")} className="rounded-md border px-2 py-1 text-xs">Bold</button><button type="button" onClick={() => formatArticle("*")} className="rounded-md border px-2 py-1 text-xs">Italic</button><button type="button" onClick={() => formatArticle("\n## ")} className="rounded-md border px-2 py-1 text-xs">Heading</button><button type="button" onClick={() => formatArticle("\n- ")} className="rounded-md border px-2 py-1 text-xs">List</button></div>}<textarea ref={field === "body" ? articleBodyRef : undefined} rows={field === "body" || field === "content" ? 10 : 4} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" /></> :
-                  <input type={["duration_minutes", "capacity", "year", "publication_year", "image_width", "image_height"].includes(field) ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value, ...(kind === "questions" && field === "image_url" && !e.target.value.trim() ? { image_width: "", image_height: "" } : {}) }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
+                  long ? <>{field === "body" && <div className="mb-2 flex flex-wrap gap-1"><button type="button" onClick={() => formatArticle("**")} className="rounded-md border px-2 py-1 text-xs">Bold</button><button type="button" onClick={() => formatArticle("*")} className="rounded-md border px-2 py-1 text-xs">Italic</button><button type="button" onClick={() => formatArticle("\n## ")} className="rounded-md border px-2 py-1 text-xs">Heading</button><button type="button" onClick={() => formatArticle("\n- ")} className="rounded-md border px-2 py-1 text-xs">List</button></div>}<textarea id={inputId} ref={field === "body" ? articleBodyRef : undefined} rows={field === "body" || field === "content" ? 10 : 4} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" /></> :
+                  <input id={inputId} type={["duration_minutes", "capacity", "year", "publication_year", "image_width", "image_height"].includes(field) ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value, ...(kind === "questions" && field === "image_url" && !e.target.value.trim() ? { image_width: "", image_height: "" } : {}) }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
                   {field === "slug" && kind === "pages" && <p className="mt-1 text-xs leading-6 text-blue-700">شناسه‌های ویژه برای ویرایش مسیرهای فعلی: home، about، contact، mentorship، tutoring، exams، blog، privacy، terms، olympiad-physics، olympiad-computer. سایر شناسه‌ها در مسیر /pages/ نمایش داده می‌شوند.</p>}
                   {field === "author_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">فقط زمانی «تأیید شده» را انتخاب کنید که هویت و اجازه انتساب این نام به‌عنوان نویسنده واقعاً بررسی شده باشد. نام تأییدنشده در خروجی عمومی و داده ساختاریافته نمایش داده نمی‌شود.</span>}
-                  {imageField && <><input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, { alt_text: fieldAlt, caption: kind === "questions" ? values.image_caption : "", is_decorative: values[decorativeField] === "true" }, (asset) => setValues((v) => ({ ...v, [field]: asset.url, ...(kind === "questions" && field === "image_url" ? { image_width: String(asset.width), image_height: String(asset.height) } : {}) }))); }} /><MediaAssetPicker currentUrl={values[field]} onSelect={(asset: MediaPickerAsset) => {
+                  {imageField && <><label htmlFor={inputId + "-upload"} className="mt-2 block text-xs font-semibold">بارگذاری تصویر</label><input id={inputId + "-upload"} type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, { alt_text: fieldAlt, caption: kind === "questions" ? values.image_caption : "", is_decorative: values[decorativeField] === "true" }, (asset) => setValues((v) => ({ ...v, [field]: asset.url, ...(kind === "questions" && field === "image_url" ? { image_width: String(asset.width), image_height: String(asset.height) } : {}) }))); }} /><MediaAssetPicker currentUrl={values[field]} onSelect={(asset: MediaPickerAsset) => {
                     setMediaPreviewUrls((current) => ({ ...current, [asset.url]: asset.preview_url }));
                     setValues((current) => ({ ...current, [field]: asset.url, [field === "cover_image_url" ? "cover_image_alt" : "image_alt"]: asset.alt_text || fieldAlt || "", [decorativeField]: String(asset.is_decorative), ...(kind === "questions" && field === "image_url" ? { image_width: String(asset.width), image_height: String(asset.height) } : {}) }));
                   }} /><p className="mt-1 text-xs text-slate-500">JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت. ابعاد واقعی تصویر پس از بارگذاری ثبت می‌شود.</p></>}
                   {imageField && values[field] && <img src={mediaPreviewUrls[values[field]] || values[field]} alt={values[decorativeField] === "true" ? "" : fieldAlt || ""} className="mt-3 max-h-44 rounded-xl object-contain" />}
-                  {imageField && <span className="mt-2 flex items-center gap-2 text-xs font-normal"><input type="checkbox" checked={values[decorativeField] === "true"} onChange={(event) => setValues((v) => ({ ...v, [decorativeField]: String(event.target.checked), ...(event.target.checked ? { [field === "cover_image_url" ? "cover_image_alt" : "image_alt"]: "" } : {}) }))} /> تصویر تزئینی است؛ نیازی به Alt ندارد.</span>}
+                  {imageField && <label className="mt-2 flex items-center gap-2 text-xs font-normal"><input type="checkbox" checked={values[decorativeField] === "true"} onChange={(event) => setValues((v) => ({ ...v, [decorativeField]: String(event.target.checked), ...(event.target.checked ? { [field === "cover_image_url" ? "cover_image_alt" : "image_alt"]: "" } : {}) }))} /> تصویر تزئینی است؛ نیازی به Alt ندارد.</label>}
                   {imageField && mediaProgress !== null && <span role="status" className="mt-2 block text-xs text-blue-700">بارگذاری تصویر: {mediaProgress.toLocaleString("fa-IR")}%</span>}
-                </label>;
+                </div>;
               })}
               {kind === "questions" && (
                 <fieldset className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -891,7 +894,9 @@ export default function AdminPage() {
                       <a href={values.attachment_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-bold text-blue-700">دریافت فایل</a>
                     </div>
                   ) : <p className="mb-3 text-xs text-slate-500">برای این سؤال هنوز فایل PDF ثبت نشده است.</p>}
+                  <label htmlFor="question-attachment-upload" className="mb-2 block text-sm font-semibold text-slate-700">انتخاب فایل PDF سؤال</label>
                   <input
+                    id="question-attachment-upload"
                     type="file"
                     accept="application/pdf,.pdf"
                     disabled={!selected || busy}
@@ -972,7 +977,9 @@ export default function AdminPage() {
                 <fieldset className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <legend className="px-2 text-sm font-bold text-slate-700">فایل PDF</legend>
                   <p className="mb-3 text-xs leading-6 text-slate-600">ابتدا منبع را ذخیره کنید. سپس فایل PDF را بارگذاری کنید. فایل فقط پس از تأیید مجوز و انتشار رکورد در دسترس عموم قرار می‌گیرد.</p>
+                  <label htmlFor="resource-pdf-upload" className="mb-2 block text-sm font-semibold text-slate-700">انتخاب فایل PDF منبع</label>
                   <input
+                    id="resource-pdf-upload"
                     type="file"
                     accept="application/pdf,.pdf"
                     disabled={!selected || busy}
@@ -1024,6 +1031,6 @@ export default function AdminPage() {
           </section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -81,7 +81,7 @@ export function TutorDirectory({ initialResult, queryFilters }: {
           <div className="tutors-directory-grid">{tutors.map((tutor) => <TutorCard key={tutor.id} tutor={tutor} />)}</div>
           {pageCount > 1 ? <nav className="tutors-directory-pagination" aria-label="صفحه‌بندی مدرسان">
             {queryFilters.page > 1 ? <Link rel="prev" href={tutorDirectoryHref(queryFilters, queryFilters.page - 1)}>صفحه قبل</Link> : null}
-            <span>صفحه {queryFilters.page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
+            <span aria-current="page">صفحه {queryFilters.page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
             {queryFilters.page < pageCount ? <Link rel="next" href={tutorDirectoryHref(queryFilters, queryFilters.page + 1)}>صفحه بعد</Link> : null}
           </nav> : null}
         </>

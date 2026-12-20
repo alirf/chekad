@@ -43,7 +43,7 @@ export default async function MentorProtectedLayout({ children }: { children: Re
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-5 py-8">{children}</main>
+      <main id="main-content" className="mx-auto max-w-7xl px-5 py-8">{children}</main>
     </div>
   );
 }

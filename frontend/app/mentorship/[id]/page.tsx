@@ -105,7 +105,7 @@ export default async function MentorProfilePage({
         name={name} description={mentor.bio} role="مشاور آموزشی"
         topics={[...tracks, ...specialtyLinks.map(item => item.label), mentor.specialties || ""]}
         breadcrumbs={[{ href: "/mentorship", label: "مشاوران" }, { label: name }]} />
-      <main className="mx-auto min-h-screen w-full max-w-5xl px-4 py-12" dir="rtl">
+      <main id="main-content" className="mx-auto min-h-screen w-full max-w-5xl px-4 py-12" dir="rtl">
       <nav aria-label="مسیر صفحه" className="mb-8 text-sm text-slate-500">
         <Link href="/mentorship" className="hover:text-blue-700">مشاوران</Link>
         <span className="mx-2" aria-hidden="true">/</span>

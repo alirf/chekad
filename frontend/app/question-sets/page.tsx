@@ -140,7 +140,7 @@ export default async function QuestionSetsPage({
         {result.pages > 1 ? (
           <nav aria-label="صفحه‌بندی مجموعه سؤال‌ها" className="mt-8 flex items-center justify-center gap-3">
             {result.page > 1 ? <Link rel="prev" href={pageHref(result.page - 1)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">صفحه قبل</Link> : null}
-            <span className="text-sm text-slate-500">{result.page.toLocaleString("fa-IR")} / {result.pages.toLocaleString("fa-IR")}</span>
+            <span className="text-sm text-slate-600" aria-current="page">{result.page.toLocaleString("fa-IR")} / {result.pages.toLocaleString("fa-IR")}</span>
             {result.page < result.pages ? <Link rel="next" href={pageHref(result.page + 1)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">صفحه بعد</Link> : null}
           </nav>
         ) : null}

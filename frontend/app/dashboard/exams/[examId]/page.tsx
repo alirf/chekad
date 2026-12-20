@@ -183,7 +183,10 @@ export default function StudentOnlineExamPage() {
                     <span>{option}</span>
                   </label>)}
                 </div>
-              ) : <textarea value={answers[question.id] || ""} onChange={(event) => setAnswers((current) => ({ ...current, [question.id]: event.target.value }))} disabled={!editable || busy} rows={5} maxLength={12000} placeholder="پاسخ تشریحی خود را بنویس..." className="w-full rounded-xl border border-slate-200 p-3 text-sm leading-7 outline-none focus:border-blue-400 disabled:bg-slate-50" />}
+              ) : <>
+                <label htmlFor={"question-answer-" + question.id} className="mb-2 block text-sm font-semibold text-slate-700">پاسخ تشریحی</label>
+                <textarea id={"question-answer-" + question.id} value={answers[question.id] || ""} onChange={(event) => setAnswers((current) => ({ ...current, [question.id]: event.target.value }))} disabled={!editable || busy} rows={5} maxLength={12000} placeholder="پاسخ تشریحی خود را بنویس..." className="w-full rounded-xl border border-slate-200 p-3 text-sm leading-7 outline-none focus:border-blue-400 disabled:bg-slate-50" />
+              </>}
             </article>)}
           </div>
           <div className="flex flex-wrap justify-end gap-3">

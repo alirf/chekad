@@ -118,9 +118,9 @@ function ExamDirectory({ items, pagination, filters }: {
           {hasFilters ? <Link href="/exams" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">حذف فیلترها</Link> : null}
         </div>
       </form>
-      <div className="exam-results-line" aria-live="polite">
+      <div className="exam-results-line" role="status" aria-live="polite" aria-atomic="true">
         <p><strong>{pagination.total.toLocaleString("fa-IR")}</strong> آزمون منطبق با این فیلترها</p>
-        <span className="exam-results-hint">صفحه {pagination.page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
+        <span className="exam-results-hint" aria-current="page">صفحه {pagination.page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
       </div>
       {items.length ? (
         <div className="exam-card-grid">
@@ -156,11 +156,11 @@ function ExamDirectory({ items, pagination, filters }: {
           })}
         </div>
       ) : (
-        <div className="exam-filter-empty"><span aria-hidden="true">⌕</span><h3>آزمونی با این مشخصات پیدا نشد</h3><p>رشته، وضعیت یا عبارت جست‌وجو را تغییر بده تا آزمون‌های بیشتری ببینی.</p>{hasFilters ? <Link href="/exams">نمایش همه آزمون‌ها</Link> : null}</div>
+        <div className="exam-filter-empty" role="status"><span aria-hidden="true">⌕</span><h3>آزمونی با این مشخصات پیدا نشد</h3><p>رشته، وضعیت یا عبارت جست‌وجو را تغییر بده تا آزمون‌های بیشتری ببینی.</p>{hasFilters ? <Link href="/exams">نمایش همه آزمون‌ها</Link> : null}</div>
       )}
       {pageCount > 1 ? <nav aria-label="صفحه‌بندی آزمون‌ها" className="mt-8 flex items-center justify-center gap-3">
         {pagination.page > 1 ? <Link rel="prev" href={examPageHref(filters, pagination.page - 1)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">صفحه قبل</Link> : null}
-        <span className="text-sm text-slate-500">{pagination.page.toLocaleString("fa-IR")} / {pageCount.toLocaleString("fa-IR")}</span>
+        <span className="text-sm text-slate-600" aria-current="page">{pagination.page.toLocaleString("fa-IR")} / {pageCount.toLocaleString("fa-IR")}</span>
         {pagination.page < pageCount ? <Link rel="next" href={examPageHref(filters, pagination.page + 1)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold">صفحه بعد</Link> : null}
       </nav> : null}
     </div>
@@ -360,7 +360,7 @@ export function EditorialList({ kind, initialItems, pagination, filters }: {
           ))}
         </div>
 
-        <div className="exam-results-line" aria-live="polite">
+        <div className="exam-results-line" role="status" aria-live="polite" aria-atomic="true">
           <p><strong>{visibleExams.length.toLocaleString("fa-IR")}</strong> آزمون از <span>{items.length.toLocaleString("fa-IR")}</span> آزمون منتشرشده</p>
           {hasActiveFilters ? (
             <button type="button" onClick={() => { setSelectedTrack("all"); setSelectedField("all"); setSelectedStatus("all"); setQuery(""); }}>
@@ -430,7 +430,7 @@ export function EditorialList({ kind, initialItems, pagination, filters }: {
             })}
           </div>
         ) : (
-          <div className="exam-filter-empty">
+          <div className="exam-filter-empty" role="status">
             <span aria-hidden="true">⌕</span>
             <h3>آزمونی با این مشخصات پیدا نشد</h3>
             <p>رشته، وضعیت یا عبارت جست‌وجو را تغییر بده تا آزمون‌های بیشتری ببینی.</p>
@@ -452,7 +452,7 @@ export function EditorialList({ kind, initialItems, pagination, filters }: {
 
   return (
     <div className="blog-editorial-list">
-      <div className="blog-filter-bar" aria-label="فیلتر دسته‌بندی مقاله‌ها">
+      <div className="blog-filter-bar" role="group" aria-label="فیلتر دسته‌بندی مقاله‌ها">
         <span className="blog-filter-label">دسته‌بندی</span>
         <div className="blog-filter-options">
           {categories.map((category) => (

@@ -32,6 +32,7 @@ export default function AdminInboxPage() {
   const [rejectReason,setRejectReason]=useState("");
   const [note,setNote]=useState("");
   const [busy,setBusy]=useState(false);
+  const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
 
@@ -51,6 +52,7 @@ export default function AdminInboxPage() {
 
   useEffect(()=>{
     let active=true;
+    setLoading(true);
     const params=new URLSearchParams({kind,limit:"50"});
     if(status) params.set("status",status);
     if(field) params.set("field",field);
@@ -62,7 +64,8 @@ export default function AdminInboxPage() {
         return data;
       })
       .then(data=>{if(active){setItems(data.items);setTotal(data.total);setError("");}})
-      .catch(error=>{if(active)setError(error instanceof Error?error.message:"خطای ارتباط");});
+      .catch(error=>{if(active)setError(error instanceof Error?error.message:"خطای ارتباط");})
+      .finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
   },[kind,status,field,q]);
 
@@ -106,26 +109,34 @@ export default function AdminInboxPage() {
     finally{setBusy(false);}
   }
 
-  return <main dir="rtl" className="space-y-6">
+  return <div dir="rtl" className="space-y-6">
     <header><p className="text-sm font-bold text-blue-700">CHEKAD · CRM</p><h1 className="mt-1 text-3xl font-black text-slate-900">صندوق درخواست‌ها</h1><p className="mt-2 text-sm text-slate-600">پیگیری درخواست‌های منتورینگ و کلاس خصوصی</p></header>
     {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {message&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
-    <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-4">
-      <select aria-label="نوع درخواست" value={kind} onChange={e=>setKind(e.target.value)} className="rounded-lg border p-3"><option value="all">همه درخواست‌ها</option><option value="mentorship">منتورینگ</option><option value="tutoring">کلاس خصوصی</option></select>
-      <select aria-label="وضعیت" value={status} onChange={e=>setStatus(e.target.value)} className="rounded-lg border p-3"><option value="">همه وضعیت‌ها</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select>
-      <select aria-label="رشته" value={field} onChange={e=>setField(e.target.value)} className="rounded-lg border p-3"><option value="">همه رشته‌ها</option><option value="physics">فیزیک</option><option value="computer">کامپیوتر</option></select>
-      <input value={q} onChange={e=>setQ(e.target.value)} placeholder="جست‌وجوی نام یا شماره سرپرست" className="rounded-lg border p-3"/>
+    <section aria-label="فیلتر درخواست‌ها" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-4">
+      <label className="grid gap-1 text-xs font-bold text-slate-600"><span>نوع درخواست</span>
+        <select value={kind} onChange={e=>setKind(e.target.value)} className="rounded-lg border p-3"><option value="all">همه درخواست‌ها</option><option value="mentorship">منتورینگ</option><option value="tutoring">کلاس خصوصی</option></select>
+      </label>
+      <label className="grid gap-1 text-xs font-bold text-slate-600"><span>وضعیت</span>
+        <select value={status} onChange={e=>setStatus(e.target.value)} className="rounded-lg border p-3"><option value="">همه وضعیت‌ها</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select>
+      </label>
+      <label className="grid gap-1 text-xs font-bold text-slate-600"><span>رشته</span>
+        <select value={field} onChange={e=>setField(e.target.value)} className="rounded-lg border p-3"><option value="">همه رشته‌ها</option><option value="physics">فیزیک</option><option value="computer">کامپیوتر</option></select>
+      </label>
+      <label className="grid gap-1 text-xs font-bold text-slate-600"><span>جست‌وجوی نام یا شماره سرپرست</span>
+        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="نام یا شماره سرپرست" className="rounded-lg border p-3"/>
+      </label>
     </section>
-    <div className="text-sm text-slate-500">{total.toLocaleString("fa-IR")} درخواست</div>
+    <div className="text-sm text-slate-600" role="status" aria-live="polite" aria-atomic="true">{total.toLocaleString("fa-IR")} درخواست</div>
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(340px,.9fr)]">
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="divide-y divide-slate-100">
-          {items.map(item=><button key={item.kind+"-"+item.id} onClick={()=>void openDetail(item)} className={"block w-full p-4 text-right hover:bg-blue-50 "+(selected?.id===item.id&&selected.kind===item.kind?"bg-blue-50":"")}>
+          {items.map(item=><button key={item.kind+"-"+item.id} type="button" aria-pressed={selected?.id===item.id&&selected.kind===item.kind} onClick={()=>void openDetail(item)} className={"block w-full p-4 text-right hover:bg-blue-50 "+(selected?.id===item.id&&selected.kind===item.kind?"bg-blue-50":"")}>
             <div className="flex flex-wrap items-center justify-between gap-2"><strong>{item.student.first_name} {item.student.last_name}</strong><span className="text-xs text-slate-500" dir="ltr">{item.tracking_code}</span></div>
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-600"><span>{kinds[item.kind]}</span><span>·</span><span>{fields[item.field]}</span><span>·</span><span>{labels[item.status]||item.status}</span></div>
             <p className="mt-2 text-xs text-slate-400">{new Date(item.created_at).toLocaleString("fa-IR")}</p>
           </button>)}
-          {!items.length&&<p className="p-8 text-center text-sm text-slate-500">درخواستی با این فیلترها پیدا نشد.</p>}
+          {loading ? <p className="p-8 text-center text-sm text-slate-600" role="status" aria-live="polite">در حال دریافت درخواست‌ها...</p> : !items.length&&<p className="p-8 text-center text-sm text-slate-600" role="status">درخواستی با این فیلترها پیدا نشد.</p>}
         </div>
       </div>
       <aside className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -133,11 +144,18 @@ export default function AdminInboxPage() {
           <div className="flex items-start justify-between gap-3"><div><p className="text-xs text-blue-700">{kinds[selected.kind]} · {selected.tracking_code}</p><h2 className="mt-1 text-xl font-black">{selected.student.first_name} {selected.student.last_name}</h2></div><button onClick={()=>setSelected(null)} className="text-sm text-slate-500">بستن</button></div>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-slate-500">پایه</dt><dd>{selected.student.grade}</dd></div><div><dt className="text-slate-500">رشته</dt><dd>{fields[selected.field]}</dd></div><div className="col-span-2"><dt className="text-slate-500">شماره تماس سرپرست</dt><dd dir="ltr" className="text-right font-bold">{selected.student.guardian_phone}</dd></div></dl>
           {(selected.topic||selected.student_note||selected.description)&&<div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm leading-7"><strong>نیاز آموزشی</strong><p>{selected.topic||selected.student_note||selected.description}</p></div>}
-          <form onSubmit={updateStatus} className="mt-5 space-y-3 border-t pt-4"><h3 className="font-bold">به‌روزرسانی وضعیت</h3><select value={nextStatus} onChange={e=>setNextStatus(e.target.value)} className="w-full rounded-lg border p-3">{[selected.status,...(selected.allowed_transitions || [])].map(s=><option key={s} value={s}>{labels[s]||s}</option>)}</select>{nextStatus==="rejected"&&<textarea value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder="دلیل رد درخواست" className="w-full rounded-lg border p-3"/>}<button disabled={busy || nextStatus===selected.status} className="rounded-lg bg-blue-700 px-4 py-2 font-bold text-white disabled:opacity-50">ثبت وضعیت</button></form>
-          <form onSubmit={addNote} className="mt-5 space-y-3 border-t pt-4"><h3 className="font-bold">یادداشت داخلی</h3><textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={2000} placeholder="یادداشت قابل مشاهده فقط برای مدیران" className="w-full rounded-lg border p-3"/><button disabled={busy||!note.trim()} className="rounded-lg border px-4 py-2 font-bold disabled:opacity-50">افزودن یادداشت</button></form>
+          <form onSubmit={updateStatus} className="mt-5 space-y-3 border-t pt-4"><h3 className="font-bold">به‌روزرسانی وضعیت</h3>
+            <label htmlFor="application-next-status" className="block text-sm font-semibold text-slate-700">وضعیت جدید</label>
+            <select id="application-next-status" value={nextStatus} onChange={e=>setNextStatus(e.target.value)} className="w-full rounded-lg border p-3">{[selected.status,...(selected.allowed_transitions || [])].map(s=><option key={s} value={s}>{labels[s]||s}</option>)}</select>
+            {nextStatus==="rejected"&&<><label htmlFor="application-reject-reason" className="block text-sm font-semibold text-slate-700">دلیل رد درخواست</label><textarea id="application-reject-reason" value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder="دلیل رد درخواست" className="w-full rounded-lg border p-3"/></>}
+            <button type="submit" disabled={busy || nextStatus===selected.status} className="rounded-lg bg-blue-700 px-4 py-2 font-bold text-white disabled:opacity-50">ثبت وضعیت</button></form>
+          <form onSubmit={addNote} className="mt-5 space-y-3 border-t pt-4"><h3 className="font-bold">یادداشت داخلی</h3>
+            <label htmlFor="application-internal-note" className="block text-sm font-semibold text-slate-700">متن یادداشت</label>
+            <textarea id="application-internal-note" value={note} onChange={e=>setNote(e.target.value)} maxLength={2000} placeholder="یادداشت قابل مشاهده فقط برای مدیران" className="w-full rounded-lg border p-3"/>
+            <button type="submit" disabled={busy||!note.trim()} className="rounded-lg border px-4 py-2 font-bold disabled:opacity-50">افزودن یادداشت</button></form>
           <div className="mt-5 border-t pt-4"><h3 className="font-bold">سوابق یادداشت‌ها</h3>{selected.internal_notes?.length?selected.internal_notes.map(n=><div key={n.id} className="mt-2 rounded-lg bg-slate-50 p-3 text-sm"><p>{n.content}</p><p className="mt-1 text-xs text-slate-400">مدیر {n.admin_id} · {new Date(n.created_at).toLocaleString("fa-IR")}</p></div>):<p className="mt-2 text-sm text-slate-500">یادداشتی ثبت نشده است.</p>}</div>
         </>}
       </aside>
     </section>
-  </main>;
+  </div>;
 }

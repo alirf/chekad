@@ -165,7 +165,7 @@ export default function StudentDashboardPage() {
     };
   }
 
-  if (loading || sessionStatus === "checking") return <div className="student-portal-loading">در حال بارگذاری صفحه شخصی...</div>;
+  if (loading || sessionStatus === "checking") return <div className="student-portal-loading" role="status" aria-live="polite">در حال بارگذاری صفحه شخصی...</div>;
   if (!student) return <div className="student-portal-error" role="alert">{error || "اطلاعات حساب در دسترس نیست."}</div>;
 
   return (
@@ -241,7 +241,8 @@ export default function StudentDashboardPage() {
         {applications.length ? (
           <div className="student-request-table-wrap">
             <table className="student-request-table">
-              <thead><tr><th>نوع درخواست</th><th>رشته</th><th>کد پیگیری</th><th>وضعیت</th><th>تاریخ ثبت</th></tr></thead>
+              <caption className="sr-only">خلاصه درخواست‌های آموزشی دانش‌آموز</caption>
+              <th scope="col"ead><tr><th scope="col">نوع درخواست</th><th scope="col">رشته</th><th scope="col">کد پیگیری</th><th scope="col">وضعیت</th><th scope="col">تاریخ ثبت</th></tr></thead>
               <tbody>
                 {applications.slice(0, 5).map((item) => (
                   <tr key={item.kind + "-" + item.id}>

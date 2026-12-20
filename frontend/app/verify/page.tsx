@@ -102,7 +102,7 @@ export default function StudentVerificationPage() {
 
   if (status === "checking" || status === "unavailable" || !student) {
     return (
-      <main className="student-auth-page" dir="rtl">
+      <main id="main-content" className="student-auth-page" dir="rtl">
         <section className="student-auth-card mx-auto max-w-xl">
           <h1 className="text-xl font-black">در حال بررسی حساب...</h1>
           <p className="mt-3 text-sm text-slate-600">برای ادامه، وضعیت نشست دانش‌آموزی بررسی می‌شود.</p>

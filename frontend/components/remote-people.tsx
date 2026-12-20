@@ -72,7 +72,7 @@ export function RemotePeople({
 
   if (!nearViewport || loading) {
     return (
-      <div ref={containerRef} className="people-grid" aria-label="در حال دریافت اطلاعات">
+      <div ref={containerRef} className="people-grid" role="status" aria-live="polite" aria-busy="true" aria-label="در حال دریافت فهرست افراد">
         {[1, 2].map((item) => <div className="person-skeleton" key={item}><span /><i /><i /><i /></div>)}
       </div>
     );

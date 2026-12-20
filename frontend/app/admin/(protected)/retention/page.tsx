@@ -97,11 +97,12 @@ export default function AdminRetentionPage() {
         {loading ? <p className="p-8 text-center text-sm text-slate-400">در حال محاسبه...</p> : report?.cohorts.some((item) => item.students > 0) ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-right text-xs">
-              <thead className="bg-slate-50 text-slate-500"><tr>
-                <th className="p-3">تاریخ ورود اولیه</th><th className="p-3">اندازه Cohort</th>
-                <th className="p-3">D1 بازگشته</th><th className="p-3">D1</th>
-                <th className="p-3">D7 بازگشته</th><th className="p-3">D7</th>
-                <th className="p-3">D30 بازگشته</th><th className="p-3">D30</th>
+              <caption className="sr-only">گزارش ماندگاری کاربران بر اساس گروه ثبت‌نام</caption>
+              <th scope="col"ead className="bg-slate-50 text-slate-500"><tr>
+                <th scope="col" className="p-3">تاریخ ورود اولیه</th><th scope="col" className="p-3">اندازه Cohort</th>
+                <th scope="col" className="p-3">D1 بازگشته</th><th scope="col" className="p-3">D1</th>
+                <th scope="col" className="p-3">D7 بازگشته</th><th scope="col" className="p-3">D7</th>
+                <th scope="col" className="p-3">D30 بازگشته</th><th scope="col" className="p-3">D30</th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {report.cohorts.filter((item) => item.students > 0).map((item) => (

@@ -157,14 +157,14 @@ export function RequestForm({ kind, enabled }: { kind: RequestKind; enabled: boo
   const fieldLabel = student.field === "physics" ? "المپیاد فیزیک" : "المپیاد کامپیوتر";
 
   return (
-    <form ref={formRef} className="request-form" onSubmit={handleSubmit} noValidate>
+    <form ref={formRef} className="request-form" onSubmit={handleSubmit} noValidate aria-busy={submitting}>
       <div className="form-heading">
         <span className="eyebrow">{isMentorship ? "فرم درخواست منتورینگ" : "فرم درخواست کلاس خصوصی"}</span>
         <h2>{step === 1 ? "مشخصات حساب تو" : "نیاز و هدف را دقیق‌تر توضیح بده."}</h2>
         <p>درخواست به حساب فعلی متصل می‌شود. مشخصات دانش‌آموز و شماره سرپرست از حساب خوانده می‌شوند و امکان تغییر آن‌ها در این فرم وجود ندارد.</p>
       </div>
 
-      <div className="form-progress" aria-label={step === 1 ? "مرحله اول از دو مرحله" : "مرحله دوم از دو مرحله"}>
+      <div className="form-progress" role="status" aria-live="polite" aria-atomic="true" aria-label={step === 1 ? "مرحله اول از دو مرحله" : "مرحله دوم از دو مرحله"}>
         <div className={step === 1 ? "form-progress-item is-active" : "form-progress-item is-complete"}><span>۱</span>مشخصات حساب</div>
         <i className={step === 2 ? "is-complete" : ""} />
         <div className={step === 2 ? "form-progress-item is-active" : "form-progress-item"}><span>۲</span>نیاز و تأیید</div>

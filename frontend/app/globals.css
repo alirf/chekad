@@ -246,7 +246,7 @@ img, svg { max-width: 100%; }
 .form-field label span { color:#d97757; }
 .form-field input,.form-field select,.form-field textarea { width:100%; min-height:47px; padding:10px 13px; border:1px solid #dce4ee; border-radius:10px; outline:none; color:var(--text); background:#fff; font-size:12px; transition:border .2s ease,box-shadow .2s ease; }
 .form-field textarea { resize:vertical; min-height:105px; }
-.form-field input::placeholder,.form-field textarea::placeholder { color:#a0acbb; }
+.form-field input::placeholder,.form-field textarea::placeholder { color:#64748b; }
 .form-field input:focus,.form-field select:focus,.form-field textarea:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(53,106,230,.1); }
 .form-field small { color:#9a6a3a; font-size:10px; }
 .form-notice { margin:20px 0 0; padding:13px 15px; border:1px solid #f1d3ac; border-radius:10px; color:#8d5522; background:#fff8ee; font-size:11px; line-height:2; }
@@ -724,7 +724,7 @@ img, svg { max-width: 100%; }
   box-shadow: 0 0 0 3px rgba(53,106,230,.1);
 }
 .student-auth-form input::placeholder {
-  color: #a4afbd;
+  color: #64748b;
 }
 .student-auth-submit {
   width: 100%;
@@ -1426,7 +1426,7 @@ body:has(.student-portal-shell) { padding-bottom:0 !important; }
 .student-dashboard-requests { padding-bottom:16px; }
 .student-request-table-wrap { overflow-x:auto; }
 .student-request-table { width:100%; border-collapse:collapse; text-align:right; white-space:nowrap; }
-.student-request-table th { padding:10px 11px; color:#97a3b0; background:#f8fafc; font-size:9px; font-weight:800; }
+.student-request-table th { padding:10px 11px; color:#526175; background:#f8fafc; font-size:9px; font-weight:800; }
 .student-request-table td { padding:12px 11px; border-bottom:1px solid #f0f2f5; color:#59697c; font-size:10px; }
 .student-request-status { padding:4px 8px; border-radius:30px; color:#6e7c8e; background:#f2f5f8; font-size:9px; }
 .student-request-status.status-active,.student-request-status.status-accepted { color:#247454; background:#eef8f2; }
@@ -1900,3 +1900,47 @@ body:has(.student-portal-shell) { padding-bottom:0 !important; }
 .student-notification-actions button{color:#8192a2}
 .student-notification-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:700px){.student-next-step-card{align-items:flex-start;flex-direction:column;padding:17px}.student-next-step-card>a{width:100%}.student-notification-summary small{width:100%;margin:0}.student-notification-item{padding:13px}}
+
+
+/* Phase 16: keyboard focus, mixed-direction content and narrow-screen overflow. */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid #005fcc !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px #fff;
+}
+:target { scroll-margin-block-start: 7rem; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.markdown-content { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.markdown-content code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.markdown-content .math-display,
+.markdown-content .math-inline {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+}
+.markdown-content .math-display { display: block; padding-block: .25rem .75rem; }
+.markdown-content .math-inline { display: inline-block; vertical-align: middle; }
+[dir="ltr"] { unicode-bidi: isolate; }
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid Highlight !important;
+    box-shadow: none;
+  }
+}

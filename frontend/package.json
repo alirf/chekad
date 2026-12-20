@@ -19,7 +19,8 @@
     "test:internal-links": "node scripts/internal-links-contract.mjs",
     "test:question-filters": "node --experimental-strip-types --test lib/question-bank.test.ts",
     "test:performance": "node scripts/performance-contract.mjs && node scripts/performance-budget.mjs",
-    "test:public-cache": "node --experimental-strip-types --test lib/public-cache.test.ts"
+    "test:public-cache": "node --experimental-strip-types --test lib/public-cache.test.ts",
+    "test:accessibility": "node scripts/accessibility-contract.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

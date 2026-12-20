@@ -308,7 +308,7 @@ export default function Home() {
                 <div><strong>انتخاب نهایی با دانش‌آموز است</strong><p>پس از بررسی نیاز، گزینه‌های متناسب معرفی می‌شوند و فرصت انتخاب وجود دارد.</p></div>
               </div>
             </div>
-            <div className="home-process-steps" aria-label="مراحل شروع همکاری">
+            <div className="home-process-steps" role="group" aria-label="مراحل شروع همکاری">
               <div className="home-process-steps-heading">
                 <div>
                   <span>مسیر همکاری</span>

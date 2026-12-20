@@ -122,7 +122,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
           </ul>
         </section>
       ) : <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-8 text-slate-600">{q || resourceKind ? "منبعی مطابق فیلترهای انتخاب‌شده پیدا نشد." : "در حال حاضر منبعی با مجوز انتشار تأییدشده برای نمایش عمومی ثبت نشده است."}</p>}
-      {result.pagination.pages > 1 && <nav aria-label="صفحه‌بندی منابع" className="mt-7 flex items-center justify-between"><span className="text-xs text-slate-500">صفحه {result.pagination.page} از {result.pagination.pages} · {result.pagination.total} منبع</span><div className="flex gap-2">{pageNumber > 1 && <Link href={`?page=${pageNumber - 1}${suffix}`} className="rounded-lg border px-3 py-2 text-sm font-bold">قبلی</Link>}{pageNumber < result.pagination.pages && <Link href={`?page=${pageNumber + 1}${suffix}`} className="rounded-lg border px-3 py-2 text-sm font-bold">بعدی</Link>}</div></nav>}
+      {result.pagination.pages > 1 && <nav aria-label="صفحه‌بندی منابع" className="mt-7 flex items-center justify-between"><span className="text-xs text-slate-600" aria-current="page">صفحه {result.pagination.page} از {result.pagination.pages} · {result.pagination.total} منبع</span><div className="flex gap-2">{pageNumber > 1 && <Link href={`?page=${pageNumber - 1}${suffix}`} className="rounded-lg border px-3 py-2 text-sm font-bold">قبلی</Link>}{pageNumber < result.pagination.pages && <Link href={`?page=${pageNumber + 1}${suffix}`} className="rounded-lg border px-3 py-2 text-sm font-bold">بعدی</Link>}</div></nav>}
     </div>
   );
   if (cmsPage) return <CmsPageRenderer page={cmsPage}>{directory}</CmsPageRenderer>;

@@ -19,6 +19,6 @@ export default async function TeacherProtectedLayout({children}:{children:React.
    <Link href="/teacher" className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-600 text-xl font-black text-white">چ</span><span><strong className="block text-sm font-black">چکاد</strong><small className="text-[10px] text-slate-500">پنل مدرس و دبیر</small></span></Link>
    <nav className="flex flex-wrap items-center gap-1 text-xs font-bold text-slate-600"><Link href="/teacher" className="rounded-lg px-3 py-2 hover:bg-blue-50">خانه</Link><Link href="/teacher/messages" className="rounded-lg px-3 py-2 hover:bg-blue-50">پیام‌ها</Link><Link href="/teacher/weekly-plan" className="rounded-lg px-3 py-2 hover:bg-blue-50">برنامه هفتگی شاگردان</Link><span className="hidden px-2 text-slate-400 sm:inline">{teacher.display_name}</span><TeacherLogoutButton/></nav>
   </div></header>
-  <main className="mx-auto max-w-7xl px-5 py-8">{children}</main>
+  <main id="main-content" className="mx-auto max-w-7xl px-5 py-8">{children}</main>
  </div>;
 }
