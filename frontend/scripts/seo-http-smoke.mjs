@@ -15,6 +15,21 @@ const cover = "/api/content/media/" + "a".repeat(32) + ".webp";
 const unavailable = "/api/content/media/" + "b".repeat(32) + ".jpg";
 const wrongType = "/api/content/media/" + "c".repeat(32) + ".png";
 const imageMetadata = { width: 1200, height: 675, variants: [] };
+const viewportImage = "/images/mountain-climber.jpg";
+const viewportMediaAssets = {
+  [viewportImage]: {
+    width: 2000, height: 1125,
+    alt_text: "تصویر آزمایشی برای بررسی نسخه واکنش‌گرا",
+    caption: "زیرنویس آزمایشی تصویر",
+    is_decorative: false,
+    focal_x: 0.5, focal_y: 0.5,
+    variants: [{
+      url: "/images/mountain-climber.webp",
+      mime_type: "image/webp",
+      width: 2000, height: 1125,
+    }],
+  },
+};
 const article = {
   slug: "known-article",
   title: "Published fixture article",
@@ -66,6 +81,7 @@ const page = {
   layout: "standard",
   image_url: null,
   image_alt: null,
+  media_assets: undefined,
   seo_title: "CMS fixture SEO title",
   seo_description: "CMS fixture SEO description.",
   canonical_path: "/pages/known-page",
@@ -509,9 +525,12 @@ const contentServer = createServer((request, response) => {
     subject_id: 7, topic_id: 9, subject_title: "Mechanics", topic_title: "Kinematics",
     topic: "mechanics", difficulty: "intermediate", question_type: "multiple_choice",
     options: ["Option A", "Option B"],
-    image_url: lighthouseAssetsEnabled ? "/chekad-logo.svg" : "https://cdn.example.org/question-image.webp",
-    image_alt: "Question diagram alternative", image_caption: "Question image caption",
-    image_width: 1280, image_height: 720,
+    image_url: lighthouseAssetsEnabled ? viewportImage : "https://cdn.example.org/question-image.webp",
+    image_alt: lighthouseAssetsEnabled ? "تصویر آزمایشی نمودار سؤال" : "Question diagram alternative",
+    image_caption: "Question image caption",
+    image_width: lighthouseAssetsEnabled ? 2000 : 1280,
+    image_height: lighthouseAssetsEnabled ? 1125 : 720,
+    media_assets: lighthouseAssetsEnabled ? viewportMediaAssets : undefined,
     attachment_url: "/api/content/questions/known-question/attachment",
     attachment_name: "known-question-handout.pdf",
     attachment_size_bytes: 4096,
@@ -632,6 +651,9 @@ const contentServer = createServer((request, response) => {
       description: "Server-rendered resource description.", track: "olympiad", field: "physics",
       resource_type: "pdf", author: "Fixture Author", publisher: "Fixture Publisher",
       publication_year: 2026, download_url: "/api/content/resources/known-resource/download",
+      cover_image_url: lighthouseAssetsEnabled ? viewportImage : null,
+      cover_image_alt: lighthouseAssetsEnabled ? "تصویر جلد منبع آزمایشی" : null,
+      media_assets: lighthouseAssetsEnabled ? viewportMediaAssets : undefined,
       seo_title: "Resource SEO fixture title",
       seo_description: "Resource SEO fixture description",
       canonical_path: "/resources/olympiad/physics/items/known-resource",
@@ -1477,20 +1499,40 @@ try {
   assert.match(logo.headers.get("content-type"), /image\/svg/);
   if (process.env.RUN_LIGHTHOUSE === "true") {
     const originalExamCover = exam.cover_image_url;
+    const originalExamMedia = exam.media_assets;
     const originalMentorImage = publicMentorFixture.image_url;
+    const originalMentorMedia = publicMentorFixture.media_assets;
+    const originalTutorImage = publicTutorFixture.image_url;
+    const originalTutorMedia = publicTutorFixture.media_assets;
     const originalRelatedArticleImage = secondArticle.cover_image_url;
+    const originalRelatedArticleMedia = secondArticle.media_assets;
+    const originalCmsImage = page.image_url;
+    const originalCmsAlt = page.image_alt;
+    const originalCmsMedia = page.media_assets;
     const originalShowOverrides = showOverrides;
     const reportDirectory = join(process.env.RUNNER_TEMP || "/tmp", "chekad-lighthouse-reports");
     mkdirSync(reportDirectory, { recursive: true });
 
-    // Keep Lighthouse runs deterministic and local: fixture hosts intentionally use
-    // example.org URLs for SEO assertions, so use the real local brand asset here.
+    // Use real, locally served project media so responsive source selection and layout
+    // are measured without external network access or placeholder SVG dimensions.
     lighthouseAssetsEnabled = true;
     showOverrides = false;
-    articleOverrides = { cover_image_url: "/chekad-logo.svg", cover_image_alt: "Chekad test fixture" };
-    exam.cover_image_url = "/chekad-logo.svg";
-    publicMentorFixture.image_url = "/chekad-logo.svg";
-    secondArticle.cover_image_url = "/chekad-logo.svg";
+    articleOverrides = {
+      cover_image_url: viewportImage,
+      cover_image_alt: "تصویر آزمایشی مقاله",
+      media_assets: viewportMediaAssets,
+    };
+    exam.cover_image_url = viewportImage;
+    exam.media_assets = viewportMediaAssets;
+    publicMentorFixture.image_url = viewportImage;
+    publicMentorFixture.media_assets = viewportMediaAssets;
+    publicTutorFixture.image_url = viewportImage;
+    publicTutorFixture.media_assets = viewportMediaAssets;
+    secondArticle.cover_image_url = viewportImage;
+    secondArticle.media_assets = viewportMediaAssets;
+    page.image_url = viewportImage;
+    page.image_alt = "تصویر آزمایشی صفحه CMS";
+    page.media_assets = viewportMediaAssets;
 
     await invalidateCacheTags([
       "chekad:content:public",
@@ -1630,8 +1672,16 @@ try {
     } finally {
       articleOverrides = {};
       exam.cover_image_url = originalExamCover;
+      exam.media_assets = originalExamMedia;
       publicMentorFixture.image_url = originalMentorImage;
+      publicMentorFixture.media_assets = originalMentorMedia;
+      publicTutorFixture.image_url = originalTutorImage;
+      publicTutorFixture.media_assets = originalTutorMedia;
       secondArticle.cover_image_url = originalRelatedArticleImage;
+      secondArticle.media_assets = originalRelatedArticleMedia;
+      page.image_url = originalCmsImage;
+      page.image_alt = originalCmsAlt;
+      page.media_assets = originalCmsMedia;
       showOverrides = originalShowOverrides;
       lighthouseAssetsEnabled = false;
     }

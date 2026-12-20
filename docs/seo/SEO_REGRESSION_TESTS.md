@@ -26,7 +26,7 @@ RUN_LIGHTHOUSE=true npm run test:seo-http
 
 `test:seo-http` starts the production Next.js build against local Content and People HTTP fixtures. It parses the actual generated Sitemap XML, validates each sitemap URL's HTTP status, canonical and robots policy, checks Persian language/direction, one H1, unique title, description, Open Graph metadata and image alt attributes, and verifies that internal HTML anchors do not lead to broken paths or off-site redirects. It also checks Draft/Preview isolation and JSON-LD privacy.
 
-With `RUN_LIGHTHOUSE=true`, Lighthouse runs mobile and desktop cases. Each run must produce a valid screenshot with a supported image signature; the screenshots and JSON reports are uploaded as a GitHub Actions artifact. This is a visual smoke capture, not a pixel-by-pixel comparison against an approved screenshot baseline.
+With `RUN_LIGHTHOUSE=true`, Lighthouse runs mobile and desktop cases. The same headless Chromium session also exercises actual media-bearing pages (CMS, article, exam, mentor, tutor, question and resource) at 320, 390, 768 and 1365 CSS pixels. It verifies successful image loading, intrinsic width/height, descriptive Alt text, the WebP `picture/srcSet/sizes` source, image containment and absence of horizontal overflow; viewport screenshots are uploaded with the Lighthouse reports. This is a responsive-media smoke test, not a pixel-by-pixel comparison against an approved screenshot baseline.
 
 ## Backend
 
@@ -38,7 +38,7 @@ alembic upgrade head
 pytest -q
 ```
 
-Content test fixtures use an isolated in-memory SQLite database. The taxonomy regression verifies Draft-to-Publish behavior, public API metadata, canonical paths and Sitemap membership for Article, Exam, Question, QuestionSet and Resource across all five valid track/field pairs. No test fixture is written to Production or Docker volumes.
+Content test fixtures use an isolated in-memory SQLite database. Media regression coverage verifies MIME/Signature rejection, size and pixel limits, EXIF orientation normalization, exact HTTPS host allowlisting, per-owner Alt/Caption isolation, private previews, responsive WebP dimensions and immutable variant caching. PDF attachments use a separate permission-gated file pipeline. The taxonomy regression verifies Draft-to-Publish behavior, public API metadata, canonical paths and Sitemap membership for Article, Exam, Question, QuestionSet and Resource across all five valid track/field pairs. No test fixture is written to Production or Docker volumes.
 
 ## CI workflows
 

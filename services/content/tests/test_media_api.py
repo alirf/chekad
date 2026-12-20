@@ -94,6 +94,69 @@ def test_media_upload_generates_server_dimensions_variants_and_private_preview(t
     assert c.get(service_path(asset["variants"][0]["url"])).status_code == 404
 
 
+def test_external_image_urls_require_exact_https_allowlisted_hosts(monkeypatch):
+    monkeypatch.setenv("MEDIA_ALLOWED_EXTERNAL_HOSTS", "cdn.example.org,images.example.net")
+
+    assert content_main.is_allowed_image_url("/api/content/media/" + "a" * 32 + ".webp")
+    assert content_main.is_allowed_image_url("https://cdn.example.org/photo.webp")
+    assert content_main.is_allowed_image_url("https://CDN.EXAMPLE.ORG/photo.webp")
+    assert content_main.is_allowed_image_url("https://images.example.net:443/photo.webp")
+
+    rejected = [
+        "http://cdn.example.org/photo.webp",
+        "https://evil.example/photo.webp",
+        "https://sub.cdn.example.org/photo.webp",
+        "https://cdn.example.org.evil.test/photo.webp",
+        "https://cdn.example.org:8443/photo.webp",
+        "https://user@cdn.example.org/photo.webp",
+        "ftp://cdn.example.org/photo.webp",
+        "//cdn.example.org/photo.webp",
+    ]
+    assert all(not content_main.is_allowed_image_url(value) for value in rejected)
+
+
+def test_media_upload_normalizes_exif_orientation_before_storing_dimensions_and_variants(tmp_path, monkeypatch):
+    monkeypatch.setattr(content_main, "MEDIA_DIR", tmp_path)
+    c = client()
+
+    source = Image.new("RGB", (1800, 900), (40, 100, 160))
+    exif = source.getexif()
+    exif[274] = 6  # Rotate 90 degrees clockwise according to EXIF orientation.
+    buffer = BytesIO()
+    source.save(buffer, format="JPEG", exif=exif)
+
+    response = upload(c, content=buffer.getvalue(), mime="image/jpeg", filename="oriented.jpg")
+    assert response.status_code == 201, response.text
+    asset = response.json()
+    assert (asset["width"], asset["height"]) == (900, 1800)
+
+    original_key = asset["url"].rsplit("/", 1)[-1]
+    with Image.open(tmp_path / original_key) as normalized:
+        assert normalized.size == (900, 1800)
+        assert normalized.getexif().get(274, 1) == 1
+
+    assert [(item["width"], item["height"]) for item in asset["variants"]] == [(320, 640), (640, 1280)]
+    assert all(item["mime_type"] == "image/webp" for item in asset["variants"])
+
+
+def test_unreferenced_media_can_be_deleted_with_all_generated_variants(tmp_path, monkeypatch):
+    monkeypatch.setattr(content_main, "MEDIA_DIR", tmp_path)
+    c = client()
+    asset = upload(c).json()
+    storage_keys = [
+        asset["url"].rsplit("/", 1)[-1],
+        *[item["url"].rsplit("/", 1)[-1] for item in asset["variants"]],
+    ]
+    assert all((tmp_path / key).is_file() for key in storage_keys)
+
+    deleted = c.delete(f"/admin/media/{asset['id']}")
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json() == {"deleted": True}
+    assert all(not (tmp_path / key).exists() for key in storage_keys)
+    assert c.get(service_path(asset["url"])).status_code == 404
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_media_association_requires_descriptive_alt_or_explicit_decorative_and_controls_public_access(tmp_path, monkeypatch):
     monkeypatch.setattr(content_main, "MEDIA_DIR", tmp_path)
     c = client()
@@ -134,6 +197,7 @@ def test_media_association_requires_descriptive_alt_or_explicit_decorative_and_c
     variant = c.get(service_path(asset["variants"][0]["url"]))
     assert variant.status_code == 200
     assert variant.headers["content-type"] == "image/webp"
+    assert variant.headers["cache-control"] == "public, max-age=31536000, immutable"
 
     metadata = c.get("/media/metadata", params=[("url", asset["url"])])
     assert metadata.status_code == 200

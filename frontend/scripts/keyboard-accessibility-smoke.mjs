@@ -115,6 +115,87 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
       writeFileSync(join(screenshotDirectory, name + ".png"), Buffer.from(screenshot.data, "base64"));
     }
 
+    async function captureMediaViewport(pathname, name, { width, height, mobile }) {
+      await pageSend("Emulation.setDeviceMetricsOverride", {
+        width, height, deviceScaleFactor: 1, mobile,
+        screenWidth: width, screenHeight: height,
+      });
+      await navigate(pathname);
+      const media = await evaluate(`(async () => {
+        const main = document.querySelector("main#main-content");
+        const pictures = [...(main || document).querySelectorAll("picture")];
+        const images = pictures.map((picture) => picture.querySelector("img")).filter(Boolean);
+        for (const image of images) {
+          image.loading = "eager";
+          if (!image.complete) {
+            await Promise.race([
+              new Promise((resolve) => {
+                image.addEventListener("load", resolve, { once: true });
+                image.addEventListener("error", resolve, { once: true });
+              }),
+              new Promise((resolve) => setTimeout(resolve, 8000)),
+            ]);
+          }
+        }
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const box = (element) => {
+          const rect = element.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+        };
+        return {
+          viewportWidth: window.innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          main: main ? box(main) : null,
+          images: images.map((image) => {
+            const picture = image.closest("picture");
+            const source = picture?.querySelector('source[type="image/webp"]');
+            return {
+              alt: image.getAttribute("alt"),
+              widthAttribute: Number(image.getAttribute("width")),
+              heightAttribute: Number(image.getAttribute("height")),
+              naturalWidth: image.naturalWidth,
+              naturalHeight: image.naturalHeight,
+              currentSrc: image.currentSrc,
+              sizes: image.getAttribute("sizes"),
+              webpSrcSet: source?.getAttribute("srcset") || "",
+              webpSizes: source?.getAttribute("sizes") || "",
+              imageBox: box(image),
+              pictureBox: picture ? box(picture) : null,
+            };
+          }),
+        };
+      })()`);
+      assert.ok(media.main?.width > 0 && media.main?.height > 0, name + " must render the main landmark");
+      assert.ok(media.images.length > 0, name + " must render at least one ResponsiveMediaImage");
+      assert.ok(media.documentWidth <= width + 2, name + " document must not overflow horizontally");
+      assert.ok(media.bodyWidth <= width + 2, name + " body must not overflow horizontally");
+      for (const [index, item] of media.images.entries()) {
+        const label = name + " image " + index;
+        assert.ok(item.naturalWidth > 0 && item.naturalHeight > 0, label + " must load successfully");
+        assert.ok(item.widthAttribute > 0 && item.heightAttribute > 0, label + " must expose intrinsic dimensions");
+        assert.ok(item.alt && item.alt.trim(), label + " must have descriptive alternative text");
+        assert.ok(item.sizes, label + " must declare responsive sizes");
+        assert.ok(item.webpSrcSet && item.webpSizes, label + " must offer the generated WebP source set");
+        assert.ok(item.currentSrc.endsWith(".webp"), label + " should select its WebP responsive source");
+        assert.ok(Math.abs((item.naturalWidth / item.naturalHeight) - (item.widthAttribute / item.heightAttribute)) < 0.02,
+          label + " intrinsic ratio must agree with the declared dimensions");
+        assert.ok(item.imageBox.width > 0 && item.imageBox.height > 0, label + " must have visible layout dimensions");
+        assert.ok(item.imageBox.left >= item.pictureBox.left - 2 && item.imageBox.right <= item.pictureBox.right + 2,
+          label + " must remain within its picture container");
+        assert.ok(item.pictureBox.left >= media.main.left - 2 && item.pictureBox.right <= media.main.right + 2,
+          label + " picture must remain within the main content column");
+      }
+      const screenshot = await pageSend("Page.captureScreenshot", {
+        format: "png", fromSurface: true, captureBeyondViewport: false,
+      });
+      const mediaDirectory = join(process.env.RUNNER_TEMP || "/tmp", "chekad-lighthouse-reports", "media-viewport");
+      mkdirSync(mediaDirectory, { recursive: true });
+      writeFileSync(join(mediaDirectory, name + ".png"), Buffer.from(screenshot.data, "base64"));
+      console.log("MEDIA VIEWPORT " + name + ": " + media.images.length + " image(s), " +
+        width + "px, no horizontal overflow, dimensions/Alt/WebP source verified.");
+    }
+
     async function key(keyName, code, keyCode, modifiers = 0) {
       const params = { key: keyName, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, modifiers };
       await pageSend("Input.dispatchKeyEvent", { ...params, type: "keyDown" });
@@ -133,6 +214,29 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
     await captureVisual("/mentor/login", "mentor-login-mobile", mobileViewport);
     await captureVisual("/tutoring/42", "tutor-profile-mobile", mobileViewport);
     await captureVisual("/", "home-desktop", desktopViewport);
+
+    // Inspect the actual responsive media components, not only page-level layout.
+    // These are production-build pages backed by local fixtures and a real headless Chrome.
+    const mediaCases = [
+      { path: "/pages/known-page", name: "cms" },
+      { path: "/blog/known-article", name: "article" },
+      { path: "/exams/known-exam", name: "exam" },
+      { path: "/mentorship/43", name: "mentor" },
+      { path: "/tutoring/42", name: "tutor" },
+      { path: "/questions/known-question", name: "question" },
+      { path: "/resources/olympiad/physics/items/known-resource", name: "resource" },
+    ];
+    const mediaViewports = [
+      { name: "320", width: 320, height: 780, mobile: true },
+      { name: "390", width: 390, height: 844, mobile: true },
+      { name: "768", width: 768, height: 1024, mobile: true },
+      { name: "1365", width: 1365, height: 900, mobile: false },
+    ];
+    for (const item of mediaCases) {
+      for (const viewport of mediaViewports) {
+        await captureMediaViewport(item.path, item.name + "-" + viewport.name, viewport);
+      }
+    }
 
     // Global skip link: first Tab stop and correct main landmark target.
     await navigate("/");
@@ -183,7 +287,7 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
     await key("Tab", "Tab", 9);
     assert.equal(await evaluate("document.activeElement===document.querySelector('form button[type=\"submit\"]')"), true, "Tab must move from password to submit");
 
-    console.log("Accessibility browser smoke passed: 9 mobile/Desktop visual screenshots, no horizontal overflow, skip link, modal focus trap/restore, exam select arrows, and login form tab order.");
+    console.log("Accessibility browser smoke passed: visual screenshots, responsive media across 320/390/768/1365px, no horizontal overflow, skip link, modal focus trap/restore, exam select arrows, and login form tab order.");
   } finally {
     if (targetId) {
       try { await send("Target.closeTarget", { targetId }); } catch { /* Target may already be closed. */ }
