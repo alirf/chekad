@@ -1076,7 +1076,7 @@ try {
     assert.match(group, /^Allow: \/$/m, agent);
     assert.doesNotMatch(group, /^Disallow: \/$/m, agent);
     for (const path of expectedPrivateRules) {
-      assert.ok(group.includes("Disallow: " + path), agent + " must keep " + path disallowed");
+      assert.ok(group.includes("Disallow: " + path), agent + " must keep " + path + " disallowed");
     }
     for (const path of ["/admin/login", "/mentor/login", "/teacher/login"]) {
       assert.ok(group.includes("Allow: " + path), agent + " must preserve login crawl access");
