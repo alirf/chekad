@@ -258,6 +258,14 @@ jobs:
               assert "proxy_connect_timeout 3s;" in config and "proxy_read_timeout 30s;" in config, name
               assert "location ^~ /_next/static/" in config, name
 
+          production_gateway = Path("gateway/nginx.production.conf").read_text(encoding="utf-8")
+          assert "map $host $chekad_public_host_allowed" in production_gateway
+          assert "chekadschool.ir 1;" in production_gateway
+          assert "if ($chekad_public_host_allowed = 0) { return 444; }" in production_gateway
+          assert "return 308 https://chekadschool.ir$request_uri;" in production_gateway
+          assert "return 308 https://$host$request_uri;" not in production_gateway
+          assert production_gateway.count("server_name chekadschool.ir;") == 2
+
           next_config = Path("frontend/next.config.js").read_text(encoding="utf-8")
           assert 'source: "/api/auth/:path*"' in next_config
           assert 'destination: authUrl + "/:path*"' in next_config

@@ -67,7 +67,7 @@ For production, provision a TLS certificate before starting the gateway. The
 certificate directory mounted into the container must contain the actual
 `fullchain.pem` and `privkey.pem` files (not broken symlinks).
 
-For Chekad, the owner-designated primary production hostname is `chekadschool.ir` (apex host, without `www`). Once the server, DNS, and TLS certificate are ready, set these values in the private production `.env` file. The production Compose override rejects an unset value, and the frontend rejects HTTP, localhost, IP literals, and reserved example domains:
+For Chekad, the owner-designated primary production hostname is `chekadschool.ir` (apex host, without `www`). The production Nginx gateway accepts this hostname only, rejects unknown Host values, and redirects HTTP to the fixed HTTPS origin. The `www` alias is not enabled; add it only after its DNS record and matching TLS certificate are provisioned. Once the server, DNS, and TLS certificate are ready, set these values in the private production `.env` file. The production Compose override rejects an unset value, and the frontend rejects HTTP, localhost, IP literals, and reserved example domains:
 
 ```dotenv
 APP_ENV=production
