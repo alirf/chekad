@@ -49,10 +49,35 @@ export function assertSeoHtmlContract(html, pathname, titleRegistry = new Map())
   assert.equal(duplicatePath, undefined, "Duplicate document title at " + pathname + "; also used by " + duplicatePath);
   titleRegistry.set(titleKey, pathname);
 
-  const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
+  const mainMatches = [...html.matchAll(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/gi)];
+  assert.equal(mainMatches.length, 1, "Expected exactly one server-rendered <main> at " + pathname);
+  const mainHtml = mainMatches[0][1];
+  const visibleMainText = decodeEntities(
+    mainHtml
+      .replace(/<(script|style|noscript|template|svg)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ")
+      .replace(/<!--[\\s\\S]*?-->/g, " ")
+      .replace(/<[^>]*>/g, " "),
+  ).replace(/\\s+/g, " ").trim();
+  assert.ok(visibleMainText.length >= 40,
+    "The initial HTML must contain meaningful visible main content (at least 40 characters) at " + pathname);
+
+  const headings = [...html.matchAll(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/gi)];
   assert.equal(headings.length, 1, "Expected exactly one primary H1 at " + pathname);
-  const headingText = decodeEntities(headings[0][1].replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
+  const headingText = decodeEntities(headings[0][1].replace(/<[^>]*>/g, "")).replace(/\\s+/g, " ").trim();
   assert.ok(headingText, "Empty primary H1 at " + pathname);
+  assert.ok(visibleMainText.includes(headingText),
+    "The primary H1 must belong to visible server-rendered main content at " + pathname);
+
+  // The initial HTML must expose actual navigable anchors; client event handlers
+  // or clickable non-link elements are not a substitute for crawlable hrefs.
+  const linkHtml = html.replace(/<(script|style|noscript|template)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, " ");
+  const anchorTags = [...linkHtml.matchAll(/<a\\b[^>]*>/gi)];
+  assert.ok(anchorTags.length > 0, "No HTML anchor links were rendered at " + pathname);
+  for (const anchor of anchorTags) {
+    const href = attributes(anchor[0]).get("href")?.trim();
+    assert.ok(href, "Every rendered <a> must have a non-empty href at " + pathname);
+    assert.doesNotMatch(href, /^javascript:/i, "JavaScript URLs are not crawlable links at " + pathname);
+  }
 
   const description = oneMeta(html, "name", "description", pathname);
   assert.ok(description.length <= 320, "Meta description exceeds 320 characters at " + pathname);
@@ -67,5 +92,5 @@ export function assertSeoHtmlContract(html, pathname, titleRegistry = new Map())
     assert.ok(imageAttributes.has("alt"), "Image is missing an alt attribute at " + pathname + ": " + match[0].slice(0, 160));
   }
 
-  return { title, description, headingText, ogImage };
+  return { title, description, headingText, ogImage, mainTextLength: visibleMainText.length, anchorCount: anchorTags.length };
 }
