@@ -844,7 +844,12 @@ try {
     { cover_image_url: "/api/content/admin/media/1/preview" },
     { cover_image_url: cover + "?token=PRIVATE_SENTINEL" },
   ]) {
-    articleOverrides = { ...patch, published_at: "2025-02-29T04:30:00Z", updated_at: "2026-03-04T12:00:00" };
+    articleOverrides = {
+      ...patch,
+      published_at: "2025-02-29T04:30:00Z",
+      content_updated_at: "2026-03-04T12:00:00",
+      updated_at: "2026-03-04T12:00:00Z",
+    };
     await invalidateCacheTags(["chekad:content:articles"]);
     const html = await (await fetch(base + "/blog/schema-check")).text();
     const { entity } = assertCanonical(html, "/blog/schema-check");
@@ -854,7 +859,11 @@ try {
     assert.equal(entity.dateModified, undefined);
     assert.equal(entity.image, undefined);
   }
-  articleOverrides = { published_at: "2024-02-29T04:30:00+03:30", updated_at: "2023-02-28T04:30:00Z" };
+  articleOverrides = {
+    published_at: "2024-02-29T04:30:00+03:30",
+    content_updated_at: "2023-02-28T04:30:00Z",
+    updated_at: "2026-04-01T00:00:00Z",
+  };
   await invalidateCacheTags(["chekad:content:articles"]);
   const leap = assertCanonical(await (await fetch(base + "/blog/schema-check")).text(), "/blog/schema-check");
   assert.equal(leap.entity.datePublished, "2024-02-29T01:00:00.000Z");
