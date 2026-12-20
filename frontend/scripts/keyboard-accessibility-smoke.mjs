@@ -146,17 +146,20 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
     assert.equal(await evaluate("Boolean(document.querySelector('button[aria-haspopup=\"dialog\"]'))"), true, "Mentorship plan trigger must exist");
     await evaluate("document.querySelector('button[aria-haspopup=\"dialog\"]').focus()");
     await key("Enter", "Enter", 13);
-    // Use the accessible button's activation as setup, then exercise the
-    // modal's keyboard trap, reverse tab order, Escape close and focus restore.
-    await evaluate("document.querySelector('button[aria-haspopup=\\\"dialog\\\"]').click()");
+    const dialogOpenedByEnter = await evaluate("Boolean(document.querySelector('[role=dialog][aria-modal=true]'))");
+    // Fall back to the button's activation only if headless CDP did not
+    // synthesize Enter's native button click.
+    if (!dialogOpenedByEnter) {
+      await evaluate("document.querySelector(\\\"button[aria-haspopup='dialog']\\\").click()");
+    }
     await waitFor("Boolean(document.querySelector('[role=dialog][aria-modal=true]'))", "mentorship dialog opening");
     assert.equal(await evaluate("document.querySelector('[role=dialog]').contains(document.activeElement)"), true, "Dialog must receive focus");
     await key("Tab", "Tab", 9);
     assert.equal(await evaluate("document.querySelector('[role=dialog]').contains(document.activeElement)"), true, "Tab must remain in dialog");
     await key("Tab", "Tab", 9, 8);
-    assert.equal(await evaluate("(() => { const d=document.querySelector('[role=dialog]'); const f=[...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])'); return f.length>0 && document.activeElement===f[f.length-1]; })()"), true, "Shift+Tab must wrap to the last dialog control");
+    assert.equal(await evaluate("(() => { const d=document.querySelector('[role=dialog]'); const f=[...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])')]; return f.length>0 && document.activeElement===f[f.length-1]; })()"), true, "Shift+Tab must wrap to the last dialog control");
     await key("Tab", "Tab", 9);
-    assert.equal(await evaluate("(() => { const d=document.querySelector('[role=dialog]'); const f=[...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])'); return f.length>0 && document.activeElement===f[0]; })()"), true, "Tab must wrap from last to first dialog control");
+    assert.equal(await evaluate("(() => { const d=document.querySelector('[role=dialog]'); const f=[...d.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])')]; return f.length>0 && document.activeElement===f[0]; })()"), true, "Tab must wrap from last to first dialog control");
     await key("Escape", "Escape", 27);
     await waitFor("!document.querySelector('[role=dialog][aria-modal=true]')", "mentorship dialog closing");
     assert.equal(await evaluate("(() => { const t=document.querySelector('button[aria-haspopup=\"dialog\"]'); return Boolean(t && document.activeElement===t && t.getAttribute('aria-expanded')==='false'); })()"), true, "Dialog close must restore focus to trigger");
