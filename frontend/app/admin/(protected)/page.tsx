@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 type Application = {
   id: number; kind: "mentorship" | "tutoring"; tracking_code: string;
@@ -32,11 +32,16 @@ export default function AdminInboxPage() {
   const [rejectReason,setRejectReason]=useState("");
   const [note,setNote]=useState("");
   const [busy,setBusy]=useState(false);
-  const [loading,setLoading]=useState(true);
+  const [loadedFilterKey,setLoadedFilterKey]=useState("");
+  const requestSequence=useRef(0);
+  const currentFilterKey=[kind,status,field,q].join("\u001f");
+  const loading=loadedFilterKey!==currentFilterKey;
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
 
   const load=useCallback(async()=>{
+    const requestId=++requestSequence.current;
+    const filterKey=[kind,status,field,q].join("\u001f");
     const params=new URLSearchParams({kind,limit:"50"});
     if(status) params.set("status",status);
     if(field) params.set("field",field);
@@ -45,15 +50,20 @@ export default function AdminInboxPage() {
       const response=await fetch("/api/application/admin/applications?"+params.toString(),{credentials:"same-origin",cache:"no-store"});
       const data=await response.json();
       if(!response.ok) throw new Error(data.detail || "دریافت درخواست‌ها انجام نشد.");
-      setError("");
-      setItems(data.items); setTotal(data.total);
-    } catch(e){setError(e instanceof Error?e.message:"خطای ارتباط");}
+      if(requestId===requestSequence.current){
+        setError("");
+        setItems(data.items); setTotal(data.total);
+      }
+    } catch(e){
+      if(requestId===requestSequence.current)setError(e instanceof Error?e.message:"خطای ارتباط");
+    } finally {
+      if(requestId===requestSequence.current)setLoadedFilterKey(filterKey);
+    }
   },[kind,status,field,q]);
 
   useEffect(()=>{
-    let active=true;
-    void load().finally(()=>{if(active)setLoading(false);});
-    return ()=>{active=false;};
+    void load();
+    return ()=>{requestSequence.current+=1;};
   },[load]);
 
   async function openDetail(item:Application){
@@ -102,16 +112,16 @@ export default function AdminInboxPage() {
     {message&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
     <section aria-label="فیلتر درخواست‌ها" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-4">
       <label className="grid gap-1 text-xs font-bold text-slate-600"><span>نوع درخواست</span>
-        <select value={kind} onChange={e=>{setLoading(true);setKind(e.target.value);}} className="rounded-lg border p-3"><option value="all">همه درخواست‌ها</option><option value="mentorship">منتورینگ</option><option value="tutoring">کلاس خصوصی</option></select>
+        <select value={kind} onChange={e=>setKind(e.target.value)} className="rounded-lg border p-3"><option value="all">همه درخواست‌ها</option><option value="mentorship">منتورینگ</option><option value="tutoring">کلاس خصوصی</option></select>
       </label>
       <label className="grid gap-1 text-xs font-bold text-slate-600"><span>وضعیت</span>
-        <select value={status} onChange={e=>{setLoading(true);setStatus(e.target.value);}} className="rounded-lg border p-3"><option value="">همه وضعیت‌ها</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select>
+        <select value={status} onChange={e=>setStatus(e.target.value)} className="rounded-lg border p-3"><option value="">همه وضعیت‌ها</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select>
       </label>
       <label className="grid gap-1 text-xs font-bold text-slate-600"><span>رشته</span>
-        <select value={field} onChange={e=>{setLoading(true);setField(e.target.value);}} className="rounded-lg border p-3"><option value="">همه رشته‌ها</option><option value="physics">فیزیک</option><option value="computer">کامپیوتر</option></select>
+        <select value={field} onChange={e=>setField(e.target.value)} className="rounded-lg border p-3"><option value="">همه رشته‌ها</option><option value="physics">فیزیک</option><option value="computer">کامپیوتر</option></select>
       </label>
       <label className="grid gap-1 text-xs font-bold text-slate-600"><span>جست‌وجوی نام یا شماره سرپرست</span>
-        <input value={q} onChange={e=>{setLoading(true);setQ(e.target.value);}} placeholder="نام یا شماره سرپرست" className="rounded-lg border p-3"/>
+        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="نام یا شماره سرپرست" className="rounded-lg border p-3"/>
       </label>
     </section>
     <div className="text-sm text-slate-600" role="status" aria-live="polite" aria-atomic="true" aria-busy={loading}>{loading ? "در حال دریافت درخواست‌ها..." : total.toLocaleString("fa-IR") + " درخواست"}</div>
