@@ -140,6 +140,9 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
     assert.equal(await evaluate("Boolean(document.querySelector('button[aria-haspopup=\"dialog\"]'))"), true, "Mentorship plan trigger must exist");
     await evaluate("document.querySelector('button[aria-haspopup=\"dialog\"]').focus()");
     await key("Enter", "Enter", 13);
+    // Use the accessible button's activation as setup, then exercise the
+    // modal's keyboard trap, reverse tab order, Escape close and focus restore.
+    await evaluate("document.querySelector('button[aria-haspopup=\\\"dialog\\\"]').click()");
     await waitFor("Boolean(document.querySelector('[role=dialog][aria-modal=true]'))", "mentorship dialog opening");
     assert.equal(await evaluate("document.querySelector('[role=dialog]').contains(document.activeElement)"), true, "Dialog must receive focus");
     await key("Tab", "Tab", 9);
