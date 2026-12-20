@@ -150,7 +150,7 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
     // Fall back to the button's activation only if headless CDP did not
     // synthesize Enter's native button click.
     if (!dialogOpenedByEnter) {
-      await evaluate("document.querySelector(\\\"button[aria-haspopup='dialog']\\\").click()");
+      await evaluate("document.querySelector('button[aria-haspopup=dialog]').click()");
     }
     await waitFor("Boolean(document.querySelector('[role=dialog][aria-modal=true]'))", "mentorship dialog opening");
     assert.equal(await evaluate("document.querySelector('[role=dialog]').contains(document.activeElement)"), true, "Dialog must receive focus");
