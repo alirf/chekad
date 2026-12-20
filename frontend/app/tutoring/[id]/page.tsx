@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TutorProfile } from "../../../components/tutor-profile";
+import "../tutoring-redesign.css";
 import { buildContentMetadata } from "../../../lib/content-seo";
 import { fetchPublicTutorProfile } from "../../../lib/server-people";
 
