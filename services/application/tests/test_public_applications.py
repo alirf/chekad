@@ -612,3 +612,12 @@ def test_idempotency_key_is_scoped_to_application_type(client, db_session, monke
     assert tutoring.status_code == 201
     assert db_session.query(MentorshipApplication).count() == 1
     assert db_session.query(TutoringApplication).count() == 1
+
+def test_authenticated_student_api_responses_are_not_cacheable_or_indexable(client):
+    response = client.get("/student/applications")
+
+    assert response.status_code == 200
+    assert response.json() == {"items": [], "total": 0}
+    assert response.headers["cache-control"] == "private, no-store, max-age=0"
+    assert response.headers["pragma"] == "no-cache"
+    assert response.headers["x-robots-tag"] == "noindex, nofollow, noarchive"

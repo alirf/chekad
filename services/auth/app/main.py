@@ -58,6 +58,16 @@ app = FastAPI(
 )
 
 
+@app.middleware("http")
+async def enforce_private_api_response_policy(request: Request, call_next):
+    """Prevent auth/session responses from being cached or indexed by intermediaries."""
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+    return response
+
+
 @app.get("/health")
 def health():
     try:

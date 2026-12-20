@@ -41,6 +41,16 @@ app = FastAPI(
     version="0.7.0",
     description="Student portal, mentor and teacher communication, weekly plans, scheduling and billing.",
 )
+
+
+@app.middleware("http")
+async def enforce_private_api_response_policy(request: Request, call_next):
+    """Student, mentor, teacher and admin API payloads must never be cached or indexed."""
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+    return response
 PRIVACY_NOTICE_VERSION = "2026-11-28-v4"
 APPLICATION_STATUSES = {
     "new", "reviewing", "waiting_for_student", "options_proposed",

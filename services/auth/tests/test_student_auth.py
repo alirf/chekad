@@ -345,3 +345,13 @@ def test_inactive_teacher_cannot_authenticate():
             json={"phone": "09127776656", "password": password},
         )
         assert response.status_code == 401
+
+def test_authentication_api_responses_are_not_cacheable_or_indexable():
+    with TestClient(app) as client:
+        responses = [client.get("/me"), client.get("/student/me"), client.get("/mentor/me"), client.get("/teacher/me")]
+
+    for response in responses:
+        assert response.status_code == 401
+        assert response.headers["cache-control"] == "private, no-store, max-age=0"
+        assert response.headers["pragma"] == "no-cache"
+        assert response.headers["x-robots-tag"] == "noindex, nofollow, noarchive"
