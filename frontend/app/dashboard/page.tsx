@@ -242,7 +242,7 @@ export default function StudentDashboardPage() {
           <div className="student-request-table-wrap">
             <table className="student-request-table">
               <caption className="sr-only">خلاصه درخواست‌های آموزشی دانش‌آموز</caption>
-              <th scope="col"ead><tr><th scope="col">نوع درخواست</th><th scope="col">رشته</th><th scope="col">کد پیگیری</th><th scope="col">وضعیت</th><th scope="col">تاریخ ثبت</th></tr></thead>
+              <thead><tr><th scope="col">نوع درخواست</th><th scope="col">رشته</th><th scope="col">کد پیگیری</th><th scope="col">وضعیت</th><th scope="col">تاریخ ثبت</th></tr></thead>
               <tbody>
                 {applications.slice(0, 5).map((item) => (
                   <tr key={item.kind + "-" + item.id}>
