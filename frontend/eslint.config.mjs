@@ -1,11 +1,9 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
-import jsxA11y from "eslint-plugin-jsx-a11y";
 
 export default defineConfig([
   ...nextVitals,
   {
-    plugins: { "jsx-a11y": jsxA11y },
     rules: {
       "jsx-a11y/alt-text": "error",
       "jsx-a11y/anchor-has-content": "error",
