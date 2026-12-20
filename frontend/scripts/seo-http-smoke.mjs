@@ -3,6 +3,7 @@ import { assertGraph, assertNoGraph } from "./structured-data-contract.mjs";
 import { createServer } from "node:http";
 import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
+import { runKeyboardAccessibilitySmoke } from "./keyboard-accessibility-smoke.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -1555,6 +1556,7 @@ try {
           );
           writeFileSync(join(reportDirectory, `${item.name}.json`), JSON.stringify(report));
         }
+        await runKeyboardAccessibilitySmoke({ port: chrome.port, base });
       } finally {
         await chrome.kill();
       }
