@@ -67,11 +67,11 @@ For production, provision a TLS certificate before starting the gateway. The
 certificate directory mounted into the container must contain the actual
 `fullchain.pem` and `privkey.pem` files (not broken symlinks).
 
-Set these values in the production `.env` file. Set `PUBLIC_SITE_ORIGIN` to the HTTPS origin of the domain controlled by the site owner. The production Compose override rejects an unset value, and the frontend rejects HTTP, localhost, IP literals, and reserved example domains:
+For Chekad, the owner-designated primary production hostname is `chekadschool.ir` (apex host, without `www`). Once the server, DNS, and TLS certificate are ready, set these values in the private production `.env` file. The production Compose override rejects an unset value, and the frontend rejects HTTP, localhost, IP literals, and reserved example domains:
 
 ```dotenv
 APP_ENV=production
-PUBLIC_SITE_ORIGIN=
+PUBLIC_SITE_ORIGIN=https://chekadschool.ir
 AUTH_COOKIE_SECURE=true
 GATEWAY_PORT=80
 GATEWAY_HTTPS_PORT=443

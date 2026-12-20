@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPublicSiteOrigin } from "./site-config.ts";
+import { getPublicSiteOrigin, getSitemapOrigin } from "./site-config.ts";
+import { canonicalUrl } from "./public-seo.ts";
 
 test("uses a deterministic localhost origin outside production when unset", () => {
   assert.equal(getPublicSiteOrigin({ APP_ENV: "development" }).origin, "http://localhost:8080");
@@ -19,6 +20,13 @@ test("accepts localhost in production only with the explicit local-production op
 });
 test("accepts an explicitly configured HTTPS production domain", () => {
   assert.equal(getPublicSiteOrigin({ APP_ENV: "production", PUBLIC_SITE_ORIGIN: "https://chekad.test-domain.org" }).origin, "https://chekad.test-domain.org");
+});
+test("uses the owner-designated Chekad origin for production canonicals and sitemap URLs", () => {
+  const env = { APP_ENV: "production", PUBLIC_SITE_ORIGIN: "https://chekadschool.ir" };
+  const origin = getPublicSiteOrigin(env);
+  assert.equal(origin.origin, "https://chekadschool.ir");
+  assert.equal(getSitemapOrigin(env).origin, "https://chekadschool.ir");
+  assert.equal(canonicalUrl("/sitemap.xml", origin), "https://chekadschool.ir/sitemap.xml");
 });
 test("ignores untrusted request host headers and uses only the configured origin", () => {
   assert.equal(getPublicSiteOrigin({
