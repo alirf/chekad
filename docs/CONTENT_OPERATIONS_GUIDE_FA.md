@@ -200,15 +200,59 @@
 
 تا زمان تعیین دامنه رسمی و دسترسی مجاز Search Console، این چک‌لیست صرفاً دستورالعمل آینده است؛ هیچ نتیجه‌ای برای Crawl/Index واقعی ادعا نمی‌شود.
 
-## ۱۲. پوشش آزمون و محدودیت‌های فعلی
+## ۱۲. پوشش آزمون و مرزهای تأیید
 
-قراردادهای موجود در مخزن شامل آزمون‌های API برای چرخه Draft/Publish/Update/Delete، مجوز سؤال و منابع، Preview خصوصی، Sitemap و Metadata است. اسکریپت SSR نیز HTML اولیه، Canonical، Robots، Open Graph، تصاویر، لینک‌های داخلی، Sitemap و جداسازی Draft/Preview را با Fixture بررسی می‌کند. گزارش آزمون فنی مرتبط: `docs/seo/SEO_REGRESSION_TESTS.md`.
+قراردادهای آزمون مخزن چرخه Draft/Publish/Update/Delete، مجوز سؤال و منابع، Preview خصوصی، Sitemap و Metadata را پوشش می‌دهند. اسکریپت SSR/Crawl با Fixture مسیرهای مقاله، آزمون، پروفایل مشاور و مدرس، سؤال، مجموعه سؤال، منبع و صفحه CMS را بررسی می‌کند؛ از جمله HTML اولیه، Canonical، Robots، Open Graph، تصویر و Alt، لینک‌های داخلی، Sitemap و جداسازی Draft/Preview. آزمون Taxonomy نیز پنج ترکیب معتبر مسیر آموزشی/رشته را برای Article، Exam، Question، QuestionSet و Resource بررسی می‌کند.
 
-**محدودیت‌های ثبت‌شده در نسخه فعلی:**
+گزارش قراردادها و فرمان‌های اجرای دستی: `docs/seo/SEO_REGRESSION_TESTS.md`. اجرای کامل CI و گزارش Lighthouse: [GitHub Actions — Quality run 708](https://github.com/alirf/chekad/actions/runs/50660121779).
 
-1. ویرایش بخش‌های صفحه CMS هنوز JSONمحور است و Builder بصری کامل محسوب نمی‌شود.
-2. مدیریت Redirect دستی APIمحور است و UI مدیریتی ندارد؛ Redirect خودکار فقط در انواع و شرایط مشخصی اعمال می‌شود.
-3. این راهنما روی قرارداد فعلی مخزن استوار است؛ هیچ رکورد واقعی در Production ایجاد، ویرایش یا حذف نشده است.
-4. تأیید نهایی دامنه، Search Console و سنجش میدانی مرحله ۱۹ انجام نشده و طبق تصمیم مالک، آن مرحله Skipped است؛ این تصمیم به معنی انجام یا تأیید انتشار Production نیست.
+**مرزهای تأیید:**
 
-برای کار روزمره، مدیر محتوا می‌تواند انواع رکوردهای پشتیبانی‌شده را از پنل ایجاد و مدیریت کند؛ موارد محدودیت‌دار بالا باید به مسئول فنی ارجاع شوند، نه اینکه با داده یا مسیر ساختگی دور زده شوند.
+1. صفحه‌ساز بلوکی CMS در `/admin/content` امکان افزودن، حذف، مرتب‌سازی و ویرایش بلوک‌های heading، text، image، features و CTA را می‌دهد؛ این قابلیت جایگزین ویرایشگر طراحی آزاد نیست.
+2. مدیریت Redirect دستی در `/admin/redirects` رابط مدیریتی دارد. Redirect خودکار تغییر Slug فقط برای انواع و شرایطی که در بخش ۸ گفته شد اعمال می‌شود.
+3. CI سبز، صحت کد و آزمون‌های خودکار را تأیید می‌کند؛ جایگزین بازبینی انسانی محتوای واقعی، مجوز نشر، آزمون بصری روی Production یا تأیید Google نیست.
+4. دامنه رسمی، Search Console و سنجش زنده Crawl/Index در مرحله ۱۹ تأیید نشده‌اند؛ مرحله ۱۹ به دستور مالک SKIPPED است و این راهنما ادعای انتشار Production نمی‌کند.
+5. هیچ محتوای واقعی یا Fixture آزمایشی در Production ایجاد یا ویرایش نشده است.
+
+## ۱۳. مسیرهای فنی، API و Migrationها
+
+این جدول برای ارجاع مسئول فنی است؛ عملیات روزمره باید از پنل انجام شود و برای ایجاد رکورد جدید نیازی به فراخوانی دستی API نیست.
+
+| نوع | مسیر پنل / عمومی | خانواده API مدیریتی |
+|---|---|---|
+| مقاله | `/admin/content`، عمومی: `/blog/{slug}` | `/api/content/admin/articles` |
+| آزمون | `/admin/content`، عمومی: `/exams/{slug}` | `/api/content/admin/exams` |
+| صفحه CMS | `/admin/content`، عمومی: `/pages/{slug}` یا مسیر ویژه | `/api/content/admin/pages` |
+| مشاور | `/admin/content`، عمومی: `/mentorship/{id}` | `/api/people/admin/mentors` |
+| مدرس | `/admin/content`، عمومی: `/tutoring/{id}` | `/api/people/admin/tutors` |
+| بانک سؤال | `/admin/content`، عمومی: `/questions/{slug}` | `/api/content/admin/questions` |
+| مجموعه سؤال | `/admin/content`، عمومی: `/question-sets/{slug}` | `/api/content/admin/question-sets` |
+| کتاب/منبع/PDF | `/admin/content`، عمومی: `/resources/{track}/{field}/items/{slug}` | `/api/content/admin/resources` |
+| رسانه | `/admin/media` | `/api/content/admin/media` و `/api/content/admin/media/associate` |
+| Redirect | `/admin/redirects` | `GET/POST /api/content/admin/redirects` و `DELETE /api/content/admin/redirects/{id}` |
+
+- قراردادهای Content Service در `services/content/app/main.py` و قراردادهای People Service در `services/people/app/main.py` تعریف شده‌اند. مسیرهای عمومی Next.js در پوشه‌های `frontend/app` و Route Registry در `frontend/lib/routes.ts` قرار دارند.
+- Migrationهای محتوایی در `services/content/alembic/versions` نگهداری می‌شوند؛ آخرین شماره مشاهده‌شده در این شاخه `0018_public_read_indexes.py` است.
+- Migrationهای پروفایل مشاور و مدرس در `services/people/alembic/versions` هستند؛ آخرین شماره مشاهده‌شده `0007_public_profile_indexes.py` است.
+- پیش از هر Deploy، وضعیت Migrationهای هر سرویس را در همان محیط بررسی کنید؛ Migration را دستی روی دیتابیس Production اجرا نکنید مگر از روی Runbook استقرار مصوب و با Backup معتبر.
+
+## ۱۴. پشتیبان‌گیری و بازیابی
+
+راهنمای اجرایی و اسکریپت‌های مرجع در بخش «PostgreSQL and media backups» فایل `README.md` و مسیرهای `infra/backup` قرار دارند. پروفایل Backup در Compose از چهار پایگاه داده سرویس‌ها (auth، application، people و content)، Volume رسانه و Checksumهای SHA-256 نسخه پشتیبان می‌گیرد.
+
+**تهیه نسخه پشتیبان:**
+
+1. مقدارهای محیطی و دسترسی دیسک مقصد را با مسئول استقرار بررسی کنید؛ پوشه Backup باید خارج از Git و با دسترسی محدود نگهداری شود.
+2. برای اجرای زمان‌بندی‌شده: `docker compose --profile backup up -d backup`.
+3. برای یک نسخه فوری: `docker compose --profile backup run --rm --entrypoint /bin/sh backup /scripts/backup-once.sh`.
+4. فایل‌های پشتیبان را به فضای Off-site رمزگذاری‌شده منتقل کنید؛ Dump پایگاه داده حاوی اطلاعات حساس است.
+
+**بازیابی (عملیات مخرب و فقط برای مسئول استقرار):**
+
+1. پیش از Restore، Backup معتبر و Checksum آن را بررسی کنید و همه سرویس‌های نویسنده داده را متوقف کنید؛ PostgreSQL باید طبق Runbook در دسترس بماند.
+2. فرمان Restore در README شامل گزینه تأیید صریح `--confirm` است: `docker compose --profile backup run --rm --entrypoint /bin/sh backup /scripts/restore.sh /backups/{UTC-timestamp} --confirm`.
+3. Restore پایگاه‌داده‌ها را Drop و دوباره ایجاد می‌کند و Volume رسانه را جایگزین می‌کند؛ اجرای آن روی محیط اشتباه باعث از دست رفتن داده‌های جدید می‌شود. بدون تأیید مسئول استقرار اجرا نکنید.
+4. پس از بازیابی، سرویس‌ها را بالا بیاورید، Health Check، Migration، دسترسی‌ها و نمونه‌ای از فایل‌های رسانه را بررسی کنید.
+5. حداقل ماهی یک بار Restore آزمایشی را در محیط ایزوله انجام دهید؛ موفقیت Backup به‌تنهایی اثبات بازیابی‌پذیری نیست.
+
+برای جزئیات کامل فرمان‌ها، پارامترها و ترتیب توقف/راه‌اندازی سرویس‌ها، README و اسکریپت‌های Backup/Restore مرجع نهایی‌اند.
