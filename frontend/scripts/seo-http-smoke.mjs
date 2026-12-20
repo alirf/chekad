@@ -1048,17 +1048,45 @@ try {
 
   const spoofedHeaders = { "x-forwarded-host": "fake.invalid", "x-chekad-canonical-url": "https://fake.invalid",
     cookie: "session=PRIVATE_SENTINEL" };
-  const robots = await fetch(base + "/robots.txt", { headers: spoofedHeaders });
-  assert.equal(robots.status, 200);
-  assert.match(robots.headers.get("content-type"), /text\/plain/);
+  const robots = await fetch(base + "/robots.txt", { headers: spoofedHeaders, redirect: "manual" });
+  assert.equal(robots.status, 200, "robots.txt must be served directly without a redirect");
+  assert.equal(robots.url, base + "/robots.txt");
+  assert.match(robots.headers.get("content-type") || "", /text\/plain/);
   const rules = await robots.text();
   assert.ok(rules.includes("Sitemap: " + origin + "/sitemap.xml"));
   assert.match(rules, /^Allow: \/$/m);
   assert.doesNotMatch(rules, /fake\.invalid|localhost|PRIVATE_SENTINEL|Disallow: \/(?:_next|api\/$|api\/content\/media|mentor$)/m);
-  for (const portal of ["/admin", "/mentor", "/teacher", "/dashboard"]) {
-    assert.ok(rules.includes("Disallow: " + portal + "/"));
-    assert.ok(rules.includes("Disallow: " + portal + "$"));
+
+  const robotGroups = rules.trim().split(/\r?\n\s*\r?\n/);
+  const getRobotGroup = (agent) => {
+    const matches = robotGroups.filter((group) => group.split(/\r?\n/).some((line) => line === "User-Agent: " + agent));
+    assert.equal(matches.length, 1, agent + " must have exactly one robots group");
+    return matches[0];
+  };
+  const expectedPrivateRules = [
+    "/dashboard$", "/dashboard?", "/dashboard/",
+    "/admin$", "/admin?", "/admin/",
+    "/mentor$", "/mentor?", "/mentor/",
+    "/teacher$", "/teacher?", "/teacher/",
+    "/api/auth/", "/api/application/", "/api/people/admin/",
+    "/api/content/admin/", "/api/content/student/",
+  ];
+  for (const agent of ["*", "GPTBot", "ClaudeBot", "Google-Extended"]) {
+    const group = getRobotGroup(agent);
+    assert.match(group, /^Allow: \/$/m, agent);
+    assert.doesNotMatch(group, /^Disallow: \/$/m, agent);
+    for (const path of expectedPrivateRules) {
+      assert.ok(group.includes("Disallow: " + path), agent + " must keep " + path disallowed");
+    }
+    for (const path of ["/admin/login", "/mentor/login", "/teacher/login"]) {
+      assert.ok(group.includes("Allow: " + path), agent + " must preserve login crawl access");
+    }
   }
+  const wildcardGroup = getRobotGroup("*");
+  for (const searchAgent of ["OAI-SearchBot", "PerplexityBot", "Claude-SearchBot"]) {
+    assert.ok(wildcardGroup.includes("Allow: /"), searchAgent + " inherits the current wildcard public-crawl policy");
+  }
+  assert.equal((rules.match(/^Sitemap:/gm) || []).length, 1, "robots.txt must declare one canonical sitemap");
   for (const path of ["/login", "/register", "/verify", "/dashboard", "/dashboard/messages", "/admin",
     "/admin/login", "/mentor", "/mentor/login", "/teacher", "/teacher/login", "/admin/content/resources/15/preview"]) {
     const result = await fetch(base + path, { redirect: "manual" });

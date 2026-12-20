@@ -126,7 +126,7 @@
 |---:|---|---|
 | 00 | ممیزی پایه GEO و تثبیت وضعیت واقعی | DONE |
 | 01 | سیاست مالکیت محتوا و تصمیم‌گیری خزنده‌ها | DONE |
-| 02 | Robots، دسترسی خزنده‌ها، CDN و WAF | PENDING |
+| 02 | Robots، دسترسی خزنده‌ها، CDN و WAF | BLOCKED |
 | 03 | قابلیت کشف، رندر HTML و واکشی صفحات عمومی | PENDING |
 | 04 | قرارداد هویت، Metadata و اطلاعات صفحه | PENDING |
 | 05 | داده‌های ساختاریافته و Entity Graph | PENDING |
@@ -305,6 +305,28 @@ Sitemap: https://chekadschool.ir/sitemap.xml
 ### معیار پذیرش
 
 سیاست robots با تصمیم مالک، سیاست SEO و کنترل دسترسی واقعی سرور سازگار باشد؛ هیچ داده خصوصی با اتکا به robots.txt محافظت نشده باشد.
+
+
+### نتیجه پیاده‌سازی مرحله 02 — 2026-12-21
+
+**وضعیت: BLOCKED — پیاده‌سازی مخزن انجام شده؛ تأیید زنده Production و WAF/CDN باقی است.**
+
+- `frontend/app/robots.ts` به تولید گروه‌های اختصاصی `GPTBot`، `ClaudeBot` و `Google-Extended` تغییر کرد؛ هر گروه تمام Allowهای عمومی و Disallowهای Portal/API گروه wildcard را صریحاً دارد.
+- منطق مشترک در `frontend/lib/public-seo.ts` به `createRobotsRules()` منتقل شد تا قواعد wildcard و گروه‌های اختصاصی از هم واگرا نشوند.
+- تست واحد در `frontend/lib/public-seo.test.ts` اضافه شد: گروه‌ها، Ruleهای خصوصی، مسیرهای API، استثناهای Login و عدم ساخت گروه اختصاصی برای Search bots.
+- آزمون HTTP در `frontend/scripts/seo-http-smoke.mjs` گسترش یافت: robots.txt باید بدون Redirect پاسخ 200 و text/plain بدهد، Sitemap Canonical یگانه باشد، گروه‌های مصوب و Disallowهای خصوصی حفظ شوند و Host جعلی Origin را تغییر ندهد.
+- مسیرهای `/dashboard`، `/admin`، `/mentor` و `/teacher` در هر گروه با حالت دقیق، Query و زیرمسیر محدودند؛ `/api/auth/`، `/api/application/`، `/api/people/admin/`، `/api/content/admin/` و `/api/content/student/` نیز محدودند. مسیرهای ورود admin/mentor/teacher صرفاً برای خواندن Metadata noindex قابل خزش‌اند؛ `/dashboard/login` Allow نشده است.
+- `OAI-SearchBot`، `PerplexityBot` و `Claude-SearchBot` همچنان تحت Allow عمومی فعلی قرار دارند؛ برای آن‌ها سیاست جدیدی فراتر از رفتار موجود فرض یا اعمال نشد. واکشی User-triggered ابزار کنترل دسترسی نیست.
+- بررسی Gateway: در مخزن Nginx توسعه و Production وجود دارد؛ مسیر عمومی Frontend، robots و Sitemap را عبور می‌دهد. Rate Limitهای API عمومی Content برابر 20 درخواست/ثانیه با Burst 60 و People برابر 10 درخواست/ثانیه با Burst 30 حفظ شدند. هیچ bypass مبتنی بر User-Agent یا IP whitelist ثابت اضافه نشد.
+- در مخزن تنظیمات CDN/WAF ثالث یافت نشد. IPهای خزنده hardcode نشدند؛ اگر لایه WAF/CDN در Production وجود داشته باشد، رفتار آن از GitHub قابل مشاهده نیست و باید با IPهای رسمی جاری و تطبیق هم‌زمان User-Agent/IP بررسی شود.
+- جزئیات پیاده‌سازی و مرزهای Production در [docs/GEO_CRAWLER_ACCESS_IMPLEMENTATION.md](GEO_CRAWLER_ACCESS_IMPLEMENTATION.md) ثبت شد. ماتریس [docs/GEO_CRAWLER_POLICY.md](GEO_CRAWLER_POLICY.md) نیز وضعیت فنی را به‌روز می‌کند.
+- پاسخ زنده `https://chekadschool.ir/robots.txt` و `/sitemap.xml` از این محیط قابل دریافت نبود؛ بنابراین پاسخ 200، Content-Type، TLS یا نبود Challenge در Production تأیید نشده است.
+
+**تست‌ها:** تست‌های Unit و HTTP به کد افزوده شده‌اند؛ نتیجه نهایی Workflow مربوط به Commit این مرحله باید قبل از اعلام موفقیت CI تأیید شود. تست زنده Production و WAF/CDN اجرا نشده است.
+
+**معیارهای پذیرش:** قواعد کد و تست در مخزن پیاده‌سازی شده‌اند؛ اما چون بررسی زنده Production و تأیید رفتار لایه CDN/WAF در محیط واقعی ممکن نشد، مرحله مطابق قواعد این نقشه‌راه `BLOCKED` می‌ماند و `DONE` اعلام نمی‌شود.
+
+**مرحله بعد:** 03 — شروع نمی‌شود تا وابستگی Production/WAF/CDN رفع یا با شواهد قابل اتکا تعیین تکلیف شود.
 
 ---
 

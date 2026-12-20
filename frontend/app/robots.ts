@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { PORTAL_PATHS } from "../lib/public-seo";
+import { createRobotsRules } from "../lib/public-seo";
 import { getSitemapOrigin } from "../lib/site-config";
 
 export const dynamic = "force-dynamic";
@@ -13,14 +13,7 @@ export default function robots(): MetadataRoute.Robots {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
   return {
-    rules: {
-      userAgent: "*",
-      allow: ["/", ...PORTAL_PATHS.filter((path) => path !== "/dashboard").map((path) => path + "/login")],
-      disallow: [
-        ...PORTAL_PATHS.flatMap((path) => [path + "$", path + "?", path + "/"]),
-        "/api/auth/", "/api/application/", "/api/people/admin/", "/api/content/admin/", "/api/content/student/",
-      ],
-    },
+    rules: createRobotsRules(),
     sitemap: new URL("/sitemap.xml", origin).href,
   };
 }

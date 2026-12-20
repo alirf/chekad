@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { getSitemapOrigin } from "./site-config.ts";
 import { sitemapDocument } from "./sitemap-xml.ts";
-import { indexingHeader, isPrivatePath, canonicalUrl, isPublicCanonicalPath, isRootCanonicalPath, isTrackingParameter, normalizeCanonicalPath, normalizePublicListQuery, normalizePublicSearchText, removeTrackingParameters } from "./public-seo.ts";
+import { createRobotsRules, PORTAL_PATHS, indexingHeader, isPrivatePath, canonicalUrl, isPublicCanonicalPath, isRootCanonicalPath, isTrackingParameter, normalizeCanonicalPath, normalizePublicListQuery, normalizePublicSearchText, removeTrackingParameters } from "./public-seo.ts";
 import { RESOURCE_ROUTE_PATTERNS, ROUTE_REGISTRY, isValidResourceTrack, isValidResourceTrackField, resourcePaths } from "./routes.ts";
 
 test("identifies UTM and common click-attribution parameters case-insensitively", () => {
@@ -129,6 +129,44 @@ test("every registered portal and identity page receives noindex without hiding 
     assert.equal(indexingHeader(new URL("https://chekad-ci.test-domain.org/blog" + query)), "noindex, follow");
   }
   assert.equal(indexingHeader(new URL("https://chekad-ci.test-domain.org/blog?_rsc=abc")), undefined);
+});
+
+test("owner-approved training crawler groups preserve every wildcard private-path restriction", () => {
+  const rules = createRobotsRules();
+  assert.deepEqual(rules.map((rule) => rule.userAgent), [
+    "*", "GPTBot", "ClaudeBot", "Google-Extended",
+  ]);
+
+  const wildcard = rules.find((rule) => rule.userAgent === "*");
+  assert.ok(wildcard);
+  assert.ok(wildcard.allow.includes("/"));
+  assert.ok(wildcard.allow.includes("/admin/login"));
+  assert.ok(wildcard.allow.includes("/mentor/login"));
+  assert.ok(wildcard.allow.includes("/teacher/login"));
+  assert.equal(wildcard.allow.includes("/dashboard/login"), false);
+
+  const expectedDisallow = [
+    ...PORTAL_PATHS.flatMap((path) => [path + "$", path + "?", path + "/"]),
+    "/api/auth/",
+    "/api/application/",
+    "/api/people/admin/",
+    "/api/content/admin/",
+    "/api/content/student/",
+  ];
+  for (const rule of rules) {
+    assert.ok(rule.allow.includes("/"), rule.userAgent);
+    assert.deepEqual(rule.allow, wildcard.allow, rule.userAgent);
+    assert.deepEqual(rule.disallow, expectedDisallow, rule.userAgent);
+    // Login pages are crawlable to expose their page-level noindex directives;
+    // all actual portal route families and private APIs remain disallowed.
+    assert.ok(rule.allow.includes("/admin/login"), rule.userAgent);
+    assert.ok(rule.allow.includes("/mentor/login"), rule.userAgent);
+    assert.ok(rule.allow.includes("/teacher/login"), rule.userAgent);
+  }
+
+  for (const agent of ["OAI-SearchBot", "PerplexityBot", "Claude-SearchBot"]) {
+    assert.equal(rules.some((rule) => rule.userAgent === agent), false, agent);
+  }
 });
 
 test("discovery cannot opt into loopback, HTTP or placeholders, even on local production", () => {

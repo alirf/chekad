@@ -72,6 +72,35 @@ export function isRootCanonicalPath(pathname: string): boolean {
 
 // Match whole segments only. /mentor is private, /mentorship is public.
 export const PORTAL_PATHS = ["/dashboard", "/admin", "/mentor", "/teacher"];
+
+export const TRAINING_CRAWLER_USER_AGENTS = ["GPTBot", "ClaudeBot", "Google-Extended"] as const;
+
+const ROBOTS_ALLOWED_PATHS = [
+  "/",
+  ...PORTAL_PATHS.filter((path) => path !== "/dashboard").map((path) => path + "/login"),
+];
+
+const ROBOTS_DISALLOWED_PATHS = [
+  ...PORTAL_PATHS.flatMap((path) => [path + "$", path + "?", path + "/"]),
+  "/api/auth/",
+  "/api/application/",
+  "/api/people/admin/",
+  "/api/content/admin/",
+  "/api/content/student/",
+];
+
+/**
+ * Build a complete rule group for the wildcard and each owner-approved training
+ * token. A specific User-Agent group does not inherit the wildcard group's
+ * restrictions, so every group must carry the same portal/API disallows.
+ */
+export function createRobotsRules() {
+  return ["*", ...TRAINING_CRAWLER_USER_AGENTS].map((userAgent) => ({
+    userAgent,
+    allow: [...ROBOTS_ALLOWED_PATHS],
+    disallow: [...ROBOTS_DISALLOWED_PATHS],
+  }));
+}
 export function isPrivatePath(pathname: string): boolean {
   return ["/login", "/register", "/verify", ...PORTAL_PATHS].some(
     (path) => pathname === path || pathname.startsWith(path + "/"),
