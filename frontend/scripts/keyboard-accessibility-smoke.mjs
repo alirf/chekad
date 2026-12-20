@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -69,11 +71,62 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
       await wait(500);
     }
 
+    const screenshotDirectory = join(process.env.RUNNER_TEMP || "/tmp", "chekad-lighthouse-reports", "visual-smoke");
+    mkdirSync(screenshotDirectory, { recursive: true });
+
+    async function captureVisual(pathname, name, { width, height, mobile }) {
+      await pageSend("Emulation.setDeviceMetricsOverride", {
+        width,
+        height,
+        deviceScaleFactor: 1,
+        mobile,
+        screenWidth: width,
+        screenHeight: height,
+      });
+      await navigate(pathname);
+      const geometry = await evaluate(`(() => {
+        const main = document.querySelector("main#main-content");
+        const bounds = main?.getBoundingClientRect();
+        return {
+          width: window.innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          mainWidth: bounds?.width || 0,
+          mainHeight: bounds?.height || 0,
+          hasH1: Boolean(main?.querySelector("h1")),
+          language: document.documentElement.lang,
+          direction: document.documentElement.dir
+        };
+      })()`);
+      assert.ok(geometry.mainWidth > 0 && geometry.mainHeight > 0, name + " must render a visible main landmark");
+      assert.ok(geometry.hasH1, name + " must render a primary heading");
+      assert.equal(geometry.language, "fa", name + " must declare Persian as its document language");
+      assert.equal(geometry.direction, "rtl", name + " must declare RTL document direction");
+      assert.ok(
+        geometry.documentWidth <= geometry.width + 2,
+        name + " must not introduce horizontal page overflow (" + geometry.documentWidth + "px > " + geometry.width + "px)",
+      );
+      const screenshot = await pageSend("Page.captureScreenshot", {
+        format: "png",
+        fromSurface: true,
+        captureBeyondViewport: false,
+      });
+      writeFileSync(join(screenshotDirectory, name + ".png"), Buffer.from(screenshot.data, "base64"));
+    }
+
     async function key(keyName, code, keyCode, modifiers = 0) {
       const params = { key: keyName, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, modifiers };
       await pageSend("Input.dispatchKeyEvent", { ...params, type: "keyDown" });
       await pageSend("Input.dispatchKeyEvent", { ...params, type: "keyUp" });
     }
+
+    // Capture fixed mobile and desktop viewport screenshots for review in the CI artifact.
+    const mobileViewport = { width: 390, height: 844, mobile: true };
+    const desktopViewport = { width: 1365, height: 900, mobile: false };
+    await captureVisual("/", "home-mobile", mobileViewport);
+    await captureVisual("/mentorship", "mentorship-mobile", mobileViewport);
+    await captureVisual("/exams", "exams-mobile", mobileViewport);
+    await captureVisual("/login", "login-mobile", mobileViewport);
+    await captureVisual("/", "home-desktop", desktopViewport);
 
     // Global skip link: first Tab stop and correct main landmark target.
     await navigate("/");
@@ -118,7 +171,7 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
     await key("Tab", "Tab", 9);
     assert.equal(await evaluate("document.activeElement===document.querySelector('form button[type=\"submit\"]')"), true, "Tab must move from password to submit");
 
-    console.log("Keyboard accessibility browser smoke passed: skip link, modal focus trap/restore, exam select arrows, and login form tab order.");
+    console.log("Accessibility browser smoke passed: 5 mobile/Desktop visual screenshots, no horizontal overflow, skip link, modal focus trap/restore, exam select arrows, and login form tab order.");
   } finally {
     if (targetId) {
       try { await send("Target.closeTarget", { targetId }); } catch { /* Target may already be closed. */ }
