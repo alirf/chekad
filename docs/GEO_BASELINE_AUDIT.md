@@ -92,7 +92,7 @@ Workflow کیفیت اصلی برای Commit مبنا با نتیجه Success ا
 
 ### قرارداد موجود در کد
 
-- دامنه معرفی‌شده در README به‌عنوان Host اصلی Production، chek adschool.ir نیست؛ نام دقیق ثبت‌شده chekadschool.ir و بدون www است.
+- دامنه رسمی معرفی‌شده در README به‌عنوان Host اصلی Production، chekadschool.ir و بدون www است.
 - README و نمونه تنظیمات، PUBLIC_SITE_ORIGIN=https://chekadschool.ir را برای استقرار عمومی مستند می‌کنند.
 - .env.example در حالت توسعه از http://localhost:8080 استفاده می‌کند.
 - پروفایل Production محلی به Loopback محدود است و نباید به‌عنوان استقرار عمومی استفاده شود.
