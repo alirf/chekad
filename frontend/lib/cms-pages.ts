@@ -3,7 +3,7 @@ import "server-only";
 
 import { cache } from "react";
 import type { Metadata } from "next";
-import { buildContentMetadata, type SEORecord } from "./content-seo";
+import { buildContentMetadata, buildPageMetadata, type SEORecord } from "./content-seo";
 import { PUBLIC_CACHE_TAGS, publicCacheOptions } from "./public-cache";
 
 export type CmsSection = {
@@ -54,7 +54,18 @@ export async function getCmsPageMetadata({
   fallback: Metadata;
 }): Promise<Metadata> {
   const page = await getCmsPage(slug).catch(() => null);
-  if (!page) return fallback;
+  if (!page) {
+    return buildPageMetadata({
+      title: typeof fallback.title === "string" ? fallback.title : "چکاد",
+      description: fallback.description,
+      pathname,
+      openGraphType: fallback.openGraph?.type === "article" || fallback.openGraph?.type === "profile"
+        ? fallback.openGraph.type : "website",
+      ogTitle: typeof fallback.openGraph?.title === "string" ? fallback.openGraph.title : undefined,
+      ogDescription: typeof fallback.openGraph?.description === "string" ? fallback.openGraph.description : undefined,
+      robots: fallback.robots,
+    });
+  }
 
   return buildContentMetadata({
     record: page,

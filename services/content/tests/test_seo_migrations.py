@@ -43,29 +43,31 @@ def test_seo_migration_keeps_legacy_content_and_preserves_indexability(tmp_path,
             assert row["title"].startswith("Legacy")
             if table == "articles":
                 article_dates = connection.execute(
-                    text("SELECT published_at, updated_at FROM articles WHERE slug = :slug"),
+                    text("SELECT published_at, updated_at, content_updated_at FROM articles WHERE slug = :slug"),
                     {"slug": slug},
                 ).mappings().one()
                 assert article_dates["published_at"] == article_dates["updated_at"]
+                assert article_dates["content_updated_at"] == article_dates["published_at"]
             assert row["robots_index"] in (1, True)
             assert row["robots_follow"] in (1, True)
             terms = row["focus_terms"]
             assert (json.loads(terms) if isinstance(terms, str) else terms) == []
 
         legacy_exam = connection.execute(text(
-            "SELECT track, field, published_at FROM exams WHERE slug = 'legacy-exam'"
+            "SELECT track, field, published_at, content_updated_at FROM exams WHERE slug = 'legacy-exam'"
         )).mappings().one()
         assert legacy_exam["track"] == "olympiad"
         assert legacy_exam["field"] == "physics"
         assert legacy_exam["published_at"] is None
+        assert legacy_exam["content_updated_at"] is None
 
         exam_columns = {row[1] for row in connection.execute(text("PRAGMA table_info(exams)"))}
-        assert {"track", "field", "exam_type", "year", "session", "published_at"} <= exam_columns
+        assert {"track", "field", "exam_type", "year", "session", "published_at", "content_updated_at"} <= exam_columns
 
         article_columns = {
             row[1] for row in connection.execute(text("PRAGMA table_info(articles)"))
         }
-        assert {"track", "field", "author_name", "author_verified"} <= article_columns
+        assert {"track", "field", "author_name", "author_verified", "content_updated_at"} <= article_columns
 
         inspector_tables = set(connection.execute(text(
             "SELECT name FROM sqlite_master WHERE type = 'table'"

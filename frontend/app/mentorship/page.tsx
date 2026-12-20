@@ -148,7 +148,7 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
   if (cmsPage) {
     return (
       <CmsPageRenderer page={cmsPage}>
-        <StructuredData pathname="/mentorship" kind="collection" record={cmsPage} name={cmsPage.title} description={cmsPage.description} />
+        <StructuredData pathname="/mentorship" kind="service" serviceType="مشاوره و منتورینگ آموزشی" record={cmsPage} name={cmsPage.title} description={cmsPage.description} />
         <MentorDirectorySection initialResult={initialResult} filters={filters} />
       </CmsPageRenderer>
     );
@@ -156,7 +156,7 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
 
   return (
       <main id="main-content" className="mentorship-page">
-        <StructuredData pathname="/mentorship" kind="collection" name="مشاوران"
+        <StructuredData pathname="/mentorship" kind="service" serviceType="مشاوره و منتورینگ آموزشی" name="مشاوران"
           breadcrumbs={[{ href: "/", label: "خانه" }, { label: "مشاوران" }]} />
         <section className="mentorship-hero">
           <div className="mentorship-hero-grid" aria-hidden="true" />

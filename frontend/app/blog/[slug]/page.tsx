@@ -18,7 +18,7 @@ type Article = {
   track?: "olympiad" | "konkur" | null; field?: string | null; author_name?: string | null;
   cover_image_url?: string | null; cover_image_alt?: string | null;
   media_assets?: MediaAssetMetadataMap;
-  published_at?: string | null; updated_at?: string | null;
+  published_at?: string | null; content_updated_at?: string | null; updated_at?: string | null;
 } & SEORecord;
 type RelatedArticle = {
   slug: string; title: string; excerpt: string; category: string;
@@ -73,7 +73,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     record: article, title: article.title, description: safeDescription(article),
     pathname: "/blog/" + article.slug, featureImageUrl: article.cover_image_url,
     featureImageAlt: article.cover_image_alt, openGraphType: "article",
-    publishedTime: article.published_at, modifiedTime: article.updated_at, locale: "fa_IR",
+    publishedTime: article.published_at, modifiedTime: article.content_updated_at, locale: "fa_IR",
   });
 }
 export default async function BlogArticlePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -83,7 +83,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
   if (!article) notFound();
   const description = safeDescription(article);
   const published = isoTimestamp(article.published_at);
-  const modified = isoTimestamp(article.updated_at);
+  const modified = isoTimestamp(article.content_updated_at);
   const publishedLabel = displayDate(published);
   const updatedLabel = displayDate(modified);
   const wasUpdated = modified && (!published || modified > published);
@@ -101,7 +101,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
             <span className="blog-category-chip">{article.category}</span>
             {taxonomy ? <span className="blog-taxonomy-chip">{taxonomy}</span> : null}
             {publishedLabel && article.published_at ? <time dateTime={article.published_at}>انتشار: {publishedLabel}</time> : null}
-            {wasUpdated && updatedLabel && article.updated_at ? <time dateTime={article.updated_at}>به‌روزرسانی: {updatedLabel}</time> : null}
+            {wasUpdated && updatedLabel && article.content_updated_at ? <time dateTime={article.content_updated_at}>به‌روزرسانی: {updatedLabel}</time> : null}
           </div>
           <h1>{article.title}</h1>
           {article.author_name ? <p className="blog-article-byline">نویسنده: <span id="author">{article.author_name}</span></p> : null}

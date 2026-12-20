@@ -81,8 +81,18 @@ export function assertSeoHtmlContract(html, pathname, titleRegistry = new Map())
 
   const description = oneMeta(html, "name", "description", pathname);
   assert.ok(description.length <= 320, "Meta description exceeds 320 characters at " + pathname);
-  oneMeta(html, "property", "og:title", pathname);
-  oneMeta(html, "property", "og:description", pathname);
+  const ogTitle = oneMeta(html, "property", "og:title", pathname);
+  assert.ok(ogTitle.length <= 240, "Open Graph title exceeds 240 characters at " + pathname);
+  const ogDescription = oneMeta(html, "property", "og:description", pathname);
+  assert.ok(ogDescription.length <= 320, "Open Graph description exceeds 320 characters at " + pathname);
+  const canonicalLinks = [...html.matchAll(/<link\b[^>]*>/gi)]
+    .map((match) => attributes(match[0]))
+    .filter((item) => item.get("rel")?.toLowerCase().split(/\s+/).includes("canonical"));
+  assert.equal(canonicalLinks.length, 1, "Expected exactly one canonical URL at " + pathname);
+  const canonical = canonicalLinks[0].get("href");
+  assert.ok(canonical, "Empty canonical URL at " + pathname);
+  assert.equal(oneMeta(html, "property", "og:url", pathname), canonical,
+    "Open Graph URL must match the canonical URL at " + pathname);
   const ogImage = oneMeta(html, "property", "og:image", pathname);
   const imageUrl = new URL(ogImage);
   assert.equal(imageUrl.protocol, "https:", "OG image must use HTTPS at " + pathname);

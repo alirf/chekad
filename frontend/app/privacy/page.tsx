@@ -3,6 +3,7 @@ import { getCmsPageMetadata } from "../../lib/cms-pages";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { PageIntro } from "../../components/site-ui";
 import { PageBreadcrumbs } from "../../components/structured-data";
+import { getSiteContactDetails } from "../../lib/site-config";
 
 const fallbackMetadata: Metadata = {
   title: "حریم خصوصی",
@@ -14,8 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function PrivacyPage() {
-  const privacyCandidate = process.env.PRIVACY_CONTACT_EMAIL?.trim() ?? "";
-  const privacyEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(privacyCandidate) ? privacyCandidate : "";
+  const { email: privacyEmail } = getSiteContactDetails();
 
   return (
     <CmsPageOverride pathname="/privacy" slug="privacy">

@@ -1,5 +1,5 @@
-import { SITE_LOGO_PATH } from "../../lib/site-config";
-import { getCmsPage } from "../../lib/cms-pages";
+
+import { getCmsPage, getCmsPageMetadata } from "../../lib/cms-pages";
 import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -10,17 +10,15 @@ import { fetchPublicTutorSearch } from "../../lib/server-people";
 import { normalizePublicSearchText } from "../../lib/public-seo";
 import { RequestForm } from "../../components/request-form";
 import { isPublicApplicationIntakeEnabled } from "../../lib/public-intake";
+import { buildPageMetadata } from "../../lib/content-seo";
 import "./tutoring.css";
 import "./tutoring-redesign.css";
 
-const metadata: Metadata = {
+const fallbackMetadata: Metadata = buildPageMetadata({
   title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد",
   description: "مدرسان تخصصی المپیاد فیزیک و کامپیوتر چکاد را بشناسید؛ سوابق، زمینه‌های تدریس و شیوه آموزش هر مدرس را بررسی و درخواست کلاس خصوصی ثبت کنید.",
-  openGraph: { title: "مدرسان المپیاد فیزیک و کامپیوتر | چکاد", description: "شناخت مدرس، بررسی تخصص و ثبت درخواست کلاس خصوصی برای المپیاد فیزیک و کامپیوتر.", type: "website", locale: "fa_IR",
-    images: [{ url: SITE_LOGO_PATH, alt: "لوگوی چکاد" }],
-  },
-  alternates: { canonical: "/tutoring" },
-};
+  pathname: "/tutoring",
+});
 
 type SearchParams = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || "" : value || "";
@@ -28,8 +26,17 @@ const first = (value: string | string[] | undefined) => Array.isArray(value) ? v
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
   const search = await searchParams;
   const hasFilters = Object.keys(search).some((key) => key !== "_rsc");
-  const cms = await getCmsPage("tutoring").catch(() => null);
-  return { ...metadata, robots: { index: !hasFilters && (cms?.robots_index ?? true), follow: cms?.robots_follow ?? true } };
+  const [cms, metadata] = await Promise.all([
+    getCmsPage("tutoring").catch(() => null),
+    getCmsPageMetadata({ slug: "tutoring", pathname: "/tutoring", fallback: fallbackMetadata }),
+  ]);
+  return {
+    ...metadata,
+    robots: {
+      index: !hasFilters && (cms?.robots_index ?? true),
+      follow: cms?.robots_follow ?? true,
+    },
+  };
 }
 
 const faqs = [
@@ -85,7 +92,7 @@ export default async function TutoringPage({ searchParams }: { searchParams: Pro
   if (initialTutors && page > Math.max(1, initialTutors.pages)) notFound();
   return (
     <main id="main-content" className="tutors-page">
-      <StructuredData pathname="/tutoring" kind="collection" name="مدرسان"
+      <StructuredData pathname="/tutoring" kind="service" serviceType="آموزش خصوصی المپیاد" name="مدرسان"
         breadcrumbs={[{ href: "/", label: "خانه" }, { label: "مدرسان" }]} />
       <section className="tutors-hero">
         <div className="tutors-hero-orbit tutors-orbit-one" aria-hidden="true" />

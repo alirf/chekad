@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { SITE_FOOTER_LOGO_PATH } from "../lib/site-config";
 
 const footerGroups = [
   {
@@ -55,7 +56,7 @@ export function SiteFooter() {
           <div className="footer-brand">
             <Link href="/" className="brand brand-light" aria-label="چکاد، صفحه اصلی">
               <Image
-                src="/chekad-logo-white.svg"
+                src={SITE_FOOTER_LOGO_PATH}
                 alt="لوگوی چکاد"
                 width={104}
                 height={104}

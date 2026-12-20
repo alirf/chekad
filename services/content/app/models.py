@@ -89,6 +89,7 @@ class Article(SeoMetadataMixin, Base):
     cover_image_alt = Column(String(250))
     status = Column(String(20), default="draft", nullable=False, index=True)
     published_at = Column(DateTime(timezone=True))
+    content_updated_at = Column(DateTime(timezone=True), default=utcnow, nullable=True)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
@@ -119,6 +120,7 @@ class Exam(SeoMetadataMixin, Base):
     cover_image_url = Column(String(1000))
     cover_image_alt = Column(String(250))
     published_at = Column(DateTime(timezone=True), nullable=True)
+    content_updated_at = Column(DateTime(timezone=True), default=utcnow, nullable=True)
     results_published = Column(Boolean, default=False, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 

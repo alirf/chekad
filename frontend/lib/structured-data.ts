@@ -6,7 +6,7 @@ import { canonicalUrl, isPublicCanonicalPath } from "./public-seo";
 import type { PublicQuestionSet } from "./question-bank";
 import type { PublicResource } from "./resource-center";
 import { isValidContentSlug } from "./routes";
-import { getPublicSiteOrigin, SITE_BRAND_NAME, SITE_LOGO_PATH } from "./site-config";
+import { getPublicSiteOrigin, SITE_BRAND_NAME, SITE_LOGO_PATH, getSiteContactDetails } from "./site-config";
 
 type PublicRecord = SEORecord & {
   status?: string;
@@ -18,7 +18,7 @@ type PublicRecord = SEORecord & {
   image_url?: string | null;
   cover_image_url?: string | null;
 };
-type DatedRecord = PublicRecord & { published_at?: string | null; updated_at?: string | null };
+type DatedRecord = PublicRecord & { published_at?: string | null; content_updated_at?: string | null };
 type ResourceDetails = Pick<PublicResource, "resource_kind" | "resource_type" | "author" | "publisher"
   | "isbn" | "edition" | "page_count" | "language" | "level" | "translator">;
 
@@ -31,7 +31,8 @@ export type PageInput = {
 } & (
   | { kind?: "page" | "collection"; record?: PublicRecord | null }
   | { kind: "article"; record: DatedRecord & { category?: string; author_name?: string | null } }
-  | { kind: "exam"; record: DatedRecord }
+  | { kind: "exam"; record: DatedRecord & { status?: string; starts_at?: string | null } }
+  | { kind: "service"; record?: PublicRecord | null; serviceType: string }
   | { kind: "profile"; record: PublicRecord; role: "مدرس" | "مشاور آموزشی"; topics: string[] }
   | { kind: "question"; record: PublicRecord & { prompt: string }; level: string; topic?: string | null }
   | { kind: "set"; record: PublicRecord & PublicQuestionSet; offset: number }
@@ -73,12 +74,12 @@ export function isoTimestamp(value?: string | null) {
   return date.toISOString();
 }
 
-function dates(record: DatedRecord, showEqual = false) {
+function dates(record: DatedRecord) {
   const published = isoTimestamp(record.published_at);
-  const modified = isoTimestamp(record.updated_at);
+  const modified = isoTimestamp(record.content_updated_at);
   return {
     datePublished: published,
-    dateModified: modified && (!published || modified > published || (showEqual && modified === published)) ? modified : undefined,
+    dateModified: modified && (!published || modified > published) ? modified : undefined,
   };
 }
 
@@ -199,6 +200,21 @@ function mainEntity(input: PageInput, url: string, publisherId: string, descript
         headline: input.name, inLanguage: "fa-IR", articleSection: text(input.record.category),
         author: attribution(url, "author", input.record.author_name), publisher: { "@id": publisherId },
       };
+    case "exam":
+      return {
+        ...node("Event", url, "exam"),
+        startDate: isoTimestamp(input.record.starts_at),
+        eventStatus: input.record.status === "completed" ? "https://schema.org/EventCompleted" : undefined,
+        organizer: { "@id": publisherId },
+        inLanguage: "fa-IR",
+      };
+    case "service":
+      return {
+        ...node("Service", url, "service"),
+        serviceType: input.serviceType,
+        provider: { "@id": publisherId },
+        inLanguage: "fa-IR",
+      };
     case "profile": {
       const topics = [...new Set(input.topics.map(text).filter(Boolean))];
       return { ...node("Person", url, "person"), jobTitle: input.role, knowsAbout: topics.length ? topics : undefined };
@@ -225,8 +241,20 @@ export async function buildStructuredData(input: PageInput) {
 
   const url = pageUrl(path);
   const root = pageUrl("/");
+  const contact = getSiteContactDetails();
   const organization = {
-    ...node("Organization", root, "organization"), name: SITE_BRAND_NAME, logo: canonicalUrl(SITE_LOGO_PATH),
+    ...node("Organization", root, "organization"),
+    name: SITE_BRAND_NAME,
+    url: root,
+    logo: canonicalUrl(SITE_LOGO_PATH),
+    sameAs: [contact.telegramUrl],
+    contactPoint: { "@id": root + "#contact-point" },
+  };
+  const contactPoint = {
+    ...node("ContactPoint", root, "contact-point"),
+    url: canonicalUrl(contact.contactPath),
+    contactType: "customer support",
+    availableLanguage: ["fa"],
   };
   const website = {
     ...node("WebSite", root, "website"), name: SITE_BRAND_NAME, inLanguage: "fa-IR",
@@ -237,18 +265,18 @@ export async function buildStructuredData(input: PageInput) {
   const image = await publicImage(input);
   const entity = mainEntity(input, url, organization["@id"], description);
   const pageType = input.kind === "profile" ? "ProfilePage"
-    : input.kind === "collection" || input.kind === "set" ? "CollectionPage" : "WebPage";
+    : input.kind === "collection" || input.kind === "set" || input.kind === "service" ? "CollectionPage" : "WebPage";
   const page = {
     "@type": pageType, "@id": url, url, name, inLanguage: "fa-IR", description, image,
     isPartOf: { "@id": website["@id"] },
     breadcrumb: breadcrumbs && { "@id": breadcrumbs["@id"] },
     mainEntity: entity && { "@id": entity["@id"] },
-    ...(input.kind === "exam" ? dates(input.record, true) : {}),
+    ...(input.kind === "exam" ? dates(input.record) : {}),
   };
   return {
     "@context": "https://schema.org",
     "@graph": [
-      organization, website, page,
+      organization, website, contactPoint, page,
       ...(breadcrumbs ? [breadcrumbs] : []),
       ...(entity ? [{ ...entity, name, description, image, mainEntityOfPage: { "@id": url } }] : []),
     ],

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPublicSiteOrigin, getSitemapOrigin } from "./site-config.ts";
+import { getPublicSiteOrigin, getSitemapOrigin, getSiteContactDetails } from "./site-config.ts";
 import { canonicalUrl } from "./public-seo.ts";
 
 test("uses a deterministic localhost origin outside production when unset", () => {
@@ -52,4 +52,29 @@ test("rejects origins containing paths, credentials, query strings, or fragments
   for (const origin of ["https://chekad.test-domain.org/path", "https://user:pass@chekad.test-domain.org", "https://chekad.test-domain.org?next=/", "https://chekad.test-domain.org#section"]) {
     assert.throws(() => getPublicSiteOrigin({ APP_ENV: "production", PUBLIC_SITE_ORIGIN: origin }), /only a scheme and host/, origin);
   }
+});
+
+test("central public contact identity validates and normalizes the published channels", () => {
+  const details = getSiteContactDetails({
+    PRIVACY_CONTACT_PHONE: "+98 (912) 123-4567",
+    PRIVACY_CONTACT_TELEGRAM: "@chekad_official",
+    PRIVACY_CONTACT_EMAIL: "hello@chekadschool.ir",
+  });
+  assert.equal(details.phone, "+98 (912) 123-4567");
+  assert.equal(details.phoneHref, "+989121234567");
+  assert.equal(details.telegram, "chekad_official");
+  assert.equal(details.telegramUrl, "https://t.me/chekad_official");
+  assert.equal(details.email, "hello@chekadschool.ir");
+  assert.equal(details.contactPath, "/contact");
+});
+
+test("central public contact identity rejects malformed overrides and preserves established fallbacks", () => {
+  const details = getSiteContactDetails({
+    PRIVACY_CONTACT_PHONE: "not a phone",
+    PRIVACY_CONTACT_TELEGRAM: "invalid handle!",
+    PRIVACY_CONTACT_EMAIL: "not-an-email",
+  });
+  assert.equal(details.phone, "09918891553");
+  assert.equal(details.telegram, "alirf11");
+  assert.equal(details.email, "");
 });

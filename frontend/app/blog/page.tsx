@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { ArticleArchive, articleArchiveBreadcrumbs, fetchArticleArchive } from "../../components/article-archive";
 import { getCmsPage } from "../../lib/cms-pages";
+import { buildContentMetadata } from "../../lib/content-seo";
 import "./blog.css";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -14,10 +15,19 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
       fetchArticleArchive({ q: "", category: "", track: "", field: "", page: 1 }).catch(() => null),
   ]);
   return {
-    title: "مجله چکاد | مقاله‌ها و تجربه‌های المپیاد",
-    description: "یادداشت‌ها، راهنماها و تجربه‌های منتشرشده درباره مسیر المپیاد فیزیک و کامپیوتر.",
-    alternates: { canonical: "/blog" },
-    robots: { index: Boolean(archive?.items.length) && cms?.robots_index !== false, follow: cms?.robots_follow ?? true },
+    ...buildContentMetadata({
+      record: cms || {},
+      title: cms?.title || "مجله چکاد | مقاله‌ها و تجربه‌های المپیاد",
+      description: cms?.description || "یادداشت‌ها، راهنماها و تجربه‌های منتشرشده درباره مسیر المپیاد فیزیک و کامپیوتر.",
+      pathname: "/blog",
+      featureImageUrl: cms?.image_url,
+      featureImageAlt: cms?.image_alt,
+      defaultIndex: Boolean(archive?.items.length),
+    }),
+    robots: {
+      index: Boolean(archive?.items.length) && cms?.robots_index !== false,
+      follow: cms?.robots_follow ?? true,
+    },
   };
 }
 function JournalArtwork() {

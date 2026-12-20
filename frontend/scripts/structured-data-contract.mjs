@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 const scriptPattern = /<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
 const pageTypes = ["WebPage", "CollectionPage", "ProfilePage"];
-const entityTypes = ["BlogPosting", "Person", "Book", "LearningResource", "Question", "ItemList"];
+const entityTypes = ["BlogPosting", "Person", "Book", "LearningResource", "Question", "ItemList", "Event", "Service"];
 const forbidden = new Set([
   "correct_answer", "solution_explanation", "acceptedAnswer", "suggestedAnswer", "answers", "attempts", "options",
   "telephone", "email", "capacity", "current_load", "focus_terms", "registration_url", "permission_note",
@@ -81,6 +81,10 @@ export function assertGraph(html, canonical) {
   assert.equal(website.name, publisher.name);
   assert.equal(publisher.url, root);
   assert.equal(publisher.logo, root + "/chekad-logo.svg");
+  const contactPoint = nodes.find(node => node["@type"] === "ContactPoint");
+  assert.ok(contactPoint, "Organization must expose its public contact page");
+  assert.equal(publisher.contactPoint["@id"], contactPoint["@id"]);
+  assert.equal(contactPoint.url, root + "/contact");
 
   const entity = nodes.find(node => node["@id"] === page.mainEntity?.["@id"]);
   if (entity) {
@@ -109,6 +113,6 @@ export function assertGraph(html, canonical) {
     });
     assert.equal(items.at(-1).item, canonical);
   }
-  assert.equal(nodes.length, 3 + Number(Boolean(breadcrumbs)) + Number(Boolean(entity)));
+  assert.equal(nodes.length, 4 + Number(Boolean(breadcrumbs)) + Number(Boolean(entity)));
   return { page, entity, breadcrumbs };
 }

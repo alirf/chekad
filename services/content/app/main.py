@@ -984,6 +984,29 @@ def _article_timestamp(value):
     return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+ARTICLE_CONTENT_FIELDS = (
+    "slug", "title", "excerpt", "body", "category", "tags", "track", "field",
+    "author_name", "author_verified", "cover_image_url", "cover_image_alt", "status",
+)
+EXAM_CONTENT_FIELDS = (
+    "slug", "title", "description", "track", "field", "exam_type", "stage", "year",
+    "session", "starts_at", "duration_minutes", "registration_url", "status", "results_published",
+    "cover_image_url", "cover_image_alt",
+)
+
+
+def _has_content_changes(row, values: dict, fields: tuple[str, ...]) -> bool:
+    return any(field in values and getattr(row, field, None) != values[field] for field in fields)
+
+
+def _next_content_updated_at(previous):
+    now = datetime.now(timezone.utc)
+    if previous is not None:
+        previous_utc = previous if previous.tzinfo is not None else previous.replace(tzinfo=timezone.utc)
+        if now <= previous_utc:
+            now = previous_utc + timedelta(microseconds=1)
+    return now
+
 def article_dict(row, *, include_focus_terms: bool = False):
     data = {
         key: getattr(row, key)
@@ -994,6 +1017,7 @@ def article_dict(row, *, include_focus_terms: bool = False):
         )
     }
     data["published_at"] = _article_timestamp(row.published_at)
+    data["content_updated_at"] = _article_timestamp(row.content_updated_at)
     data["updated_at"] = _article_timestamp(row.updated_at)
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
     data["seo_updated_at"] = data["updated_at"]
@@ -1010,6 +1034,7 @@ def public_article_dict(row, db: Session | None = None):
         )
     }
     data["published_at"] = _article_timestamp(row.published_at)
+    data["content_updated_at"] = _article_timestamp(row.content_updated_at)
     data["updated_at"] = _article_timestamp(row.updated_at)
     data["author_name"] = row.author_name if row.author_verified else None
     data.update(seo_metadata_dict(row))
@@ -1042,6 +1067,7 @@ def public_article_summary_dict(row, db: Session | None = None, media_assets: di
         )
     }
     data["published_at"] = _article_timestamp(row.published_at)
+    data["content_updated_at"] = _article_timestamp(row.content_updated_at)
     data["updated_at"] = _article_timestamp(row.updated_at)
     data["author_name"] = row.author_name if row.author_verified else None
     if media_assets is not None:
@@ -1065,7 +1091,7 @@ def exam_dict(row, *, include_focus_terms: bool = False):
     data = {k: getattr(row, k) for k in (
         "id", "slug", "title", "description", "track", "field", "exam_type", "stage",
         "year", "session", "starts_at", "duration_minutes", "registration_url", "status",
-        "cover_image_url", "cover_image_alt", "published_at", "results_published", "updated_at",
+        "cover_image_url", "cover_image_alt", "published_at", "content_updated_at", "results_published", "updated_at",
     )}
     data.update(seo_metadata_dict(row, include_focus_terms=include_focus_terms))
     return data
@@ -1082,6 +1108,7 @@ def public_exam_dict(row, db: Session | None = None, media_assets: dict | None =
         )
     }
     data["published_at"] = _article_timestamp(row.published_at)
+    data["content_updated_at"] = _article_timestamp(row.content_updated_at)
     data["updated_at"] = _article_timestamp(row.updated_at)
     data.update(seo_metadata_dict(row))
     data["seo_updated_at"] = data["updated_at"]
@@ -1984,7 +2011,10 @@ def create_article(payload: ArticleInput, db: Session = Depends(get_db), _: dict
     if db.query(models.Article).filter_by(slug=payload.slug).first():
         raise HTTPException(409, "این شناسه مقاله قبلاً استفاده شده است.")
     data = payload.model_dump()
-    if data["status"] == "published": data["published_at"] = datetime.now(timezone.utc)
+    if data["status"] == "published":
+        now = datetime.now(timezone.utc)
+        data["published_at"] = now
+        data["content_updated_at"] = now
     row = models.Article(**data)
     db.add(row); db.commit(); db.refresh(row)
     return article_dict(row, include_focus_terms=True)
@@ -2000,7 +2030,12 @@ def update_article(article_id: int, payload: ArticleInput, db: Session = Depends
     old_slug = row.slug
     was_public = row.status == "published" and payload.status == "published"
     data = payload.model_dump()
-    if data["status"] == "published" and row.published_at is None: data["published_at"] = datetime.now(timezone.utc)
+    first_publication = data["status"] == "published" and row.published_at is None
+    if first_publication:
+        data["published_at"] = datetime.now(timezone.utc)
+        data["content_updated_at"] = data["published_at"]
+    elif _has_content_changes(row, data, ARTICLE_CONTENT_FIELDS):
+        data["content_updated_at"] = _next_content_updated_at(row.content_updated_at)
     for key, value in data.items(): setattr(row, key, value)
     if was_public and old_slug != row.slug:
         add_url_redirect(db, f"/blog/{old_slug}", f"/blog/{row.slug}", flatten_existing=True)
@@ -2028,7 +2063,9 @@ def create_exam(payload: ExamInput, db: Session = Depends(get_db), _: dict = Dep
     if db.query(models.Exam).filter_by(slug=payload.slug).first(): raise HTTPException(409, "این شناسه آزمون قبلاً استفاده شده است.")
     values = payload.model_dump()
     if values["status"] != "draft":
-        values["published_at"] = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)
+        values["published_at"] = now
+        values["content_updated_at"] = now
     row = models.Exam(**values)
     db.add(row); db.commit(); db.refresh(row)
     return exam_dict(row, include_focus_terms=True)
@@ -2043,9 +2080,14 @@ def update_exam(exam_id: int, payload: ExamInput, db: Session = Depends(get_db),
     if conflict: raise HTTPException(409, "این شناسه آزمون قبلاً استفاده شده است.")
     old_slug = row.slug
     was_public = row.status != "draft" and payload.status != "draft"
-    if row.status == "draft" and payload.status != "draft" and row.published_at is None:
+    values = payload.model_dump()
+    first_publication = row.status == "draft" and values["status"] != "draft" and row.published_at is None
+    if first_publication:
         row.published_at = datetime.now(timezone.utc)
-    for key, value in payload.model_dump().items(): setattr(row, key, value)
+        row.content_updated_at = row.published_at
+    elif _has_content_changes(row, values, EXAM_CONTENT_FIELDS):
+        row.content_updated_at = _next_content_updated_at(row.content_updated_at)
+    for key, value in values.items(): setattr(row, key, value)
     if was_public and old_slug != row.slug:
         add_url_redirect(db, f"/exams/{old_slug}", f"/exams/{row.slug}", flatten_existing=True)
     db.commit(); db.refresh(row)
@@ -2864,6 +2906,8 @@ def publish_exam_results(
         ).count()
         if pending:
             raise HTTPException(409, "تا زمان تصحیح پاسخ‌های تشریحی، کارنامه قابل انتشار نیست.")
+    if exam.results_published != payload.results_published:
+        exam.content_updated_at = _next_content_updated_at(exam.content_updated_at)
     exam.results_published = payload.results_published
     exam.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -4096,7 +4140,7 @@ def public_sitemap(response: Response, db: Session = Depends(get_db)):
         (models.Article, "/blog", models.Article.status == "published"),
         (models.Exam, "/exams", models.Exam.status.in_(PUBLIC_EXAM_STATUSES)),
     ):
-        query = db.query(model.slug, model.robots_index, model.updated_at, model.canonical_path).filter(
+        query = db.query(model.slug, model.robots_index, model.content_updated_at, model.canonical_path).filter(
             condition, func.length(func.trim(model.title)) > 0,
         )
         if model is models.Article:
@@ -4105,7 +4149,7 @@ def public_sitemap(response: Response, db: Session = Depends(get_db)):
         for row in query:
             has_content = True
             if row.robots_index:
-                add(f"{prefix}/{row.slug}", row.updated_at, row.canonical_path)
+                add(f"{prefix}/{row.slug}", row.content_updated_at, row.canonical_path)
         if has_content:
             add(prefix)
     _resource_sitemap(db, add)

@@ -1,5 +1,6 @@
 import { PageBreadcrumbs } from "../../components/structured-data";
 import type { Metadata } from "next";
+import { buildPageMetadata } from "../../lib/content-seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -24,12 +25,12 @@ export async function generateMetadata({
   const filters = parseQuestionFilters(params);
   const result = await getPublicQuestions(filters);
   const indexableArchive = !hasQuestionFilters(filters, true) && result.total >= MIN_INDEXABLE_QUESTIONS;
-  return {
+  return buildPageMetadata({
     title: "بانک سؤال چکاد | پرسش‌های آموزشی",
     description: "بانک سؤال آموزشی چکاد با تفکیک مسیر، رشته، درس، مبحث و سطح دشواری؛ فقط سؤال‌های دارای مجوز انتشار نمایش داده می‌شوند.",
-    alternates: { canonical: "/questions" },
+    pathname: "/questions",
     robots: { index: indexableArchive, follow: true },
-  };
+  });
 }
 
 export default async function QuestionsPage({

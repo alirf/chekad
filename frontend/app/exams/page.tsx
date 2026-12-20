@@ -5,15 +5,12 @@ import { CmsPageOverride } from "../../components/cms-page-override";
 import { PageBreadcrumbs } from "../../components/structured-data";
 import { EditorialList, type EditorialItem } from "../../components/editorial-list";
 import { getCmsPage } from "../../lib/cms-pages";
+import { buildContentMetadata } from "../../lib/content-seo";
 import { normalizePublicSearchText } from "../../lib/public-seo";
 import { PUBLIC_CACHE_TAGS, privateNoStoreOptions, publicCacheOptions } from "../../lib/public-cache";
 import "./exams.css";
 
-const metadata: Metadata = {
-  title: "آزمون‌ها | چکاد",
-  description: "فهرست آزمون‌های منتشرشده چکاد در مسیرهای المپیاد و کنکور؛ جزئیات، زمان برگزاری و وضعیت هر آزمون را بررسی کن.",
-  alternates: { canonical: "/exams" },
-};
+
 
 type SearchParams = Record<string, string | string[] | undefined>;
 type ExamFilters = {
@@ -72,8 +69,19 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const filtered = Boolean(filters.q || filters.track !== "all" || filters.field !== "all" || filters.status !== "all" || filters.page > 1);
   const [exams, cms] = await Promise.all([getPublicExams({ ...filters, page: 1 }), getCmsPage("exams").catch(() => null)]);
   return {
-    ...metadata,
-    robots: { index: !filtered && exams.total > 0 && cms?.robots_index !== false, follow: cms?.robots_follow ?? true },
+    ...buildContentMetadata({
+      record: cms || {},
+      title: cms?.title || "آزمون‌ها | چکاد",
+      description: cms?.description || "فهرست آزمون‌های منتشرشده چکاد در مسیرهای المپیاد و کنکور؛ جزئیات، زمان برگزاری و وضعیت هر آزمون را بررسی کن.",
+      pathname: "/exams",
+      featureImageUrl: cms?.image_url,
+      featureImageAlt: cms?.image_alt,
+      defaultIndex: !filtered && exams.total > 0,
+    }),
+    robots: {
+      index: !filtered && exams.total > 0 && cms?.robots_index !== false,
+      follow: cms?.robots_follow ?? true,
+    },
   };
 }
 

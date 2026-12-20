@@ -1,4 +1,4 @@
-import { getCmsPage } from "../../lib/cms-pages";
+import { getCmsPageMetadata } from "../../lib/cms-pages";
 import type { Metadata } from "next";
 import { PageBreadcrumbs } from "../../components/structured-data";
 import "./terms.css";
@@ -9,8 +9,7 @@ const metadata: Metadata = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cms = await getCmsPage("terms").catch(() => null);
-  return { ...metadata, robots: { index: cms?.robots_index ?? true, follow: cms?.robots_follow ?? true } };
+  return getCmsPageMetadata({ slug: "terms", pathname: "/terms", fallback: metadata });
 }
 
 const sections = [

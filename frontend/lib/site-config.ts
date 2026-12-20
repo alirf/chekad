@@ -1,6 +1,7 @@
 export const SITE_BRAND_NAME = "چکاد";
+export const SITE_FOOTER_LOGO_PATH = "/chekad-logo-white.svg";
 export const SITE_LOGO_PATH = "/chekad-logo.svg";
-export const SITE_DEFAULT_TITLE = "چکاد | همراه تخصصی مسیر المپیاد";
+export const SITE_DEFAULT_TITLE = "همراه تخصصی مسیر المپیاد";
 export const SITE_DEFAULT_DESCRIPTION =
   "چکاد همراه دانش‌آموزان المپیاد فیزیک و کامپیوتر است؛ از منتورینگ و تدریس خصوصی تا آزمون‌های تخصصی و محتوای هدفمند.";
 export const SITE_TITLE_TEMPLATE = `%s | ${SITE_BRAND_NAME}`;
@@ -60,4 +61,28 @@ export function getSitemapOrigin(env: Partial<NodeJS.ProcessEnv> = process.env):
     throw new Error("Invalid public sitemap domain");
   }
   return origin;
+}
+
+
+/** Public contact channels shared by the contact page and Organization metadata. */
+export function getSiteContactDetails(env: Partial<NodeJS.ProcessEnv> = process.env) {
+  const rawPhone = env.PRIVACY_CONTACT_PHONE?.trim() || "09918891553";
+  const phone = /^[+\d\s()\-]{8,20}$/.test(rawPhone) ? rawPhone : "09918891553";
+  const phoneHref = phone.replace(/[^+\d]/g, "");
+
+  const rawTelegram = env.PRIVACY_CONTACT_TELEGRAM?.trim() || "alirf11";
+  const telegramMatch = rawTelegram.match(/^@?([A-Za-z0-9_]{5,32})$/);
+  const telegram = telegramMatch?.[1] || "alirf11";
+
+  const rawEmail = env.PRIVACY_CONTACT_EMAIL?.trim() || "";
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : "";
+
+  return {
+    phone,
+    phoneHref,
+    telegram,
+    telegramUrl: "https://t.me/" + telegram,
+    email,
+    contactPath: "/contact",
+  };
 }

@@ -78,9 +78,21 @@ def test_article_draft_is_hidden_until_published():
     payload["status"] = "published"
     updated = c.put(f"/admin/articles/{created.json()['id']}", json=payload)
     assert updated.status_code == 200
+    assert updated.json()["content_updated_at"] == updated.json()["published_at"]
     public = c.get("/articles").json()
     assert len(public) == 1
     assert public[0]["title"] == "Sample article"
+    published_content_time = updated.json()["content_updated_at"]
+
+    seo_only = {**payload, "seo_title": "Article SEO", "seo_description": "Article SEO description"}
+    seo_saved = c.put(f"/admin/articles/{created.json()['id']}", json=seo_only)
+    assert seo_saved.status_code == 200
+    assert seo_saved.json()["content_updated_at"] == published_content_time
+
+    edited = {**seo_only, "body": "A materially revised article body."}
+    content_saved = c.put(f"/admin/articles/{created.json()['id']}", json=edited)
+    assert content_saved.status_code == 200
+    assert content_saved.json()["content_updated_at"] > published_content_time
 
 
 def test_exam_create_and_public_filter():
@@ -96,6 +108,7 @@ def test_exam_create_and_public_filter():
     assert response.json()["track"] == "olympiad"
     assert response.json()["robots_index"] is True
     assert response.json()["published_at"] is not None
+    assert response.json()["content_updated_at"] == response.json()["published_at"]
     listing = c.get("/exams?track=olympiad&field=physics")
     assert listing.status_code == 200 and len(listing.json()) == 1
     public = listing.json()[0]
@@ -119,6 +132,29 @@ def test_exam_create_and_public_filter():
     assert refreshed.json()["seo_description"] == "Public exam description"
     assert refreshed.json()["robots_index"] is False
     assert refreshed.json()["og_title"] == "Physics exam OG"
+    assert refreshed.json()["content_updated_at"] == response.json()["content_updated_at"]
+
+    content_update = {**seo_update, "description": "Meaningful public exam description update"}
+    content_updated = c.put(f"/admin/exams/{response.json()['id']}", json=content_update)
+    assert content_updated.status_code == 200
+    assert content_updated.json()["content_updated_at"] > response.json()["content_updated_at"]
+
+    content_time_before_results = content_updated.json()["content_updated_at"]
+    published_results = c.patch(
+        f"/admin/exams/{response.json()['id']}/results",
+        json={"results_published": True},
+        headers={"origin": "http://testserver"},
+    )
+    assert published_results.status_code == 200
+    exam_after_results = c.get("/exams/physics-stage-one").json()
+    assert exam_after_results["content_updated_at"] > content_time_before_results
+    unchanged_results = c.patch(
+        f"/admin/exams/{response.json()['id']}/results",
+        json={"results_published": True},
+        headers={"origin": "http://testserver"},
+    )
+    assert unchanged_results.status_code == 200
+    assert c.get("/exams/physics-stage-one").json()["content_updated_at"] == exam_after_results["content_updated_at"]
 
     assert c.get("/exams?track=konkur&field=physics").status_code == 422
     assert c.get("/exams/unknown-exam").status_code == 404
@@ -596,6 +632,7 @@ def test_online_exam_auto_and_manual_grading_only_reveal_released_results():
         f"/admin/exams/{exam_id}/results",
         headers={"Origin": "http://testserver"},
         json={"results_published": True},
+        headers={"origin": "http://testserver"},
     )
     assert published.status_code == 200
     result = c.get(f"/student/exams/{exam_id}/result")

@@ -40,6 +40,7 @@ const article = {
   cover_image_alt: "Article cover alternative",
   published_at: "2026-01-02T00:00:00Z",
   updated_at: "2026-02-03T00:00:00Z",
+  content_updated_at: "2026-02-03T00:00:00Z",
   track: "olympiad",
   field: "physics",
   author_name: "Verified Fixture Author",
@@ -169,6 +170,8 @@ const exam = {
   year: 1405,
   session: "نوبت اول",
   starts_at: "2026-01-02T10:00:00Z",
+  published_at: "2026-01-02T00:00:00Z",
+  content_updated_at: "2026-01-03T00:00:00Z",
   duration_minutes: 90,
   status: "upcoming",
   cover_image_url: "https://cdn.example.org/exam-cover.webp",
@@ -343,7 +346,7 @@ const contentServer = createServer((request, response) => {
     assert.equal(request.headers.cookie, undefined);
     if (sitemapMode === "offline") return response.writeHead(503).end("{}");
     if (sitemapMode === "malformed") return response.writeHead(200).end("{}");
-    const items = discoveryPaths.map((url) => ({ url, last_modified: url === article.canonical_path ? article.updated_at : null }));
+    const items = discoveryPaths.map((url) => ({ url, last_modified: url === article.canonical_path ? article.content_updated_at : null }));
     if (lifecycleStatus === "published") items.push({ url: lifecyclePage.canonical_path });
     if (sitemapMode === "invalid") items.push({ url: "/pages/draft?token=PRIVATE_SENTINEL" });
     if (sitemapMode === "large") {
@@ -502,6 +505,7 @@ const contentServer = createServer((request, response) => {
       og_description: "Computer exam OG fixture description.",
       published_at: "2026-01-04T00:00:00Z",
       updated_at: "2026-01-05T00:00:00Z",
+      content_updated_at: "2026-01-05T00:00:00Z",
     }));
     return;
   }
@@ -799,7 +803,7 @@ try {
   assert.match(articleHtml, /Article SEO fixture title/);
   assert.match(articleHtml, /name="description" content="Article SEO fixture description"/);
   assert.ok(articleHtml.includes('property="og:description" content="Article OG fixture description"'));
-  assert.match(articleHtml, /property="og:title" content="Article OG fixture title"/);
+  assert.match(articleHtml, /property="og:title" content="Article OG fixture title | چکاد"/);
   assert.match(articleHtml, /property="og:image:alt" content="Article social image alternative"/);
   assert.match(articleHtml, /property="article:modified_time" content="2026-02-03T00:00:00Z"/);
   assert.ok(articleHtml.includes('alt="Article cover alternative"'));
@@ -811,7 +815,7 @@ try {
   assert.equal(structured["@type"], "BlogPosting");
   assert.equal(structured.headline, article.title);
   assert.equal(structured.datePublished, new Date(article.published_at).toISOString());
-  assert.equal(structured.dateModified, new Date(article.updated_at).toISOString());
+  assert.equal(structured.dateModified, new Date(article.content_updated_at).toISOString());
   assert.equal(structured.author.name, "Verified Fixture Author");
   assert.equal(structured.mainEntityOfPage["@id"], "https://chekad-ci.test-domain.org/blog/known-article");
 
@@ -987,7 +991,7 @@ try {
   assert.match(pageHtml, /CMS fixture SEO title/);
   assert.ok(pageHtml.includes('name="description" content="CMS fixture SEO description."'));
   assert.ok(pageHtml.includes('property="og:description" content="CMS OG fixture description"'));
-  assert.match(pageHtml, /property="og:title" content="CMS OG fixture title"/);
+  assert.match(pageHtml, /property="og:title" content="CMS OG fixture title | چکاد"/);
   assert.match(pageHtml, /content="noindex, follow"/);
   assert.ok(pageHtml.includes("chekad-logo.svg"));
   assert.equal(assertCanonical(pageHtml, "/pages/known-page").page["@type"], "WebPage");
@@ -1043,6 +1047,7 @@ try {
   const mentorshipDirectoryHtml = await mentorshipDirectoryResponse.text();
   assert.match(mentorshipDirectoryHtml, /Fixture Mentor/);
   assert.match(mentorshipDirectoryHtml, /A truthful mentor profile/);
+  assert.equal(assertCanonical(mentorshipDirectoryHtml, "/mentorship").entity?.["@type"], "Service");
   assert.ok(mentorshipDirectoryHtml.includes('alt="Mentor portrait alternative"'));
   assert.doesNotMatch(mentorshipDirectoryHtml, /current_load|capacity/);
 
@@ -1128,7 +1133,7 @@ try {
   const sitemapLocations = parseSitemap(sitemapXml, "urlset");
   const sitemapTitles = new Map();
   assert.doesNotMatch(sitemapXml, /fake\.invalid|localhost|PRIVATE_SENTINEL|download|draft-only|known-page|<loc>[^<]*\?/);
-  assert.ok(sitemapXml.includes("<lastmod>" + new Date(article.updated_at).toISOString() + "</lastmod>"));
+  assert.ok(sitemapXml.includes("<lastmod>" + new Date(article.content_updated_at).toISOString() + "</lastmod>"));
   assert.equal(new Set(sitemapLocations).size, sitemapLocations.length);
   assert.equal(sitemapXml, await (await fetch(base + "/sitemap.xml")).text());
   for (const path of [...discoveryPaths, lifecyclePage.canonical_path, "/about", "/terms", "/privacy", "/mentorship", "/tutoring"]) {
@@ -1245,6 +1250,7 @@ try {
   const tutoringDirectoryHtml = await tutoringDirectoryResponse.text();
   assert.match(tutoringDirectoryHtml, /Fixture Tutor/);
   assert.match(tutoringDirectoryHtml, /A truthful tutor bio/);
+  assert.equal(assertCanonical(tutoringDirectoryHtml, "/tutoring").entity?.["@type"], "Service");
   assert.match(tutoringDirectoryHtml, /Mechanics and electromagnetism/);
   assert.ok(tutoringDirectoryHtml.includes('alt="Tutor portrait alternative"'));
   assert.doesNotMatch(tutoringDirectoryHtml, /current_load|capacity/);
@@ -1255,7 +1261,7 @@ try {
   assert.match(tutorHtml, /Tutor SEO fixture title/);
   assert.match(tutorHtml, /name="description" content="Tutor SEO fixture description"/);
   assert.match(tutorHtml, /alt="Tutor portrait alternative"/);
-  assert.match(tutorHtml, /property="og:title" content="Tutor OG fixture title"/);
+  assert.match(tutorHtml, /property="og:title" content="Tutor OG fixture title | چکاد"/);
   assert.match(tutorHtml, /property="og:image:alt" content="Tutor social image alternative"/);
   assert.match(tutorHtml, /content="index, follow"/);
   assert.match(tutorHtml, /A truthful tutor bio/);
@@ -1298,7 +1304,7 @@ try {
   assert.match(mentorHtml, /name="description" content="Mentor SEO fixture description"/);
   assert.match(mentorHtml, /alt="Mentor portrait alternative"/);
   assert.match(mentorHtml, /"knowsAbout":\["المپیاد فیزیک","Classical mechanics"\]/);
-  assert.match(mentorHtml, /property="og:title" content="Mentor OG fixture title"/);
+  assert.match(mentorHtml, /property="og:title" content="Mentor OG fixture title | چکاد"/);
   assert.match(mentorHtml, /property="og:image:alt" content="Mentor social image alternative"/);
   assert.match(mentorHtml, /"@type":"Person"/);
   assert.match(mentorHtml, /"jobTitle":"مشاور آموزشی"/);
@@ -1362,7 +1368,7 @@ try {
   assert.match(questionHtml, /"@type":"Question"/);
   assert.doesNotMatch(questionHtml, /"acceptedAnswer"/, "question structured data must not expose an answer key");
   assert.match(questionHtml, /Related fixture question/);
-  assert.match(questionHtml, /property="og:title" content="Question OG fixture title"/);
+  assert.match(questionHtml, /property="og:title" content="Question OG fixture title | چکاد"/);
   const questionGraph = assertCanonical(questionHtml, "/questions/known-question");
   assert.equal(questionGraph.entity["@type"], "Question");
   assert.match(questionGraph.entity.text, /Server-rendered question prompt/);
@@ -1430,13 +1436,13 @@ try {
   assert.match(examHtml, /Published fixture exam/);
   assert.match(examHtml, /Exam SEO fixture title/);
   assert.match(examHtml, /Exam SEO fixture description/);
-  assert.match(examHtml, /property="og:title" content="Exam OG fixture title"/);
+  assert.match(examHtml, /property="og:title" content="Exam OG fixture title | چکاد"/);
   assert.ok(examHtml.includes('property="og:image" content="https://cdn.example.org/exam-cover.webp"'));
   assert.match(examHtml, /سال آزمون/);
   assert.doesNotMatch(examHtml, /correct_answer|results_published|registration_url|Attempt/);
   const examGraph = assertCanonical(examHtml, "/exams/known-exam");
   assert.equal(examGraph.page["@type"], "WebPage");
-  assert.equal(examGraph.entity, undefined, "An exam information page is neither Event nor Quiz");
+  assert.equal(examGraph.entity?.["@type"], "Event");
   assert.equal(examGraph.page.datePublished, "2026-01-02T00:00:00.000Z");
   assert.equal(examGraph.page.dateModified, "2026-01-03T00:00:00.000Z");
 
@@ -1446,7 +1452,7 @@ try {
   assert.match(computerExamHtml, /Published fixture computer exam/);
   const computerExamGraph = assertCanonical(computerExamHtml, "/exams/computer-practice");
   assert.equal(computerExamGraph.page["@type"], "WebPage");
-  assert.equal(computerExamGraph.entity, undefined, "An exam information page is neither Event nor Quiz");
+  assert.equal(computerExamGraph.entity?.["@type"], "Event");
 
   const draftExam = await fetch(base + "/exams/draft-exam", { redirect: "manual" });
   assert.equal(draftExam.status, 404, "Draft exams must not have a public detail page");

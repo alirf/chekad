@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageBreadcrumbs } from "../../../components/structured-data";
+import { buildPageMetadata } from "../../../lib/content-seo";
 import { RequestForm } from "../../../components/request-form";
 import { isPublicApplicationIntakeEnabled } from "../../../lib/public-intake";
 import "./apply.css";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "درخواست منتورینگ | چکاد",
   description: "برای دریافت راهنمایی و همراهی در مسیر المپیاد فیزیک یا کامپیوتر، درخواست منتورینگ خود را ثبت کنید.",
-};
+  pathname: "/mentorship/apply",
+});
 
 export default function MentorshipApplyPage() {
   const intakeEnabled = isPublicApplicationIntakeEnabled();

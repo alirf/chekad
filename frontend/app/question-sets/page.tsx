@@ -1,5 +1,6 @@
 import { PageBreadcrumbs } from "../../components/structured-data";
 import type { Metadata } from "next";
+import { buildPageMetadata } from "../../lib/content-seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -22,12 +23,12 @@ export async function generateMetadata({
   const params = await searchParams;
   const filters = parseQuestionFilters(params);
   const result = await getPublicQuestionSets(filters);
-  return {
-    title: "مجموعه سؤال‌های چکاد",
+  return buildPageMetadata({
+    title: "مجموعه سؤال‌ها",
     description: "مجموعه‌های موضوعی بانک سؤال چکاد؛ فقط مجموعه‌های دارای مجوز و سؤال‌های تأییدشده نمایش داده می‌شوند.",
-    alternates: { canonical: "/question-sets" },
+    pathname: "/question-sets",
     robots: { index: !hasQuestionFilters(filters, true) && result.total >= MIN_INDEXABLE_QUESTIONS, follow: true },
-  };
+  });
 }
 
 export default async function QuestionSetsPage({

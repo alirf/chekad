@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getCmsPageMetadata } from "../../lib/cms-pages";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { PageBreadcrumbs } from "../../components/structured-data";
+import { getSiteContactDetails } from "../../lib/site-config";
 import "./contact.css";
 
 const fallbackMetadata: Metadata = {
@@ -13,23 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return getCmsPageMetadata({ slug: "contact", pathname: "/contact", fallback: fallbackMetadata });
 }
 
-function getContactDetails() {
-  const rawPhone = process.env.PRIVACY_CONTACT_PHONE?.trim() || "09918891553";
-  const phone = /^[+\d\s()\-]{8,20}$/.test(rawPhone) ? rawPhone : "09918891553";
-  const phoneHref = phone.replace(/[^+\d]/g, "");
-
-  const rawTelegram = process.env.PRIVACY_CONTACT_TELEGRAM?.trim() || "alirf11";
-  const telegramMatch = rawTelegram.match(/^@?([A-Za-z0-9_]{5,32})$/);
-  const telegram = telegramMatch?.[1] || "alirf11";
-
-  const rawEmail = process.env.PRIVACY_CONTACT_EMAIL?.trim() || "";
-  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : "";
-
-  return { phone, phoneHref, telegram, email };
-}
-
 export default function ContactPage() {
-  const { phone, phoneHref, telegram, email } = getContactDetails();
+  const { phone, phoneHref, telegram, email } = getSiteContactDetails();
 
   return (
     <CmsPageOverride pathname="/contact" slug="contact">

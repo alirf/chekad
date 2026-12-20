@@ -18,7 +18,7 @@ type PublicExam = {
   starts_at?: string | null; duration_minutes: number;
   status: "published" | "upcoming" | "closed" | "completed";
   cover_image_url?: string | null; cover_image_alt?: string | null; media_assets?: MediaAssetMetadataMap;
-  published_at?: string | null; updated_at?: string | null;
+  published_at?: string | null; content_updated_at?: string | null; updated_at?: string | null;
 } & SEORecord;
 
 const getExam = cache(async (slug: string): Promise<PublicExam | null> => {
@@ -85,7 +85,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     record: exam, title: exam.title, description: exam.description,
     pathname: `/exams/${exam.slug}`, featureImageUrl: exam.cover_image_url,
     featureImageAlt: exam.cover_image_alt, publishedTime: exam.published_at,
-    modifiedTime: exam.updated_at, locale: "fa_IR",
+    modifiedTime: exam.content_updated_at, locale: "fa_IR",
   });
 }
 
@@ -126,7 +126,7 @@ export default async function ExamDetailPage({ params }: { params: Promise<{ slu
             <div><dt className="text-xs text-slate-500">زمان برگزاری</dt><dd className="mt-1 font-bold">{displayDate(exam.starts_at, true)}</dd></div>
             <div><dt className="text-xs text-slate-500">مدت آزمون</dt><dd className="mt-1 font-bold">{exam.duration_minutes > 0 ? `${exam.duration_minutes.toLocaleString("fa-IR")} دقیقه` : "اعلام نشده"}</dd></div>
             {exam.published_at ? <div><dt className="text-xs text-slate-500">تاریخ انتشار</dt><dd className="mt-1 font-bold"><time dateTime={exam.published_at}>{displayDate(exam.published_at)}</time></dd></div> : null}
-            {exam.updated_at ? <div><dt className="text-xs text-slate-500">آخرین به‌روزرسانی</dt><dd className="mt-1 font-bold"><time dateTime={exam.updated_at}>{displayDate(exam.updated_at)}</time></dd></div> : null}
+            {exam.content_updated_at && (!exam.published_at || exam.content_updated_at > exam.published_at) ? <div><dt className="text-xs text-slate-500">آخرین به‌روزرسانی محتوا</dt><dd className="mt-1 font-bold"><time dateTime={exam.content_updated_at}>{displayDate(exam.content_updated_at)}</time></dd></div> : null}
           </dl>
           <LearningPathLinks track={exam.track} field={exam.field} />
           {relatedArticles.length ? (

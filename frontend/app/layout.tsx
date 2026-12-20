@@ -15,16 +15,16 @@ const publicSiteOrigin = getPublicSiteOrigin();
 
 const baseMetadata: Metadata = {
   metadataBase: publicSiteOrigin,
-  title: { default: SITE_DEFAULT_TITLE, template: SITE_TITLE_TEMPLATE },
+  title: { default: SITE_DEFAULT_TITLE + " | " + SITE_BRAND_NAME, template: SITE_TITLE_TEMPLATE },
   description: SITE_DEFAULT_DESCRIPTION,
-  applicationName: "CHEKAD",
+  applicationName: SITE_BRAND_NAME,
   openGraph: {
     type: "website", locale: "fa_IR", siteName: SITE_BRAND_NAME,
-    title: SITE_DEFAULT_TITLE, description: SITE_DEFAULT_DESCRIPTION,
+    title: SITE_DEFAULT_TITLE + " | " + SITE_BRAND_NAME, description: SITE_DEFAULT_DESCRIPTION,
     images: [{ url: SITE_LOGO_PATH, alt: "لوگوی چکاد" }],
   },
   twitter: {
-    card: "summary_large_image", title: SITE_DEFAULT_TITLE,
+    card: "summary_large_image", title: SITE_DEFAULT_TITLE + " | " + SITE_BRAND_NAME,
     description: SITE_DEFAULT_DESCRIPTION,
     images: [SITE_LOGO_PATH],
   },
@@ -36,6 +36,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     ...baseMetadata,
     alternates: canonical ? { canonical } : undefined,
+    openGraph: {
+      ...baseMetadata.openGraph,
+      url: canonical || publicSiteOrigin.origin,
+    },
   };
 }
 
