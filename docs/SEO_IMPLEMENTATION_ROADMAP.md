@@ -119,7 +119,7 @@
 | 15 | عملکرد، Cache و Core Web Vitals | DONE |
 | 16 | دسترس‌پذیری، HTML معنایی و کیفیت طراحی RTL | DONE |
 | 17 | امنیت انتشار، حریم خصوصی و کنترل ایندکس فایل‌ها | DONE |
-| 18 | تست خودکار SEO، Crawl و کنترل Regression | IN_PROGRESS |
+| 18 | تست خودکار SEO، Crawl و کنترل Regression | DONE |
 | 19 | انتشار Production، Search Console و سنجش اولیه | PENDING |
 | 20 | راهنمای عملیاتی ورود محتوا بدون کدنویسی و تحویل نهایی | PENDING |
 
