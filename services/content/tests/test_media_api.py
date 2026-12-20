@@ -197,7 +197,8 @@ def test_media_association_requires_descriptive_alt_or_explicit_decorative_and_c
     variant = c.get(service_path(asset["variants"][0]["url"]))
     assert variant.status_code == 200
     assert variant.headers["content-type"] == "image/webp"
-    assert variant.headers["cache-control"] == "public, max-age=31536000, immutable"
+    # Media may be detached or made private; variants must therefore remain promptly revalidatable.
+    assert variant.headers["cache-control"] == "public, max-age=0, s-maxage=60, stale-while-revalidate=30"
 
     metadata = c.get("/media/metadata", params=[("url", asset["url"])])
     assert metadata.status_code == 200
