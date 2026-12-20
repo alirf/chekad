@@ -21,8 +21,6 @@ export default function AdminRedirectsPage() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const response = await fetch("/api/content/admin/redirects", {
         credentials: "same-origin",
@@ -34,6 +32,7 @@ export default function AdminRedirectsPage() {
         throw new Error(response.status === 401 ? "برای مدیریت تغییرمسیرها وارد پنل شوید." : "دریافت فهرست تغییرمسیرها ناموفق بود.");
       }
       setRows(data as RedirectRow[]);
+      setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "خطای ارتباط با سرویس محتوا");
     } finally {
@@ -63,6 +62,7 @@ export default function AdminRedirectsPage() {
       setSourcePath("");
       setTargetPath("");
       setNotice("تغییرمسیر دائمی 301 ثبت شد.");
+      setLoading(true);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "ثبت تغییرمسیر ناموفق بود.");
@@ -85,6 +85,7 @@ export default function AdminRedirectsPage() {
       const data = await response.json().catch(() => ({})) as { detail?: string };
       if (!response.ok) throw new Error(data.detail || "حذف تغییرمسیر ناموفق بود.");
       setNotice("تغییرمسیر حذف شد.");
+      setLoading(true);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "حذف تغییرمسیر ناموفق بود.");
@@ -127,7 +128,7 @@ export default function AdminRedirectsPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="text-lg font-extrabold text-slate-900">تغییرمسیرهای ثبت‌شده</h2><p className="mt-1 text-xs text-slate-500">{rows.length.toLocaleString("fa-IR")} مورد</p></div>
-            <button type="button" disabled={loading || busy} onClick={() => void load()} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">بارگذاری مجدد</button>
+            <button type="button" disabled={loading || busy} onClick={() => { setLoading(true); void load(); }} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">بارگذاری مجدد</button>
           </div>
           {loading ? <p className="py-8 text-center text-sm text-slate-500">در حال دریافت فهرست…</p> : rows.length === 0 ? <p className="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">هنوز Redirect دستی ثبت نشده است.</p> : (
             <div className="space-y-2">
