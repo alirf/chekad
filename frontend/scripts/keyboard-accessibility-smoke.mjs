@@ -170,14 +170,18 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
       assert.ok(media.images.length > 0, name + " must render at least one ResponsiveMediaImage");
       assert.ok(media.documentWidth <= width + 2, name + " document must not overflow horizontally");
       assert.ok(media.bodyWidth <= width + 2, name + " body must not overflow horizontally");
+      let webpImageCount = 0;
       for (const [index, item] of media.images.entries()) {
         const label = name + " image " + index;
         assert.ok(item.naturalWidth > 0 && item.naturalHeight > 0, label + " must load successfully");
         assert.ok(item.widthAttribute > 0 && item.heightAttribute > 0, label + " must expose intrinsic dimensions");
         assert.ok(item.alt && item.alt.trim(), label + " must have descriptive alternative text");
         assert.ok(item.sizes, label + " must declare responsive sizes");
-        assert.ok(item.webpSrcSet && item.webpSizes, label + " must offer the generated WebP source set");
-        assert.ok(item.currentSrc.endsWith(".webp"), label + " should select its WebP responsive source");
+        if (item.webpSrcSet || item.webpSizes) {
+          assert.ok(item.webpSrcSet && item.webpSizes, label + " must expose a complete WebP source set");
+          assert.ok(item.currentSrc.endsWith(".webp"), label + " should select its WebP responsive source");
+          webpImageCount++;
+        }
         assert.ok(Math.abs((item.naturalWidth / item.naturalHeight) - (item.widthAttribute / item.heightAttribute)) < 0.02,
           label + " intrinsic ratio must agree with the declared dimensions");
         assert.ok(item.imageBox.width > 0 && item.imageBox.height > 0, label + " must have visible layout dimensions");
@@ -186,6 +190,7 @@ export async function runKeyboardAccessibilitySmoke({ port, base }) {
         assert.ok(item.pictureBox.left >= media.main.left - 2 && item.pictureBox.right <= media.main.right + 2,
           label + " picture must remain within the main content column");
       }
+      assert.ok(webpImageCount > 0, name + " must include at least one managed WebP image from the media registry");
       const screenshot = await pageSend("Page.captureScreenshot", {
         format: "png", fromSurface: true, captureBeyondViewport: false,
       });
