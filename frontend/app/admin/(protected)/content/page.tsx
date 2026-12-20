@@ -603,7 +603,7 @@ export default function AdminPage() {
       <div className="mx-auto max-w-7xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div><p className="text-sm font-bold text-blue-700">CHEKAD CMS</p><h1 className="text-3xl font-black text-slate-900">مدیریت محتوای چکاد</h1><p className="mt-2 text-sm text-slate-600">مدیریت بلاگ، آزمون‌ها، صفحات و پروفایل تیم آموزشی</p></div>
-          <div className="flex flex-wrap gap-2"><Link href="/admin/media" className="rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-bold text-blue-700">کتابخانه رسانه</Link><Link href="/admin/login" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold">ورود مدیر</Link></div>
+          <div className="flex flex-wrap gap-2"><Link href="/admin/media" className="rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-bold text-blue-700">کتابخانه رسانه</Link><Link href="/admin/redirects" className="rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-bold text-blue-700">مدیریت تغییرمسیرها</Link><Link href="/admin/login" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold">ورود مدیر</Link></div>
         </header>
         <nav className="mb-6 flex flex-wrap gap-2">
           {(Object.keys(labels) as Kind[]).map((item) => <button type="button" key={item} onClick={() => { setPdfFile(null); setValues(defaults[item]); setSelected(null); setSavedPageSlug(null); setMessage(""); setKind(item); }} className={"rounded-xl px-4 py-3 text-sm font-bold " + (kind === item ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700")}>{labels[item]}</button>)}
