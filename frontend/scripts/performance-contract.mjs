@@ -12,7 +12,7 @@ const checks = [
   ["Vazirmatn uses Next font subsetting, preload and swap", layout.includes('Vazirmatn({ subsets: ["arabic", "latin"], display: "swap", preload: true })')],
   ["duplicate Fontsource Vazirmatn import removed", !layout.includes("@fontsource-variable/vazirmatn")],
   ["KaTeX CSS scoped to Markdown content", markdown.includes('import "katex/dist/katex.min.css"') && !layout.includes("katex/dist/katex.min.css")],
-  ["homepage LCP image is optimized WebP and priority-loaded", home.includes('src="/images/mountain-climber.webp"') && home.includes("priority")],
+  ["homepage LCP image is direct WebP, preloaded and high-priority", home.includes('src="/images/mountain-climber.webp"') && home.includes("preload") && home.includes('fetchPriority="high"') && home.includes("unoptimized")],
   ["homepage background no longer requests legacy JPEG", !homeCss.includes("mountain-climber.jpg")],
   ["public data cache has finite TTL and tags", cacheHelper.includes("revalidate: PUBLIC_CACHE_TTL_SECONDS") && cacheHelper.includes("tags:")],
   ["revalidation endpoint authenticates and allowlists tags", cacheRoute.includes("timingSafeEqual") && cacheRoute.includes("ALLOWED_TAGS")],
