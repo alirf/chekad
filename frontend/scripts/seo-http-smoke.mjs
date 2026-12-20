@@ -1569,20 +1569,25 @@ try {
           );
 
           const screenshot = report.audits["final-screenshot"]?.details?.data;
-          const screenshotMatch = typeof screenshot === "string"
-            ? screenshot.match(/^data:image\/(png|jpeg);base64,([\s\S]+)$/)
-            : null;
-          assert.ok(screenshotMatch, "Lighthouse did not capture a visual screenshot for " + item.name);
-          const screenshotBytes = Buffer.from(screenshotMatch[2], "base64");
-          assert.ok(screenshotBytes.length > 1024, "Lighthouse screenshot is unexpectedly small for " + item.name);
-          const screenshotExtension = screenshotMatch[1] === "jpeg" ? "jpg" : "png";
-          if (screenshotExtension === "png") {
-            assert.deepEqual([...screenshotBytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
-          } else {
-            assert.equal(screenshotBytes[0], 0xff);
-            assert.equal(screenshotBytes[1], 0xd8);
+          const hasScreenshot = typeof screenshot === "string" && screenshot.length > 0;
+          // Accessibility-only runs intentionally collect accessibility audits, not visual artifacts.
+          // All full visual runs must still return a valid, non-trivial image.
+          if (!item.accessibilityOnly || hasScreenshot) {
+            const screenshotMatch = typeof screenshot === "string"
+              ? screenshot.match(/^data:image\/(png|jpeg);base64,([\s\S]+)$/)
+              : null;
+            assert.ok(screenshotMatch, "Lighthouse did not capture a visual screenshot for " + item.name);
+            const screenshotBytes = Buffer.from(screenshotMatch[2], "base64");
+            assert.ok(screenshotBytes.length > 1024, "Lighthouse screenshot is unexpectedly small for " + item.name);
+            const screenshotExtension = screenshotMatch[1] === "jpeg" ? "jpg" : "png";
+            if (screenshotExtension === "png") {
+              assert.deepEqual([...screenshotBytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+            } else {
+              assert.equal(screenshotBytes[0], 0xff);
+              assert.equal(screenshotBytes[1], 0xd8);
+            }
+            writeFileSync(join(reportDirectory, item.name + "." + screenshotExtension), screenshotBytes);
           }
-          writeFileSync(join(reportDirectory, item.name + "." + screenshotExtension), screenshotBytes);
 
           if (item.accessibilityOnly) {
             console.log(`LIGHTHOUSE ACCESSIBILITY ${item.name}: ${accessibilityPercent}/100`);
