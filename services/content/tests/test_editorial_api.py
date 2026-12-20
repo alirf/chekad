@@ -675,6 +675,33 @@ def test_redirect_admin_rejects_external_paths_self_redirects_chains_and_unconfi
     assert c.post("/admin/redirects", json={"source_path": "/blog/new", "target_path": "/blog/newer"}).status_code == 422
 
 
+
+def test_admin_redirect_list_create_and_delete_lifecycle():
+    c = client()
+    assert c.get("/admin/redirects").status_code == 401
+
+    app.dependency_overrides[require_admin] = admin
+    created = c.post(
+        "/admin/redirects",
+        json={"source_path": "/blog/legacy-article", "target_path": "/blog/current-article"},
+    )
+    assert created.status_code == 201, created.text
+    redirect = created.json()
+    assert redirect["status_code"] == 301
+    assert redirect["source_path"] == "/blog/legacy-article"
+    assert redirect["target_path"] == "/blog/current-article"
+
+    listing = c.get("/admin/redirects")
+    assert listing.status_code == 200
+    assert redirect["id"] in [row["id"] for row in listing.json()]
+
+    deleted = c.delete(f"/admin/redirects/{redirect['id']}")
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": True}
+    assert c.get("/admin/redirects").json() == []
+    assert c.get("/redirects/resolve", params={"path": "/blog/legacy-article"}).status_code == 404
+
+
 def test_content_slugs_reject_uppercase_and_empty_segments():
     app.dependency_overrides[require_admin] = admin
     c = client()
