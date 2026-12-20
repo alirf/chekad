@@ -47,7 +47,7 @@ test("content metadata applies validated SEO overrides with one official canonic
   });
   assert.equal(metadata.title, "مکانیک کلاسیک");
   assert.equal(metadata.openGraph?.title, "مکانیک کلاسیک | چکاد");
-  assert.equal(metadata.openGraph?.type, "article");
+  assert.equal(metadata.openGraph && "type" in metadata.openGraph ? metadata.openGraph.type : undefined, "article");
   assert.ok(String(metadata.alternates?.canonical).endsWith("/blog/classical-mechanics"));
   assert.deepEqual(metadata.robots, { index: true, follow: true });
 });
@@ -89,8 +89,8 @@ test("modified timestamps reject invalid, equal and earlier dates", () => {
     publishedTime: "2026-01-02T00:00:00Z",
     modifiedTime: "2026-01-01T00:00:00Z",
   });
-  assert.equal(metadata.openGraph?.publishedTime, "2026-01-02T00:00:00.000Z");
-  assert.equal(metadata.openGraph?.modifiedTime, undefined);
+  assert.equal(metadata.openGraph && "publishedTime" in metadata.openGraph ? metadata.openGraph.publishedTime : undefined, "2026-01-02T00:00:00.000Z");
+  assert.equal(metadata.openGraph && "modifiedTime" in metadata.openGraph ? metadata.openGraph.modifiedTime : undefined, undefined);
 });
 
 test("bounds long titles and editorial descriptions without losing the brand suffix", () => {

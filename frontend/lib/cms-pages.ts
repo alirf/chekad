@@ -55,14 +55,17 @@ export async function getCmsPageMetadata({
 }): Promise<Metadata> {
   const page = await getCmsPage(slug).catch(() => null);
   if (!page) {
+    const fallbackOpenGraph = fallback.openGraph;
+    const fallbackOpenGraphType = fallbackOpenGraph && "type" in fallbackOpenGraph
+      ? fallbackOpenGraph.type : undefined;
     return buildPageMetadata({
       title: typeof fallback.title === "string" ? fallback.title : "چکاد",
       description: fallback.description,
       pathname,
-      openGraphType: fallback.openGraph?.type === "article" || fallback.openGraph?.type === "profile"
-        ? fallback.openGraph.type : "website",
-      ogTitle: typeof fallback.openGraph?.title === "string" ? fallback.openGraph.title : undefined,
-      ogDescription: typeof fallback.openGraph?.description === "string" ? fallback.openGraph.description : undefined,
+      openGraphType: fallbackOpenGraphType === "article" || fallbackOpenGraphType === "profile"
+        ? fallbackOpenGraphType : "website",
+      ogTitle: typeof fallbackOpenGraph?.title === "string" ? fallbackOpenGraph.title : undefined,
+      ogDescription: typeof fallbackOpenGraph?.description === "string" ? fallbackOpenGraph.description : undefined,
       robots: fallback.robots,
     });
   }
