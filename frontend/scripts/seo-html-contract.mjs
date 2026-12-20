@@ -63,10 +63,10 @@ export function assertSeoHtmlContract(html, pathname, titleRegistry = new Map())
 
   const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
   assert.equal(headings.length, 1, "Expected exactly one primary H1 at " + pathname);
-  const headingText = decodeEntities(headings[0][1].replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
+  const mainHeadings = [...mainHtml.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
+  assert.equal(mainHeadings.length, 1, "The primary H1 must be inside the server-rendered <main> at " + pathname);
+  const headingText = decodeEntities(mainHeadings[0][1].replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
   assert.ok(headingText, "Empty primary H1 at " + pathname);
-  assert.ok(visibleMainText.includes(headingText),
-    "The primary H1 must belong to visible server-rendered main content at " + pathname);
 
   // The initial HTML must expose actual navigable anchors; client event handlers
   // or clickable non-link elements are not a substitute for crawlable hrefs.
