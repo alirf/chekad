@@ -574,6 +574,10 @@ const contentServer = createServer((request, response) => {
     }));
     return;
   }
+  if (pathname === "/questions/related-question") {
+    response.writeHead(200).end(JSON.stringify(relatedQuestion));
+    return;
+  }
   if (pathname === "/question-sets") {
     response.writeHead(200).end(JSON.stringify({
       items: [questionSet], total: 3, page: 1, page_size: 20, pages: 1,
@@ -1297,6 +1301,13 @@ try {
   assert.equal(questionGraph.entity["@type"], "Question");
   assert.match(questionGraph.entity.text, /Server-rendered question prompt/);
   assert.doesNotMatch(JSON.stringify(questionGraph), /Released fixture solution|Option A|Option B/);
+  const relatedQuestionResponse = await fetch(base + "/questions/related-question", { redirect: "manual" });
+  assert.equal(relatedQuestionResponse.status, 200, "Every published related-question fixture linked from a page must have a detail route");
+  const relatedQuestionHtml = await relatedQuestionResponse.text();
+  assert.match(relatedQuestionHtml, /Related fixture question/);
+  const relatedQuestionGraph = assertCanonical(relatedQuestionHtml, "/questions/related-question");
+  assert.equal(relatedQuestionGraph.entity["@type"], "Question");
+
 
   const missingQuestion = await fetch(base + "/questions/unknown-question", { redirect: "manual" });
   assert.equal(missingQuestion.status, 404);
