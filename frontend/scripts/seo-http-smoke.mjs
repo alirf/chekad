@@ -455,6 +455,24 @@ const contentServer = createServer((request, response) => {
     }));
     return;
   }
+  if (pathname === "/exams/computer-practice") {
+    response.writeHead(200).end(JSON.stringify({
+      ...exam,
+      slug: "computer-practice",
+      title: "Published fixture computer exam",
+      description: "An integration-test computer exam description.",
+      field: "computer",
+      status: "published",
+      canonical_path: "/exams/computer-practice",
+      seo_title: "Computer exam SEO fixture title",
+      seo_description: "Computer exam SEO fixture description.",
+      og_title: "Computer exam OG fixture title",
+      og_description: "Computer exam OG fixture description.",
+      published_at: "2026-01-04T00:00:00Z",
+      updated_at: "2026-01-05T00:00:00Z",
+    }));
+    return;
+  }
   if (pathname === "/exams/draft-exam" || pathname.startsWith("/exams/")) {
     response.writeHead(404).end(JSON.stringify({ detail: "exam not found" }));
     return;
@@ -1344,6 +1362,14 @@ try {
   assert.equal(examGraph.entity, undefined, "An exam information page is neither Event nor Quiz");
   assert.equal(examGraph.page.datePublished, "2026-01-02T00:00:00.000Z");
   assert.equal(examGraph.page.dateModified, "2026-01-03T00:00:00.000Z");
+
+  const computerExamResponse = await fetch(base + "/exams/computer-practice", { redirect: "manual" });
+  assert.equal(computerExamResponse.status, 200, "Every published exam fixture linked from the archive must have a detail route");
+  const computerExamHtml = await computerExamResponse.text();
+  assert.match(computerExamHtml, /Published fixture computer exam/);
+  const computerExamGraph = assertCanonical(computerExamHtml, "/exams/computer-practice");
+  assert.equal(computerExamGraph.page["@type"], "WebPage");
+  assert.equal(computerExamGraph.entity, undefined, "An exam information page is neither Event nor Quiz");
 
   const draftExam = await fetch(base + "/exams/draft-exam", { redirect: "manual" });
   assert.equal(draftExam.status, 404, "Draft exams must not have a public detail page");
