@@ -128,7 +128,8 @@ export default function Home() {
             src="/images/mountain-climber.webp"
             alt=""
             fill
-            priority
+            preload
+            fetchPriority="high"
             sizes="(max-width: 760px) 100vw, 60vw"
             unoptimized
             className="home-hero-image"
