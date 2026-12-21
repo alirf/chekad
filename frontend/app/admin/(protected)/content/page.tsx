@@ -840,7 +840,7 @@ export default function AdminPage() {
                     </div>
                   </div>
                 );
-                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "answer_summary", "key_takeaways", "teaching_topics", "teaching_method", "prompt", "options", "solution_explanation", "permission_note"].includes(field);
+                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "answer_summary", "key_takeaways", "teaching_topics", "teaching_method", "prompt", "options", "solution_explanation", "permission_note", "sources"].includes(field);
                 const choices: Record<string, string[]> = {
                   status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : kind === "questions" || kind === "question-sets" ? ["draft", "published", "archived"] : ["draft", "published"],
                   field: kind === "articles"
