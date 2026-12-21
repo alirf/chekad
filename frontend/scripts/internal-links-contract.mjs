@@ -3,7 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
 const source = async (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [header, footer, resources, resourceTrack, resourceField, resourceCategory, article, exam, question, questionList, questionSets, resourceDetail, routeRegistry] = await Promise.all([
+const [header, footer, resources, resourceTrack, resourceField, resourceCategory, article, exam, question, questionList, questionSets, resourceDetail, routeRegistry, physicsHub, computerHub, learningPathComponent, taxonomy] = await Promise.all([
   source("../components/site-header.tsx"),
   source("../components/site-footer.tsx"),
   source("../app/resources/page.tsx"),
@@ -17,6 +17,10 @@ const [header, footer, resources, resourceTrack, resourceField, resourceCategory
   source("../app/question-sets/page.tsx"),
   source("../app/resources/[track]/[field]/items/[slug]/page.tsx"),
   source("../lib/routes.ts"),
+  source("../app/olympiads/physics/page.tsx"),
+  source("../app/olympiads/computer/page.tsx"),
+  source("../components/learning-path-links.tsx"),
+  source("../lib/taxonomy.ts"),
 ]);
 
 assert.match(header, /href="\/resources"/, "Main navigation must expose the resource center");
@@ -43,6 +47,11 @@ for (const [name, content] of Object.entries({ article, exam, question, resource
   assert.match(content, /LearningPathLinks/, `${name} must link to the matching learning path`);
 }
 assert.match(exam, /مطالب مرتبط با این مسیر/, "Exam details should expose real related editorial content when available");
+assert.match(physicsHub, /LearningPathLinks track="olympiad" field="physics"/, "Physics hub must expose its topic cluster");
+assert.match(computerHub, /LearningPathLinks track="olympiad" field="computer"/, "Computer hub must expose its topic cluster");
+assert.match(learningPathComponent, /learningPathLinks/, "The shared discovery component must use the canonical topic-link registry");
+assert.match(taxonomy, /\/blog\?track=\$\{track\}&field=\$\{field\}/, "Topic clusters must connect to filtered editorial archives");
+assert.match(taxonomy, /\/exams\?track=\$\{track\}&field=\$\{field\}/, "Topic clusters must connect to filtered public exams");
 
 
 const routePatterns = [...routeRegistry.matchAll(/\{ path: "([^"]+)", access: "(?:public|student|mentor|teacher|admin)"/g)]
