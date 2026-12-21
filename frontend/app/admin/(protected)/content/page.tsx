@@ -950,6 +950,7 @@ export default function AdminPage() {
                   },
                   track: { "": "بدون اتصال آموزشی", olympiad: "المپیاد", konkur: "کنکور" },
                   author_verified: { "false": "تأیید نشده", "true": "تأیید شده" },
+                  credentials_verified: { "false": "تأیید نشده", "true": "تأیید شده" },
                   difficulty: { introductory: "مقدماتی", intermediate: "متوسط", advanced: "پیشرفته" },
                   question_type: {
                     short_answer: "پاسخ کوتاه",
