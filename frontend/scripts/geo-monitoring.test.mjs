@@ -89,7 +89,9 @@ test("both Gateway profiles emit only minimal JSON fields and exclude sensitive 
     assert.match(config, /map \$http_user_agent \$geo_ua_claim/);
     assert.match(config, /map \$http_referer \$geo_referrer_source/);
     assert.match(config, /access_log \/dev\/stdout geo_json if=\$geo_loggable;/);
-    assert.ok(config.includes("~^(?:GET|HEAD)\\|1\\|text/html"));
+    assert.match(config, /map \$request_method \$geo_method_ok/);
+    assert.match(config, /map \$sent_http_content_type \$geo_html_response/);
+    assert.ok(config.includes('"1:1:1" 1;'));
 
     const format = config.match(/log_format geo_json escape=json '([^']+)';/)?.[1];
     assert.ok(format, "JSON log format must be configured");
