@@ -271,7 +271,7 @@ def person_dict(
             "credentials_verified_by", "credentials_verification_note",
         ])
     data = {key: getattr(person, key, None) for key in fields}
-    if not data.get("credentials_verified"):
+    if not include_admin_fields and not data.get("credentials_verified"):
         for field in ("achievements", "experience", "medals", "education"):
             data[field] = None
     data["seo_updated_at"] = getattr(person, "updated_at", None)
