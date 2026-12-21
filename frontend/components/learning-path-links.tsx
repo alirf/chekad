@@ -2,9 +2,10 @@ import Link from "next/link";
 import { isValidResourceTrackField, type ResourceField, type ResourceTrack } from "../lib/routes";
 import { learningPathLinks } from "../lib/taxonomy";
 
-export function LearningPathLinks({ track, field }: { track: string; field: string }) {
+export function LearningPathLinks({ track, field, excludeHref }: { track: string; field: string; excludeHref?: string }) {
   if (!isValidResourceTrackField(track, field)) return null;
-  const links = learningPathLinks(track as ResourceTrack, field as ResourceField);
+  const links = learningPathLinks(track as ResourceTrack, field as ResourceField)
+    .filter((item) => item.href !== excludeHref);
   return (
     <nav aria-label="مسیرهای مرتبط آموزشی" className="mt-5 flex flex-wrap gap-2">
       {links.map((item) => (
