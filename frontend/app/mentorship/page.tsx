@@ -116,7 +116,6 @@ function MentorDirectorySection({ initialResult, filters }: { initialResult: Men
       <div className="container">
         <div className="mentorship-directory-heading">
           <div className="mentorship-directory-heading-copy">
-            <span className="mentorship-directory-aside"><i aria-hidden="true" /> پروفایل‌های منتشرشده در چکاد</span>
             <h2>دنبال چه نوع <em>مشاوری</em> هستی؟</h2>
             <p>زمینه موردنظرت را انتخاب کن یا نام و تخصص مشاور را جست‌وجو کن.</p>
           </div>
@@ -212,43 +211,6 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
 
         <MentorDirectorySection initialResult={initialResult} filters={filters} />
 
-        <section className="mentorship-benefits-section">
-          <div className="container">
-            <div className="mentorship-section-heading">
-              <span className="mentorship-section-kicker">A BETTER WAY TO CHOOSE</span>
-              <h2>انتخاب مشاور، با شناخت شروع می‌شود.</h2>
-              <p>پروفایل‌ها را ببین و بر اساس نیاز واقعی خودت تصمیم بگیر.</p>
-            </div>
-            <div className="mentorship-benefit-grid">
-              {benefits.map((benefit) => (
-                <article className="mentorship-benefit-card" key={benefit.number}>
-                  <div className="mentorship-benefit-top"><span>{benefit.number}</span><b aria-hidden="true">{benefit.icon}</b></div>
-                  <h3>{benefit.title}</h3>
-                  <p>{benefit.description}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="mentorship-process-section" id="mentorship-process">
-          <div className="container">
-            <div className="mentorship-section-heading mentorship-section-heading-light">
-              <span className="mentorship-section-kicker">HOW IT WORKS</span>
-              <h2>از جست‌وجو تا انتخاب مشاور.</h2>
-              <p>فرایند روشن است؛ درخواست می‌دهی، گزینه‌های متناسب را می‌بینی و خودت انتخاب می‌کنی.</p>
-            </div>
-            <div className="mentorship-process-grid">
-              {process.map((item) => (
-                <article className="mentorship-process-step" key={item.number}>
-                  <div className="mentorship-process-number">{item.number}<span>· · ·</span></div>
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
 
         <section className="mentorship-faq-section">
           <div className="container mentorship-faq-layout">
@@ -265,24 +227,6 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
                   <p>{item.answer}</p>
                 </details>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="mentorship-cta-section">
-          <div className="container">
-            <div className="mentorship-cta-panel">
-              <div className="mentorship-cta-mark" aria-hidden="true">چ</div>
-              <div className="mentorship-cta-copy">
-                <span className="mentorship-section-kicker">YOUR NEXT STEP</span>
-                <h2>هنوز مطمئن نیستی کدام مسیر مناسب توست؟</h2>
-                <p>درخواستت را ثبت کن تا درباره شرایط و هدف آموزشی‌ات گفت‌وگو کنیم.</p>
-              </div>
-              <div className="mentorship-cta-actions">
-                <Link href="/mentorship/apply" className="mentorship-button mentorship-button-light">شروع درخواست <Arrow /></Link>
-                <a className="mentorship-contact-link" href="tel:09918891553">تماس با چکاد: ۰۹۹۱ ۸۸۹ ۱۵۵۳</a>
-                <a className="mentorship-contact-link" href="https://t.me/alirf11" target="_blank" rel="noreferrer">تلگرام: @alirf11</a>
-              </div>
             </div>
           </div>
         </section>
