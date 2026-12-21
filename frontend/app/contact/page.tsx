@@ -91,7 +91,13 @@ export default function ContactPage() {
                 <div className="contact-topic"><span>۰۱</span><div><b>منتورینگ و کلاس خصوصی</b><p>پرسش درباره ثبت درخواست، انتخاب همراه یا هماهنگی کلاس.</p></div></div>
                 <div className="contact-topic"><span>۰۲</span><div><b>حساب و پیگیری درخواست</b><p>راهنمایی درباره ورود به حساب یا مشاهده وضعیت درخواست.</p></div></div>
                 <div className="contact-topic"><span>۰۳</span><div><b>حریم خصوصی</b><p>پرسش درباره اطلاعاتی که در سایت ثبت کرده‌ای.</p></div></div>
+                <div className="contact-topic"><span>۰۴</span><div><b>گزارش خطا یا درخواست اصلاح محتوا</b><p>نشانی صفحه، بخش دقیق، شرح خطا و منبع معتبر پشتیبان را ارسال کن؛ اطلاعات شخصی غیرضروری نفرست.</p></div></div>
                 <a className="contact-privacy-link" href="/privacy">مطالعه اطلاعیه حریم خصوصی <b>←</b></a>
+                {email ? (
+                  <a className="contact-privacy-link" href={"mailto:" + email + "?subject=" + encodeURIComponent("گزارش خطا یا درخواست اصلاح محتوای چکاد")}>ارسال گزارش اصلاح محتوا با ایمیل <b>←</b></a>
+                ) : (
+                  <a className="contact-privacy-link" href={"https://t.me/" + telegram} target="_blank" rel="noopener noreferrer">ارسال گزارش اصلاح محتوا در تلگرام <b>←</b></a>
+                )}
               </section>
             </div>
 
