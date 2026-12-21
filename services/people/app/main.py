@@ -1,11 +1,12 @@
 import httpx
+from datetime import datetime, timezone
 import os
 import re
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import func, inspect, or_, text
+from sqlalchemy import case, func, inspect, or_, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
@@ -262,10 +263,17 @@ def person_dict(
         "teaching_topics", "teaching_method", "sample_lesson_title", "sample_lesson_url",
         "mentor_track", "seo_title", "seo_description", "canonical_path", "robots_index",
         "robots_follow", "og_title", "og_description", "og_image_url", "og_image_alt",
+        "credentials_verified", "credentials_verified_at",
     ]
     if include_admin_fields:
-        fields.extend(["capacity", "current_load", "status", "is_public"])
+        fields.extend([
+            "capacity", "current_load", "status", "is_public",
+            "credentials_verified_by", "credentials_verification_note",
+        ])
     data = {key: getattr(person, key, None) for key in fields}
+    if not data.get("credentials_verified"):
+        for field in ("achievements", "experience", "medals", "education"):
+            data[field] = None
     data["seo_updated_at"] = getattr(person, "updated_at", None)
     if include_focus_terms:
         data["focus_terms"] = getattr(person, "focus_terms", []) or []
@@ -287,9 +295,23 @@ class PersonInput(SEOInput):
     image_alt: str | None = Field(default=None, max_length=250)
     medals: str | None = None
     education: str | None = None
+    credentials_verified: bool = False
+    credentials_verification_note: str | None = Field(default=None, max_length=2000)
     capacity: int = Field(default=3, ge=0, le=100)
     status: str = Field(default="active", pattern="^(active|inactive|paused)$")
     is_public: bool = True
+
+    @field_validator("credentials_verification_note")
+    @classmethod
+    def normalize_credentials_verification_note(cls, value):
+        normalized = value.strip() if value else None
+        return normalized or None
+
+    @model_validator(mode="after")
+    def require_evidence_note_for_verified_credentials(self):
+        if self.credentials_verified and len(self.credentials_verification_note or "") < 10:
+            raise ValueError("برای تأیید سوابق و مدارک، یادداشت مستند حداقل ۱۰ نویسه‌ای لازم است.")
+        return self
 
 
 class TutorInput(PersonInput):
@@ -333,6 +355,18 @@ class MentorInput(PersonInput):
         if unknown:
             raise ValueError("یکی از زمینه‌های مشاوره معتبر نیست.")
         return values
+
+
+def apply_credentials_verification(person, *, verified: bool, admin: dict, was_verified: bool = False) -> None:
+    """Stamp verification server-side and clear it when credentials are not approved."""
+    person.credentials_verified = verified
+    if verified:
+        if not was_verified or person.credentials_verified_at is None:
+            person.credentials_verified_at = datetime.now(timezone.utc)
+            person.credentials_verified_by = admin["id"]
+    else:
+        person.credentials_verified_at = None
+        person.credentials_verified_by = None
 
 
 def safe_image(value):
@@ -413,8 +447,11 @@ def apply_mentor_filters(query, field: str | None, tracks: list[str], search: st
     return _apply_public_search(
         query, term,
         models.Mentor.first_name, models.Mentor.last_name, models.Mentor.bio,
-        models.Mentor.specialties, models.Mentor.experience, models.Mentor.achievements,
-        models.Mentor.medals, models.Mentor.education,
+        models.Mentor.specialties,
+        case((models.Mentor.credentials_verified.is_(True), models.Mentor.experience)),
+        case((models.Mentor.credentials_verified.is_(True), models.Mentor.achievements)),
+        case((models.Mentor.credentials_verified.is_(True), models.Mentor.medals)),
+        case((models.Mentor.credentials_verified.is_(True), models.Mentor.education)),
     )
 
 
@@ -520,8 +557,11 @@ def search_tutors(
         query = query.filter(models.Tutor.field == field)
     query = _apply_public_search(
         query, q, models.Tutor.first_name, models.Tutor.last_name, models.Tutor.bio,
-        models.Tutor.specialties, models.Tutor.experience, models.Tutor.education,
-        models.Tutor.medals, models.Tutor.teaching_topics, models.Tutor.teaching_method,
+        models.Tutor.specialties,
+        case((models.Tutor.credentials_verified.is_(True), models.Tutor.experience)),
+        case((models.Tutor.credentials_verified.is_(True), models.Tutor.education)),
+        case((models.Tutor.credentials_verified.is_(True), models.Tutor.medals)),
+        models.Tutor.teaching_topics, models.Tutor.teaching_method,
     )
     total = query.count()
     items = query.order_by(models.Tutor.id).offset(offset).limit(limit).all()
@@ -556,12 +596,13 @@ def admin_mentors(db: Session = Depends(get_db), _: dict = Depends(require_admin
 
 
 @app.post("/admin/mentors", status_code=201)
-def create_mentor(payload: MentorInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+def create_mentor(payload: MentorInput, db: Session = Depends(get_db), admin: dict = Depends(require_admin)):
     safe_image(payload.image_url)
     if payload.canonical_path or payload.robots_index:
         raise HTTPException(422, "پروفایل مشاور پس از ایجاد شناسه قابل ایندکس می‌شود.")
     codes = resolve_track_codes(payload)
     row = models.Mentor(**payload.model_dump(exclude={"mentor_tracks"}))
+    apply_credentials_verification(row, verified=payload.credentials_verified, admin=admin)
     db.add(row)
     assign_mentor_tracks(db, row, codes)
     db.commit()
@@ -570,7 +611,7 @@ def create_mentor(payload: MentorInput, db: Session = Depends(get_db), _: dict =
 
 
 @app.put("/admin/mentors/{person_id}")
-def update_mentor(person_id: int, payload: MentorInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+def update_mentor(person_id: int, payload: MentorInput, db: Session = Depends(get_db), admin: dict = Depends(require_admin)):
     safe_image(payload.image_url)
     codes = resolve_track_codes(payload)
     row = db.get(models.Mentor, person_id)
@@ -578,12 +619,23 @@ def update_mentor(person_id: int, payload: MentorInput, db: Session = Depends(ge
         raise HTTPException(404, "mentor not found")
     if payload.canonical_path and payload.canonical_path != f"/mentorship/{person_id}":
         raise HTTPException(422, "Canonical مشاور باید مسیر عمومی همین پروفایل باشد.")
-    for key, value in payload.model_dump(exclude={"mentor_tracks"}).items():
+    credential_fields = ("achievements", "experience", "medals", "education")
+    credentials_changed = any(getattr(row, field, None) != getattr(payload, field, None) for field in credential_fields)
+    was_verified = bool(row.credentials_verified)
+    data = payload.model_dump(exclude={"mentor_tracks"})
+    if was_verified and credentials_changed:
+        data["credentials_verified"] = False
+        data["credentials_verification_note"] = None
+    for key, value in data.items():
         setattr(row, key, value)
+    apply_credentials_verification(row, verified=bool(data["credentials_verified"]), admin=admin, was_verified=was_verified and not credentials_changed)
     assign_mentor_tracks(db, row, codes)
     db.commit()
     db.refresh(row)
-    return person_dict(row, include_focus_terms=True, include_admin_fields=True)
+    result = person_dict(row, include_focus_terms=True, include_admin_fields=True)
+    if was_verified and credentials_changed:
+        result["credentials_verification_reset"] = True
+    return result
 
 
 @app.delete("/admin/mentors/{person_id}")
@@ -602,12 +654,13 @@ def admin_tutors(db: Session = Depends(get_db), _: dict = Depends(require_admin)
 
 
 @app.post("/admin/tutors", status_code=201)
-def create_tutor(payload: TutorInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+def create_tutor(payload: TutorInput, db: Session = Depends(get_db), admin: dict = Depends(require_admin)):
     safe_image(payload.image_url)
     safe_external_url(payload.sample_lesson_url)
     if payload.canonical_path:
         raise HTTPException(422, "Canonical پروفایل مدرس پس از ایجاد شناسه قابل ثبت است.")
     row = models.Tutor(**payload.model_dump(exclude={"achievements", "mentor_track"}))
+    apply_credentials_verification(row, verified=payload.credentials_verified, admin=admin)
     db.add(row)
     db.commit()
     db.refresh(row)
@@ -615,7 +668,7 @@ def create_tutor(payload: TutorInput, db: Session = Depends(get_db), _: dict = D
 
 
 @app.put("/admin/tutors/{person_id}")
-def update_tutor(person_id: int, payload: TutorInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+def update_tutor(person_id: int, payload: TutorInput, db: Session = Depends(get_db), admin: dict = Depends(require_admin)):
     safe_image(payload.image_url)
     safe_external_url(payload.sample_lesson_url)
     row = db.get(models.Tutor, person_id)
@@ -623,11 +676,22 @@ def update_tutor(person_id: int, payload: TutorInput, db: Session = Depends(get_
         raise HTTPException(404, "tutor not found")
     if payload.canonical_path and payload.canonical_path != f"/tutoring/{person_id}":
         raise HTTPException(422, "Canonical مدرس باید مسیر عمومی همین پروفایل باشد.")
-    for key, value in payload.model_dump(exclude={"achievements", "mentor_track"}).items():
+    credential_fields = ("experience", "medals", "education")
+    credentials_changed = any(getattr(row, field, None) != getattr(payload, field, None) for field in credential_fields)
+    was_verified = bool(row.credentials_verified)
+    data = payload.model_dump(exclude={"achievements", "mentor_track"})
+    if was_verified and credentials_changed:
+        data["credentials_verified"] = False
+        data["credentials_verification_note"] = None
+    for key, value in data.items():
         setattr(row, key, value)
+    apply_credentials_verification(row, verified=bool(data["credentials_verified"]), admin=admin, was_verified=was_verified and not credentials_changed)
     db.commit()
     db.refresh(row)
-    return person_dict(row, include_focus_terms=True, include_admin_fields=True)
+    result = person_dict(row, include_focus_terms=True, include_admin_fields=True)
+    if was_verified and credentials_changed:
+        result["credentials_verification_reset"] = True
+    return result
 
 
 @app.delete("/admin/tutors/{person_id}")
