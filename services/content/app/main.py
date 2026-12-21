@@ -376,8 +376,22 @@ class ArticleInput(SEOInput):
             url = (source.get("url") or "").strip()
             publisher = (source.get("publisher") or "").strip()
             accessed_at = (source.get("accessed_at") or "").strip()
-            if not title or not url.startswith("https://") or len(title) > 240 or len(url) > 1000 or len(publisher) > 160 or len(accessed_at) > 40:
-                raise ValueError("هر منبع باید عنوان و URL معتبر HTTPS داشته باشد؛ طول فیلدها نیز باید در محدوده مجاز باشد.")
+            try:
+                parsed_url = urlsplit(url)
+                valid_url = (
+                    parsed_url.scheme.lower() == "https"
+                    and bool(parsed_url.hostname)
+                    and parsed_url.username is None
+                    and parsed_url.password is None
+                    and parsed_url.port in (None, 443)
+                    and not any(character.isspace() for character in url)
+                )
+                if accessed_at:
+                    datetime.fromisoformat(accessed_at.replace("Z", "+00:00"))
+            except ValueError:
+                valid_url = False
+            if not title or not valid_url or len(title) > 240 or len(url) > 1000 or len(publisher) > 160 or len(accessed_at) > 40:
+                raise ValueError("هر منبع باید عنوان و URL معتبر HTTPS داشته باشد؛ تاریخ بررسی نیز باید قالب ISO معتبر داشته باشد.")
             normalized.append({"title": title, "url": url, "publisher": publisher, "accessed_at": accessed_at})
         return normalized
 
