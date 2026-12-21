@@ -27,6 +27,7 @@ services:
     environment:
       APP_ENV: production
       PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:?Set PUBLIC_SITE_ORIGIN to the public HTTPS production origin}
+      VERIFIED_BRAND_PROFILE_URLS: ${VERIFIED_BRAND_PROFILE_URLS:-}
       CACHE_REVALIDATION_SECRET: ${CACHE_REVALIDATION_SECRET:?Set CACHE_REVALIDATION_SECRET for immediate public-cache invalidation}
   gateway:
     volumes:
