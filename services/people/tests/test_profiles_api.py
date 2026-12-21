@@ -90,7 +90,8 @@ def test_create_and_publish_mentor_profile_with_image():
     public = c.get("/mentors?field=physics").json()
     assert len(public) == 1
     assert public[0]["image_url"] == payload["image_url"]
-    assert public[0]["medals"] == "Gold"
+    assert public[0]["medals"] is None
+    assert public[0]["credentials_verified"] is False
 
 
 def test_mentor_can_belong_to_multiple_tracks_and_is_filterable_by_each():
@@ -584,3 +585,119 @@ def test_tutor_search_is_server_filtered_paginated_bounded_and_stable():
     assert c.get("/tutors/search", params={"offset": 100001}).status_code == 422
     assert c.get("/tutors/search", params={"limit": 101}).status_code == 422
     assert c.get("/tutors/search", params={"field": "humanities"}).status_code == 422
+
+
+def test_professional_profile_credentials_require_evidence_and_reverification_after_edits():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+
+    mentor_payload = {
+        "first_name": "Evidence", "last_name": "Mentor", "field": "physics",
+        "mentor_tracks": ["physics_olympiad"], "is_public": True, "status": "active",
+        "bio": "Public profile biography", "achievements": "رتبه ثبت‌شده",
+        "experience": "سابقه آموزشی ثبت‌شده", "medals": "مدال طلا",
+        "education": "رشته و دانشگاه ثبت‌شده",
+    }
+    mentor_created = c.post("/admin/mentors", json=mentor_payload)
+    assert mentor_created.status_code == 201, mentor_created.text
+    mentor_id = mentor_created.json()["id"]
+
+    mentor_public = c.get(f"/mentors/{mentor_id}")
+    assert mentor_public.status_code == 200
+    assert mentor_public.json()["credentials_verified"] is False
+    for field in ("achievements", "experience", "medals", "education"):
+        assert mentor_public.json()[field] is None
+    assert "credentials_verification_note" not in mentor_public.json()
+    assert "credentials_verified_by" not in mentor_public.json()
+
+    invalid_verification = {
+        **mentor_payload,
+        "credentials_verified": True,
+        "credentials_verification_note": "مدرک",
+    }
+    assert c.put(f"/admin/mentors/{mentor_id}", json=invalid_verification).status_code == 422
+
+    mentor_verified_payload = {
+        **mentor_payload,
+        "credentials_verified": True,
+        "credentials_verification_note": "اصل مدرک تحصیلی و گواهی افتخار با نسخه ارائه‌شده تطبیق داده شد.",
+    }
+    mentor_verified = c.put(f"/admin/mentors/{mentor_id}", json=mentor_verified_payload)
+    assert mentor_verified.status_code == 200, mentor_verified.text
+    assert mentor_verified.json()["credentials_verified"] is True
+    assert mentor_verified.json()["credentials_verified_at"] is not None
+    assert mentor_verified.json()["credentials_verified_by"] == 1
+    mentor_public = c.get(f"/mentors/{mentor_id}").json()
+    assert mentor_public["credentials_verified"] is True
+    assert mentor_public["medals"] == "مدال طلا"
+    assert mentor_public["education"] == "رشته و دانشگاه ثبت‌شده"
+    assert "credentials_verification_note" not in mentor_public
+    assert "credentials_verified_by" not in mentor_public
+
+    changed_mentor_payload = {
+        **mentor_verified.json(),
+        "education": "مدرک جدید تأییدنشده",
+    }
+    changed_mentor = c.put(f"/admin/mentors/{mentor_id}", json=changed_mentor_payload)
+    assert changed_mentor.status_code == 200, changed_mentor.text
+    assert changed_mentor.json()["credentials_verified"] is False
+    assert changed_mentor.json()["credentials_verified_at"] is None
+    assert changed_mentor.json()["credentials_verification_note"] is None
+    changed_public_mentor = c.get(f"/mentors/{mentor_id}").json()
+    assert changed_public_mentor["education"] is None
+    assert changed_public_mentor["medals"] is None
+
+    tutor_payload = {
+        "first_name": "Evidence", "last_name": "Tutor", "field": "computer",
+        "is_public": True, "status": "active",
+        "experience": "سابقه تدریس ثبت‌شده", "medals": "مدال معتبر",
+        "education": "تحصیلات ثبت‌شده",
+    }
+    tutor_created = c.post("/admin/tutors", json=tutor_payload)
+    assert tutor_created.status_code == 201, tutor_created.text
+    tutor_id = tutor_created.json()["id"]
+    tutor_public = c.get(f"/tutors/{tutor_id}").json()
+    assert tutor_public["credentials_verified"] is False
+    assert tutor_public["experience"] is None
+    assert tutor_public["medals"] is None
+    assert tutor_public["education"] is None
+
+    tutor_verified_payload = {
+        **tutor_payload,
+        "credentials_verified": True,
+        "credentials_verification_note": "مدرک تحصیلی و گواهی سابقه تدریس با اسناد ارائه‌شده تطبیق داده شد.",
+    }
+    tutor_verified = c.put(f"/admin/tutors/{tutor_id}", json=tutor_verified_payload)
+    assert tutor_verified.status_code == 200, tutor_verified.text
+    tutor_public = c.get(f"/tutors/{tutor_id}").json()
+    assert tutor_public["credentials_verified"] is True
+    assert tutor_public["experience"] == "سابقه تدریس ثبت‌شده"
+    assert tutor_public["education"] == "تحصیلات ثبت‌شده"
+    assert "credentials_verification_note" not in tutor_public
+
+    changed_tutor_payload = {
+        **tutor_verified.json(),
+        "medals": "ادعای جدید بدون بررسی",
+    }
+    changed_tutor = c.put(f"/admin/tutors/{tutor_id}", json=changed_tutor_payload)
+    assert changed_tutor.status_code == 200, changed_tutor.text
+    assert changed_tutor.json()["credentials_verified"] is False
+    assert c.get(f"/tutors/{tutor_id}").json()["medals"] is None
+
+
+def test_public_profile_search_does_not_match_unverified_credential_text():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    mentor = c.post("/admin/mentors", json={
+        "first_name": "Search", "last_name": "Mentor",
+        "field": "physics", "mentor_tracks": ["physics_olympiad"],
+        "medals": "عبارت محرمانه مدال", "education": "دانشگاه نمونه",
+    })
+    tutor = c.post("/admin/tutors", json={
+        "first_name": "Search", "last_name": "Tutor", "field": "computer",
+        "medals": "عبارت محرمانه مدرس",
+    })
+    assert mentor.status_code == 201
+    assert tutor.status_code == 201
+    assert c.get("/mentors/search?q=عبارت محرمانه مدال").json()["total"] == 0
+    assert c.get("/tutors/search?q=عبارت محرمانه مدرس").json()["total"] == 0
