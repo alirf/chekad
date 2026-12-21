@@ -100,6 +100,19 @@ class Article(SeoMetadataMixin, Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
 
+class ArticleRevision(Base):
+    """Immutable snapshot of article editorial content before a meaningful edit."""
+
+    __tablename__ = "article_revisions"
+    __table_args__ = (Index("ix_article_revisions_article_created", "article_id", "created_at"),)
+
+    id = Column(Integer, primary_key=True)
+    article_id = Column(Integer, ForeignKey("articles.id", ondelete="CASCADE"), nullable=False, index=True)
+    editor_id = Column(Integer, nullable=False)
+    snapshot = Column(JSON, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 class Exam(SeoMetadataMixin, Base):
     __tablename__ = "exams"
     __table_args__ = (
