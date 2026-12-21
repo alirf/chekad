@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CmsPageOverride } from "../../../components/cms-page-override";
 import { PageBreadcrumbs } from "../../../components/structured-data";
 import { RemotePeople } from "../../../components/remote-people";
+import { LearningPathLinks } from "../../../components/learning-path-links";
 import "./physics.css";
 
 const fallbackMetadata: Metadata = {
@@ -193,6 +194,17 @@ export default function PhysicsOlympiadPage() {
               failureTitle="در حال حاضر فهرست منتورها در دسترس نیست."
               failureDescription="می‌توانی درخواستت را ثبت کنی تا تیم چکاد نیاز آموزشی‌ات را بررسی کند."
             />
+          </div>
+        </section>
+
+        <section className="physics-discovery-section">
+          <div className="container">
+            <header className="physics-section-heading">
+              <span className="physics-eyebrow">EXPLORE THE PHYSICS PATH</span>
+              <h2>منابع و فرصت‌های ادامه مسیر فیزیک</h2>
+              <p>برای مطالعه، تمرین و آشنایی با خدمات مرتبط، وارد بخش موردنیازت شو.</p>
+            </header>
+            <LearningPathLinks track="olympiad" field="physics" />
           </div>
         </section>
 
