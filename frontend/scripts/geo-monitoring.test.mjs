@@ -99,7 +99,7 @@ test("both Gateway profiles emit only minimal JSON fields and exclude sensitive 
     for (const field of ['"timestamp"', '"path"', '"status"', '"ua_claim"', '"referrer_source"']) {
       assert.ok(format.includes(field), "Missing aggregate field " + field);
     }
-    assert.match(config, /~\^\/(?:about\|contact\|privacy\|terms\|mentorship\|tutoring)/);
+    assert.ok(config.includes("~^/(?:about|contact|privacy|terms|mentorship|tutoring)/?$ 1;"));
     assert.doesNotMatch(format, /(?:session|email|phone|student_id|cookie|authorization)/i);
   }
 });
