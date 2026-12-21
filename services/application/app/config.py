@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     privacy_contact_phone: str = ""
     privacy_contact_telegram: str = ""
     terms_approved: bool = False
+    privacy_notice_approved: bool = False
 
     @model_validator(mode="after")
     def require_https_origin_in_production(self):
