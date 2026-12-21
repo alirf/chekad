@@ -820,7 +820,7 @@ try {
   assert.match(articleHtml, /A direct answer for the article reader\./);
   assert.match(articleHtml, /<section class="blog-article-takeaways"/);
   assert.match(articleHtml, /First extraction-friendly point\./);
-  assert.match(articleHtml, /<h2[^>]*>[\\s\\S]*?Why this article matters[\\s\\S]*?<\\/h2>/);
+  assert.ok(articleHtml.includes("<h2><span>Why this article matters</span></h2>"));
   assert.match(articleHtml, /<ol[^>]*>[\s\S]*?First ordered step[\s\S]*?Second ordered step/);
   assert.match(articleHtml, /<table[^>]*>[\s\S]*?<th[^>]+scope="col"/);
   assert.match(articleHtml, /href="https:\/\/example\.org\/study" target="_blank" rel="noopener noreferrer">Verified external reference/);
