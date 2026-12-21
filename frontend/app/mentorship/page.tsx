@@ -115,12 +115,20 @@ function MentorDirectorySection({ initialResult, filters }: { initialResult: Men
     <section className="mentorship-directory-section" id="mentor-directory">
       <div className="container">
         <div className="mentorship-directory-heading">
-          <div>
-            <span className="mentorship-section-kicker">FIND YOUR ADVISOR</span>
-            <h2>دنبال چه نوع مشاوری هستی؟</h2>
+          <div className="mentorship-directory-heading-copy">
+            <span className="mentorship-directory-aside"><i aria-hidden="true" /> پروفایل‌های منتشرشده در چکاد</span>
+            <h2>دنبال چه نوع <em>مشاوری</em> هستی؟</h2>
             <p>زمینه موردنظرت را انتخاب کن یا نام و تخصص مشاور را جست‌وجو کن.</p>
           </div>
-          <span className="mentorship-directory-aside">پروفایل‌های منتشرشده در چکاد</span>
+          <div className="mentorship-directory-visual" aria-hidden="true">
+            <Image
+              src="/images/mentorship-journey-books.webp"
+              alt=""
+              width={1112}
+              height={712}
+              sizes="(max-width: 760px) 48vw, 360px"
+            />
+          </div>
         </div>
         <MentorDirectory initialResult={initialResult} queryFilters={filters} />
       </div>

@@ -18,6 +18,42 @@ const filters: Array<{ value: TrackFilter; label: string }> = [
   { value: "physics_olympiad", label: "المپیاد فیزیک" },
   { value: "computer_olympiad", label: "المپیاد کامپیوتر" },
 ];
+function MentorFilterIcon({ value }: { value: TrackFilter }) {
+  if (value === "all") {
+    return (
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <circle cx="12" cy="10" r="4" />
+        <path d="M4.5 25v-2.2a7.5 7.5 0 0 1 15 0V25H4.5Z" />
+        <path d="M21 6.7a4 4 0 0 1 0 7.6M23 18a6.4 6.4 0 0 1 4.5 6.1V25h-5" />
+      </svg>
+    );
+  }
+  if (value === "entrance_exam") {
+    return (
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="m2.8 12.2 13.2-7 13.2 7L16 19.3 2.8 12.2Z" />
+        <path d="M8 15.1v6.2c4.9 3.8 11.1 3.8 16 0v-6.2M29.2 12.2v8" />
+        <circle cx="29.2" cy="22" r="1.5" />
+      </svg>
+    );
+  }
+  if (value === "physics_olympiad") {
+    return (
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <ellipse cx="16" cy="16" rx="12" ry="5.2" />
+        <ellipse cx="16" cy="16" rx="12" ry="5.2" transform="rotate(60 16 16)" />
+        <ellipse cx="16" cy="16" rx="12" ry="5.2" transform="rotate(120 16 16)" />
+        <circle cx="16" cy="16" r="2" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="m11 7-8 9 8 9M21 7l8 9-8 9M18 5l-4 22" />
+    </svg>
+  );
+}
+
 const EMPTY_FACETS: MentorFacets = {
   all: 0,
   entrance_exam: 0,
@@ -58,19 +94,32 @@ function MentorCard({ person }: { person: PublicPerson }) {
           )}
         </div>
         <div className="mentor-directory-identity">
-          <div className="mentor-directory-track-list" role="group" aria-label="زمینه‌های مشاوره">
-            {tracks.length > 0 ? tracks.map((track) => (
-              <span className="mentor-directory-track" key={track}>{trackLabels[track]}</span>
-            )) : <span className="mentor-directory-track">زمینه مشاوره ثبت نشده</span>}
+          <div className="mentor-directory-card-badges">
+            {tracks.length > 0 ? (
+              <span className="mentor-directory-status"><i aria-hidden="true">✓</i> زمینه مشاوره ثبت شده</span>
+            ) : (
+              <span className="mentor-directory-status is-muted">زمینه مشاوره ثبت نشده</span>
+            )}
+            {person.credentials_verified ? (
+              <span className="mentor-directory-verified"><i aria-hidden="true">✓</i> اطلاعات تأییدشده</span>
+            ) : null}
           </div>
           <h3>{name}</h3>
           {person.field && (
             <span className="mentor-directory-field">
+              <i aria-hidden="true">{person.field === "physics" ? "⚛" : "</>"}</i>
               حوزه علمی: {person.field === "physics" ? "فیزیک" : "کامپیوتر"}
             </span>
           )}
         </div>
       </div>
+      {tracks.length > 0 && (
+        <div className="mentor-directory-track-list" role="group" aria-label="زمینه‌های مشاوره">
+          {tracks.map((track) => (
+            <span className="mentor-directory-track" key={track}>{trackLabels[track]}</span>
+          ))}
+        </div>
+      )}
       {person.bio && <p className="mentor-directory-bio">{person.bio}</p>}
 
       {person.specialties && (
@@ -148,7 +197,7 @@ export function MentorDirectory({
                 aria-current={queryFilters.mentorTrack === filter.value ? "page" : undefined}
               >
                 <span>{filter.label}</span>
-                <b>{(facets[filter.value] ?? 0).toLocaleString("fa-IR")}</b>
+                <i className="mentor-filter-icon"><MentorFilterIcon value={filter.value} /></i>
               </Link>
             );
           })}
@@ -159,7 +208,7 @@ export function MentorDirectory({
             <span aria-hidden="true">⌕</span>
             <input type="search" name="q" maxLength={100} defaultValue={queryFilters.q} placeholder="جست‌وجوی نام، تخصص یا سابقه..." aria-label="جست‌وجوی مشاوران" />
           </label>
-          <button type="submit" className="mentor-directory-search-submit">جست‌وجو</button>
+          <button type="submit" className="mentor-directory-search-submit"><span>جست‌وجو</span><i aria-hidden="true">⌕</i></button>
           {hasFilters ? <Link href="/mentorship" className="mentor-directory-reset">حذف فیلترها</Link> : null}
         </form>
       </div>
