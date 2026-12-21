@@ -607,3 +607,212 @@
   .tutors-page .tutors-hero-board > span { font-size: 5px; letter-spacing: .5px; }
   .tutors-page .tutors-hero-board i { top: 6px; right: 7px; font-size: 12px; }
 }
+
+
+/* Tutoring journey — five clear steps immediately below the hero */
+.tutors-page .tutors-journey-section {
+  position: relative;
+  padding: 34px 0 52px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(232, 241, 249, .42), transparent 58%),
+    #fff;
+}
+.tutors-page .tutors-journey-container {
+  width: min(1400px, calc(100% - 72px));
+  margin-inline: auto;
+}
+.tutors-journey-heading {
+  max-width: 820px;
+  margin: 0 auto 30px;
+  text-align: center;
+}
+.tutors-journey-kicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  color: #233d59;
+  font-size: 12px;
+  font-weight: 850;
+  line-height: 1.8;
+}
+.tutors-journey-kicker i {
+  display: block;
+  width: 40px;
+  height: 2px;
+  border-radius: 999px;
+  background: #e9bd62;
+}
+.tutors-journey-heading h2 {
+  margin: 10px 0 5px;
+  color: #173653;
+  font-size: clamp(24px, 2.45vw, 36px);
+  font-weight: 950;
+  line-height: 1.65;
+  letter-spacing: -.45px;
+}
+.tutors-journey-heading p {
+  margin: 0;
+  color: #64758a;
+  font-size: 13px;
+  line-height: 2.1;
+}
+.tutors-journey-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 34px;
+  direction: rtl;
+  align-items: stretch;
+}
+.tutors-journey-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 260px;
+  flex-direction: column;
+  align-items: center;
+  padding: 25px 19px 22px;
+  border: 1px solid #e3eaf1;
+  border-radius: 23px;
+  background: linear-gradient(155deg, #fff 0%, #fff 58%, #f9fbfe 100%);
+  box-shadow: 0 7px 22px rgba(25, 55, 84, .045);
+  text-align: center;
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.tutors-journey-card:hover {
+  transform: translateY(-4px);
+  border-color: #cbdce9;
+  box-shadow: 0 14px 30px rgba(25, 55, 84, .085);
+}
+.tutors-journey-card:not(:last-child)::after {
+  position: absolute;
+  top: 50%;
+  left: -25px;
+  color: #174365;
+  content: "‹";
+  font-family: Arial, sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+.tutors-journey-number {
+  position: absolute;
+  top: 12px;
+  right: 13px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  color: #d78c18;
+  background: #fff0cf;
+  font-size: 14px;
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+}
+.tutors-journey-icon {
+  display: grid;
+  width: 82px;
+  height: 82px;
+  place-items: center;
+  margin: 5px 0 10px;
+  color: #17496f;
+}
+.tutors-journey-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tutors-journey-card h3 {
+  margin: 0 0 7px;
+  color: #173653;
+  font-size: 16px;
+  font-weight: 950;
+  line-height: 1.9;
+}
+.tutors-journey-card p {
+  max-width: 255px;
+  margin: 0;
+  color: #43566c;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 2.15;
+}
+@media (max-width: 1180px) {
+  .tutors-page .tutors-journey-container {
+    width: min(100% - 48px, 980px);
+  }
+  .tutors-journey-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .tutors-journey-card:not(:last-child)::after {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .tutors-page .tutors-journey-section {
+    padding: 45px 0 52px;
+  }
+  .tutors-page .tutors-journey-container {
+    width: min(100% - 38px, 620px);
+  }
+  .tutors-journey-heading {
+    margin-bottom: 23px;
+  }
+  .tutors-journey-heading h2 {
+    font-size: clamp(23px, 5vw, 30px);
+  }
+  .tutors-journey-heading p {
+    font-size: 11px;
+  }
+  .tutors-journey-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+  .tutors-journey-card {
+    min-height: 245px;
+    padding: 23px 15px 19px;
+    border-radius: 18px;
+  }
+  .tutors-journey-card h3 {
+    font-size: 14px;
+  }
+  .tutors-journey-card p {
+    font-size: 11px;
+  }
+}
+@media (max-width: 520px) {
+  .tutors-page .tutors-journey-container {
+    width: calc(100% - 32px);
+  }
+  .tutors-journey-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .tutors-journey-card {
+    min-height: 0;
+    padding: 20px 20px 22px;
+  }
+  .tutors-journey-card:not(:last-child)::after {
+    top: auto;
+    bottom: -25px;
+    left: 50%;
+    display: block;
+    content: "⌄";
+    color: #315b7b;
+    font-size: 25px;
+    transform: translateX(-50%);
+  }
+  .tutors-journey-icon {
+    width: 72px;
+    height: 72px;
+    margin-top: 7px;
+  }
+  .tutors-journey-card p {
+    max-width: 330px;
+  }
+}

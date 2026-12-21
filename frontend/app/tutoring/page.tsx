@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { TutorDirectory } from "../../components/tutor-directory";
+import { TutoringJourney } from "../../components/tutoring-journey";
 import { fetchPublicTutorSearch } from "../../lib/server-people";
 import { normalizePublicSearchText } from "../../lib/public-seo";
 import { RequestForm } from "../../components/request-form";
@@ -71,12 +72,6 @@ const tutoringServices = [
     description: "سؤال‌ها، تمرین‌ها یا بخش‌هایی را که هنگام مطالعه مستقل در آن‌ها متوقف شده‌ای مشخص می‌کنی تا در کلاس، اشکال‌ها و روش درست ادامه‌دادن بررسی شوند.",
     tag: "TARGETED FEEDBACK",
   },
-];
-const steps = [
-  { number: "۱", title: "نیاز آموزشی‌ات را مشخص کن", description: "رشته، مبحث، سطح فعلی و هدفی را که از کلاس داری توضیح بده." },
-  { number: "۲", title: "مدرس‌ها و درخواستت بررسی می‌شوند", description: "تیم چکاد تناسب موضوع با تخصص و ظرفیت مدرس‌های فعال را بررسی می‌کند." },
-  { number: "۳", title: "جزئیات همکاری روشن می‌شود", description: "درباره مدرس، زمان‌بندی، شیوه برگزاری و هزینه با تو و خانواده‌ات هماهنگ می‌کنیم." },
-  { number: "۴", title: "پس از توافق، کلاس را شروع می‌کنی", description: "شروع کلاس پس از توافق دوطرفه بر سر جزئیات انجام می‌شود." },
 ];
 function Arrow() { return <span aria-hidden="true">←</span>; }
 
@@ -207,6 +202,8 @@ export default async function TutoringPage({ searchParams }: { searchParams: Pro
         </div>
       </section>
 
+      <TutoringJourney />
+
       <section className="tutors-learning-section tutors-service-intro"><div className="container">
         <header className="tutors-section-heading">
           <span className="tutors-kicker">WHAT WE TEACH</span>
@@ -247,11 +244,6 @@ export default async function TutoringPage({ searchParams }: { searchParams: Pro
           <article><span>۰۳</span><div><b>روش تدریس</b><p>توضیح مدرس درباره شیوه آموزش، حل مسئله و تعامل در کلاس.</p></div></article>
           <article><span>۰۴</span><div><b>نمونه تدریس</b><p>در صورت ثبت نمونه عمومی، پیش از درخواست می‌توانی آن را مشاهده کنی.</p></div></article>
         </div>
-      </div></section>
-
-      <section className="tutors-process-section"><div className="container">
-        <header className="tutors-section-heading tutors-section-heading-light"><span className="tutors-kicker">FROM REQUEST TO CLASS</span><h2>از شناخت مدرس تا شروع کلاس</h2><p>مراحل همکاری روشن است و جزئیات پیش از شروع کلاس با تو و خانواده‌ات هماهنگ می‌شود.</p></header>
-        <div className="tutors-process-grid">{steps.map((step) => <article className="tutors-process-card" key={step.number}><span className="tutors-step-number">{step.number}</span><h3>{step.title}</h3><p>{step.description}</p></article>)}</div>
       </div></section>
 
       <section className="tutors-request-section" id="tutor-request"><div className="container tutors-request-layout">
