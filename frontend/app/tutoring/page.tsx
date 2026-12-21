@@ -204,46 +204,9 @@ export default async function TutoringPage({ searchParams }: { searchParams: Pro
 
       <TutoringJourney />
 
-      <section className="tutors-learning-section tutors-service-intro"><div className="container">
-        <header className="tutors-section-heading">
-          <span className="tutors-kicker">WHAT WE TEACH</span>
-          <h2>خدمات کلاس خصوصی چکاد دقیقاً چیست؟</h2>
-          <p>این خدمت برای آموزش تخصصی المپیاد است؛ موضوع کلاس با نیاز تو مشخص می‌شود و پیش از شروع، مدرس، شیوه برگزاری، زمان و هزینه هماهنگ خواهد شد.</p>
-        </header>
-        <div className="tutors-learning-grid tutors-service-grid">
-          {tutoringServices.map((item) => (
-            <article className="tutors-learning-card tutors-service-card" key={item.number}>
-              <div className="tutors-learning-top"><span>{item.number}</span><b aria-hidden="true">{item.symbol}</b></div>
-              <h3>{item.title}</h3>
-              <p>{item.description}</p>
-              <small>{item.tag}</small>
-              <div className="tutors-service-subjects"><span>فیزیک</span><span>کامپیوتر</span></div>
-            </article>
-          ))}
-        </div>
-        <div className="tutors-service-note">
-          <span className="tutors-service-note-mark">!</span>
-          <div>
-            <b>کلاس خصوصی با منتورینگ یکی نیست.</b>
-            <p>در کلاس خصوصی روی یک مبحث علمی، سؤال و روش حل کار می‌شود. اگر به برنامه‌ریزی، هدف‌گذاری، پیگیری هفتگی و همراهی در مسیر المپیاد نیاز داری، خدمت مناسب تو منتورینگ است.</p>
-          </div>
-          <Link href="/mentorship">مشاهده خدمات مشاوران <Arrow /></Link>
-        </div>
-      </div></section>
-
       <section className="tutors-directory-section" id="tutor-directory"><div className="container">
         <header className="tutors-section-heading tutors-directory-heading"><div><span className="tutors-kicker">MEET THE TUTORS</span><h2>مدرسان چکاد را بشناس</h2><p>تخصص، سوابق و شیوه تدریس هر مدرس را بررسی کن و بعد درباره کلاس تصمیم بگیر.</p></div><span className="tutors-directory-note">فقط پروفایل‌های عمومی و فعال نمایش داده می‌شوند.</span></header>
         <TutorDirectory initialResult={initialTutors} queryFilters={{ q, field, page }} />
-      </div></section>
-
-      <section className="tutors-profile-guide"><div className="container tutors-profile-guide-layout">
-        <div><span className="tutors-kicker">KNOW BEFORE YOU CHOOSE</span><h2>قبل از انتخاب، چه چیزهایی را بررسی کنی؟</h2><p>رزومه فقط بخشی از شناخت یک مدرس است. در پروفایل‌های تکمیل‌شده، اطلاعات آموزشی و نمونه تدریس هم در دسترس قرار می‌گیرند.</p></div>
-        <div className="tutors-guide-list">
-          <article><span>۰۱</span><div><b>زمینه تخصصی</b><p>مبحث‌ها و موضوعاتی که مدرس برای آموزش معرفی کرده است.</p></div></article>
-          <article><span>۰۲</span><div><b>سوابق علمی و آموزشی</b><p>تحصیلات، تجربه تدریس و دستاوردهایی که در پروفایل ثبت شده‌اند.</p></div></article>
-          <article><span>۰۳</span><div><b>روش تدریس</b><p>توضیح مدرس درباره شیوه آموزش، حل مسئله و تعامل در کلاس.</p></div></article>
-          <article><span>۰۴</span><div><b>نمونه تدریس</b><p>در صورت ثبت نمونه عمومی، پیش از درخواست می‌توانی آن را مشاهده کنی.</p></div></article>
-        </div>
       </div></section>
 
       <section className="tutors-request-section" id="tutor-request"><div className="container tutors-request-layout">
