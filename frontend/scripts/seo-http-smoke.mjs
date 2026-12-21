@@ -1329,7 +1329,7 @@ try {
   assert.match(mentorHtml, /property="og:title" content="Mentor OG fixture title | چکاد"/);
   assert.match(mentorHtml, /property="og:image:alt" content="Mentor social image alternative"/);
   assert.match(mentorHtml, /"@type":"Person"/);
-  assert.match(mentorHtml, /"jobTitle":"مشاور آموزشی"/);
+  assert.match(mentorHtml, /"jobTitle":"مشاور"/);
   assert.doesNotMatch(mentorHtml, /"award"/);
   assert.match(mentorHtml, /آشنایی با مسیر/);
   assert.ok(mentorHtml.includes('href="/olympiads/physics"'), "a mentor's declared physics track must link to the physics specialty page even when field is unset");
