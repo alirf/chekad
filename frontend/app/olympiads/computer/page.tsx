@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CmsPageOverride } from "../../../components/cms-page-override";
 import { PageBreadcrumbs } from "../../../components/structured-data";
 import { RemotePeople } from "../../../components/remote-people";
+import { LearningPathLinks } from "../../../components/learning-path-links";
 import "./computer.css";
 
 const fallbackMetadata: Metadata = {
@@ -200,6 +201,17 @@ export default function ComputerOlympiadPage() {
               failureTitle="در حال حاضر فهرست منتورها در دسترس نیست."
               failureDescription="می‌توانی درخواستت را ثبت کنی تا تیم چکاد نیاز آموزشی‌ات را بررسی کند."
             />
+          </div>
+        </section>
+
+        <section className="computer-discovery-section">
+          <div className="container">
+            <header className="computer-section-heading">
+              <span className="computer-eyebrow">EXPLORE THE COMPUTER OLYMPIAD PATH</span>
+              <h2>منابع و فرصت‌های ادامه مسیر کامپیوتر</h2>
+              <p>برای مطالعه، تمرین و آشنایی با خدمات مرتبط، وارد بخش موردنیازت شو.</p>
+            </header>
+            <LearningPathLinks track="olympiad" field="computer" />
           </div>
         </section>
 
