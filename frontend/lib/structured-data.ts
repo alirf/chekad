@@ -6,7 +6,7 @@ import { canonicalUrl, isPublicCanonicalPath } from "./public-seo";
 import type { PublicQuestionSet } from "./question-bank";
 import type { PublicResource } from "./resource-center";
 import { isValidContentSlug } from "./routes";
-import { getPublicSiteOrigin, SITE_BRAND_NAME, SITE_LOGO_PATH, getSiteContactDetails } from "./site-config";
+import { getPublicSiteOrigin, SITE_BRAND_NAME, SITE_LOGO_PATH, getSiteContactDetails, getVerifiedBrandProfileUrls } from "./site-config";
 
 type PublicRecord = SEORecord & {
   status?: string;
@@ -244,12 +244,13 @@ export async function buildStructuredData(input: PageInput) {
   const url = pageUrl(path);
   const root = pageUrl("/");
   const contact = getSiteContactDetails();
+  const verifiedBrandProfiles = getVerifiedBrandProfileUrls();
   const organization = {
     ...node("Organization", root, "organization"),
     name: SITE_BRAND_NAME,
     url: root,
     logo: canonicalUrl(SITE_LOGO_PATH),
-    sameAs: [contact.telegramUrl],
+    ...(verifiedBrandProfiles.length ? { sameAs: verifiedBrandProfiles } : {}),
     contactPoint: { "@id": root + "#contact-point" },
   };
   const contactPoint = {
