@@ -1,4 +1,5 @@
 import { SITE_LOGO_PATH } from "../../lib/site-config";
+import Image from "next/image";
 import { StructuredData } from "../../components/structured-data";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -169,8 +170,8 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
                 <span className="mentorship-eyebrow"><i /> راهنمای انتخاب مشاور در چکاد</span>
                 <h1>مشاور مناسب مسیرت را <em>پیدا کن.</em></h1>
                 <p>
-                  چه برای کنکور آماده می‌شوی، چه مسیر المپیاد فیزیک یا کامپیوتر را دنبال می‌کنی؛
-                  زمینه‌ات را مشخص کن، تخصص مشاوران را ببین و با شناخت بهتر قدم بعدی را انتخاب کن.
+                  برای کنکور، المپیاد و برنامه‌ریزی تحصیلی، با توجه به هدف، شرایط و سبک یادگیری‌ات
+                  مشاور مناسب را انتخاب کن و مسیرت را دقیق‌تر و مطمئن‌تر پیش ببر.
                 </p>
                 <div className="mentorship-hero-actions">
                   <Link href="#mentor-directory" className="mentorship-button mentorship-button-primary">
@@ -181,18 +182,22 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
                   </Link>
                 </div>
                 <div className="mentorship-hero-points">
-                  <span><i>✓</i> سه زمینه مشخص مشاوره</span>
-                  <span><i>✓</i> اطلاعات ثبت‌شده مشاوران</span>
-                  <span><i>✓</i> انتخاب نهایی با تو</span>
+                  <span><i>✓</i> انتخاب متناسب با هدف</span>
+                  <span><i>✓</i> مشاهده تخصص مشاوران</span>
+                  <span><i>✓</i> فرایند روشن و مطمئن</span>
+                </div>
+                <div className="mentorship-hero-art" aria-hidden="true">
+                  <Image
+                    src="/images/mentorship-journey-books.webp"
+                    alt=""
+                    width={1112}
+                    height={712}
+                    priority
+                    sizes="(max-width: 760px) 90vw, (max-width: 1100px) 70vw, 40vw"
+                  />
                 </div>
               </div>
               <MentorshipPlans />
-            </div>
-          </div>
-          <div className="mentorship-hero-baseline">
-            <div className="container">
-              <span>CHEKAD · ADVISORS</span><i /><span>ENTRANCE EXAM</span><i /><span>OLYMPIADS</span>
-              <b>اول مسیرت را مشخص کن</b>
             </div>
           </div>
         </section>

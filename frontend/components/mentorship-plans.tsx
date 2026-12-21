@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 
 type MentorshipPlan = {
   number: string;
@@ -12,20 +13,20 @@ type MentorshipPlan = {
 const plans: MentorshipPlan[] = [
   {
     number: "۰۱",
-    title: "طرح مشاوره اول",
-    description: "توضیحات این طرح پس از نهایی‌شدن جزئیات خدمات چکاد، در همین پنجره نمایش داده می‌شود.",
+    title: "مشاوره شروع مسیر",
+    description: "برای آشنایی با مسیرهای تحصیلی و طراحی یک نقشه راه اولیه متناسب با شرایط و نقطه شروع تو.",
     variant: "path",
   },
   {
     number: "۰۲",
-    title: "طرح مشاوره دوم",
-    description: "توضیحات این طرح پس از نهایی‌شدن جزئیات خدمات چکاد، در همین پنجره نمایش داده می‌شود.",
+    title: "مشاوره انتخاب هدف",
+    description: "برای مشخص‌کردن هدف دقیق در کنکور یا المپیاد و رسیدن به یک برنامه‌ریزی واقع‌بینانه و قابل پیگیری.",
     variant: "focus",
   },
   {
     number: "۰۳",
-    title: "طرح مشاوره سوم",
-    description: "توضیحات این طرح پس از نهایی‌شدن جزئیات خدمات چکاد، در همین پنجره نمایش داده می‌شود.",
+    title: "مشاوره پیشرفته",
+    description: "برای همراهی مستمر، بررسی روند پیشرفت و بهینه‌سازی مسیر در ادامه راه تا رسیدن به هدف.",
     variant: "growth",
   },
 ];
@@ -33,12 +34,49 @@ const plans: MentorshipPlan[] = [
 function PlanArtwork({ variant }: { variant: MentorshipPlan["variant"] }) {
   return (
     <span className={"mentorship-plan-art mentorship-plan-art-" + variant} aria-hidden="true">
-      <i className="mentorship-plan-art-ring" />
-      <i className="mentorship-plan-art-core" />
-      <i className="mentorship-plan-art-line mentorship-plan-art-line-one" />
-      <i className="mentorship-plan-art-line mentorship-plan-art-line-two" />
-      <i className="mentorship-plan-art-dot" />
+      {variant === "path" && (
+        <svg viewBox="0 0 100 100" fill="none">
+          <circle cx="50" cy="51" r="34" className="plan-art-outer" />
+          <circle cx="50" cy="51" r="27" className="plan-art-inner" />
+          <path d="M50 24V31M50 71V78M23 51H30M70 51H77" className="plan-art-ticks" />
+          <path d="M36 64L61 34L56 58L36 64Z" className="plan-art-needle" />
+          <path d="M50 51L61 34" className="plan-art-needle-line" />
+          <circle cx="50" cy="51" r="3.5" className="plan-art-center" />
+          <circle cx="72" cy="21" r="7" className="plan-art-orbit" />
+        </svg>
+      )}
+      {variant === "focus" && (
+        <svg viewBox="0 0 100 100" fill="none">
+          <circle cx="46" cy="55" r="31" className="plan-art-target target-one" />
+          <circle cx="46" cy="55" r="21" className="plan-art-target target-two" />
+          <circle cx="46" cy="55" r="10" className="plan-art-target target-three" />
+          <path d="M46 55L76 23M66 23H76V33" className="plan-art-arrow" />
+          <path d="M76 23L82 17" className="plan-art-arrow-head" />
+          <circle cx="46" cy="55" r="3" className="plan-art-center" />
+        </svg>
+      )}
+      {variant === "growth" && (
+        <svg viewBox="0 0 100 100" fill="none">
+          <path d="M17 79H84" className="plan-art-axis" />
+          <rect x="22" y="61" width="13" height="18" rx="3" className="plan-art-bar bar-one" />
+          <rect x="43" y="46" width="13" height="33" rx="3" className="plan-art-bar bar-two" />
+          <rect x="64" y="29" width="13" height="50" rx="3" className="plan-art-bar bar-three" />
+          <path d="M19 54C34 54 38 43 50 42C62 41 65 27 81 17" className="plan-art-growth-line" />
+          <path d="M70 17H81V28" className="plan-art-growth-arrow" />
+          <circle cx="50" cy="42" r="3" className="plan-art-growth-dot" />
+        </svg>
+      )}
     </span>
+  );
+}
+
+function PlansLayersIcon() {
+  return (
+    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M24 7L42 17L24 27L6 17L24 7Z" />
+      <path d="M8 25L24 34L40 25" />
+      <path d="M8 33L24 42L40 33" />
+    </svg>
   );
 }
 
@@ -98,15 +136,18 @@ export function MentorshipPlans() {
     <>
       <div className="mentorship-plans" role="group" aria-label="طرح‌های مشاوره چکاد">
         <div className="mentorship-plans-heading">
-          <span>CHEKAD · ADVISORY</span>
-          <strong>طرح‌های مشاوره چکاد</strong>
-          <small>برای دیدن توضیحات، هر طرح را انتخاب کن.</small>
+          <span className="mentorship-plans-heading-icon"><PlansLayersIcon /></span>
+          <div className="mentorship-plans-heading-copy">
+            <span>CHEKAD · ADVISORY</span>
+            <strong>طرح‌های مشاوره چکاد</strong>
+            <small>متناسب با هدف و نیازت، بهترین نوع مشاوره را انتخاب کن.</small>
+          </div>
         </div>
 
         <div className="mentorship-plans-list">
-          {plans.map((plan) => (
+          {plans.map((plan, index) => (
             <button
-              className="mentorship-plan-card"
+              className={`mentorship-plan-card mentorship-plan-card-${plan.variant}${index === 0 ? " is-featured" : ""}`}
               key={plan.number}
               type="button"
               onClick={(event) => {
@@ -117,9 +158,10 @@ export function MentorshipPlans() {
               aria-expanded={activePlan?.number === plan.number}
             >
               <span className="mentorship-plan-card-copy">
-                <span className="mentorship-plan-card-number">PLAN {plan.number}</span>
+                <span className="mentorship-plan-card-number">پلن {plan.number}</span>
                 <strong>{plan.title}</strong>
-                <small>مشاهده توضیحات <span aria-hidden="true">←</span></small>
+                <span className="mentorship-plan-card-description">{plan.description}</span>
+                <small>مشاهده جزئیات <span aria-hidden="true">←</span></small>
               </span>
               <PlanArtwork variant={plan.variant} />
               <span className="mentorship-plan-card-arrow" aria-hidden="true">↗</span>
@@ -161,15 +203,17 @@ export function MentorshipPlans() {
             <h2 id="mentorship-plan-dialog-title">{activePlan.title}</h2>
             <p id="mentorship-plan-dialog-description">{activePlan.description}</p>
             <div className="mentorship-plan-modal-note">
-              جزئیات نهایی این بخش بعداً تکمیل می‌شود.
+              برای بررسی شرایط و شروع فرایند، درخواست مشاوره‌ات را ثبت کن.
             </div>
-            <button
-              type="button"
-              className="mentorship-plan-modal-close"
-              onClick={() => setActivePlan(null)}
-            >
-              بستن پنجره
-            </button>
+            <div className="mentorship-plan-modal-actions">
+              <Link href="/mentorship/apply">ثبت درخواست مشاوره <span aria-hidden="true">←</span></Link>
+              <button
+                type="button"
+                onClick={() => setActivePlan(null)}
+              >
+                بستن پنجره
+              </button>
+            </div>
           </section>
         </div>
       )}
