@@ -42,17 +42,35 @@ export function learningPathBreadcrumbs(track: ResourceTrack, field: ResourceFie
   ];
 }
 
+/**
+ * Canonical internal discovery paths for each real learning track/field.
+ * Search/filter destinations intentionally retain their query parameters so
+ * visitors and crawlers land in the matching subject context.
+ */
 export function learningPathLinks(track: ResourceTrack, field: ResourceField) {
-  return [
-    {
-      href: `/resources/${track}/${field}`,
-      label: `منابع ${learningFieldTitle(track, field)}`,
-    },
-    {
-      href: `/questions?track=${encodeURIComponent(track)}&field=${encodeURIComponent(field)}`,
-      label: `سؤال‌های ${learningFieldTitle(track, field)}`,
-    },
-  ] as const;
+  const title = learningFieldTitle(track, field);
+  const links = [
+    { href: `/resources/${track}/${field}`, label: `منابع ${title}` },
+    { href: `/questions?track=${track}&field=${field}`, label: `بانک سؤال ${title}` },
+    { href: `/blog?track=${track}&field=${field}`, label: `مقاله‌های ${title}` },
+    { href: `/exams?track=${track}&field=${field}`, label: `آزمون‌های ${title}` },
+  ];
+
+  if (track === "olympiad") {
+    const mentorTrack = field === "physics" ? "physics_olympiad" : "computer_olympiad";
+    links.unshift({
+      href: `/olympiads/${field}`,
+      label: `راهنمای ${title}`,
+    });
+    links.push(
+      { href: `/mentorship?mentor_track=${mentorTrack}`, label: `مشاوران ${title}` },
+      { href: `/tutoring?field=${field}`, label: `مدرسان ${title}` },
+    );
+  } else {
+    links.push({ href: "/mentorship?mentor_track=entrance_exam", label: "مشاوران کنکور" });
+  }
+
+  return links;
 }
 
 export function normalizeTaxonomyLabel(value: string): string {
