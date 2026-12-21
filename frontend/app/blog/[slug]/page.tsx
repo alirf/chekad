@@ -17,6 +17,8 @@ type Article = {
   slug: string; title: string; excerpt: string; body: string; category: string;
   answer_summary?: string | null; key_takeaways?: string[];
   track?: "olympiad" | "konkur" | null; field?: string | null; author_name?: string | null;
+  reviewer_name?: string | null; reviewed_at?: string | null;
+  sources?: { title: string; url: string; publisher?: string; accessed_at?: string }[];
   cover_image_url?: string | null; cover_image_alt?: string | null;
   media_assets?: MediaAssetMetadataMap;
   published_at?: string | null; content_updated_at?: string | null; updated_at?: string | null;
@@ -106,6 +108,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
           </div>
           <h1>{article.title}</h1>
           {article.author_name ? <p className="blog-article-byline">نویسنده: <span id="author">{article.author_name}</span></p> : null}
+          {article.reviewer_name ? <p className="blog-article-byline">بازبینی علمی: <span>{article.reviewer_name}</span>{article.reviewed_at ? <time dateTime={article.reviewed_at}> · {displayDate(article.reviewed_at)}</time> : null}</p> : null}
           {description ? <p className="blog-article-lead">{description}</p> : null}
           {article.answer_summary?.trim() ? (
             <section className="blog-article-answer" aria-labelledby="article-answer-heading">
@@ -122,6 +125,16 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
           {article.cover_image_url ? <ResponsiveMediaImage src={article.cover_image_url} media={article.media_assets} alt={article.cover_image_alt || undefined} fallbackAlt={article.title}
             width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority className="blog-detail-cover" /> : null}
           <MarkdownContent source={article.body} />
+          {article.sources?.length ? (
+            <section className="blog-article-sources" aria-labelledby="article-sources-heading">
+              <h2 id="article-sources-heading">منابع و مراجع</h2>
+              <ol>{article.sources.map((source, index) => <li key={source.url + index}>
+                <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>
+                {source.publisher ? <span> — {source.publisher}</span> : null}
+                {source.accessed_at ? <span> (تاریخ بررسی: {source.accessed_at})</span> : null}
+              </li>)}</ol>
+            </section>
+          ) : null}
           {article.track && article.field ? <LearningPathLinks track={article.track} field={article.field} /> : null}
           <footer className="blog-article-footer"><Link href="/blog">بازگشت به مجله چکاد</Link><Link href="/about">درباره چکاد</Link></footer>
         </div>
