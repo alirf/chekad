@@ -231,6 +231,7 @@ export default function AdminPage() {
   const [articleRevisions, setArticleRevisions] = useState<ArticleRevision[]>([]);
   const [revisionsLoading, setRevisionsLoading] = useState(false);
   const [revisionsError, setRevisionsError] = useState("");
+  const [revisionRefresh, setRevisionRefresh] = useState(0);
   const articleBodyRef = useRef<HTMLTextAreaElement>(null);
   const fields = useMemo(() => {
     const allFields = Object.keys(defaults[kind]).filter((field) => !field.endsWith("_decorative"));
@@ -383,7 +384,7 @@ export default function AdminPage() {
         if (active) setRevisionsLoading(false);
       });
     return () => { active = false; };
-  }, [kind, selected]);
+  }, [kind, selected, revisionRefresh]);
 
   function choose(row: Row) {
     setPdfFile(null);
@@ -661,6 +662,14 @@ export default function AdminPage() {
         if (!Number.isSafeInteger(savedResourceId) || savedResourceId < 1) throw new Error("شناسه منبع ذخیره‌شده معتبر نیست.");
         setSelected(savedResourceId);
         setMessage("اطلاعات منبع ذخیره شد. برای PDF، فایل را جداگانه بارگذاری کنید؛ انتشار تا تأیید مجوز و وجود فایل ممکن نیست.");
+        await load(kind);
+        return;
+      }
+      if (kind === "articles") {
+        if (!Number.isSafeInteger(savedId) || savedId < 1) throw new Error("شناسه مقاله ذخیره‌شده معتبر نیست.");
+        setSelected(savedId);
+        setRevisionRefresh((current) => current + 1);
+        setMessage("مقاله ذخیره شد؛ تاریخچه نسخه‌های قبلی در همین فرم قابل مشاهده است.");
         await load(kind);
         return;
       }
@@ -1141,18 +1150,7 @@ export default function AdminPage() {
                     <h3 id="article-revisions-heading" className="font-extrabold text-slate-900">تاریخچه و مقایسه نسخه‌های مقاله</h3>
                     <p className="mt-1 text-xs leading-6 text-slate-600">نسخه‌های قبلی فقط برای مدیران احراز هویت‌شده قابل مشاهده‌اند. هر Snapshot محتوای پیش از یک ویرایش معنادار را نگه می‌دارد.</p>
                   </div>
-                  <button type="button" disabled={revisionsLoading} onClick={() => {
-                    setRevisionsLoading(true);
-                    setRevisionsError("");
-                    fetch(endpoints.articles + "/" + selected + "/revisions", {
-                      credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" },
-                    }).then(async (response) => {
-                      const payload: unknown = await response.json().catch(() => null);
-                      if (!response.ok || !Array.isArray(payload)) throw new Error("بازیابی تاریخچه نسخه‌ها ناموفق بود.");
-                      setArticleRevisions(payload as ArticleRevision[]);
-                    }).catch((cause: unknown) => setRevisionsError(cause instanceof Error ? cause.message : "خطا در دریافت تاریخچه."))
-                      .finally(() => setRevisionsLoading(false));
-                  }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold disabled:opacity-50">بازخوانی تاریخچه</button>
+                  <button type="button" disabled={revisionsLoading} onClick={() => setRevisionRefresh((current) => current + 1)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold disabled:opacity-50">بازخوانی تاریخچه</button>
                 </div>
                 {revisionsLoading ? <p role="status" className="mt-3 text-sm text-slate-600">در حال دریافت تاریخچه…</p> : null}
                 {revisionsError ? <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{revisionsError}</p> : null}
