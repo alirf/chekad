@@ -27,28 +27,175 @@ export async function generateMetadata(): Promise<Metadata> {
   return getCmsPageMetadata({ slug: "home", pathname: "/", fallback: fallbackMetadata });
 }
 
-const processSteps = [
+const cooperationTopSteps = [
   {
-    number: "۰۱",
-    title: "نیازت را مشخص کن",
-    text: "رشته و نوع همراهی موردنظرت را انتخاب کن و درخواست را با اطلاعات لازم ثبت کن.",
+    number: "۱",
+    title: "ثبت درخواست",
+    text: "دانش‌آموز درخواست خود را برای مشاوره، تدریس یا آزمون ثبت می‌کند.",
+    artwork: "request" as const,
   },
   {
-    number: "۰۲",
-    title: "درخواست بررسی می‌شود",
-    text: "تیم چکاد شرایط و هدف آموزشی را بررسی می‌کند تا گزینه‌های متناسب مشخص شوند.",
-  },
-  {
-    number: "۰۳",
-    title: "گزینه‌ها را بشناس و انتخاب کن",
-    text: "اطلاعات افراد پیشنهادی در اختیار دانش‌آموز قرار می‌گیرد تا انتخاب آگاهانه‌ای داشته باشد.",
-  },
-  {
-    number: "۰۴",
-    title: "همراهی را شروع کن",
-    text: "پس از هماهنگی، مسیر ارتباط و جزئیات ادامه همکاری با شفافیت مشخص می‌شود.",
+    number: "۲",
+    title: "تماس پشتیبانی",
+    text: "تیم پشتیبانی با دانش‌آموز تماس می‌گیرد و نیاز او را بررسی می‌کند.",
+    artwork: "support" as const,
   },
 ];
+
+const cooperationBottomSteps = [
+  {
+    number: "۴",
+    title: "انتخاب نهایی",
+    text: "دانش‌آموز فرد موردنظر خود را انتخاب می‌کند یا درخواست آزمون خود را نهایی می‌کند.",
+    artwork: "selection" as const,
+  },
+  {
+    number: "۵",
+    title: "اتصال و هماهنگی",
+    text: "موسسه دانش‌آموز را به فرد منتخب متصل می‌کند و هماهنگی‌های لازم انجام می‌شود.",
+    artwork: "connection" as const,
+  },
+  {
+    number: "۶",
+    title: "ارائه خدمت و نظارت",
+    text: "خدمات ارائه می‌شود و چکاد در طول مسیر بر کیفیت و روند فعالیت نظارت دارد.",
+    artwork: "monitoring" as const,
+  },
+];
+
+type CooperationArtworkType =
+  | "request"
+  | "support"
+  | "exam"
+  | "tutoring"
+  | "selection"
+  | "connection"
+  | "monitoring";
+
+type CooperationStep = {
+  number: string;
+  title: string;
+  text: string;
+  artwork: CooperationArtworkType;
+};
+
+function CooperationArtwork({ type }: { type: CooperationArtworkType }) {
+  const common = {
+    className: "home-process-artwork-svg",
+    viewBox: "0 0 190 142",
+    fill: "none",
+    "aria-hidden": true as const,
+  };
+
+  switch (type) {
+    case "request":
+      return (
+        <svg {...common}>
+          <ellipse cx="94" cy="119" rx="76" ry="10" fill="#041b32" opacity=".55" />
+          <path d="M52 22c0-6 5-11 11-11h62c6 0 11 5 11 11v91H52V22Z" fill="#d9e8f7" stroke="#86b9e8" strokeWidth="3" />
+          <path d="M62 31h63M62 43h63M62 55h48M62 70h56M62 82h42" stroke="#7c9fbe" strokeWidth="4" strokeLinecap="round" />
+          <path d="M78 11V7c0-7 6-12 13-12s13 5 13 12v7" transform="translate(0 11)" fill="#315d86" stroke="#9ac8ef" strokeWidth="3" />
+          <path d="m63 93 8 8 15-18" stroke="#f7b52d" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="m130 77 9-27c2-6 11-3 9 3l-9 27-12 12 3-15Z" fill="#f2a923" stroke="#ffd36d" strokeWidth="2" />
+          <path d="m127 92 3-15 9 3-12 12Z" fill="#d9e8f7" />
+          <path d="M40 112h112" stroke="#4e86b9" strokeWidth="4" strokeLinecap="round" />
+          <path d="M22 117h35v8H22zM28 107h29v8H28z" fill="#b7d1e9" stroke="#6e9cc6" strokeWidth="2" />
+        </svg>
+      );
+    case "support":
+      return (
+        <svg {...common}>
+          <ellipse cx="94" cy="119" rx="77" ry="10" fill="#041b32" opacity=".55" />
+          <path d="M45 75V61c0-28 20-49 48-49s48 21 48 49v14" stroke="#b6d4f0" strokeWidth="11" strokeLinecap="round" />
+          <path d="M45 64c-8 0-14 7-14 15v20c0 8 6 14 14 14h12V64H45ZM141 64c8 0 14 7 14 15v20c0 8-6 14-14 14h-12V64h12Z" fill="#174b78" stroke="#8fc4ed" strokeWidth="4" />
+          <path d="M130 105c-5 15-18 22-36 22h-9" stroke="#f3b12b" strokeWidth="6" strokeLinecap="round" />
+          <path d="M78 83h47c8 0 14-6 14-14V40c0-8-6-14-14-14H78c-8 0-14 6-14 14v29c0 8 6 14 14 14Z" fill="#dceaf8" stroke="#8fc3e9" strokeWidth="3" />
+          <circle cx="86" cy="55" r="5" fill="#f5b52f" /><circle cx="103" cy="55" r="5" fill="#f5b52f" /><circle cx="120" cy="55" r="5" fill="#f5b52f" />
+          <path d="M77 91h-8l-9 13h20" fill="#dceaf8" stroke="#8fc3e9" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M26 116h54l-7 9H34l-8-9ZM118 116h43l-7 9h-29l-7-9Z" fill="#b8d3ec" stroke="#6f9fc9" strokeWidth="2" />
+        </svg>
+      );
+    case "exam":
+      return (
+        <svg {...common}>
+          <ellipse cx="94" cy="121" rx="76" ry="9" fill="#041b32" opacity=".55" />
+          <path d="M48 22c0-5 4-9 9-9h65c5 0 9 4 9 9v91H48V22Z" fill="#dceafa" stroke="#8cbbe5" strokeWidth="3" />
+          <path d="M80 14V8c0-6 5-10 11-10s11 4 11 10v8" fill="#315e88" stroke="#a8cef0" strokeWidth="3" />
+          {[39,61,83].map((y) => <g key={y}><rect x="62" y={y} width="13" height="13" rx="3" fill="#f6b52d" /><path d={`m65 ${y+6} 4 4 7-9`} stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /><path d={`M84 ${y+6}h31`} stroke="#7397b8" strokeWidth="3" strokeLinecap="round" /></g>)}
+          <path d="M141 110V83h11v27M157 110V65h11v45M125 110V94h11v16" fill="#f2ad25" stroke="#ffcf61" strokeWidth="2" />
+          <path d="M121 113h51" stroke="#7ea9cf" strokeWidth="4" strokeLinecap="round" />
+          <path d="M20 115h45l-6 9H27l-7-9ZM27 104h38l-5 9H33l-6-9Z" fill="#b9d4eb" stroke="#6d9cc5" strokeWidth="2" />
+        </svg>
+      );
+    case "tutoring":
+      return (
+        <svg {...common}>
+          <ellipse cx="95" cy="122" rx="80" ry="9" fill="#041b32" opacity=".55" />
+          <path d="M24 105h130l-10 13H34l-10-13Z" fill="#315f89" stroke="#8cbbe2" strokeWidth="2" />
+          <path d="M35 91h108l-9 13H44l-9-13Z" fill="#183f67" stroke="#79a8d0" strokeWidth="2" />
+          <path d="m22 63 72-30 75 30-75 29-72-29Z" fill="#244f7b" stroke="#a6cbed" strokeWidth="3" />
+          <path d="M53 76v18c24 17 62 17 86 0V76L94 93 53 76Z" fill="#d6e7f7" stroke="#8db9df" strokeWidth="2.5" />
+          <path d="m149 66 1 36" stroke="#f4b52d" strokeWidth="4" strokeLinecap="round" />
+          <path d="M144 102h12l-6 13-6-13Z" fill="#f4b52d" />
+          <path d="M64 115h62" stroke="#9fc2e2" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      );
+    case "selection":
+      return (
+        <svg {...common}>
+          <ellipse cx="95" cy="121" rx="78" ry="9" fill="#041b32" opacity=".55" />
+          {[24,58,92].map((y, index) => <g key={y}><rect x="27" y={y} width="125" height="27" rx="8" fill={index === 1 ? "#f1ae29" : "#1c5787"} stroke={index === 1 ? "#ffd36a" : "#79b3e1"} strokeWidth="2" /><circle cx="45" cy={y+13.5} r="8" fill="#d8e9f8" /><path d={`M62 ${y+10}h48M62 ${y+17}h31`} stroke={index === 1 ? "#7b5513" : "#b8d4ed"} strokeWidth="3" strokeLinecap="round" /></g>)}
+          <circle cx="143" cy="72" r="20" fill="#f8b52b" stroke="#ffe18b" strokeWidth="3" />
+          <path d="m133 72 7 7 14-16" stroke="#173c60" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "connection":
+      return (
+        <svg {...common}>
+          <ellipse cx="95" cy="121" rx="80" ry="9" fill="#041b32" opacity=".55" />
+          <rect x="20" y="23" width="106" height="77" rx="9" fill="#193e67" stroke="#8dbde7" strokeWidth="3" />
+          <rect x="28" y="31" width="90" height="60" rx="4" fill="#d8e9f8" />
+          <circle cx="72" cy="54" r="12" fill="#83a9d0" />
+          <path d="M51 83c2-14 11-21 21-21s19 7 21 21" fill="#83a9d0" />
+          <path d="M12 102h123l-11 10H23l-11-10Z" fill="#b7d4ee" stroke="#78a8d2" strokeWidth="2" />
+          <rect x="111" y="69" width="58" height="48" rx="7" fill="#dceafa" stroke="#8cbbe5" strokeWidth="3" />
+          <path d="M111 83h58M125 62v14M155 62v14" stroke="#f3b32b" strokeWidth="4" strokeLinecap="round" />
+          <path d="m126 99 6 6 13-14" stroke="#e9a323" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "monitoring":
+      return (
+        <svg {...common}>
+          <ellipse cx="95" cy="122" rx="80" ry="9" fill="#041b32" opacity=".55" />
+          <rect x="23" y="18" width="119" height="82" rx="8" fill="#153d67" stroke="#8dbde7" strokeWidth="3" />
+          <rect x="31" y="26" width="103" height="66" rx="4" fill="#dceafa" />
+          <path d="M43 78V67h12v11M63 78V57h12v21M83 78V47h12v31M103 78V37h12v41" fill="#5f94c4" />
+          <path d="m42 61 24-13 18 5 26-23" stroke="#f1ae29" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="m102 29 9 1-1 9" stroke="#f1ae29" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M75 100v12M53 114h46" stroke="#8ab5dc" strokeWidth="5" strokeLinecap="round" />
+          <circle cx="137" cy="91" r="21" fill="#dceafa" stroke="#f0b12c" strokeWidth="5" />
+          <path d="m151 106 16 17" stroke="#f0b12c" strokeWidth="7" strokeLinecap="round" />
+          <path d="m129 91 6 6 11-13" stroke="#1c5687" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+  }
+}
+
+function CooperationStepCard({ step, variant = "top" }: { step: CooperationStep; variant?: "top" | "standard" }) {
+  return (
+    <article className={`home-process-card home-process-card-${variant}`}>
+      <div className="home-process-card-copy">
+        <span className="home-process-number">{step.number}</span>
+        <h3>{step.title}</h3>
+        <span className="home-process-card-accent" aria-hidden="true" />
+        <p>{step.text}</p>
+      </div>
+      <div className="home-process-card-art">
+        <CooperationArtwork type={step.artwork} />
+      </div>
+    </article>
+  );
+}
 
 const faqs = [
   {
@@ -277,43 +424,77 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-process-section">
-          <div className="container home-process-layout">
-            <div className="home-process-intro">
-              <span className="home-section-kicker">HOW IT WORKS</span>
-              <h2>شروع همکاری،<br /><span>قدم‌به‌قدم و شفاف.</span></h2>
-              <p>از ثبت درخواست تا انتخاب فرد مناسب، مسیر را روشن نگه می‌داریم تا دانش‌آموز و خانواده بدانند در هر مرحله چه اتفاقی می‌افتد.</p>
-              <Link href="/mentorship" className="home-inline-link">آشنایی با فرایند منتورینگ <Arrow /></Link>
-              <div className="home-process-aside">
-                <span className="home-process-aside-icon" aria-hidden="true">↗</span>
-                <div><strong>انتخاب نهایی با دانش‌آموز است</strong><p>پس از بررسی نیاز، گزینه‌های متناسب معرفی می‌شوند و فرصت انتخاب وجود دارد.</p></div>
+        <section className="home-process-section" aria-labelledby="home-process-title">
+          <svg className="home-process-atom" viewBox="0 0 160 160" aria-hidden="true">
+            <g fill="none" stroke="currentColor" strokeWidth="2.2" opacity=".8">
+              <ellipse cx="80" cy="80" rx="68" ry="25" transform="rotate(-28 80 80)" />
+              <ellipse cx="80" cy="80" rx="68" ry="25" transform="rotate(28 80 80)" />
+              <ellipse cx="80" cy="80" rx="25" ry="68" />
+            </g>
+            <circle cx="80" cy="80" r="7" fill="#f4b43c" />
+          </svg>
+          <svg className="home-process-hexagons" viewBox="0 0 150 120" aria-hidden="true">
+            <g fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M30 13 48 3l18 10v21L48 44 30 34V13ZM76 39l18-10 18 10v21L94 70 76 60V39ZM111 4l18-10 18 10v21l-18 10-18-10V4Z" />
+            </g>
+          </svg>
+          <svg className="home-process-mountains" viewBox="0 0 1600 180" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 180V122l75-40 48 25 86-70 84 78 90-52 90 60 92-82 92 77 82-45 82 48 94-69 82 76 87-47 82 42 88-64 91 68 90-41 88 34 85-55 94 59 81-44 88 55 84-37 84 43 90-58 81 53 75-37 85 48v61Z" fill="#dbeafa" opacity=".64" />
+            <path d="M0 143c190-44 275 35 460 13s300-31 470 2 290-25 420-7 165 9 250-12" fill="none" stroke="#fff" strokeWidth="3" opacity=".85" />
+          </svg>
+
+          <div className="container home-process-container">
+            <header className="home-process-heading">
+              <span className="home-process-kicker"><i aria-hidden="true" />مراحل همکاری<i aria-hidden="true" /></span>
+              <h2 id="home-process-title">از ثبت درخواست تا شروع <span>خدمات</span></h2>
+              <p>فرآیند همکاری در چکاد شفاف، مرحله‌به‌مرحله و متناسب با نیاز هر دانش‌آموز طراحی شده است.</p>
+            </header>
+
+            <div className="home-process-top-grid" aria-label="مراحل آغاز درخواست">
+              <CooperationStepCard step={cooperationTopSteps[0]} />
+              <span className="home-process-flow-arrow home-process-flow-arrow-horizontal" aria-hidden="true">←</span>
+              <CooperationStepCard step={cooperationTopSteps[1]} />
+            </div>
+
+            <div className="home-process-down-connector" aria-hidden="true"><span>↓</span></div>
+
+            <div className="home-process-branch-heading">
+              <span className="home-process-branch-number">۳</span>
+              <strong>بررسی نوع خدمت</strong>
+              <span className="home-process-branch-arrow" aria-hidden="true">←</span>
+            </div>
+            <div className="home-process-branches" aria-label="شاخه‌های بررسی نوع خدمت">
+              <div className="home-process-branch-card">
+                <div className="home-process-card-copy">
+                  <h3>مشاوره یا تدریس</h3>
+                  <span className="home-process-card-accent" aria-hidden="true" />
+                  <p>پشتیبان با توجه به نیاز دانش‌آموز، منتور یا دبیر مناسب را معرفی می‌کند.</p>
+                </div>
+                <div className="home-process-card-art"><CooperationArtwork type="tutoring" /></div>
+              </div>
+              <div className="home-process-branch-card">
+                <div className="home-process-card-copy">
+                  <h3>آزمون</h3>
+                  <span className="home-process-card-accent" aria-hidden="true" />
+                  <p>پشتیبان توضیحات لازم درباره آزمون را ارائه می‌دهد و درخواست تکمیل می‌شود.</p>
+                </div>
+                <div className="home-process-card-art"><CooperationArtwork type="exam" /></div>
               </div>
             </div>
-            <div className="home-process-steps" role="group" aria-label="مراحل شروع همکاری">
-              <div className="home-process-steps-heading">
-                <div>
-                  <span>مسیر همکاری</span>
-                  <strong>از درخواست تا شروع همراهی</strong>
-                </div>
-                <span className="home-process-count">۴ مرحله ساده</span>
-              </div>
-              <div className="home-process-timeline">
-                {processSteps.map((step, index) => (
-                  <article className="home-process-step" key={step.number}>
-                    <div className="home-process-step-index">
-                      <span>{step.number}</span>
-                      {index < processSteps.length - 1 ? <i /> : null}
-                    </div>
-                    <div className="home-process-step-content">
-                      <div className="home-process-step-heading">
-                        <h3>{step.title}</h3>
-                        <span>مرحله {step.number}</span>
-                      </div>
-                      <p>{step.text}</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
+
+            <div className="home-process-down-connector home-process-down-connector-bottom" aria-hidden="true"><span>↓</span></div>
+
+            <div className="home-process-bottom-grid" aria-label="مراحل نهایی همکاری">
+              <CooperationStepCard step={cooperationBottomSteps[0]} variant="standard" />
+              <span className="home-process-flow-arrow" aria-hidden="true">←</span>
+              <CooperationStepCard step={cooperationBottomSteps[1]} variant="standard" />
+              <span className="home-process-flow-arrow" aria-hidden="true">←</span>
+              <CooperationStepCard step={cooperationBottomSteps[2]} variant="standard" />
+            </div>
+
+            <div className="home-process-actions">
+              <Link href="/mentorship/apply" className="home-process-primary-action">شروع ثبت درخواست <span aria-hidden="true">←</span></Link>
+              <Link href="/mentorship" className="home-process-secondary-action">آشنایی با خدمات <span aria-hidden="true">←</span></Link>
             </div>
           </div>
         </section>
