@@ -120,6 +120,21 @@ function BenefitIcon({ kind }: { kind: "target" | "people" | "progress" | "shiel
   );
 }
 
+function ServiceTrackLinks() {
+  return (
+    <div className="home-service-showcase-tracks">
+      <Link href="/resources/olympiad" aria-label="منابع مسیر المپیاد">
+        <span>المپیاد</span>
+        <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="1.6"><ellipse cx="16" cy="16" rx="13" ry="5"/><ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(120 16 16)"/></g><circle cx="16" cy="16" r="2.5" fill="currentColor"/></svg>
+      </Link>
+      <Link href="/resources/konkur" aria-label="منابع مسیر کنکور">
+        <span>کنکور</span>
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 10 13-6 13 6-13 6L3 10Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M8 13v8c4 4 12 4 16 0v-8M29 11v12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M26 23h6l-3 5-3-5Z" fill="currentColor"/></svg>
+      </Link>
+    </div>
+  );
+}
+
 export default function Home() {
   return (
     <CmsPageOverride pathname="/" slug="home">
@@ -251,39 +266,82 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-feature-section">
-          <div className="container home-feature-layout">
-            <div
-              className="home-feature-image"
-              role="img"
-              aria-label="کتاب‌های فیزیک و علوم کامپیوتر و دفتر یادداشت روی میز مطالعه"
-            >
-              <Image
-                src="https://images.pexels.com/photos/6550408/pexels-photo-6550408.jpeg?auto=compress&cs=tinysrgb&w=1500"
-                alt=""
-                fill
-                sizes="(max-width: 760px) 100vw, 45vw"
-                loading="lazy"
-                unoptimized
-                className="home-feature-background-image"
-              />
+        <section className="home-service-showcase" id="services" aria-labelledby="home-service-showcase-title">
+          <svg className="home-service-showcase-atom" viewBox="0 0 160 160" aria-hidden="true">
+            <g fill="none" stroke="currentColor" strokeWidth="2.2" opacity=".8">
+              <ellipse cx="80" cy="80" rx="68" ry="25" transform="rotate(-28 80 80)" />
+              <ellipse cx="80" cy="80" rx="68" ry="25" transform="rotate(28 80 80)" />
+              <ellipse cx="80" cy="80" rx="25" ry="68" />
+            </g>
+            <circle cx="80" cy="80" r="7" fill="#f4b43c" />
+          </svg>
+          <svg className="home-service-showcase-hexagons" viewBox="0 0 150 120" aria-hidden="true">
+            <g fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".7">
+              <path d="M30 12 49 12 59 29 49 46 30 46 20 29Z" />
+              <path d="M72 34 91 34 101 51 91 68 72 68 62 51Z" />
+              <path d="M111 2 130 2 140 19 130 36 111 36 101 19Z" />
+            </g>
+          </svg>
+          <svg className="home-service-showcase-mountains" viewBox="0 0 1600 180" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="serviceMountainFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#dce9f8" stopOpacity=".88" />
+                <stop offset="1" stopColor="#edf4fc" stopOpacity=".12" />
+              </linearGradient>
+            </defs>
+            <path d="M0 180V120l42-35 22 17 42-45 48 52 39-30 52 48 52-57 48 37 44-27 53 40 56-49 57 42 57-67 63 59 49-31 50 42 58-51 63 49 58-30 45 38 61-52 57 47 54-31 46 39 61-58 52 44 59-35 49 43 58-52 52 43 52-26 60 41 45-38 62 50 50-32 58 45v61Z" fill="url(#serviceMountainFill)" />
+            <path d="M0 136c170-38 270 42 440 15s255-32 420 1 270-33 400-12 230 12 340-14" fill="none" stroke="#fff" strokeWidth="3" opacity=".7" />
+          </svg>
+
+          <div className="container home-service-showcase-container">
+            <header className="home-service-showcase-heading">
+              <span className="home-service-showcase-kicker"><i aria-hidden="true" />خدمات ما<i aria-hidden="true" /></span>
+              <h2 id="home-service-showcase-title">خدمات تخصصی <span>چکاد</span> برای کنکور و المپیاد</h2>
+              <p>از مشاوره و برنامه‌ریزی تا آموزش خصوصی و آزمون‌های ارزیابی؛ خدمات چکاد متناسب با مسیر کنکور و المپیاد طراحی شده‌اند.</p>
+            </header>
+
+            <div className="home-service-showcase-grid">
+              <article className="home-service-showcase-card">
+                <div className="home-service-showcase-art">
+                  <Image src="/images/service-counseling.webp" alt="تصویر سه‌بعدی هدست و نماد گفت‌وگو برای مشاوره تخصصی" fill sizes="(max-width: 680px) 100vw, (max-width: 900px) 50vw, 33vw" />
+                </div>
+                <div className="home-service-showcase-card-content">
+                  <span className="home-service-showcase-accent" aria-hidden="true" />
+                  <h3>مشاوره تخصصی</h3>
+                  <p>برنامه‌ریزی آموزشی، انتخاب مسیر، پیگیری پیشرفت و همراهی مستمر برای دانش‌آموزان کنکور و المپیاد.</p>
+                  <ServiceTrackLinks />
+                </div>
+              </article>
+
+              <article className="home-service-showcase-card">
+                <div className="home-service-showcase-art">
+                  <Image src="/images/service-tutoring.webp" alt="تصویر سه‌بعدی لپ‌تاپ و نمودار آموزشی برای کلاس خصوصی" fill sizes="(max-width: 680px) 100vw, (max-width: 900px) 50vw, 33vw" />
+                </div>
+                <div className="home-service-showcase-card-content">
+                  <span className="home-service-showcase-accent" aria-hidden="true" />
+                  <h3>معلم خصوصی</h3>
+                  <p>جلسات آموزشی یک‌به‌یک با مدرس مناسب، متناسب با سطح، هدف و نیاز هر دانش‌آموز.</p>
+                  <ServiceTrackLinks />
+                </div>
+              </article>
+
+              <article className="home-service-showcase-card">
+                <div className="home-service-showcase-art">
+                  <Image src="/images/service-assessment.webp" alt="تصویر سه‌بعدی برگه ارزیابی و نمودار پیشرفت آزمون" fill sizes="(max-width: 680px) 100vw, (max-width: 900px) 50vw, 33vw" />
+                </div>
+                <div className="home-service-showcase-card-content">
+                  <span className="home-service-showcase-accent" aria-hidden="true" />
+                  <h3>آزمون و ارزیابی</h3>
+                  <p>سنجش منظم، تحلیل عملکرد و آزمون‌های هدفمند برای شناسایی نقاط قوت و ضعف.</p>
+                  <ServiceTrackLinks />
+                </div>
+              </article>
             </div>
-            <div className="home-feature-copy">
-              <span className="home-section-kicker">خدمات ما</span>
-              <h2>دو مسیر، یک هدف: موفقیت در المپیاد</h2>
-              <p>
-                در چکاد، هم منتورینگ تخصصی و هم کلاس‌های خصوصی با توجه به نیاز و
-                سطح دانش‌آموز ارائه می‌شوند تا مسیر یادگیری و پیشرفت روشن‌تر و
-                منظم‌تر دنبال شود.
-              </p>
-              <div className="home-feature-actions">
-                <Link href="/tutoring" className="button button-outline-orange">
-                  مشاهده جزئیات کلاس خصوصی <Arrow />
-                </Link>
-                <Link href="/mentorship" className="button button-outline-blue">
-                  مشاهده جزئیات منتورینگ <Arrow />
-                </Link>
-              </div>
+
+            <div className="home-service-showcase-actions">
+              <Link href="/mentorship/apply" className="home-service-showcase-start">شروع همکاری <Arrow /></Link>
+              <span className="home-service-showcase-divider" aria-hidden="true" />
+              <Link href="/mentorship" className="button button-primary button-large home-service-showcase-details">مشاهده جزئیات خدمات <Arrow /></Link>
             </div>
           </div>
         </section>
