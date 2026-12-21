@@ -201,7 +201,7 @@ const faqs = [
   {
     question: "چکاد در چه رشته‌هایی فعالیت می‌کند؟",
     answer:
-      "تمرکز فعلی چکاد بر المپیاد فیزیک و المپیاد کامپیوتر است. خدمات و محتوای سایت نیز بر اساس نیازهای همین دو مسیر طراحی می‌شوند.",
+      "تمرکز فعلی چکاد بر رشته ریاضی و المپیاد فیزیک و المپیاد کامپیوتر است. خدمات و محتوای سایت نیز بر اساس نیازهای همین دو مسیر طراحی می‌شوند.",
   },
   {
     question: "منتورینگ چه تفاوتی با کلاس خصوصی دارد؟",
@@ -508,7 +508,7 @@ export default function Home() {
         <section className="home-faq-section" aria-labelledby="home-faq-title">
           <div className="container home-faq-layout">
             <div className="home-faq-intro">
-              <span className="home-faq-kicker">FAQ</span>
+              <span className="home-faq-kicker">سوالات متداول</span>
               <h2 id="home-faq-title">قبل از شروع،<br /><span>هر سؤالی داری بپرس.</span></h2>
               <p>اگر درباره خدمات، انتخاب منتور یا مراحل درخواست ابهامی داری، پاسخ پرسش‌های پرتکرار را اینجا پیدا کن.</p>
 
@@ -523,7 +523,7 @@ export default function Home() {
                 </span>
                 <span>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4a4 4 0 0 1-8 0V4ZM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 12v5m-4 3h8m-7-3h6"/></svg>
-                  المپیاد
+                  آزمون
                 </span>
               </div>
 
@@ -603,23 +603,6 @@ export default function Home() {
                 ))}
               </div>
               <p className="home-faq-footnote">برای مشاهده پاسخ، پرسش موردنظرت را انتخاب کن.</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="home-final-cta">
-          <div className="container">
-            <div className="home-final-cta-inner">
-              <div className="home-final-cta-art" aria-hidden="true">چ</div>
-              <div className="home-final-cta-copy">
-                <span className="home-section-kicker">YOUR NEXT STEP</span>
-                <h2>قدم بعدی مسیرت را<br />با شناخت انتخاب کن.</h2>
-                <p>نیازت را مشخص کن؛ از منتورینگ یا کلاس خصوصی متناسب با مسیر المپیادت شروع کن.</p>
-              </div>
-              <div className="home-final-cta-actions">
-                <Link href="/mentorship/apply" className="button button-light button-large">درخواست منتورینگ <Arrow /></Link>
-                <Link href="/tutoring#request" className="home-final-text-link">درخواست کلاس خصوصی</Link>
-              </div>
             </div>
           </div>
         </section>
