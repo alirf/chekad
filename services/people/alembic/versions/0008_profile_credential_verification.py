@@ -1,6 +1,6 @@
 """Add verification controls for public mentor and tutor credentials.
 
-Revision ID: people_0008_credential_verification
+Revision ID: people_0008_cred_verify
 Revises: people_0007_profile_idx
 """
 from typing import Sequence, Union
@@ -8,7 +8,7 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
-revision: str = "people_0008_credential_verification"
+revision: str = "people_0008_cred_verify"
 down_revision: Union[str, None] = "people_0007_profile_idx"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
