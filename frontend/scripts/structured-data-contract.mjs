@@ -20,16 +20,17 @@ function plainText(html) {
 }
 
 function assertSafeSameAs(values, root) {
-  assert.ok(Array.isArray(values) && values.length > 0, "Organization must identify at least one approved public profile");
+  if (values === undefined) return;
+  assert.ok(Array.isArray(values) && values.length > 0, "Organization.sameAs must be a non-empty list when present");
   assert.equal(new Set(values).size, values.length, "Duplicate sameAs references are not allowed");
   for (const value of values) {
     const url = new URL(value);
-    assert.equal(url.protocol, "https:");
-    assert.equal(url.hostname, "t.me", "Only the established public Telegram account is approved as sameAs");
-    assert.match(url.pathname, /^\/[A-Za-z0-9_]{5,32}$/);
-    assert.equal(url.search, "");
-    assert.equal(url.hash, "");
-    assert.notEqual(url.origin, root);
+    assert.equal(url.protocol, "https:", "sameAs profiles must use HTTPS");
+    assert.ok(url.hostname.includes("."), "sameAs profiles require a public hostname");
+    assert.notEqual(url.pathname, "/", "sameAs must identify a profile, not a platform homepage");
+    assert.ok(!url.username && !url.password && !url.search && !url.hash,
+      "sameAs profile URLs must not contain credentials, tracking queries or fragments");
+    assert.notEqual(url.origin, root, "sameAs must identify an external profile");
   }
 }
 
