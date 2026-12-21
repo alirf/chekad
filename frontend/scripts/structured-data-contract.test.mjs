@@ -42,7 +42,6 @@ function makeArticleGraph() {
         url: root,
         name: "چکاد",
         logo: root + "/chekad-logo.svg",
-        sameAs: ["https://t.me/chekad_official"],
         contactPoint: { "@id": contactId },
       },
       {
@@ -124,10 +123,30 @@ test("rejects Schema.org types without a truthful model such as Course, FAQPage 
   }
 });
 
-test("rejects an unapproved or unverifiable sameAs identity", () => {
+test("allows an Organization without sameAs when no verified external profile is configured", () => {
   const graph = makeArticleGraph();
-  graph["@graph"][0].sameAs = ["https://example.com/not-a-chekad-profile"];
-  assert.throws(() => assertGraph(makeArticleHtml(graph), canonical), /Only the established public Telegram account is approved/);
+  assert.equal("sameAs" in graph["@graph"][0], false);
+  assert.doesNotThrow(() => assertGraph(makeArticleHtml(graph), canonical));
+});
+
+test("accepts explicitly supplied HTTPS profile URLs and rejects unsafe sameAs values", () => {
+  const valid = makeArticleGraph();
+  valid["@graph"][0].sameAs = ["https://profiles.example.net/chekad"];
+  assert.doesNotThrow(() => assertGraph(makeArticleHtml(valid), canonical));
+
+  const unsafeValues = [
+    ["http://profiles.example.net/chekad"],
+    ["https://profiles.example.net"],
+    ["https://user:pass@profiles.example.net/chekad"],
+    ["https://profiles.example.net/chekad?ref=tracking"],
+    ["https://profiles.example.net/chekad#section"],
+    ["https://chekad.example/brand"],
+  ];
+  for (const sameAs of unsafeValues) {
+    const graph = makeArticleGraph();
+    graph["@graph"][0].sameAs = sameAs;
+    assert.throws(() => assertGraph(makeArticleHtml(graph), canonical));
+  }
 });
 
 test("rejects a non-Person article author and never treats an organization as an author", () => {
