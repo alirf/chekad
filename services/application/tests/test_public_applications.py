@@ -130,7 +130,7 @@ def test_mentorship_application_is_persisted_without_student_phone(client, db_se
     assert application.student_id == student.id
     assert application.guardian_consent_at is not None
     assert application.privacy_accepted_at is not None
-    assert application.privacy_notice_version == "2026-11-28-v4"
+    assert application.privacy_notice_version == "2026-12-21-v5"
     assert "برنامه‌ریزی و پیگیری" in application.student_note
 
 
