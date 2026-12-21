@@ -10,6 +10,7 @@ function makeArticleHtml(graph = makeArticleGraph()) {
   return `<!doctype html>
 <html lang="fa" dir="rtl">
 <body>
+<header><a href="/">چکاد</a></header>
 <main id="main-content">
   <nav aria-label="مسیر صفحه"><ol>
     <li><a href="/">خانه</a></li>
