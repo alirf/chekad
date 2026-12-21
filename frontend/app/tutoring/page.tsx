@@ -215,22 +215,10 @@ export default async function TutoringPage({ searchParams }: { searchParams: Pro
         </div>
       </section>
 
-      <section className="tutors-request-section" id="tutor-request"><div className="container tutors-request-layout">
-        <aside className="tutors-request-aside"><span className="tutors-kicker">YOUR LEARNING NEED</span><h2>مبحثی هست که می‌خواهی بهتر یاد بگیری؟</h2><p>رشته و موضوع آموزشی موردنیازت را بنویس. درخواستت در چکاد بررسی می‌شود و درباره گزینه‌های متناسب و جزئیات کلاس با تو و خانواده‌ات هماهنگ می‌کنیم.</p>
-          <div className="tutors-request-checklist"><span><i>✓</i> ویژه المپیاد فیزیک و کامپیوتر</span><span><i>✓</i> بررسی نیاز آموزشی پیش از معرفی مدرس</span><span><i>✓</i> اعلام هزینه و زمان‌بندی پیش از شروع</span></div>
-          <div className="tutors-contact-card"><b>برای پرسش بیشتر</b><a href="tel:09918891553" dir="ltr">09918891553</a><a href="https://t.me/alirf11" target="_blank" rel="noreferrer">@alirf11 در تلگرام</a></div>
-        </aside>
-        <div className="tutors-request-form"><div className="tutors-form-heading"><span className="tutors-kicker">PRIVATE CLASS REQUEST</span><h2>درخواست کلاس خصوصی</h2><p>برای اتصال درخواست به پرونده آموزشی، ابتدا وارد حساب دانش‌آموزی شو.</p></div><RequestForm kind="tutoring" enabled={intakeEnabled} /></div>
-      </div></section>
-
-      <section className="tutors-teacher-invite"><div className="container tutors-teacher-invite-panel"><div><span className="tutors-kicker">FOR EDUCATORS</span><h2>مدرس المپیاد هستی؟</h2><p>برای معرفی سوابق علمی و آموزشی و بررسی امکان همکاری در حوزه فیزیک یا کامپیوتر، با تیم چکاد در ارتباط باش.</p></div><Link href="/contact">معرفی برای همکاری <Arrow /></Link></div></section>
-
       <section className="tutors-faq-section"><div className="container tutors-faq-layout">
         <header className="tutors-faq-heading"><span className="tutors-kicker">FAQ</span><h2>پرسش‌های متداول</h2><p>پاسخ پرسش‌هایی که ممکن است پیش از ثبت درخواست داشته باشی.</p><Link href="/contact">سؤال دیگری داری؟ با چکاد در ارتباط باش <Arrow /></Link></header>
         <div className="tutors-faq-list">{faqs.map((item, index) => <details className="tutors-faq-item" key={item.question}><summary><span>{String(index + 1).padStart(2, "0")}</span><b>{item.question}</b><i aria-hidden="true">+</i></summary><p>{item.answer}</p></details>)}</div>
       </div></section>
-
-      <section className="tutors-final-cta"><div className="container"><div className="tutors-final-panel"><div><span>CHEKAD · YOUR NEXT STEP</span><h2>یادگیری را از یک سؤال روشن شروع کن.</h2><p>نیاز آموزشی‌ات را ثبت کن تا درباره قدم بعدی با تو هماهنگ کنیم.</p></div><Link href="#tutor-request">ثبت درخواست کلاس <Arrow /></Link><b aria-hidden="true">چ</b></div></div></section>
     </main>
   );
 }
