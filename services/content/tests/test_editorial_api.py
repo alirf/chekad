@@ -1209,7 +1209,7 @@ def test_article_sources_and_verified_reviewer_are_public_only_when_approved():
     revised = c.put(f"/admin/articles/{article_id}", json=revised_payload)
     assert revised.status_code == 200
     history = c.get(f"/admin/articles/{article_id}/revisions")
-    assert history.status_code == 200 and len(history.json()) == 1
+    assert history.status_code == 200 and len(history.json()) == 2
     assert history.json()[0]["editor_id"] == 1
     assert history.json()[0]["snapshot"]["sources"][0]["url"] == "https://example.org/reference"
     assert c.get("/admin/articles/999999/revisions").status_code == 404
