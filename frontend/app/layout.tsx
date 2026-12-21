@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
+import "./site-header.css";
 import "@fontsource-variable/vazirmatn";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";

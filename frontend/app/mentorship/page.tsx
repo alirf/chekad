@@ -216,21 +216,65 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
         <MentorDirectorySection initialResult={initialResult} filters={filters} />
 
 
-        <section className="mentorship-faq-section">
-          <div className="container mentorship-faq-layout">
-            <div className="mentorship-section-heading">
-              <span className="mentorship-section-kicker">FAQ</span>
-              <h2>پرسش‌های متداول</h2>
-              <p>پاسخ چند پرسش پیش از انتخاب مشاور.</p>
-              <Link href="/contact" className="mentorship-text-link">سؤال دیگری داری؟ با ما در ارتباط باش <Arrow /></Link>
+        <section className="home-faq-section mentorship-home-faq" aria-labelledby="mentorship-faq-title">
+          <div className="container home-faq-layout">
+            <div className="home-faq-intro">
+              <span className="home-faq-kicker">سوالات متداول مشاوره</span>
+              <h2 id="mentorship-faq-title">قبل از انتخاب مشاور،<br /><span>هر سؤالی داری بپرس.</span></h2>
+              <p>اگر درباره انتخاب مشاور، روند ثبت درخواست یا شیوه همکاری ابهامی داری، پاسخ پرسش‌های پرتکرار را اینجا پیدا کن.</p>
+
+              <div className="home-faq-topics" aria-label="موضوعات پرسش‌ها">
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM16 4.2a4 4 0 0 1 0 7.6M17 15h1.5a3.5 3.5 0 0 1 3.5 3.5V20"/></svg>
+                  انتخاب مشاور
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                  ثبت درخواست
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8v18.4M4.5 7.2h15M4.5 16.8h15M6.2 4.5l11.6 15M17.8 4.5 6.2 19.5"/></svg>
+                  شیوه همکاری
+                </span>
+              </div>
+
+              <Link href="/contact" className="home-faq-contact-link">ارتباط با چکاد <Arrow /></Link>
+
+              <div className="home-faq-art" aria-hidden="true">
+                <Image
+                  src="/images/faq-books-cap.webp"
+                  alt=""
+                  width={1448}
+                  height={1086}
+                  className="home-faq-art-image"
+                  sizes="(max-width: 560px) 0px, (max-width: 820px) 230px, 440px"
+                />
+              </div>
             </div>
-            <div className="mentorship-faq-list">
-              {faqs.map((item, index) => (
-                <details key={item.question} className="mentorship-faq-item">
-                  <summary><span>{String(index + 1).padStart(2, "0")}</span><b>{item.question}</b><i aria-hidden="true">+</i></summary>
-                  <p>{item.answer}</p>
-                </details>
-              ))}
+
+            <div className="home-faq-content">
+              <div className="home-faq-list-heading">
+                <span>پرسش‌های پرتکرار</span>
+                <span>{faqs.length.toLocaleString("fa-IR")} پرسش و پاسخ</span>
+              </div>
+              <div className="home-faq-list">
+                {faqs.map((item, index) => (
+                  <details className="home-faq-item" key={item.question} open={index === 0}>
+                    <summary>
+                      <span className="home-faq-question-index" aria-hidden="true">
+                        {(index + 1).toLocaleString("fa-IR", { minimumIntegerDigits: 2, useGrouping: false })}
+                      </span>
+                      <strong>{item.question}</strong>
+                      <span className="home-faq-toggle" aria-hidden="true" />
+                    </summary>
+                    <div className="home-faq-answer">
+                      <span className="home-faq-answer-label">پاسخ چکاد</span>
+                      <p>{item.answer}</p>
+                    </div>
+                  </details>
+                ))}
+              </div>
+              <p className="home-faq-footnote">برای مشاهده پاسخ، پرسش موردنظرت را انتخاب کن.</p>
             </div>
           </div>
         </section>

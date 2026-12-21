@@ -1,0 +1,168 @@
+/*
+ * Shared public-site header.
+ * The landing page keeps its hero-overlay positioning; every other public route
+ * uses the same dark glass visual system in a sticky, content-safe position.
+ */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  min-height: 100px;
+  color: #fff;
+  background: rgba(5, 25, 48, .94);
+  border-bottom: 1px solid rgba(218, 231, 247, .16);
+  box-shadow: 0 8px 26px rgba(4, 19, 37, .08);
+  backdrop-filter: blur(13px);
+}
+.site-header .container {
+  width: min(1450px, calc(100% - 96px));
+}
+.site-header .header-inner {
+  min-height: 100px;
+  gap: 30px;
+}
+.site-header .brand {
+  width: 92px;
+  min-width: 92px;
+  height: 92px;
+  flex: 0 0 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  overflow: hidden;
+}
+.site-header .brand-logo-header {
+  display: block;
+  width: 88px;
+  height: 88px;
+  max-width: 100%;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
+}
+.site-header .desktop-nav {
+  gap: clamp(20px, 2.4vw, 42px);
+  color: #f2f5fa;
+  font-size: 15px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.site-header .desktop-nav > a {
+  color: #f2f5fa;
+  transition: color .2s ease;
+}
+.site-header .desktop-nav > a:hover {
+  color: #ffb02e;
+}
+.site-header .header-auth-placeholder {
+  min-height: 48px;
+  padding-inline: 21px;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 14px;
+  color: #142a46;
+  background: #e9f0fa;
+  font-size: 15px;
+  font-weight: 850;
+  cursor: pointer;
+}
+.site-header .header-auth-placeholder:hover {
+  color: #142a46;
+  border-color: #fff;
+  background: #fff;
+}
+.site-header .header-account-trigger {
+  border-color: rgba(255,255,255,.3);
+  color: #fff;
+  background: rgba(255,255,255,.08);
+}
+.site-header .header-account-trigger:hover,
+.site-header .header-account-menu[open] .header-account-trigger {
+  border-color: rgba(255,255,255,.55);
+  color: #fff;
+  background: rgba(255,255,255,.13);
+  box-shadow: 0 5px 16px rgba(0,0,0,.12);
+}
+.site-header .header-account-copy strong { color: #fff; }
+.site-header .header-account-copy small { color: #b7c7d8; }
+.site-header .header-account-trigger > i {
+  border-color: #c3d0df;
+}
+.site-header .mobile-nav { display: none; }
+.site-header .mobile-nav > summary {
+  width: 46px;
+  height: 46px;
+  border-color: rgba(255,255,255,.3);
+  border-radius: 13px;
+  background: rgba(255,255,255,.08);
+}
+.site-header .menu-icon i { background: #fff; }
+.site-header .mobile-nav-panel {
+  top: calc(100% + 13px);
+  width: min(330px, calc(100vw - 34px));
+  border-color: #dce5ef;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 42px rgba(4,19,37,.2);
+}
+.site-header .mobile-nav-panel > a:not(.button) {
+  color: #314a68;
+  font-size: 13px;
+  font-weight: 750;
+}
+.site-header .mobile-nav-panel > a:hover {
+  color: #1d5eaa;
+  background: #f1f5fb;
+}
+.site-header .header-auth-placeholder:focus-visible,
+.site-header .mobile-nav > summary:focus-visible,
+.site-header .header-account-trigger:focus-visible {
+  outline-color: #f0b64e;
+}
+@media (max-width: 1200px) {
+  .site-header .container { width: min(100% - 64px, 1120px); }
+  .site-header .desktop-nav {
+    gap: 16px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .site-header,
+  .site-header .header-inner {
+    min-height: 78px;
+  }
+  .site-header .brand {
+    width: 72px;
+    min-width: 72px;
+    height: 72px;
+    flex-basis: 72px;
+  }
+  .site-header .brand-logo-header {
+    width: 68px;
+    height: 68px;
+  }
+  .site-header .desktop-nav,
+  .site-header .header-auth-placeholder,
+  .site-header .header-account-menu {
+    display: none;
+  }
+  .site-header .mobile-nav { display: block; }
+}
+@media (max-width: 680px) {
+  .site-header,
+  .site-header .header-inner {
+    min-height: 72px;
+  }
+  .site-header .container { width: min(100% - 34px, 560px); }
+  .site-header .brand {
+    width: 70px;
+    min-width: 70px;
+    height: 68px;
+    flex-basis: 70px;
+  }
+  .site-header .brand-logo-header {
+    width: 62px;
+    height: 62px;
+  }
+}
