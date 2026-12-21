@@ -18,7 +18,7 @@ const plans: MentorshipPlan[] = [
   {
     number: "۰۱",
     title: "طرح نقطه",
-    description: "شروع سریع و جمع‌وجور",
+    description: "یک جلسه هدفمند برای روشن شدن مسیر و برنامه‌ریزی اولیه",
     variant: "point",
     features: [
       "یک تماس تلفنی ۱ ساعته برای پرسش و پاسخ و برنامه‌ریزی با بهترین‌های این رشته",
@@ -29,7 +29,7 @@ const plans: MentorshipPlan[] = [
   {
     number: "۰۲",
     title: "طرح خط",
-    description: "همراهی منظم در طول ماه",
+    description: "همراهی منظم و پیگیری عملکرد در طول یک ماه",
     variant: "line",
     features: [
       "۴ تماس در طول یک ماه",
@@ -43,7 +43,7 @@ const plans: MentorshipPlan[] = [
   {
     number: "۰۳",
     title: "طرح دایره",
-    description: "پشتیبانی کامل‌تر و تخصصی‌تر",
+    description: "پشتیبانی گسترده‌تر همراه با رفع اشکال و راهنمایی تخصصی",
     variant: "circle",
     features: [
       "۶ تماس در طول یک ماه",
@@ -52,13 +52,14 @@ const plans: MentorshipPlan[] = [
       "تحلیل کارنامه",
       "تماس با اولیا",
       "گروه اختصاصی در پیام‌رسان‌ها",
+      "رفع اشکال درسی",
       "مشاوره با مدال نقره و برنز یا رتبه دو رقمی کنکور",
     ],
   },
   {
     number: "۰۴",
     title: "طرح کره",
-    description: "بیشترین سطح همراهی و پشتیبانی",
+    description: "کامل‌ترین سطح همراهی با پشتیبانی ۱۰۰ درصدی",
     variant: "sphere",
     featured: true,
     features: [
@@ -81,16 +82,20 @@ function PlanArtwork({ variant }: { variant: PlanVariant }) {
       {variant === "point" && (
         <svg viewBox="0 0 80 80" fill="none">
           <circle cx="40" cy="40" r="7" className="plan-icon-point" />
+          <circle cx="40" cy="40" r="23" className="plan-icon-circle" opacity=".28" />
         </svg>
       )}
       {variant === "line" && (
         <svg viewBox="0 0 80 80" fill="none">
-          <path d="M22 40H58" className="plan-icon-line" />
+          <path d="M17 40H63" className="plan-icon-line" />
+          <circle cx="17" cy="40" r="4" className="plan-icon-point" />
+          <circle cx="63" cy="40" r="4" className="plan-icon-point" />
         </svg>
       )}
       {variant === "circle" && (
         <svg viewBox="0 0 80 80" fill="none">
-          <circle cx="40" cy="40" r="20" className="plan-icon-circle" />
+          <circle cx="40" cy="40" r="23" className="plan-icon-circle" />
+          <circle cx="40" cy="40" r="4" className="plan-icon-point" />
         </svg>
       )}
       {variant === "sphere" && (
@@ -111,7 +116,7 @@ function PlanCheck() {
 export function MentorshipPlanComparison() {
   const [activePlan, setActivePlan] = useState<MentorshipPlan | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!activePlan) return;
@@ -160,6 +165,11 @@ export function MentorshipPlanComparison() {
     };
   }, [activePlan]);
 
+  const openPlan = (plan: MentorshipPlan, trigger: HTMLElement) => {
+    triggerRef.current = trigger;
+    setActivePlan(plan);
+  };
+
   return (
     <section className="mentorship-plan-comparison" aria-labelledby="mentorship-plan-comparison-title">
       <div className="container">
@@ -174,6 +184,18 @@ export function MentorshipPlanComparison() {
             <article
               className={`plan-comparison-card${plan.featured ? " is-featured" : ""}`}
               key={plan.number}
+              role="button"
+              tabIndex={0}
+              aria-haspopup="dialog"
+              aria-expanded={activePlan?.number === plan.number}
+              aria-label={`${plan.title}. ${plan.description}. برای مشاهده جزئیات انتخاب کن.`}
+              onClick={(event) => openPlan(plan, event.currentTarget)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  openPlan(plan, event.currentTarget);
+                }
+              }}
             >
               {plan.featured && (
                 <span className="plan-comparison-badge"><span aria-hidden="true">★</span> کامل‌ترین طرح</span>
@@ -181,6 +203,7 @@ export function MentorshipPlanComparison() {
 
               <div className="plan-comparison-card-head">
                 <PlanArtwork variant={plan.variant} />
+                <span className="plan-comparison-card-number">پلن {plan.number}</span>
                 <h3>{plan.title}</h3>
                 <p>{plan.description}</p>
               </div>
@@ -195,22 +218,12 @@ export function MentorshipPlanComparison() {
               </ul>
 
               <div className="plan-comparison-card-action">
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    triggerRef.current = event.currentTarget;
-                    setActivePlan(plan);
-                  }}
-                  aria-haspopup="dialog"
-                  aria-expanded={activePlan?.number === plan.number}
-                >
-                  انتخاب طرح
-                  {plan.featured && <span aria-hidden="true">←</span>}
-                </button>
+                <span>مشاهده جزئیات طرح <b aria-hidden="true">←</b></span>
               </div>
             </article>
           ))}
         </div>
+        <p className="plan-comparison-hint"><span aria-hidden="true">✦</span> برای دیدن توضیحات کامل و ثبت درخواست، روی کارت طرح موردنظرت بزن.</p>
       </div>
 
       {activePlan && (
@@ -223,39 +236,61 @@ export function MentorshipPlanComparison() {
         >
           <section
             ref={dialogRef}
-            className="mentorship-plan-modal"
+            className={`mentorship-plan-modal mentorship-plan-modal-comparison plan-modal-${activePlan.variant}`}
             role="dialog"
             tabIndex={-1}
             aria-modal="true"
             aria-labelledby="mentorship-plan-dialog-title"
             aria-describedby="mentorship-plan-dialog-description"
           >
-            <div className="mentorship-plan-modal-top">
-              <span>CHEKAD · ADVISORY PLAN {activePlan.number}</span>
-              <button
-                type="button"
-                onClick={() => setActivePlan(null)}
-                aria-label="بستن پنجره"
-              >
-                ×
-              </button>
+            <div className="plan-modal-top">
+              <span className="plan-modal-brand">CHEKAD <i /> ADVISORY <b>·</b> PLAN {activePlan.number}</span>
+              <button type="button" onClick={() => setActivePlan(null)} aria-label="بستن پنجره">×</button>
             </div>
 
-            <PlanArtwork variant={activePlan.variant} />
-            <span className="mentorship-plan-modal-kicker">جزئیات طرح انتخابی</span>
-            <h2 id="mentorship-plan-dialog-title">{activePlan.title}</h2>
-            <p id="mentorship-plan-dialog-description">{activePlan.description}</p>
-            <ul className="plan-comparison-modal-features">
-              {activePlan.features.map((feature) => (
-                <li key={feature}><PlanCheck /><span>{feature}</span></li>
-              ))}
-            </ul>
-            <div className="mentorship-plan-modal-note">
-              برای بررسی شرایط و شروع فرایند، درخواست مشاوره‌ات را ثبت کن.
+            <div className="plan-modal-hero">
+              <div className="plan-modal-hero-copy">
+                <span className="plan-modal-kicker">جزئیات طرح انتخابی</span>
+                <h2 id="mentorship-plan-dialog-title">{activePlan.title}</h2>
+                <p id="mentorship-plan-dialog-description">{activePlan.description}</p>
+                <div className="plan-modal-stats">
+                  <span><strong>{activePlan.features.length.toLocaleString("fa-IR")}</strong> خدمت در این طرح</span>
+                  <span>مشاوره متناسب با هدف تو</span>
+                </div>
+              </div>
+              <div className="plan-modal-art-wrap">
+                <PlanArtwork variant={activePlan.variant} />
+              </div>
             </div>
-            <div className="mentorship-plan-modal-actions">
-              <Link href="/mentorship/apply">ثبت درخواست مشاوره <span aria-hidden="true">←</span></Link>
-              <button type="button" onClick={() => setActivePlan(null)}>بستن پنجره</button>
+
+            <div className="plan-modal-services">
+              <div className="plan-modal-services-heading">
+                <div>
+                  <span>WHAT'S INCLUDED</span>
+                  <h3>در این طرح چه خدماتی دریافت می‌کنی؟</h3>
+                </div>
+                <b>{activePlan.features.length.toLocaleString("fa-IR")} مورد</b>
+              </div>
+              <ul className="plan-comparison-modal-features">
+                {activePlan.features.map((feature, index) => (
+                  <li className={feature.length > 48 ? "is-long" : ""} key={feature}>
+                    <span className="plan-modal-feature-number">{(index + 1).toLocaleString("fa-IR", { minimumIntegerDigits: 2 })}</span>
+                    <PlanCheck />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="plan-modal-bottom">
+              <div className="plan-modal-bottom-copy">
+                <strong>برای شروع مسیرت آماده‌ای؟</strong>
+                <p>درخواستت را ثبت کن تا مراحل مشاوره را پیگیری کنی.</p>
+              </div>
+              <div className="mentorship-plan-modal-actions">
+                <Link href="/mentorship/apply">ثبت درخواست مشاوره <span aria-hidden="true">←</span></Link>
+                <button type="button" onClick={() => setActivePlan(null)}>فعلاً نه</button>
+              </div>
             </div>
           </section>
         </div>

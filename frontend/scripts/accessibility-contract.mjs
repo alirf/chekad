@@ -137,12 +137,35 @@ const examAttempt = await read("frontend/app/dashboard/exams/[examId]/page.tsx")
 assert.match(examAttempt, /htmlFor=\{"question-answer-" \+ question\.id\}/, "long-answer fields must have visible labels");
 
 const mentorshipPlans = await read("frontend/components/mentorship-plans.tsx");
-assert.match(mentorshipPlans, /role="dialog"/, "the plan modal must expose dialog semantics");
-assert.match(mentorshipPlans, /aria-modal="true"/, "the plan modal must be modal to assistive technology");
-assert.match(mentorshipPlans, /event\.key === "Escape"/, "the plan modal must close with Escape");
-assert.match(mentorshipPlans, /event\.key !== "Tab"/, "the plan modal must manage keyboard tab navigation");
-assert.match(mentorshipPlans, /document\.activeElement === dialog/, "the plan modal must trap focus when opened");
-assert.match(mentorshipPlans, /triggerRef\.current\?\.focus\(\)/, "closing the plan modal must restore focus to its trigger");
+assert.doesNotMatch(mentorshipPlans, /role="dialog"|aria-haspopup="dialog"|useState/,
+  "the hero plan summary must stay static and must not open a popup");
+for (const variant of ["point", "line", "circle", "sphere"]) {
+  assert.match(mentorshipPlans, new RegExp(`variant: "${variant}"`), `the hero summary must include the ${variant} plan`);
+}
+assert.match(mentorshipPlans, /خلاصه طرح‌های مشاوره چکاد/, "the hero plans must be presented as a summary");
+
+const mentorshipPlanComparison = await read("frontend/components/mentorship-plan-comparison.tsx");
+assert.match(mentorshipPlanComparison, /role="dialog"/, "the comparison plan modal must expose dialog semantics");
+assert.match(mentorshipPlanComparison, /aria-modal="true"/, "the comparison plan modal must be modal to assistive technology");
+assert.match(mentorshipPlanComparison, /event\.key === "Escape"/, "the comparison plan modal must close with Escape");
+assert.match(mentorshipPlanComparison, /event\.key !== "Tab"/, "the comparison plan modal must manage keyboard tab navigation");
+assert.match(mentorshipPlanComparison, /document\.activeElement === dialog/, "the comparison plan modal must trap focus when opened");
+assert.match(mentorshipPlanComparison, /triggerRef\.current\?\.focus\(\)/, "closing the comparison plan modal must restore focus to its trigger");
+assert.match(mentorshipPlanComparison, /role="button"\s+tabIndex=\{0\}/, "the entire comparison card must be keyboard accessible");
+assert.match(mentorshipPlanComparison, /event\.key === "Enter" \|\| event\.key === " "/,
+  "comparison cards must open their details with Enter and Space");
+for (const feature of [
+  "یک تماس تلفنی ۱ ساعته برای پرسش و پاسخ و برنامه‌ریزی با بهترین‌های این رشته",
+  "۴ تماس در طول یک ماه",
+  "۶ تماس در طول یک ماه",
+  "۸ تماس در طول یک ماه",
+  "رفع اشکال درسی",
+  "مشاوره با مدال نقره و برنز یا رتبه دو رقمی کنکور",
+  "مشاوره با مدال طلا یا رتبه تک‌رقمی کنکور",
+  "پشتیبانی ۱۰۰ درصدی",
+]) {
+  assert.ok(mentorshipPlanComparison.includes(feature), `the comparison plans must include the specified feature: ${feature}`);
+}
 
 for (const path of [
   "frontend/app/admin/(protected)/retention/page.tsx",
