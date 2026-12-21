@@ -1,6 +1,7 @@
 import { getCmsPageMetadata } from "../../lib/cms-pages";
 import type { Metadata } from "next";
 import { PageBreadcrumbs } from "../../components/structured-data";
+import { getSiteContactDetails } from "../../lib/site-config";
 import "./terms.css";
 
 const metadata: Metadata = {
@@ -61,6 +62,7 @@ const sections = [
 ];
 
 export default function TermsPage() {
+  const { phone, phoneHref, telegram } = getSiteContactDetails();
   return (
     <main id="main-content" className="terms-page">
       <div className="terms-hero">
@@ -83,8 +85,8 @@ export default function TermsPage() {
               <span className="terms-aside-icon">✓</span>
               <h2>اصل ساده‌ی ما</h2>
               <p>قبل از شروع هر خدمت، درباره جزئیات و هزینه با شما شفاف صحبت می‌کنیم؛ توافق دوطرفه مبنای همکاری است.</p>
-              <a href="tel:09918891553" dir="ltr">09918891553</a>
-              <a href="https://t.me/alirf11" target="_blank" rel="noreferrer">@alirf11 در تلگرام</a>
+              <a href={"tel:" + phoneHref} dir="ltr">{phone}</a>
+              <a href={"https://t.me/" + telegram} target="_blank" rel="noreferrer">@{telegram} در تلگرام</a>
             </div>
             <a className="terms-privacy-link" href="/privacy">مطالعه اطلاعیه حریم خصوصی <span>←</span></a>
           </aside>
@@ -103,7 +105,7 @@ export default function TermsPage() {
             <div className="terms-acceptance">
               <span>سؤالی درباره شرایط داری؟</span>
               <p>اگر بخشی از شرایط برایت روشن نیست، پیش از ثبت درخواست با ما تماس بگیر.</p>
-              <a href="https://t.me/alirf11" target="_blank" rel="noreferrer">گفت‌وگو با چکاد <b>←</b></a>
+              <a href={"https://t.me/" + telegram} target="_blank" rel="noreferrer">گفت‌وگو با چکاد <b>←</b></a>
             </div>
           </div>
         </div>
