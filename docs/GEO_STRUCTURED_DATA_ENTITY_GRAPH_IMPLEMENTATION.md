@@ -50,7 +50,7 @@
 
 ## 5. تست‌های اضافه‌شده
 
-- تست مستقل test:structured-data برای یکپارچگی graph، IDهای پایدار، author، sameAs، Breadcrumb و رد Schemaهای نامعتبر.
+- تست مستقل test:structured-data برای یکپارچگی graph، IDهای پایدار، author، sameAs اختیاری و امن، Breadcrumb و رد Schemaهای نامعتبر.
 - فهرست مجاز @typeها در قرارداد اجرا می‌شود؛ نوع‌های تأییدنشده مانند Course، FAQPage، Review، AggregateRating و Offer رد می‌شوند.
 - شناسه‌های شکسته، duplicate ID، JSON-LD تکراری، داده‌های حساس، URLهای ناامن و تاریخ‌های ناسازگار رد می‌شوند.
 - آزمون SSR، نوع صفحات سرویس/پروفایل/آزمون/سؤال/مجموعه سؤال/کتاب/منبع را با داده Fixture کنترل می‌کند.
