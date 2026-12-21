@@ -601,6 +601,10 @@ def test_professional_profile_credentials_require_evidence_and_reverification_af
     mentor_created = c.post("/admin/mentors", json=mentor_payload)
     assert mentor_created.status_code == 201, mentor_created.text
     mentor_id = mentor_created.json()["id"]
+    admin_mentor = c.get("/admin/mentors").json()[0]
+    assert admin_mentor["medals"] == "مدال طلا"
+    assert admin_mentor["education"] == "رشته و دانشگاه ثبت‌شده"
+    assert admin_mentor["credentials_verification_note"] is None
 
     mentor_public = c.get(f"/mentors/{mentor_id}")
     assert mentor_public.status_code == 200
@@ -656,6 +660,9 @@ def test_professional_profile_credentials_require_evidence_and_reverification_af
     tutor_created = c.post("/admin/tutors", json=tutor_payload)
     assert tutor_created.status_code == 201, tutor_created.text
     tutor_id = tutor_created.json()["id"]
+    admin_tutor = c.get("/admin/tutors").json()[0]
+    assert admin_tutor["experience"] == "سابقه تدریس ثبت‌شده"
+    assert admin_tutor["medals"] == "مدال معتبر"
     tutor_public = c.get(f"/tutors/{tutor_id}").json()
     assert tutor_public["credentials_verified"] is False
     assert tutor_public["experience"] is None
