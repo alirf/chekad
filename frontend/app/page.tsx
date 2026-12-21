@@ -530,53 +530,14 @@ export default function Home() {
               <Link href="/contact" className="home-faq-contact-link">ارتباط با چکاد <Arrow /></Link>
 
               <div className="home-faq-art" aria-hidden="true">
-                <svg viewBox="0 0 440 285" role="presentation">
-                  <defs>
-                    <linearGradient id="faq-book-blue" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stopColor="#294d83"/>
-                      <stop offset="1" stopColor="#10294d"/>
-                    </linearGradient>
-                    <linearGradient id="faq-book-cover" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0" stopColor="#fdfefe"/>
-                      <stop offset="1" stopColor="#dce5f0"/>
-                    </linearGradient>
-                    <linearGradient id="faq-cap" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stopColor="#263f70"/>
-                      <stop offset="1" stopColor="#0d1d3d"/>
-                    </linearGradient>
-                    <filter id="faq-art-shadow" x="-30%" y="-30%" width="160%" height="180%">
-                      <feGaussianBlur stdDeviation="9"/>
-                    </filter>
-                  </defs>
-                  <ellipse cx="225" cy="254" rx="170" ry="15" fill="#6f8fb8" opacity=".16" filter="url(#faq-art-shadow)"/>
-                  <path d="M34 205c57-46 105-35 157-8 63 33 125 23 215-27v115H34Z" fill="#dce8fa" opacity=".55"/>
-                  <g transform="translate(48 145)">
-                    <path d="m22 48 260-31 45 21-264 36Z" fill="#10284b"/>
-                    <path d="m22 48 260-31 45 21-264 36Z" fill="none" stroke="#d7a85d" strokeWidth="3"/>
-                    <path d="m63 71 264-31v36L63 108Z" fill="url(#faq-book-cover)"/>
-                    <path d="m22 48 41 23v37L22 83Z" fill="#d2ddeb"/>
-                    <path d="m63 71 264-31M63 80l264-31M63 89l264-31" stroke="#c3cfde" strokeWidth="1.5" opacity=".7"/>
-                    <path d="m5 108 286-34 51 24-290 39Z" fill="#17345d"/>
-                    <path d="m5 108 286-34 51 24-290 39Z" fill="none" stroke="#d7a85d" strokeWidth="3"/>
-                    <path d="m52 137 290-39v39L52 176Z" fill="url(#faq-book-cover)"/>
-                    <path d="m5 108 47 29v39L5 148Z" fill="#cbd8e8"/>
-                    <path d="m52 146 290-39M52 155l290-39M52 164l290-39" stroke="#bdcbdc" strokeWidth="1.5" opacity=".7"/>
-                    <path d="m35 8 247-29 54 25-249 33Z" fill="#244879"/>
-                    <path d="m35 8 247-29 54 25-249 33Z" fill="none" stroke="#e1b466" strokeWidth="3"/>
-                    <path d="m87 37 249-33v27L87 64Z" fill="#f3f6fa"/>
-                    <path d="m35 8 52 29v27L35 35Z" fill="#d6e0ed"/>
-                  </g>
-                  <g transform="translate(183 14)">
-                    <path d="M33 53c7-17 68-22 83-2l-4 43c-17 22-62 24-79 0Z" fill="#101e3b"/>
-                    <path d="m0 36 83-30 111 34-88 34Z" fill="url(#faq-cap)" stroke="#0c1a34" strokeWidth="2"/>
-                    <path d="m83 40 111 0-88 34Z" fill="#1b3159" opacity=".65"/>
-                    <path d="M82 39 166 57" stroke="#d9aa5d" strokeWidth="3" strokeLinecap="round"/>
-                    <circle cx="166" cy="57" r="4" fill="#e6bd77"/>
-                    <path d="M166 57v50" stroke="#d7a85d" strokeWidth="2.5"/>
-                    <path d="M166 107c-9 10-10 21-5 25 6 3 12-4 10-13l-2-12Z" fill="#d9aa5d"/>
-                    <path d="m161 130 10-1" stroke="#b98439" strokeWidth="2" strokeLinecap="round"/>
-                  </g>
-                </svg>
+                <Image
+                  src="/images/faq-books-cap.webp"
+                  alt=""
+                  width={1448}
+                  height={1086}
+                  className="home-faq-art-image"
+                  sizes="(max-width: 560px) 0px, (max-width: 820px) 230px, 440px"
+                />
               </div>
             </div>
 
