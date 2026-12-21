@@ -657,7 +657,7 @@ Schema از نظر Syntax معتبر، از نظر معنا منطبق با مح
   - `npm run lint`
   - `npm run typecheck`
   - `npm run build`
-- وضعیت CI: اجرای Workflow روی تغییرات اخیر به‌دلیل وجود اجرای قدیمی `50784900126` که در GitHub همچنان `in_progress` گزارش می‌شود و در صف اجرای هم‌زمان مانده، به نتیجه نرسیده است؛ اجراهای جدید لغو شده‌اند. بنابراین موفقیت تست‌ها ادعا نمی‌شود.
+- وضعیت CI: اعتبارسنجی مستقل روی شاخه `feat/geo-stage-08-validation` با Run `50785520553` انجام شد. تست‌های Taxonomy و Internal Links، Route Registry، سایر قراردادهای Frontend، ESLint، TypeScript، Next.js Build و Performance Budget موفق‌اند؛ تست‌های Application، Authentication، PostgreSQL integration و Production TLS gateway نیز موفق‌اند. فقط مرحله SSR/Sitemap Crawl در زمان ثبت این گزارش هنوز در حال اجراست؛ تا نتیجه نهایی آن، وضعیت مرحله `IN_PROGRESS` باقی می‌ماند.
 - محدودیت ممیزی: داده‌های CMS در دیتابیس Production و Crawl زنده در این نشست قابل‌دسترسی نبود؛ فهرست یتیم‌های واقعی Production پس از استقرار بررسی شود.
 - مرحله 08 تا زمان موفقیت تست‌های CI و بازبینی نهایی، DONE اعلام نمی‌شود.
 
