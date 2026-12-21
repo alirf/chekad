@@ -43,6 +43,8 @@ jobs:
         run: npm run test:content-seo
       - name: Validate JSON-LD schemas and entity graph contracts
         run: npm run test:structured-data
+      - name: Validate privacy-safe GEO monitoring and reporting
+        run: npm run test:geo-monitoring
       - name: Validate production startup configuration
         run: npm run validate:site-origin
       - name: Route registry tests

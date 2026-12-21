@@ -11,6 +11,7 @@
     "test:site-config": "node --experimental-strip-types --test lib/site-config.test.ts",
     "test:content-seo": "node --experimental-strip-types --test lib/content-seo.test.ts",
     "test:structured-data": "node --test scripts/structured-data-contract.test.mjs",
+    "test:geo-monitoring": "node --test scripts/geo-monitoring.test.mjs",
     "validate:site-origin": "node --experimental-strip-types --input-type=module -e \"import('./lib/site-config.ts').then(({ getPublicSiteOrigin }) => getPublicSiteOrigin())\"",
     "prestart": "npm run validate:site-origin",
     "test:routes": "node --experimental-strip-types --test lib/routes.test.ts",
