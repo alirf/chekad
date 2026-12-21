@@ -204,7 +204,7 @@ export default function ComputerOlympiadPage() {
           </div>
         </section>
 
-        <section className="computer-discovery-section">
+        <section className="computer-support-section computer-discovery-section">
           <div className="container">
             <header className="computer-section-heading">
               <span className="computer-eyebrow">EXPLORE THE COMPUTER OLYMPIAD PATH</span>
