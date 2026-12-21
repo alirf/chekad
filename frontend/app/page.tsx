@@ -7,7 +7,7 @@ import "./home-redesign.css";
 import Link from "next/link";
 import Image from "next/image";
 import { CmsPageOverride } from "../components/cms-page-override";
-import { RemotePeople } from "../components/remote-people";
+import { HomePeopleShowcase } from "../components/home-people-showcase";
 
 const fallbackMetadata: Metadata = {
   title: "چکاد | همراه مسیر کنکور و المپیاد",
@@ -499,20 +499,9 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-people-section">
-          <div className="container">
-            <div className="home-section-heading home-section-heading-light">
-              <div>
-                <span className="home-section-kicker">PEOPLE & EXPERIENCE</span>
-                <h2>آدم‌های باتجربه،<br />کنار مسیر تو.</h2>
-              </div>
-              <div className="home-people-intro">
-                <p>منتور و مدرس باید متناسب با نیاز دانش‌آموز انتخاب شوند. پروفایل‌های عمومی چکاد از اطلاعات ثبت‌شده در سامانه دریافت می‌شوند.</p>
-                <Link href="/mentorship" className="home-inline-link home-inline-link-light">آشنایی با منتورینگ <Arrow /></Link>
-              </div>
-            </div>
-            <RemotePeople kind="mentors" />
-            <p className="home-people-disclaimer">سوابق و اطلاعات افراد فقط پس از بررسی و انتشار در پروفایل عمومی نمایش داده می‌شود.</p>
+        <section className="home-people-section" aria-labelledby="home-people-title">
+          <div className="container home-people-container">
+            <HomePeopleShowcase />
           </div>
         </section>
 
