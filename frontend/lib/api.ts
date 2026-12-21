@@ -30,6 +30,8 @@ export interface PublicPerson {
   og_image_alt?: string | null;
   seo_updated_at?: string | null;
   education?: string | null;
+  credentials_verified?: boolean;
+  credentials_verified_at?: string | null;
   teaching_topics?: string | null;
   teaching_method?: string | null;
   sample_lesson_title?: string | null;
