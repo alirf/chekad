@@ -317,6 +317,11 @@ class ArticleInput(SEOInput):
     field: Literal["physics", "computer", "humanities", "mathematics", "experimental_sciences"] | None = None
     author_name: str | None = Field(default=None, max_length=160)
     author_verified: bool = False
+    reviewer_name: str | None = Field(default=None, max_length=160)
+    reviewer_verified: bool = False
+    content_owner: str | None = Field(default=None, max_length=160)
+    sources: list[dict[str, str]] = Field(default_factory=list, max_length=20)
+    reviewed_at: datetime | None = None
     cover_image_url: str | None = Field(default=None, max_length=1000)
     cover_image_alt: str | None = Field(default=None, max_length=250)
     status: Literal["draft", "published"] = "draft"
@@ -356,11 +361,25 @@ class ArticleInput(SEOInput):
     def normalize_article_tags(cls, value):
         return normalize_controlled_tags(value)
 
-    @field_validator("author_name")
+    @field_validator("author_name", "reviewer_name", "content_owner")
     @classmethod
-    def normalize_article_author(cls, value):
+    def normalize_article_people(cls, value):
         normalized = value.strip() if value else None
         return normalized or None
+
+    @field_validator("sources")
+    @classmethod
+    def validate_article_sources(cls, value):
+        normalized = []
+        for source in value:
+            title = (source.get("title") or "").strip()
+            url = (source.get("url") or "").strip()
+            publisher = (source.get("publisher") or "").strip()
+            accessed_at = (source.get("accessed_at") or "").strip()
+            if not title or not url.startswith("https://") or len(title) > 240 or len(url) > 1000 or len(publisher) > 160 or len(accessed_at) > 40:
+                raise ValueError("هر منبع باید عنوان و URL معتبر HTTPS داشته باشد؛ طول فیلدها نیز باید در محدوده مجاز باشد.")
+            normalized.append({"title": title, "url": url, "publisher": publisher, "accessed_at": accessed_at})
+        return normalized
 
     @model_validator(mode="after")
     def validate_article_seo(self):
@@ -378,6 +397,10 @@ class ArticleInput(SEOInput):
             raise ValueError("ترکیب مسیر آموزشی و گروه/رشته برای مقاله معتبر نیست.")
         if self.author_verified and not self.author_name:
             raise ValueError("تأیید نویسنده بدون ثبت نام او مجاز نیست.")
+        if self.reviewer_verified and not self.reviewer_name:
+            raise ValueError("تأیید بازبین علمی بدون ثبت نام او مجاز نیست.")
+        if self.reviewed_at and not self.reviewer_verified:
+            raise ValueError("ثبت تاریخ بازبینی نیازمند بازبین علمی تأییدشده است.")
         if self.status == "published" and not self.body.strip():
             raise ValueError("مقاله برای انتشار باید متن اصلی داشته باشد.")
         return self
@@ -1010,7 +1033,8 @@ def _article_timestamp(value):
 
 ARTICLE_CONTENT_FIELDS = (
     "slug", "title", "excerpt", "answer_summary", "key_takeaways", "body", "category", "tags", "track", "field",
-    "author_name", "author_verified", "cover_image_url", "cover_image_alt", "status",
+    "author_name", "author_verified", "reviewer_name", "reviewer_verified", "content_owner", "sources", "reviewed_at",
+    "cover_image_url", "cover_image_alt", "status",
 )
 EXAM_CONTENT_FIELDS = (
     "slug", "title", "description", "track", "field", "exam_type", "stage", "year",
@@ -1036,8 +1060,8 @@ def article_dict(row, *, include_focus_terms: bool = False):
         key: getattr(row, key)
         for key in (
             "id", "slug", "title", "excerpt", "answer_summary", "key_takeaways", "body", "category", "tags",
-            "track", "field", "author_name", "author_verified",
-            "cover_image_url", "cover_image_alt", "status",
+            "track", "field", "author_name", "author_verified", "reviewer_name", "reviewer_verified",
+            "content_owner", "sources", "reviewed_at", "cover_image_url", "cover_image_alt", "status",
         )
     }
     data["published_at"] = _article_timestamp(row.published_at)
@@ -1061,6 +1085,10 @@ def public_article_dict(row, db: Session | None = None):
     data["content_updated_at"] = _article_timestamp(row.content_updated_at)
     data["updated_at"] = _article_timestamp(row.updated_at)
     data["author_name"] = row.author_name if row.author_verified else None
+    data["reviewer_name"] = row.reviewer_name if row.reviewer_verified else None
+    data["reviewed_at"] = _article_timestamp(row.reviewed_at) if row.reviewer_verified else None
+    data["sources"] = row.sources or []
+    data.pop("content_owner", None)
     data.update(seo_metadata_dict(row))
     data["seo_updated_at"] = data["updated_at"]
     if db is not None:
