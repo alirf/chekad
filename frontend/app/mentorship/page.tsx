@@ -11,6 +11,7 @@ import { fetchPublicMentorSearch } from "../../lib/server-people";
 import { normalizePublicSearchText } from "../../lib/public-seo";
 import { MentorDirectory } from "../../components/mentor-directory";
 import { MentorshipPlans } from "../../components/mentorship-plans";
+import { MentorshipPlanComparison } from "../../components/mentorship-plan-comparison";
 import "./mentorship.css";
 import "./mentor-directory-additions.css";
 
@@ -157,6 +158,7 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
     return (
       <CmsPageRenderer page={cmsPage}>
         <StructuredData pathname="/mentorship" kind="service" serviceType="مشاوره کنکور" record={cmsPage} name={cmsPage.title} description={cmsPage.description} />
+        <MentorshipPlanComparison />
         <MentorDirectorySection initialResult={initialResult} filters={filters} />
       </CmsPageRenderer>
     );
@@ -208,6 +210,8 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
             </div>
           </div>
         </section>
+
+        <MentorshipPlanComparison />
 
         <MentorDirectorySection initialResult={initialResult} filters={filters} />
 

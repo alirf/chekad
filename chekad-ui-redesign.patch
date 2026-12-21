@@ -1,788 +1,646 @@
 diff --git a/frontend/app/mentorship/mentorship.css b/frontend/app/mentorship/mentorship.css
-index 5e4c85d26513ed6fc23bd74647adcb6f7160ea22..486f3d3a9e4888bfe5fd5801e1ad7d8e008e4627 100644
+index 486f3d3a9e4888bfe5fd5801e1ad7d8e008e4627..d7dbf0dbf9ad7eddcbc6a94c125b8f041fe0b8a0 100644
 --- a/frontend/app/mentorship/mentorship.css
 +++ b/frontend/app/mentorship/mentorship.css
-@@ -788,3 +788,652 @@
-   .mentorship-plan-card-description { font-size: 9px; }
-   .mentorship-plan-modal-actions { grid-template-columns: 1fr; }
+@@ -1437,3 +1437,341 @@
+ @media (max-width: 760px) {
+   .mentor-filter-icon svg { width: 23px; height: 23px; }
  }
 +
 +
 +/* --------------------------------------------------------------------------
-+   Mentor directory — dark editorial section following the mentorship hero
++   Mentorship plan comparison — light four-tier comparison between hero and directory
 +   -------------------------------------------------------------------------- */
-+.mentorship-directory-section {
++.mentorship-plan-comparison {
 +  position: relative;
 +  isolation: isolate;
 +  overflow: hidden;
-+  padding-block: 54px 78px;
-+  color: #f5f8fc;
++  padding: 66px 0 82px;
++  color: #172f4d;
 +  background:
-+    radial-gradient(ellipse at 9% 9%, rgba(25, 173, 198, .18), transparent 27%),
-+    radial-gradient(ellipse at 92% 43%, rgba(36, 104, 183, .2), transparent 34%),
-+    radial-gradient(ellipse at 48% 100%, rgba(16, 133, 166, .14), transparent 42%),
-+    linear-gradient(125deg, #08223c 0%, #0c2e4d 54%, #082541 100%);
++    radial-gradient(ellipse at 50% 0%, rgba(52, 112, 218, .045), transparent 44%),
++    linear-gradient(180deg, #fff 0%, #fbfcfe 100%);
 +}
-+.mentorship-directory-section::before,
-+.mentorship-directory-section::after {
++.mentorship-plan-comparison::before,
++.mentorship-plan-comparison::after {
 +  position: absolute;
 +  z-index: -1;
 +  content: "";
-+  pointer-events: none;
-+  border: 1px solid rgba(73, 193, 214, .13);
++  width: 360px;
++  height: 360px;
++  border: 1px solid rgba(43, 102, 194, .055);
 +  border-radius: 50%;
++  pointer-events: none;
 +}
-+.mentorship-directory-section::before {
-+  width: 680px;
-+  height: 680px;
-+  left: -410px;
-+  top: -410px;
-+  box-shadow: 0 0 0 42px rgba(32, 182, 181, .035), 0 0 0 92px rgba(32, 182, 181, .02);
++.mentorship-plan-comparison::before {
++  top: 90px;
++  right: -285px;
++  box-shadow: 0 0 0 28px rgba(43, 102, 194, .018), 0 0 0 62px rgba(43, 102, 194, .012);
 +}
-+.mentorship-directory-section::after {
-+  width: 760px;
-+  height: 760px;
-+  right: -470px;
-+  bottom: -590px;
-+  box-shadow: 0 0 0 46px rgba(83, 164, 221, .035);
++.mentorship-plan-comparison::after {
++  bottom: -270px;
++  left: -255px;
++  box-shadow: 0 0 0 34px rgba(242, 181, 70, .025);
 +}
-+.mentorship-directory-section .container {
-+  width: min(1450px, calc(100% - 112px));
++.mentorship-plan-comparison > .container {
++  width: min(1540px, calc(100% - 104px));
 +}
-+.mentorship-directory-heading {
++.mentorship-plan-comparison-heading {
 +  display: grid;
-+  grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr);
-+  align-items: center;
-+  gap: clamp(24px, 5vw, 76px);
-+  margin-bottom: 20px;
++  justify-items: center;
++  gap: 7px;
++  margin: 0 auto 34px;
++  text-align: center;
 +}
-+.mentorship-directory-heading-copy {
-+  min-width: 0;
-+  text-align: right;
-+}
-+.mentorship-directory-aside {
++.mentorship-plan-comparison-kicker {
 +  display: inline-flex;
 +  align-items: center;
-+  gap: 12px;
-+  min-height: 46px;
-+  padding: 7px 18px;
-+  border: 1px solid rgba(99, 185, 218, .38);
-+  border-radius: 999px;
-+  color: #e6f3fb;
-+  background: linear-gradient(120deg, rgba(255,255,255,.09), rgba(255,255,255,.025));
-+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 7px 24px rgba(0,0,0,.12);
-+  font-size: 12px;
-+  font-weight: 800;
-+  white-space: nowrap;
++  gap: 14px;
++  color: #273b55;
++  font: 800 10px/1.5 monospace;
++  letter-spacing: 3px;
++  direction: ltr;
 +}
-+.mentorship-directory-aside i {
-+  width: 10px;
-+  height: 10px;
-+  border-radius: 50%;
-+  background: #27d6c9;
-+  box-shadow: 0 0 0 6px rgba(39,214,201,.11), 0 0 17px rgba(39,214,201,.55);
++.mentorship-plan-comparison-kicker::before,
++.mentorship-plan-comparison-kicker::after {
++  width: 48px;
++  height: 2px;
++  content: "";
++  background: linear-gradient(90deg, transparent, #e6b84f);
 +}
-+.mentorship-directory-heading h2 {
-+  margin: 11px 0 5px;
-+  color: #f7faff;
-+  font-size: clamp(30px, 3.5vw, 49px);
++.mentorship-plan-comparison-kicker::after {
++  background: linear-gradient(90deg, #e6b84f, transparent);
++}
++.mentorship-plan-comparison-heading h2 {
++  margin: 1px 0 0;
++  color: #132d4b;
++  font-size: clamp(28px, 3vw, 43px);
 +  line-height: 1.55;
 +  font-weight: 950;
-+  letter-spacing: -1.1px;
++  letter-spacing: -.8px;
 +}
-+.mentorship-directory-heading h2 em {
-+  color: #31d6ce;
-+  font-style: normal;
-+  text-shadow: 0 8px 30px rgba(32,182,181,.18);
-+}
-+.mentorship-directory-heading p {
-+  margin: 0;
-+  color: #c3d3e2;
-+  font-size: 14px;
-+  line-height: 2.1;
-+}
-+.mentorship-directory-visual {
-+  position: relative;
-+  width: 100%;
-+  max-width: 410px;
-+  height: 205px;
-+  justify-self: center;
-+  isolation: isolate;
-+}
-+.mentorship-directory-visual::before {
-+  position: absolute;
-+  z-index: -1;
-+  inset: 14% 10% 0;
-+  content: "";
-+  border-radius: 50%;
-+  background: radial-gradient(ellipse, rgba(25,177,204,.25), transparent 68%);
-+  filter: blur(20px);
-+}
-+.mentorship-directory-visual img {
++.mentorship-plan-comparison-heading h2::after {
 +  display: block;
-+  width: 100%;
-+  height: 100%;
-+  object-fit: contain;
-+  filter: drop-shadow(0 17px 23px rgba(0, 7, 18, .27));
++  width: 76px;
++  height: 4px;
++  margin: 3px auto 0;
++  content: "";
++  border-radius: 999px;
++  background: linear-gradient(90deg, #f3cf7a, #e5ae39);
++  opacity: .8;
 +}
-+.mentor-directory { min-width: 0; }
-+.mentor-directory-controls { display: grid; gap: 20px; }
-+.mentor-directory-filters {
-+  display: flex;
-+  align-items: stretch;
-+  flex-wrap: wrap;
-+  gap: 12px;
++.mentorship-plan-comparison-heading p {
++  margin: 0;
++  color: #64748b;
++  font-size: 15px;
++  line-height: 2;
 +}
-+.mentor-filter {
-+  position: relative;
-+  flex: 1 1 190px;
-+  min-width: 0;
-+  min-height: 60px;
-+  display: inline-flex;
-+  align-items: center;
-+  justify-content: space-between;
-+  gap: 13px;
-+  padding: 10px 20px;
-+  border: 1px solid rgba(105, 177, 211, .42);
-+  border-radius: 21px;
-+  color: #f0f6fc;
-+  background: linear-gradient(120deg, rgba(255,255,255,.085), rgba(255,255,255,.025));
-+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 22px rgba(0,0,0,.08);
-+  font-size: 13px;
-+  font-weight: 900;
-+  transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
-+}
-+.mentor-filter:hover {
-+  transform: translateY(-2px);
-+  border-color: rgba(119, 213, 230, .75);
-+  background: linear-gradient(120deg, rgba(255,255,255,.13), rgba(255,255,255,.045));
-+}
-+.mentor-filter.is-active {
-+  border-color: rgba(31, 225, 219, .95);
-+  color: #fff;
-+  background: linear-gradient(115deg, rgba(0, 188, 198, .36), rgba(21, 100, 146, .42));
-+  box-shadow: 0 0 0 1px rgba(25, 217, 213, .22), 0 0 25px rgba(0, 205, 207, .2), inset 0 1px 0 rgba(255,255,255,.19);
-+}
-+.mentor-filter-icon {
-+  min-width: 28px;
-+  color: #8bd9ed;
-+  font: 800 24px/1 monospace;
-+  text-align: center;
-+  font-style: normal;
-+}
-+.mentor-filter.is-active .mentor-filter-icon { color: #32e3df; }
-+.mentor-directory-search-form {
-+  display: flex;
-+  align-items: stretch;
-+  flex-wrap: nowrap;
-+  gap: 22px;
-+  margin-top: 12px;
-+}
-+.mentor-directory-search {
-+  min-width: 0;
-+  min-height: 68px;
-+  flex: 1 1 auto;
-+  display: flex;
-+  align-items: center;
-+  gap: 15px;
-+  padding: 0 22px;
-+  border: 1px solid rgba(126, 190, 220, .66);
-+  border-radius: 19px;
-+  background: linear-gradient(115deg, rgba(255,255,255,.09), rgba(255,255,255,.035));
-+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 10px 26px rgba(0,0,0,.1);
-+}
-+.mentor-directory-search > span {
-+  flex: 0 0 auto;
-+  color: #c5e7f2;
-+  font-size: 29px;
-+  line-height: 1;
-+}
-+.mentor-directory-search input {
-+  width: 100%;
-+  min-width: 0;
-+  border: 0;
-+  outline: 0;
-+  color: #f5faff;
-+  background: transparent;
-+  font: inherit;
-+  font-size: 14px;
-+}
-+.mentor-directory-search input::placeholder { color: #b7c9d8; opacity: .9; }
-+.mentor-directory-search-submit {
-+  flex: 0 0 185px;
-+  min-height: 68px;
-+  display: inline-flex;
-+  align-items: center;
-+  justify-content: center;
-+  gap: 13px;
-+  padding: 10px 20px;
-+  border: 1px solid rgba(64, 225, 255, .9);
-+  border-radius: 19px;
-+  color: #fff;
-+  background: linear-gradient(135deg, #0879d5, #0750a2);
-+  box-shadow: 0 0 0 1px rgba(49, 194, 255, .2), 0 0 25px rgba(0, 145, 255, .3), inset 0 1px 0 rgba(255,255,255,.28);
-+  font-size: 14px;
-+  font-weight: 950;
-+  cursor: pointer;
-+  transition: transform .18s ease, filter .18s ease;
-+}
-+.mentor-directory-search-submit:hover { transform: translateY(-2px); filter: brightness(1.12); }
-+.mentor-directory-search-submit i { font: 32px/1 sans-serif; font-style: normal; }
-+.mentor-directory-reset {
-+  min-height: 68px;
-+  display: inline-flex;
-+  align-items: center;
-+  justify-content: center;
-+  padding: 10px 16px;
-+  border: 1px solid rgba(255,255,255,.24);
-+  border-radius: 16px;
-+  color: #e8f2fa;
-+  background: rgba(255,255,255,.06);
-+  font-size: 11px;
-+  font-weight: 850;
-+  white-space: nowrap;
-+}
-+.mentor-directory-results {
-+  display: flex;
-+  align-items: center;
-+  justify-content: space-between;
-+  gap: 12px;
-+  min-height: 43px;
-+  padding-inline: 3px;
-+  color: #9eb4c9;
-+  font-size: 10px;
-+}
-+.mentor-directory-grid {
++.mentorship-plan-comparison-grid {
 +  display: grid;
-+  grid-template-columns: repeat(2, minmax(0, 1fr));
++  grid-template-columns: repeat(4, minmax(0, 1fr));
 +  align-items: stretch;
-+  gap: 26px;
++  gap: 19px;
++  direction: rtl;
++  padding: 13px 0 0;
 +}
-+.mentor-directory-card {
++.plan-comparison-card {
 +  position: relative;
-+  isolation: isolate;
 +  min-width: 0;
-+  min-height: 405px;
++  min-height: 620px;
 +  display: flex;
 +  flex-direction: column;
-+  padding: 25px 27px 22px;
-+  border: 1px solid rgba(75, 171, 209, .62);
-+  border-radius: 27px;
-+  color: #f3f8fd;
-+  background:
-+    radial-gradient(ellipse at 0% 0%, rgba(29, 162, 193, .15), transparent 42%),
-+    linear-gradient(145deg, rgba(10, 43, 69, .94), rgba(7, 34, 57, .92));
-+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 15px 40px rgba(0,0,0,.15);
-+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
++  padding: 6px;
++  border: 1px solid #e1e8f0;
++  border-radius: 24px;
++  background: rgba(255,255,255,.96);
++  box-shadow: 0 12px 32px rgba(22, 46, 77, .055), 0 2px 6px rgba(22, 46, 77, .025);
++  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 +}
-+.mentor-directory-card::before {
-+  position: absolute;
-+  z-index: -1;
-+  inset: 0;
-+  content: "";
-+  border-radius: inherit;
-+  opacity: 0;
-+  background: radial-gradient(ellipse at 50% 0%, rgba(255,194,91,.12), transparent 58%);
-+  transition: opacity .2s ease;
-+  pointer-events: none;
-+}
-+.mentor-directory-card:hover {
++.plan-comparison-card:hover {
 +  transform: translateY(-4px);
-+  border-color: rgba(102, 213, 231, .9);
-+  box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 19px 42px rgba(0,0,0,.23), 0 0 23px rgba(27,174,205,.12);
++  border-color: #b8cce4;
++  box-shadow: 0 20px 42px rgba(22, 46, 77, .1);
 +}
-+.mentor-directory-card:hover::before { opacity: 1; }
-+.mentor-directory-card:nth-child(1) {
-+  border-color: rgba(255, 202, 111, .88);
-+  background:
-+    radial-gradient(ellipse at 0% 0%, rgba(255, 185, 80, .16), transparent 44%),
-+    linear-gradient(145deg, rgba(11, 42, 67, .97), rgba(8, 34, 57, .95));
-+  box-shadow: inset 0 1px 0 rgba(255,255,255,.11), 0 0 0 1px rgba(255,203,112,.1), 0 0 28px rgba(255,186,87,.13), 0 15px 40px rgba(0,0,0,.16);
++.plan-comparison-card.is-featured {
++  border-color: #e9b94e;
++  box-shadow: 0 0 0 1px rgba(233,185,78,.16), 0 16px 36px rgba(22,46,77,.09), 0 0 24px rgba(240,190,84,.1);
 +}
-+.mentor-directory-card:nth-child(1):hover {
-+  border-color: #ffe0a0;
-+  box-shadow: 0 0 30px rgba(255,190,88,.23), 0 20px 42px rgba(0,0,0,.22);
++.plan-comparison-card.is-featured:hover {
++  border-color: #dca632;
++  box-shadow: 0 0 0 1px rgba(233,185,78,.22), 0 22px 45px rgba(22,46,77,.12), 0 0 28px rgba(240,190,84,.16);
 +}
-+.mentor-directory-card-head {
-+  display: flex;
-+  align-items: center;
-+  gap: 18px;
-+  min-width: 0;
-+  padding-bottom: 17px;
-+  border-bottom: 1px solid rgba(133, 182, 210, .23);
-+}
-+.mentor-directory-avatar {
-+  width: 112px;
-+  height: 112px;
-+  flex: 0 0 112px;
-+  display: grid;
-+  place-items: center;
-+  overflow: hidden;
-+  border: 1px solid rgba(142, 204, 230, .68);
-+  border-radius: 23px;
-+  color: #d7f5f6;
-+  background: linear-gradient(145deg, #315c7c, #102d49);
-+  box-shadow: 0 9px 22px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.18);
-+  font-size: 35px;
-+  font-weight: 950;
-+}
-+.mentor-directory-avatar img { width: 100%; height: 100%; object-fit: cover; }
-+.mentor-directory-identity {
-+  min-width: 0;
-+  flex: 1 1 auto;
-+  display: grid;
-+  align-content: center;
-+  gap: 6px;
-+}
-+.mentor-directory-card-badges {
-+  display: flex;
-+  align-items: center;
-+  flex-wrap: wrap;
-+  gap: 6px;
-+  margin-bottom: 2px;
-+}
-+.mentor-directory-status,
-+.mentor-directory-verified {
-+  min-height: 29px;
++.plan-comparison-badge {
++  position: absolute;
++  z-index: 2;
++  top: -16px;
++  left: 18px;
++  min-height: 34px;
 +  display: inline-flex;
 +  align-items: center;
-+  gap: 6px;
-+  padding: 4px 11px;
-+  border: 1px solid rgba(24, 202, 183, .48);
++  gap: 8px;
++  padding: 5px 16px;
++  border: 1px solid rgba(255,255,255,.75);
 +  border-radius: 999px;
-+  color: #d8fffa;
-+  background: rgba(0, 147, 142, .19);
-+  font-size: 9px;
-+  font-weight: 850;
++  color: #47330e;
++  background: linear-gradient(135deg, #ffe49a, #f3bd4d);
++  box-shadow: 0 7px 18px rgba(214,157,48,.2);
++  font-size: 11px;
++  font-weight: 950;
++  white-space: nowrap;
 +}
-+.mentor-directory-status i,
-+.mentor-directory-verified i {
-+  width: 15px;
-+  height: 15px;
++.plan-comparison-badge span { color: #b27b12; font-size: 16px; }
++.plan-comparison-card-head {
++  min-height: 185px;
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: 3px;
++  padding: 17px 12px 14px;
++  border-radius: 18px;
++  background:
++    radial-gradient(ellipse at 50% 4%, rgba(79,142,225,.09), transparent 65%),
++    linear-gradient(145deg, #f8fbff, #edf4fc);
++  text-align: center;
++}
++.plan-comparison-art {
++  position: relative;
++  width: 78px;
++  height: 78px;
++  flex: 0 0 78px;
++  display: grid;
++  place-items: center;
++  margin-bottom: 4px;
++  isolation: isolate;
++}
++.plan-comparison-art::before {
++  position: absolute;
++  z-index: -1;
++  inset: 9px;
++  content: "";
++  border-radius: 19px;
++  background: linear-gradient(145deg, #e4eefb, #f0f5fc);
++  transform: rotate(45deg);
++}
++.plan-comparison-art svg {
++  width: 76px;
++  height: 76px;
++  overflow: visible;
++}
++.plan-icon-point { fill: #2865d8; filter: drop-shadow(0 3px 4px rgba(40,101,216,.18)); }
++.plan-icon-line { stroke: #2865d8; stroke-width: 6; stroke-linecap: round; }
++.plan-icon-circle { stroke: #2865d8; stroke-width: 5; }
++.plan-icon-globe { fill: #3477d7; stroke: #1e5ab9; stroke-width: 1.3; }
++.plan-icon-globe-lines { stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: .95; }
++.plan-icon-orbit { stroke: #edbd52; stroke-width: 3.5; }
++.plan-comparison-card-head h3 {
++  margin: 0;
++  color: #142e4c;
++  font-size: 24px;
++  line-height: 1.5;
++  font-weight: 950;
++}
++.plan-comparison-card-head p {
++  margin: 0;
++  color: #64748b;
++  font-size: 13px;
++  line-height: 1.9;
++}
++.plan-comparison-features {
++  display: grid;
++  align-content: start;
++  gap: 0;
++  flex: 1 1 auto;
++  margin: 0;
++  padding: 11px 15px 14px;
++  list-style: none;
++}
++.plan-comparison-features li,
++.plan-comparison-modal-features li {
++  min-width: 0;
++  display: grid;
++  grid-template-columns: 22px minmax(0, 1fr);
++  align-items: start;
++  gap: 9px;
++  padding: 9px 0;
++  border-bottom: 1px solid #edf1f5;
++  color: #27384e;
++  font-size: 12px;
++  line-height: 1.85;
++}
++.plan-comparison-features li:last-child { border-bottom: 0; }
++.plan-comparison-check {
++  width: 21px;
++  height: 21px;
 +  display: inline-grid;
 +  place-items: center;
 +  border-radius: 50%;
-+  color: #062c39;
-+  background: #31d7b6;
-+  font-size: 10px;
-+  font-style: normal;
++  color: #176f70;
++  background: #e7f7f4;
++  font-size: 13px;
++  line-height: 1;
 +  font-weight: 950;
 +}
-+.mentor-directory-status.is-muted {
-+  border-color: rgba(255,255,255,.2);
-+  color: #c0cfdd;
-+  background: rgba(255,255,255,.055);
++.plan-comparison-card-action {
++  padding: 0 17px 17px;
 +}
-+.mentor-directory-verified {
-+  border-color: rgba(255,202,111,.5);
-+  color: #ffe6b4;
-+  background: rgba(231,163,58,.12);
-+}
-+.mentor-directory-verified i { color: #49320b; background: #f4c15c; }
-+.mentor-directory-identity h3 {
-+  margin: 0;
-+  overflow-wrap: anywhere;
-+  color: #fff;
-+  font-size: clamp(20px, 2vw, 27px);
-+  line-height: 1.55;
-+  font-weight: 950;
-+}
-+.mentor-directory-field {
++.plan-comparison-card-action button {
++  width: 100%;
++  min-height: 52px;
 +  display: inline-flex;
-+  align-items: center;
-+  gap: 8px;
-+  color: #d1dfeb;
-+  font-size: 12px;
-+}
-+.mentor-directory-field i {
-+  color: #f3c35f;
-+  font-size: 19px;
-+  font-style: normal;
-+  font-weight: 900;
-+}
-+.mentor-directory-track-list {
-+  display: flex;
-+  flex-wrap: wrap;
-+  gap: 7px;
-+  margin: 13px 0 0;
-+}
-+.mentor-directory-track {
-+  width: auto;
-+  max-width: 100%;
-+  min-height: 28px;
-+  display: inline-flex;
-+  align-items: center;
-+  padding: 4px 12px;
-+  overflow: hidden;
-+  border: 1px solid rgba(133, 181, 210, .23);
-+  border-radius: 999px;
-+  color: #d9e8f3;
-+  background: rgba(255,255,255,.07);
-+  font-size: 9px;
-+  font-weight: 850;
-+  text-overflow: ellipsis;
-+  white-space: nowrap;
-+}
-+.mentor-directory-bio {
-+  display: -webkit-box;
-+  overflow: hidden;
-+  margin: 14px 0 0;
-+  color: #d3e0eb;
-+  font-size: 12px;
-+  line-height: 2.05;
-+  -webkit-line-clamp: 3;
-+  -webkit-box-orient: vertical;
-+}
-+.mentor-directory-specialties {
-+  margin-top: 12px;
-+  padding: 10px 13px;
-+  border: 1px solid rgba(122, 175, 206, .16);
-+  border-radius: 12px;
-+  background: rgba(255,255,255,.045);
-+}
-+.mentor-directory-specialties span,
-+.mentor-directory-facts dt {
-+  display: block;
-+  color: #8fa9bd;
-+  font-size: 9px;
-+  font-weight: 800;
-+}
-+.mentor-directory-specialties p {
-+  margin: 3px 0 0;
-+  color: #e0ebf4;
-+  font-size: 10px;
-+  line-height: 1.9;
-+}
-+.mentor-directory-facts {
-+  display: flex;
-+  flex-wrap: wrap;
-+  gap: 8px;
-+  margin: 13px 0 0;
-+}
-+.mentor-directory-facts > div {
-+  min-width: 0;
-+  display: inline-flex;
-+  align-items: center;
-+  gap: 7px;
-+  padding: 6px 11px;
-+  border: 1px solid rgba(131, 179, 207, .22);
-+  border-radius: 999px;
-+  background: rgba(255,255,255,.055);
-+}
-+.mentor-directory-facts dt { white-space: nowrap; }
-+.mentor-directory-facts dd {
-+  min-width: 0;
-+  margin: 0;
-+  color: #edf5fb;
-+  font-size: 9px;
-+  line-height: 1.8;
-+  overflow-wrap: anywhere;
-+}
-+.mentor-directory-card-footer {
-+  display: grid;
-+  grid-template-columns: 1fr 1fr;
-+  gap: 11px;
-+  margin-top: auto;
-+  padding-top: 20px;
-+}
-+.mentor-directory-card-footer a {
-+  min-width: 0;
-+  min-height: 53px;
-+  display: flex;
 +  align-items: center;
 +  justify-content: center;
-+  gap: 9px;
-+  padding: 8px 12px;
-+  border: 1px solid rgba(131, 204, 231, .82);
-+  border-radius: 999px;
-+  color: #f4f9fd;
-+  background: rgba(255,255,255,.035);
-+  font-size: 11px;
-+  font-weight: 950;
-+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
++  gap: 12px;
++  padding: 10px 16px;
++  border: 1.5px solid #315f91;
++  border-radius: 15px;
++  color: #174b83;
++  background: #fff;
++  font: 900 14px Vazirmatn, sans-serif;
++  cursor: pointer;
++  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
 +}
-+.mentor-directory-card-footer a:hover { transform: translateY(-2px); background: rgba(255,255,255,.1); }
-+.mentor-directory-card-footer a:first-child {
-+  border-color: rgba(73, 187, 244, .9);
++.plan-comparison-card-action button:hover {
 +  color: #fff;
-+  background: linear-gradient(120deg, #126bb0, #073b6a);
-+  box-shadow: 0 0 18px rgba(26,142,220,.19), inset 0 1px 0 rgba(255,255,255,.18);
++  background: #245fae;
++  border-color: #245fae;
++  transform: translateY(-1px);
 +}
-+.mentor-directory-card:nth-child(1) .mentor-directory-card-footer a:first-child {
-+  border-color: rgba(255,218,139,.95);
-+  color: #24354a;
-+  background: linear-gradient(120deg, #ffdc7d, #f3a927);
-+  box-shadow: 0 7px 20px rgba(238,168,53,.18), inset 0 1px 0 rgba(255,255,255,.55);
++.plan-comparison-card-action button:focus-visible {
++  outline: 3px solid rgba(45,105,218,.28);
++  outline-offset: 3px;
 +}
-+.mentor-directory-card:nth-child(1) .mentor-directory-card-footer a:first-child:hover {
-+  background: linear-gradient(120deg, #ffe9a8, #ffc04d);
++.plan-comparison-card.is-featured .plan-comparison-card-action button {
++  border-color: #2564d9;
++  color: #fff;
++  background: linear-gradient(120deg, #2869e8, #1d55c5);
++  box-shadow: 0 7px 17px rgba(37,96,211,.2), inset 0 1px 0 rgba(255,255,255,.25);
 +}
-+.mentor-directory-card-footer a.mentor-directory-apply-link {
-+  border-color: rgba(139, 202, 226, .82);
-+  color: #f1f8fd;
-+  background: rgba(255,255,255,.025);
-+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
++.plan-comparison-card.is-featured .plan-comparison-card-action button:hover {
++  background: linear-gradient(120deg, #3979f0, #245fd4);
++  box-shadow: 0 10px 22px rgba(37,96,211,.25);
 +}
-+.mentor-directory-card-footer small {
-+  grid-column: 1 / -1;
-+  color: #91a9bd;
-+  font-size: 9px;
-+  text-align: center;
-+  line-height: 1.8;
++.plan-comparison-card.is-featured .plan-comparison-card-head {
++  background:
++    radial-gradient(ellipse at 50% 0%, rgba(255,211,113,.16), transparent 68%),
++    linear-gradient(145deg, #f8fbff, #edf4fc);
 +}
-+.mentor-directory-empty {
++.plan-comparison-modal-features {
 +  display: grid;
-+  justify-items: center;
-+  gap: 10px;
-+  padding: 35px 24px;
-+  border: 1px dashed rgba(131, 190, 220, .4);
-+  border-radius: 20px;
-+  color: #f2f7fc;
-+  background: rgba(255,255,255,.045);
-+  text-align: center;
++  gap: 0;
++  max-height: 250px;
++  overflow: auto;
++  margin: 17px 0 0;
++  padding: 0 2px;
++  list-style: none;
 +}
-+.mentor-directory-empty-icon {
-+  width: 42px;
-+  height: 42px;
-+  display: grid;
-+  place-items: center;
-+  border: 1px solid rgba(135, 205, 226, .3);
-+  border-radius: 14px;
-+  color: #8de5e0;
-+  background: rgba(32,182,181,.12);
-+  font-size: 21px;
++.plan-comparison-modal-features li {
++  grid-template-columns: 22px minmax(0,1fr);
++  padding: 7px 0;
++  font-size: 11px;
 +}
-+.mentor-directory-empty h3 { margin: 3px 0 0; color: #fff; font-size: 16px; font-weight: 900; }
-+.mentor-directory-empty p { max-width: 680px; margin: 0; color: #b9cbd9; font-size: 11px; line-height: 2; }
-+.mentor-directory-empty a {
-+  margin-top: 5px;
-+  padding: 8px 14px;
-+  border: 1px solid rgba(126, 197, 222, .5);
-+  border-radius: 10px;
-+  color: #eaf7fd;
-+  background: rgba(255,255,255,.06);
-+  font-size: 10px;
-+  font-weight: 850;
++.mentorship-plan-modal > .plan-comparison-art {
++  width: 100%;
++  height: 128px;
++  margin-top: 15px;
++  border: 1px solid #e5edf5;
++  border-radius: 17px;
++  background: linear-gradient(145deg, #f7faff, #edf4fc);
 +}
-+.mentor-directory-pagination { color: #b4c7d7; }
-+.mentor-directory-pagination a { border-color: rgba(126,197,222,.38); color: #eef7fc; background: rgba(255,255,255,.07); }
-+.mentor-directory-pagination a:hover { border-color: #45d6d3; background: rgba(32,182,181,.12); }
++.mentorship-plan-modal > .plan-comparison-art::before { inset: 22px; }
++.mentorship-plan-modal > .plan-comparison-art svg { width: 100px; height: 100px; }
++.mentorship-plan-modal > .plan-comparison-art-sphere svg { width: 112px; height: 112px; }
 +
-+@media (max-width: 1100px) {
-+  .mentorship-directory-section .container { width: min(920px, calc(100% - 60px)); }
-+  .mentorship-directory-heading { grid-template-columns: minmax(0, 1.1fr) minmax(220px, .9fr); gap: 22px; }
-+  .mentorship-directory-visual { height: 175px; }
-+  .mentor-filter { flex-basis: calc(50% - 8px); }
-+  .mentor-directory-grid { gap: 18px; }
-+  .mentor-directory-card { padding: 21px; }
-+  .mentor-directory-avatar { width: 92px; height: 92px; flex-basis: 92px; }
++@media (max-width: 1180px) {
++  .mentorship-plan-comparison > .container { width: min(980px, calc(100% - 64px)); }
++  .mentorship-plan-comparison-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 22px; }
++  .plan-comparison-card { min-height: 590px; }
 +}
-+@media (max-width: 760px) {
-+  .mentorship-directory-section { padding-block: 43px 56px; }
-+  .mentorship-directory-section .container { width: min(100% - 36px, 620px); }
-+  .mentorship-directory-heading {
-+    grid-template-columns: 1fr;
-+    gap: 8px;
-+    margin-bottom: 19px;
-+  }
-+  .mentorship-directory-heading-copy { order: 1; }
-+  .mentorship-directory-visual {
-+    order: 2;
-+    width: min(100%, 300px);
-+    height: 145px;
-+    justify-self: start;
-+    margin-top: -5px;
-+  }
-+  .mentorship-directory-aside { min-height: 38px; padding-inline: 14px; font-size: 10px; }
-+  .mentorship-directory-heading h2 { margin-top: 10px; font-size: clamp(27px, 6.5vw, 38px); }
-+  .mentorship-directory-heading p { font-size: 11px; }
-+  .mentor-directory-controls { gap: 14px; }
-+  .mentor-directory-filters { gap: 9px; }
-+  .mentor-filter { min-height: 51px; flex-basis: calc(50% - 5px); padding: 8px 13px; border-radius: 15px; font-size: 10px; }
-+  .mentor-filter-icon { min-width: 22px; font-size: 19px; }
-+  .mentor-directory-search-form { gap: 9px; margin-top: 4px; }
-+  .mentor-directory-search { min-height: 55px; gap: 9px; padding-inline: 13px; border-radius: 14px; }
-+  .mentor-directory-search > span { font-size: 23px; }
-+  .mentor-directory-search input { font-size: 10px; }
-+  .mentor-directory-search-submit { flex-basis: 112px; min-height: 55px; gap: 5px; padding-inline: 9px; border-radius: 14px; font-size: 10px; }
-+  .mentor-directory-search-submit i { font-size: 23px; }
-+  .mentor-directory-reset { min-height: 55px; padding-inline: 10px; font-size: 9px; }
-+  .mentor-directory-results { min-height: 35px; font-size: 9px; }
-+  .mentor-directory-grid { grid-template-columns: 1fr; gap: 14px; }
-+  .mentor-directory-card { min-height: 0; padding: 19px; border-radius: 21px; }
-+  .mentor-directory-avatar { width: 83px; height: 83px; flex-basis: 83px; border-radius: 18px; }
-+  .mentor-directory-card-head { gap: 13px; padding-bottom: 14px; }
-+  .mentor-directory-status, .mentor-directory-verified { min-height: 25px; padding: 3px 8px; font-size: 8px; }
-+  .mentor-directory-identity h3 { font-size: 20px; }
-+  .mentor-directory-field { font-size: 10px; }
-+  .mentor-directory-bio { font-size: 10px; }
-+  .mentor-directory-card-footer { padding-top: 15px; }
-+  .mentor-directory-card-footer a { min-height: 46px; font-size: 10px; }
-+}
-+@media (max-width: 480px) {
-+  .mentorship-directory-section .container { width: calc(100% - 28px); }
-+  .mentorship-directory-heading h2 { font-size: 27px; letter-spacing: -.5px; }
-+  .mentorship-directory-visual { width: min(100%, 245px); height: 125px; }
-+  .mentor-filter { min-height: 48px; padding: 7px 10px; font-size: 9px; }
-+  .mentor-directory-search-form { gap: 7px; }
-+  .mentor-directory-search { padding-inline: 10px; }
-+  .mentor-directory-search-submit { flex-basis: 94px; }
-+  .mentor-directory-reset { padding-inline: 8px; }
-+  .mentor-directory-card { padding: 15px; }
-+  .mentor-directory-avatar { width: 70px; height: 70px; flex-basis: 70px; }
-+  .mentor-directory-card-badges { gap: 4px; }
-+  .mentor-directory-status, .mentor-directory-verified { font-size: 7px; }
-+  .mentor-directory-identity h3 { font-size: 17px; }
-+  .mentor-directory-field { font-size: 9px; }
-+  .mentor-directory-track { font-size: 8px; }
-+  .mentor-directory-card-footer { grid-template-columns: 1fr; }
-+  .mentor-directory-card-footer small { grid-column: auto; }
++@media (max-width: 680px) {
++  .mentorship-plan-comparison { padding: 48px 0 58px; }
++  .mentorship-plan-comparison > .container { width: min(100% - 32px, 520px); }
++  .mentorship-plan-comparison-heading { gap: 6px; margin-bottom: 25px; }
++  .mentorship-plan-comparison-kicker { gap: 9px; font-size: 9px; letter-spacing: 2.2px; }
++  .mentorship-plan-comparison-kicker::before,
++  .mentorship-plan-comparison-kicker::after { width: 31px; }
++  .mentorship-plan-comparison-heading h2 { font-size: clamp(24px, 7vw, 32px); line-height: 1.6; }
++  .mentorship-plan-comparison-heading p { max-width: 420px; font-size: 12px; line-height: 2; }
++  .mentorship-plan-comparison-grid { grid-template-columns: minmax(0,1fr); gap: 22px; padding-top: 10px; }
++  .plan-comparison-card { min-height: 0; padding: 6px; border-radius: 20px; }
++  .plan-comparison-card-head { min-height: 164px; }
++  .plan-comparison-art { width: 69px; height: 69px; flex-basis: 69px; }
++  .plan-comparison-art svg { width: 68px; height: 68px; }
++  .plan-comparison-card-head h3 { font-size: 21px; }
++  .plan-comparison-card-head p { font-size: 12px; }
++  .plan-comparison-features { padding: 9px 13px 12px; }
++  .plan-comparison-features li { padding: 8px 0; font-size: 11px; }
++  .plan-comparison-card-action { padding: 0 13px 13px; }
++  .plan-comparison-card-action button { min-height: 48px; font-size: 12px; }
++  .plan-comparison-badge { left: 14px; min-height: 31px; font-size: 10px; }
 +}
 +@media (prefers-reduced-motion: reduce) {
-+  .mentor-filter, .mentor-directory-card, .mentor-directory-card-footer a { transition: none; }
-+}
-+
-+.mentor-filter-icon svg {
-+  display: block;
-+  width: 29px;
-+  height: 29px;
-+  overflow: visible;
-+  stroke: currentColor;
-+  stroke-width: 1.8;
-+  stroke-linecap: round;
-+  stroke-linejoin: round;
-+}
-+@media (max-width: 760px) {
-+  .mentor-filter-icon svg { width: 23px; height: 23px; }
++  .plan-comparison-card,
++  .plan-comparison-card-action button { transition: none; }
++  .plan-comparison-card:hover,
++  .plan-comparison-card-action button:hover { transform: none; }
 +}
 diff --git a/frontend/app/mentorship/page.tsx b/frontend/app/mentorship/page.tsx
-index 91ae76b57adcb64b9eb852635e4b88834a3ea1b6..126535627380dc9fbe170c05878afcc522bbc500 100644
+index 8e6da5dc9de009d956c77fffbfe7ab1ebf96c2a6..8542495f656aaafdfaf299c30c5ee2d667dbc919 100644
 --- a/frontend/app/mentorship/page.tsx
 +++ b/frontend/app/mentorship/page.tsx
-@@ -115,12 +115,20 @@ function MentorDirectorySection({ initialResult, filters }: { initialResult: Men
-     <section className="mentorship-directory-section" id="mentor-directory">
-       <div className="container">
-         <div className="mentorship-directory-heading">
--          <div>
--            <span className="mentorship-section-kicker">FIND YOUR ADVISOR</span>
--            <h2>دنبال چه نوع مشاوری هستی؟</h2>
-+          <div className="mentorship-directory-heading-copy">
-+            <span className="mentorship-directory-aside"><i aria-hidden="true" /> پروفایل‌های منتشرشده در چکاد</span>
-+            <h2>دنبال چه نوع <em>مشاوری</em> هستی؟</h2>
-             <p>زمینه موردنظرت را انتخاب کن یا نام و تخصص مشاور را جست‌وجو کن.</p>
+@@ -11,6 +11,7 @@ import { fetchPublicMentorSearch } from "../../lib/server-people";
+ import { normalizePublicSearchText } from "../../lib/public-seo";
+ import { MentorDirectory } from "../../components/mentor-directory";
+ import { MentorshipPlans } from "../../components/mentorship-plans";
++import { MentorshipPlanComparison } from "../../components/mentorship-plan-comparison";
+ import "./mentorship.css";
+ import "./mentor-directory-additions.css";
+ 
+@@ -157,6 +158,7 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
+     return (
+       <CmsPageRenderer page={cmsPage}>
+         <StructuredData pathname="/mentorship" kind="service" serviceType="مشاوره کنکور" record={cmsPage} name={cmsPage.title} description={cmsPage.description} />
++        <MentorshipPlanComparison />
+         <MentorDirectorySection initialResult={initialResult} filters={filters} />
+       </CmsPageRenderer>
+     );
+@@ -209,6 +211,8 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
            </div>
--          <span className="mentorship-directory-aside">پروفایل‌های منتشرشده در چکاد</span>
-+          <div className="mentorship-directory-visual" aria-hidden="true">
-+            <Image
-+              src="/images/mentorship-journey-books.webp"
-+              alt=""
-+              width={1112}
-+              height={712}
-+              sizes="(max-width: 760px) 48vw, 360px"
-+            />
-+          </div>
-         </div>
-         <MentorDirectory initialResult={initialResult} queryFilters={filters} />
-       </div>
-diff --git a/frontend/components/mentor-directory.tsx b/frontend/components/mentor-directory.tsx
-index 252b6b7662328022aa0700f3bd2e36c5215ac9fa..218beefc4d5685acd0ec6a8e29328db0167a06e9 100644
---- a/frontend/components/mentor-directory.tsx
-+++ b/frontend/components/mentor-directory.tsx
-@@ -18,6 +18,42 @@ const filters: Array<{ value: TrackFilter; label: string }> = [
-   { value: "physics_olympiad", label: "المپیاد فیزیک" },
-   { value: "computer_olympiad", label: "المپیاد کامپیوتر" },
- ];
-+function MentorFilterIcon({ value }: { value: TrackFilter }) {
-+  if (value === "all") {
-+    return (
-+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-+        <circle cx="12" cy="10" r="4" />
-+        <path d="M4.5 25v-2.2a7.5 7.5 0 0 1 15 0V25H4.5Z" />
-+        <path d="M21 6.7a4 4 0 0 1 0 7.6M23 18a6.4 6.4 0 0 1 4.5 6.1V25h-5" />
-+      </svg>
-+    );
-+  }
-+  if (value === "entrance_exam") {
-+    return (
-+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-+        <path d="m2.8 12.2 13.2-7 13.2 7L16 19.3 2.8 12.2Z" />
-+        <path d="M8 15.1v6.2c4.9 3.8 11.1 3.8 16 0v-6.2M29.2 12.2v8" />
-+        <circle cx="29.2" cy="22" r="1.5" />
-+      </svg>
-+    );
-+  }
-+  if (value === "physics_olympiad") {
-+    return (
-+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-+        <ellipse cx="16" cy="16" rx="12" ry="5.2" />
-+        <ellipse cx="16" cy="16" rx="12" ry="5.2" transform="rotate(60 16 16)" />
-+        <ellipse cx="16" cy="16" rx="12" ry="5.2" transform="rotate(120 16 16)" />
-+        <circle cx="16" cy="16" r="2" fill="currentColor" stroke="none" />
-+      </svg>
-+    );
-+  }
+         </section>
+ 
++        <MentorshipPlanComparison />
++
+         <MentorDirectorySection initialResult={initialResult} filters={filters} />
+ 
+ 
+diff --git a/frontend/components/mentorship-plan-comparison.tsx b/frontend/components/mentorship-plan-comparison.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..d11a9184e8bff367e2453f60e2204cfcb1437c02
+--- /dev/null
++++ b/frontend/components/mentorship-plan-comparison.tsx
+@@ -0,0 +1,265 @@
++"use client";
++
++import { useEffect, useRef, useState } from "react";
++import Link from "next/link";
++
++type PlanVariant = "point" | "line" | "circle" | "sphere";
++
++type MentorshipPlan = {
++  number: string;
++  title: string;
++  description: string;
++  variant: PlanVariant;
++  features: string[];
++  featured?: boolean;
++};
++
++const plans: MentorshipPlan[] = [
++  {
++    number: "۰۱",
++    title: "طرح نقطه",
++    description: "شروع سریع و جمع‌وجور",
++    variant: "point",
++    features: [
++      "یک تماس تلفنی ۱ ساعته برای پرسش و پاسخ و برنامه‌ریزی با بهترین‌های این رشته",
++      "برنامه‌ریزی شخصی",
++      "تحلیل کارنامه",
++    ],
++  },
++  {
++    number: "۰۲",
++    title: "طرح خط",
++    description: "همراهی منظم در طول ماه",
++    variant: "line",
++    features: [
++      "۴ تماس در طول یک ماه",
++      "برنامه‌ریزی شخصی",
++      "گزارش و تحلیل عملکرد روزانه",
++      "تحلیل کارنامه",
++      "تماس با اولیا",
++      "گروه اختصاصی در پیام‌رسان‌ها",
++    ],
++  },
++  {
++    number: "۰۳",
++    title: "طرح دایره",
++    description: "پشتیبانی کامل‌تر و تخصصی‌تر",
++    variant: "circle",
++    features: [
++      "۶ تماس در طول یک ماه",
++      "برنامه‌ریزی شخصی",
++      "گزارش و تحلیل عملکرد روزانه",
++      "تحلیل کارنامه",
++      "تماس با اولیا",
++      "گروه اختصاصی در پیام‌رسان‌ها",
++      "مشاوره با مدال نقره و برنز یا رتبه دو رقمی کنکور",
++    ],
++  },
++  {
++    number: "۰۴",
++    title: "طرح کره",
++    description: "بیشترین سطح همراهی و پشتیبانی",
++    variant: "sphere",
++    featured: true,
++    features: [
++      "۸ تماس در طول یک ماه",
++      "برنامه‌ریزی شخصی",
++      "گزارش و تحلیل عملکرد روزانه",
++      "تحلیل کارنامه",
++      "تماس با اولیا",
++      "گروه اختصاصی در پیام‌رسان‌ها",
++      "رفع اشکال درسی",
++      "مشاوره با مدال طلا یا رتبه تک‌رقمی کنکور",
++      "پشتیبانی ۱۰۰ درصدی",
++    ],
++  },
++];
++
++function PlanArtwork({ variant }: { variant: PlanVariant }) {
 +  return (
-+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-+      <path d="m11 7-8 9 8 9M21 7l8 9-8 9M18 5l-4 22" />
-+    </svg>
++    <span className={`plan-comparison-art plan-comparison-art-${variant}`} aria-hidden="true">
++      {variant === "point" && (
++        <svg viewBox="0 0 80 80" fill="none">
++          <circle cx="40" cy="40" r="7" className="plan-icon-point" />
++        </svg>
++      )}
++      {variant === "line" && (
++        <svg viewBox="0 0 80 80" fill="none">
++          <path d="M22 40H58" className="plan-icon-line" />
++        </svg>
++      )}
++      {variant === "circle" && (
++        <svg viewBox="0 0 80 80" fill="none">
++          <circle cx="40" cy="40" r="20" className="plan-icon-circle" />
++        </svg>
++      )}
++      {variant === "sphere" && (
++        <svg viewBox="0 0 100 100" fill="none">
++          <circle cx="46" cy="48" r="27" className="plan-icon-globe" />
++          <path d="M19 48H73M46 21C35 31 35 65 46 75M46 21C57 31 57 65 46 75M24 34C38 40 55 40 68 34M24 62C38 56 55 56 68 62" className="plan-icon-globe-lines" />
++          <ellipse cx="46" cy="48" rx="43" ry="12" transform="rotate(-24 46 48)" className="plan-icon-orbit" />
++        </svg>
++      )}
++    </span>
 +  );
 +}
 +
- const EMPTY_FACETS: MentorFacets = {
-   all: 0,
-   entrance_exam: 0,
-@@ -58,19 +94,32 @@ function MentorCard({ person }: { person: PublicPerson }) {
-           )}
-         </div>
-         <div className="mentor-directory-identity">
--          <div className="mentor-directory-track-list" role="group" aria-label="زمینه‌های مشاوره">
--            {tracks.length > 0 ? tracks.map((track) => (
--              <span className="mentor-directory-track" key={track}>{trackLabels[track]}</span>
--            )) : <span className="mentor-directory-track">زمینه مشاوره ثبت نشده</span>}
-+          <div className="mentor-directory-card-badges">
-+            {tracks.length > 0 ? (
-+              <span className="mentor-directory-status"><i aria-hidden="true">✓</i> زمینه مشاوره ثبت شده</span>
-+            ) : (
-+              <span className="mentor-directory-status is-muted">زمینه مشاوره ثبت نشده</span>
-+            )}
-+            {person.credentials_verified ? (
-+              <span className="mentor-directory-verified"><i aria-hidden="true">✓</i> اطلاعات تأییدشده</span>
-+            ) : null}
-           </div>
-           <h3>{name}</h3>
-           {person.field && (
-             <span className="mentor-directory-field">
-+              <i aria-hidden="true">{person.field === "physics" ? "⚛" : "</>"}</i>
-               حوزه علمی: {person.field === "physics" ? "فیزیک" : "کامپیوتر"}
-             </span>
-           )}
-         </div>
-       </div>
-+      {tracks.length > 0 && (
-+        <div className="mentor-directory-track-list" role="group" aria-label="زمینه‌های مشاوره">
-+          {tracks.map((track) => (
-+            <span className="mentor-directory-track" key={track}>{trackLabels[track]}</span>
++function PlanCheck() {
++  return <span className="plan-comparison-check" aria-hidden="true">✓</span>;
++}
++
++export function MentorshipPlanComparison() {
++  const [activePlan, setActivePlan] = useState<MentorshipPlan | null>(null);
++  const dialogRef = useRef<HTMLElement | null>(null);
++  const triggerRef = useRef<HTMLButtonElement | null>(null);
++
++  useEffect(() => {
++    if (!activePlan) return;
++
++    const previousOverflow = document.body.style.overflow;
++    const closeOnEscapeAndTrapFocus = (event: KeyboardEvent) => {
++      if (event.key === "Escape") {
++        setActivePlan(null);
++        return;
++      }
++      if (event.key !== "Tab") return;
++
++      const dialog = dialogRef.current;
++      if (!dialog) return;
++      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
++        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
++      )).filter((element) => element.getAttribute("aria-hidden") !== "true");
++      if (!focusable.length) {
++        event.preventDefault();
++        dialog.focus();
++        return;
++      }
++
++      const first = focusable[0];
++      const last = focusable[focusable.length - 1];
++      if (document.activeElement === dialog) {
++        event.preventDefault();
++        (event.shiftKey ? last : first).focus();
++      } else if (event.shiftKey && document.activeElement === first) {
++        event.preventDefault();
++        last.focus();
++      } else if (!event.shiftKey && document.activeElement === last) {
++        event.preventDefault();
++        first.focus();
++      }
++    };
++
++    document.body.style.overflow = "hidden";
++    dialogRef.current?.focus();
++    document.addEventListener("keydown", closeOnEscapeAndTrapFocus);
++
++    return () => {
++      document.body.style.overflow = previousOverflow;
++      document.removeEventListener("keydown", closeOnEscapeAndTrapFocus);
++      triggerRef.current?.focus();
++    };
++  }, [activePlan]);
++
++  return (
++    <section className="mentorship-plan-comparison" aria-labelledby="mentorship-plan-comparison-title">
++      <div className="container">
++        <header className="mentorship-plan-comparison-heading">
++          <span className="mentorship-plan-comparison-kicker">CHEKAD · ADVISORY</span>
++          <h2 id="mentorship-plan-comparison-title">مقایسه پلن‌های مشاوره چکاد</h2>
++          <p>ویژگی‌های هر طرح را مقایسه کن و مناسب‌ترین گزینه را برای مسیرت انتخاب کن.</p>
++        </header>
++
++        <div className="mentorship-plan-comparison-grid">
++          {plans.map((plan) => (
++            <article
++              className={`plan-comparison-card${plan.featured ? " is-featured" : ""}`}
++              key={plan.number}
++            >
++              {plan.featured && (
++                <span className="plan-comparison-badge"><span aria-hidden="true">★</span> کامل‌ترین طرح</span>
++              )}
++
++              <div className="plan-comparison-card-head">
++                <PlanArtwork variant={plan.variant} />
++                <h3>{plan.title}</h3>
++                <p>{plan.description}</p>
++              </div>
++
++              <ul className="plan-comparison-features">
++                {plan.features.map((feature) => (
++                  <li key={feature}>
++                    <PlanCheck />
++                    <span>{feature}</span>
++                  </li>
++                ))}
++              </ul>
++
++              <div className="plan-comparison-card-action">
++                <button
++                  type="button"
++                  onClick={(event) => {
++                    triggerRef.current = event.currentTarget;
++                    setActivePlan(plan);
++                  }}
++                  aria-haspopup="dialog"
++                  aria-expanded={activePlan?.number === plan.number}
++                >
++                  انتخاب طرح
++                  {plan.featured && <span aria-hidden="true">←</span>}
++                </button>
++              </div>
++            </article>
 +          ))}
 +        </div>
++      </div>
++
++      {activePlan && (
++        <div
++          role="presentation"
++          className="mentorship-plan-modal-backdrop"
++          onMouseDown={(event) => {
++            if (event.target === event.currentTarget) setActivePlan(null);
++          }}
++        >
++          <section
++            ref={dialogRef}
++            className="mentorship-plan-modal"
++            role="dialog"
++            tabIndex={-1}
++            aria-modal="true"
++            aria-labelledby="mentorship-plan-dialog-title"
++            aria-describedby="mentorship-plan-dialog-description"
++          >
++            <div className="mentorship-plan-modal-top">
++              <span>CHEKAD · ADVISORY PLAN {activePlan.number}</span>
++              <button
++                type="button"
++                onClick={() => setActivePlan(null)}
++                aria-label="بستن پنجره"
++              >
++                ×
++              </button>
++            </div>
++
++            <PlanArtwork variant={activePlan.variant} />
++            <span className="mentorship-plan-modal-kicker">جزئیات طرح انتخابی</span>
++            <h2 id="mentorship-plan-dialog-title">{activePlan.title}</h2>
++            <p id="mentorship-plan-dialog-description">{activePlan.description}</p>
++            <ul className="plan-comparison-modal-features">
++              {activePlan.features.map((feature) => (
++                <li key={feature}><PlanCheck /><span>{feature}</span></li>
++              ))}
++            </ul>
++            <div className="mentorship-plan-modal-note">
++              برای بررسی شرایط و شروع فرایند، درخواست مشاوره‌ات را ثبت کن.
++            </div>
++            <div className="mentorship-plan-modal-actions">
++              <Link href="/mentorship/apply">ثبت درخواست مشاوره <span aria-hidden="true">←</span></Link>
++              <button type="button" onClick={() => setActivePlan(null)}>بستن پنجره</button>
++            </div>
++          </section>
++        </div>
 +      )}
-       {person.bio && <p className="mentor-directory-bio">{person.bio}</p>}
- 
-       {person.specialties && (
-@@ -148,7 +197,7 @@ export function MentorDirectory({
-                 aria-current={queryFilters.mentorTrack === filter.value ? "page" : undefined}
-               >
-                 <span>{filter.label}</span>
--                <b>{(facets[filter.value] ?? 0).toLocaleString("fa-IR")}</b>
-+                <i className="mentor-filter-icon"><MentorFilterIcon value={filter.value} /></i>
-               </Link>
-             );
-           })}
-@@ -159,7 +208,7 @@ export function MentorDirectory({
-             <span aria-hidden="true">⌕</span>
-             <input type="search" name="q" maxLength={100} defaultValue={queryFilters.q} placeholder="جست‌وجوی نام، تخصص یا سابقه..." aria-label="جست‌وجوی مشاوران" />
-           </label>
--          <button type="submit" className="mentor-directory-search-submit">جست‌وجو</button>
-+          <button type="submit" className="mentor-directory-search-submit"><span>جست‌وجو</span><i aria-hidden="true">⌕</i></button>
-           {hasFilters ? <Link href="/mentorship" className="mentor-directory-reset">حذف فیلترها</Link> : null}
-         </form>
-       </div>
++    </section>
++  );
++}

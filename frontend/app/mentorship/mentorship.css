@@ -1437,3 +1437,341 @@
 @media (max-width: 760px) {
   .mentor-filter-icon svg { width: 23px; height: 23px; }
 }
+
+
+/* --------------------------------------------------------------------------
+   Mentorship plan comparison — light four-tier comparison between hero and directory
+   -------------------------------------------------------------------------- */
+.mentorship-plan-comparison {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 66px 0 82px;
+  color: #172f4d;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(52, 112, 218, .045), transparent 44%),
+    linear-gradient(180deg, #fff 0%, #fbfcfe 100%);
+}
+.mentorship-plan-comparison::before,
+.mentorship-plan-comparison::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  width: 360px;
+  height: 360px;
+  border: 1px solid rgba(43, 102, 194, .055);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.mentorship-plan-comparison::before {
+  top: 90px;
+  right: -285px;
+  box-shadow: 0 0 0 28px rgba(43, 102, 194, .018), 0 0 0 62px rgba(43, 102, 194, .012);
+}
+.mentorship-plan-comparison::after {
+  bottom: -270px;
+  left: -255px;
+  box-shadow: 0 0 0 34px rgba(242, 181, 70, .025);
+}
+.mentorship-plan-comparison > .container {
+  width: min(1540px, calc(100% - 104px));
+}
+.mentorship-plan-comparison-heading {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  margin: 0 auto 34px;
+  text-align: center;
+}
+.mentorship-plan-comparison-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: #273b55;
+  font: 800 10px/1.5 monospace;
+  letter-spacing: 3px;
+  direction: ltr;
+}
+.mentorship-plan-comparison-kicker::before,
+.mentorship-plan-comparison-kicker::after {
+  width: 48px;
+  height: 2px;
+  content: "";
+  background: linear-gradient(90deg, transparent, #e6b84f);
+}
+.mentorship-plan-comparison-kicker::after {
+  background: linear-gradient(90deg, #e6b84f, transparent);
+}
+.mentorship-plan-comparison-heading h2 {
+  margin: 1px 0 0;
+  color: #132d4b;
+  font-size: clamp(28px, 3vw, 43px);
+  line-height: 1.55;
+  font-weight: 950;
+  letter-spacing: -.8px;
+}
+.mentorship-plan-comparison-heading h2::after {
+  display: block;
+  width: 76px;
+  height: 4px;
+  margin: 3px auto 0;
+  content: "";
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f3cf7a, #e5ae39);
+  opacity: .8;
+}
+.mentorship-plan-comparison-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 15px;
+  line-height: 2;
+}
+.mentorship-plan-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 19px;
+  direction: rtl;
+  padding: 13px 0 0;
+}
+.plan-comparison-card {
+  position: relative;
+  min-width: 0;
+  min-height: 620px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid #e1e8f0;
+  border-radius: 24px;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 12px 32px rgba(22, 46, 77, .055), 0 2px 6px rgba(22, 46, 77, .025);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.plan-comparison-card:hover {
+  transform: translateY(-4px);
+  border-color: #b8cce4;
+  box-shadow: 0 20px 42px rgba(22, 46, 77, .1);
+}
+.plan-comparison-card.is-featured {
+  border-color: #e9b94e;
+  box-shadow: 0 0 0 1px rgba(233,185,78,.16), 0 16px 36px rgba(22,46,77,.09), 0 0 24px rgba(240,190,84,.1);
+}
+.plan-comparison-card.is-featured:hover {
+  border-color: #dca632;
+  box-shadow: 0 0 0 1px rgba(233,185,78,.22), 0 22px 45px rgba(22,46,77,.12), 0 0 28px rgba(240,190,84,.16);
+}
+.plan-comparison-badge {
+  position: absolute;
+  z-index: 2;
+  top: -16px;
+  left: 18px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 16px;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 999px;
+  color: #47330e;
+  background: linear-gradient(135deg, #ffe49a, #f3bd4d);
+  box-shadow: 0 7px 18px rgba(214,157,48,.2);
+  font-size: 11px;
+  font-weight: 950;
+  white-space: nowrap;
+}
+.plan-comparison-badge span { color: #b27b12; font-size: 16px; }
+.plan-comparison-card-head {
+  min-height: 185px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 17px 12px 14px;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 50% 4%, rgba(79,142,225,.09), transparent 65%),
+    linear-gradient(145deg, #f8fbff, #edf4fc);
+  text-align: center;
+}
+.plan-comparison-art {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex: 0 0 78px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  isolation: isolate;
+}
+.plan-comparison-art::before {
+  position: absolute;
+  z-index: -1;
+  inset: 9px;
+  content: "";
+  border-radius: 19px;
+  background: linear-gradient(145deg, #e4eefb, #f0f5fc);
+  transform: rotate(45deg);
+}
+.plan-comparison-art svg {
+  width: 76px;
+  height: 76px;
+  overflow: visible;
+}
+.plan-icon-point { fill: #2865d8; filter: drop-shadow(0 3px 4px rgba(40,101,216,.18)); }
+.plan-icon-line { stroke: #2865d8; stroke-width: 6; stroke-linecap: round; }
+.plan-icon-circle { stroke: #2865d8; stroke-width: 5; }
+.plan-icon-globe { fill: #3477d7; stroke: #1e5ab9; stroke-width: 1.3; }
+.plan-icon-globe-lines { stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: .95; }
+.plan-icon-orbit { stroke: #edbd52; stroke-width: 3.5; }
+.plan-comparison-card-head h3 {
+  margin: 0;
+  color: #142e4c;
+  font-size: 24px;
+  line-height: 1.5;
+  font-weight: 950;
+}
+.plan-comparison-card-head p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.plan-comparison-features {
+  display: grid;
+  align-content: start;
+  gap: 0;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 11px 15px 14px;
+  list-style: none;
+}
+.plan-comparison-features li,
+.plan-comparison-modal-features li {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf1f5;
+  color: #27384e;
+  font-size: 12px;
+  line-height: 1.85;
+}
+.plan-comparison-features li:last-child { border-bottom: 0; }
+.plan-comparison-check {
+  width: 21px;
+  height: 21px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #176f70;
+  background: #e7f7f4;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 950;
+}
+.plan-comparison-card-action {
+  padding: 0 17px 17px;
+}
+.plan-comparison-card-action button {
+  width: 100%;
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 1.5px solid #315f91;
+  border-radius: 15px;
+  color: #174b83;
+  background: #fff;
+  font: 900 14px Vazirmatn, sans-serif;
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.plan-comparison-card-action button:hover {
+  color: #fff;
+  background: #245fae;
+  border-color: #245fae;
+  transform: translateY(-1px);
+}
+.plan-comparison-card-action button:focus-visible {
+  outline: 3px solid rgba(45,105,218,.28);
+  outline-offset: 3px;
+}
+.plan-comparison-card.is-featured .plan-comparison-card-action button {
+  border-color: #2564d9;
+  color: #fff;
+  background: linear-gradient(120deg, #2869e8, #1d55c5);
+  box-shadow: 0 7px 17px rgba(37,96,211,.2), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.plan-comparison-card.is-featured .plan-comparison-card-action button:hover {
+  background: linear-gradient(120deg, #3979f0, #245fd4);
+  box-shadow: 0 10px 22px rgba(37,96,211,.25);
+}
+.plan-comparison-card.is-featured .plan-comparison-card-head {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,211,113,.16), transparent 68%),
+    linear-gradient(145deg, #f8fbff, #edf4fc);
+}
+.plan-comparison-modal-features {
+  display: grid;
+  gap: 0;
+  max-height: 250px;
+  overflow: auto;
+  margin: 17px 0 0;
+  padding: 0 2px;
+  list-style: none;
+}
+.plan-comparison-modal-features li {
+  grid-template-columns: 22px minmax(0,1fr);
+  padding: 7px 0;
+  font-size: 11px;
+}
+.mentorship-plan-modal > .plan-comparison-art {
+  width: 100%;
+  height: 128px;
+  margin-top: 15px;
+  border: 1px solid #e5edf5;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #f7faff, #edf4fc);
+}
+.mentorship-plan-modal > .plan-comparison-art::before { inset: 22px; }
+.mentorship-plan-modal > .plan-comparison-art svg { width: 100px; height: 100px; }
+.mentorship-plan-modal > .plan-comparison-art-sphere svg { width: 112px; height: 112px; }
+
+@media (max-width: 1180px) {
+  .mentorship-plan-comparison > .container { width: min(980px, calc(100% - 64px)); }
+  .mentorship-plan-comparison-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 22px; }
+  .plan-comparison-card { min-height: 590px; }
+}
+@media (max-width: 680px) {
+  .mentorship-plan-comparison { padding: 48px 0 58px; }
+  .mentorship-plan-comparison > .container { width: min(100% - 32px, 520px); }
+  .mentorship-plan-comparison-heading { gap: 6px; margin-bottom: 25px; }
+  .mentorship-plan-comparison-kicker { gap: 9px; font-size: 9px; letter-spacing: 2.2px; }
+  .mentorship-plan-comparison-kicker::before,
+  .mentorship-plan-comparison-kicker::after { width: 31px; }
+  .mentorship-plan-comparison-heading h2 { font-size: clamp(24px, 7vw, 32px); line-height: 1.6; }
+  .mentorship-plan-comparison-heading p { max-width: 420px; font-size: 12px; line-height: 2; }
+  .mentorship-plan-comparison-grid { grid-template-columns: minmax(0,1fr); gap: 22px; padding-top: 10px; }
+  .plan-comparison-card { min-height: 0; padding: 6px; border-radius: 20px; }
+  .plan-comparison-card-head { min-height: 164px; }
+  .plan-comparison-art { width: 69px; height: 69px; flex-basis: 69px; }
+  .plan-comparison-art svg { width: 68px; height: 68px; }
+  .plan-comparison-card-head h3 { font-size: 21px; }
+  .plan-comparison-card-head p { font-size: 12px; }
+  .plan-comparison-features { padding: 9px 13px 12px; }
+  .plan-comparison-features li { padding: 8px 0; font-size: 11px; }
+  .plan-comparison-card-action { padding: 0 13px 13px; }
+  .plan-comparison-card-action button { min-height: 48px; font-size: 12px; }
+  .plan-comparison-badge { left: 14px; min-height: 31px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-comparison-card,
+  .plan-comparison-card-action button { transition: none; }
+  .plan-comparison-card:hover,
+  .plan-comparison-card-action button:hover { transform: none; }
+}
