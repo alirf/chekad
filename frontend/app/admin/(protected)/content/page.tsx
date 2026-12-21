@@ -230,10 +230,25 @@ export default function AdminPage() {
   const [mediaPreviewUrls, setMediaPreviewUrls] = useState<Record<string, string>>({});
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [questionSubjects, setQuestionSubjects] = useState<AdminQuestionSubject[]>([]);
-  const [articleRevisions, setArticleRevisions] = useState<ArticleRevision[]>([]);
-  const [revisionsLoading, setRevisionsLoading] = useState(false);
-  const [revisionsError, setRevisionsError] = useState("");
+  const [articleRevisionResult, setArticleRevisionResult] = useState<{
+    articleId: number;
+    refreshKey: number;
+    items: ArticleRevision[];
+  } | null>(null);
+  const [articleRevisionError, setArticleRevisionError] = useState<{
+    articleId: number;
+    refreshKey: number;
+    message: string;
+  } | null>(null);
   const [revisionRefresh, setRevisionRefresh] = useState(0);
+  const currentRevisionResult = selected && articleRevisionResult?.articleId === selected
+    && articleRevisionResult.refreshKey === revisionRefresh ? articleRevisionResult : null;
+  const currentRevisionError = selected && articleRevisionError?.articleId === selected
+    && articleRevisionError.refreshKey === revisionRefresh ? articleRevisionError : null;
+  const articleRevisions = currentRevisionResult?.items ?? [];
+  const revisionsError = currentRevisionError?.message ?? "";
+  const revisionsLoading = kind === "articles" && Boolean(selected)
+    && !currentRevisionResult && !currentRevisionError;
   const articleBodyRef = useRef<HTMLTextAreaElement>(null);
   const fields = useMemo(() => {
     const allFields = Object.keys(defaults[kind]).filter((field) => !field.endsWith("_decorative"));
@@ -348,16 +363,11 @@ export default function AdminPage() {
   }, [kind]);
 
   useEffect(() => {
-    if (kind !== "articles" || !selected) {
-      setArticleRevisions([]);
-      setRevisionsError("");
-      setRevisionsLoading(false);
-      return;
-    }
+    if (kind !== "articles" || !selected) return;
     let active = true;
-    setRevisionsLoading(true);
-    setRevisionsError("");
-    fetch(endpoints.articles + "/" + selected + "/revisions", {
+    const articleId = selected;
+    const refreshKey = revisionRefresh;
+    fetch(endpoints.articles + "/" + articleId + "/revisions", {
       credentials: "same-origin",
       cache: "no-store",
       headers: { Accept: "application/json" },
@@ -374,16 +384,19 @@ export default function AdminPage() {
         return payload as ArticleRevision[];
       })
       .then((items) => {
-        if (active) setArticleRevisions(items);
+        if (active) {
+          setArticleRevisionResult({ articleId, refreshKey, items });
+          setArticleRevisionError(null);
+        }
       })
       .catch((cause: unknown) => {
         if (active) {
-          setArticleRevisions([]);
-          setRevisionsError(cause instanceof Error ? cause.message : "خطا در دریافت تاریخچه مقاله.");
+          setArticleRevisionError({
+            articleId,
+            refreshKey,
+            message: cause instanceof Error ? cause.message : "خطا در دریافت تاریخچه مقاله.",
+          });
         }
-      })
-      .finally(() => {
-        if (active) setRevisionsLoading(false);
       });
     return () => { active = false; };
   }, [kind, selected, revisionRefresh]);
