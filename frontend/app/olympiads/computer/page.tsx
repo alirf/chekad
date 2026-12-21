@@ -211,7 +211,7 @@ export default function ComputerOlympiadPage() {
               <h2>منابع و فرصت‌های ادامه مسیر کامپیوتر</h2>
               <p>برای مطالعه، تمرین و آشنایی با خدمات مرتبط، وارد بخش موردنیازت شو.</p>
             </header>
-            <LearningPathLinks track="olympiad" field="computer" />
+            <LearningPathLinks track="olympiad" field="computer" excludeHref="/olympiads/computer" />
           </div>
         </section>
 
