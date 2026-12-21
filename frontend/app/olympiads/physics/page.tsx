@@ -204,7 +204,7 @@ export default function PhysicsOlympiadPage() {
               <h2>منابع و فرصت‌های ادامه مسیر فیزیک</h2>
               <p>برای مطالعه، تمرین و آشنایی با خدمات مرتبط، وارد بخش موردنیازت شو.</p>
             </header>
-            <LearningPathLinks track="olympiad" field="physics" />
+            <LearningPathLinks track="olympiad" field="physics" excludeHref="/olympiads/physics" />
           </div>
         </section>
 
