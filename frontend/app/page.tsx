@@ -27,6 +27,29 @@ export async function generateMetadata(): Promise<Metadata> {
   return getCmsPageMetadata({ slug: "home", pathname: "/", fallback: fallbackMetadata });
 }
 
+const processSteps = [
+  {
+    number: "۰۱",
+    title: "نیازت را مشخص کن",
+    text: "رشته و نوع همراهی موردنظرت را انتخاب کن و درخواست را با اطلاعات لازم ثبت کن.",
+  },
+  {
+    number: "۰۲",
+    title: "درخواست بررسی می‌شود",
+    text: "تیم چکاد شرایط و هدف آموزشی را بررسی می‌کند تا گزینه‌های متناسب مشخص شوند.",
+  },
+  {
+    number: "۰۳",
+    title: "گزینه‌ها را بشناس و انتخاب کن",
+    text: "اطلاعات افراد پیشنهادی در اختیار دانش‌آموز قرار می‌گیرد تا انتخاب آگاهانه‌ای داشته باشد.",
+  },
+  {
+    number: "۰۴",
+    title: "همراهی را شروع کن",
+    text: "پس از هماهنگی، مسیر ارتباط و جزئیات ادامه همکاری با شفافیت مشخص می‌شود.",
+  },
+];
+
 const faqs = [
   {
     question: "چکاد در چه رشته‌هایی فعالیت می‌کند؟",
@@ -57,44 +80,6 @@ const faqs = [
 
 function Arrow() {
   return <span aria-hidden="true">←</span>;
-}
-
-function BenefitIcon({ kind }: { kind: "target" | "people" | "progress" | "shield" }) {
-  if (kind === "target") {
-    return (
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <path d="M24 5 41 12v11c0 10-7 16-17 20C14 39 7 33 7 23V12L24 5Z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-        <path d="m16 24 5 5 11-12" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  if (kind === "people") {
-    return (
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <circle cx="24" cy="14" r="7" fill="currentColor" />
-        <circle cx="10" cy="18" r="5" fill="currentColor" opacity=".8" />
-        <circle cx="38" cy="18" r="5" fill="currentColor" opacity=".8" />
-        <path d="M10 39c0-8 5-13 14-13s14 5 14 13v2H10v-2Z" fill="currentColor" />
-        <path d="M2 39c0-6 3-10 9-11m35 11c0-6-3-10-9-11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (kind === "progress") {
-    return (
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <path d="M6 39h37" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-        <path d="M10 32V24h7v8m6 0V15h7v17m6 0V8h7v24" fill="currentColor" opacity=".9" />
-        <path d="m8 17 10-7 8 4 14-9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M34 5h6v6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path d="m24 5 17 7v11c0 10-7 16-17 20C14 39 7 33 7 23V12l17-7Z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-      <path d="m17 24 5 5 10-11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
 }
 
 function ServiceTrackLinks() {
@@ -212,37 +197,6 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-why-section">
-          <div className="container">
-            <div className="home-why-heading">
-              <span className="home-section-kicker">چرا چکاد؟</span>
-              <h2>انتخابی حرفه‌ای برای مسیر المپیاد</h2>
-            </div>
-            <div className="home-benefits-grid">
-              <article className="home-benefit-card">
-                <span className="home-benefit-icon home-benefit-orange"><BenefitIcon kind="target" /></span>
-                <h3>آموزش هدفمند</h3>
-                <p>برنامه‌ریزی علمی و متناسب با نیاز هر دانش‌آموز</p>
-              </article>
-              <article className="home-benefit-card">
-                <span className="home-benefit-icon"><BenefitIcon kind="people" /></span>
-                <h3>مدرسان و منتورهای باتجربه</h3>
-                <p>انتخاب همراه آموزشی بر اساس نیاز و هدف دانش‌آموز</p>
-              </article>
-              <article className="home-benefit-card">
-                <span className="home-benefit-icon"><BenefitIcon kind="progress" /></span>
-                <h3>پیگیری پیشرفت</h3>
-                <p>ارزیابی منظم، بازبینی برنامه و گزارش روند پیشرفت</p>
-              </article>
-              <article className="home-benefit-card">
-                <span className="home-benefit-icon home-benefit-orange"><BenefitIcon kind="shield" /></span>
-                <h3>انتخاب منتور مناسب</h3>
-                <p>بررسی سوابق و تخصص افراد پیش از معرفی به دانش‌آموز</p>
-              </article>
-            </div>
-          </div>
-        </section>
-
         <section className="home-service-showcase" id="services" aria-labelledby="home-service-showcase-title">
           <svg className="home-service-showcase-atom" viewBox="0 0 160 160" aria-hidden="true">
             <g fill="none" stroke="currentColor" strokeWidth="2.2" opacity=".8">
@@ -319,6 +273,47 @@ export default function Home() {
               <Link href="/mentorship/apply" className="home-service-showcase-start">شروع همکاری <Arrow /></Link>
               <span className="home-service-showcase-divider" aria-hidden="true" />
               <Link href="/mentorship" className="button button-primary button-large home-service-showcase-details">مشاهده جزئیات خدمات <Arrow /></Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-process-section">
+          <div className="container home-process-layout">
+            <div className="home-process-intro">
+              <span className="home-section-kicker">HOW IT WORKS</span>
+              <h2>شروع همکاری،<br /><span>قدم‌به‌قدم و شفاف.</span></h2>
+              <p>از ثبت درخواست تا انتخاب فرد مناسب، مسیر را روشن نگه می‌داریم تا دانش‌آموز و خانواده بدانند در هر مرحله چه اتفاقی می‌افتد.</p>
+              <Link href="/mentorship" className="home-inline-link">آشنایی با فرایند منتورینگ <Arrow /></Link>
+              <div className="home-process-aside">
+                <span className="home-process-aside-icon" aria-hidden="true">↗</span>
+                <div><strong>انتخاب نهایی با دانش‌آموز است</strong><p>پس از بررسی نیاز، گزینه‌های متناسب معرفی می‌شوند و فرصت انتخاب وجود دارد.</p></div>
+              </div>
+            </div>
+            <div className="home-process-steps" role="group" aria-label="مراحل شروع همکاری">
+              <div className="home-process-steps-heading">
+                <div>
+                  <span>مسیر همکاری</span>
+                  <strong>از درخواست تا شروع همراهی</strong>
+                </div>
+                <span className="home-process-count">۴ مرحله ساده</span>
+              </div>
+              <div className="home-process-timeline">
+                {processSteps.map((step, index) => (
+                  <article className="home-process-step" key={step.number}>
+                    <div className="home-process-step-index">
+                      <span>{step.number}</span>
+                      {index < processSteps.length - 1 ? <i /> : null}
+                    </div>
+                    <div className="home-process-step-content">
+                      <div className="home-process-step-heading">
+                        <h3>{step.title}</h3>
+                        <span>مرحله {step.number}</span>
+                      </div>
+                      <p>{step.text}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
           </div>
         </section>
