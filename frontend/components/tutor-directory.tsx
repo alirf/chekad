@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { OlympiadField, PublicPerson } from "../lib/api";
 
 type FieldFilter = "all" | OlympiadField;
-const filters: Array<{ value: FieldFilter; label: string }> = [
+const filters: Array<{ value: FieldFilter; label: string; icon: string }> = [
   { value: "all", label: "همه مدرسان", icon: "people" },
   { value: "physics", label: "المپیاد فیزیک", icon: "physics" },
   { value: "computer", label: "المپیاد کامپیوتر", icon: "computer" },
