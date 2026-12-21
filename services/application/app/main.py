@@ -51,7 +51,7 @@ async def enforce_private_api_response_policy(request: Request, call_next):
     response.headers["Pragma"] = "no-cache"
     response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
     return response
-PRIVACY_NOTICE_VERSION = "2026-11-28-v4"
+PRIVACY_NOTICE_VERSION = "2026-12-21-v5"
 APPLICATION_STATUSES = {
     "new", "reviewing", "waiting_for_student", "options_proposed",
     "accepted", "active", "completed", "rejected", "cancelled",
@@ -111,6 +111,7 @@ def require_public_intake() -> None:
     if (
         not settings.public_applications_enabled
         or not settings.terms_approved
+        or not settings.privacy_notice_approved
         or not has_privacy_contact
         or not (secure_origin or local_development_origin)
     ):
