@@ -18,7 +18,7 @@
 - Organization: شناسه ثابت {origin}#organization، نام «چکاد»، لوگوی رسمی و مرجع ContactPoint.
 - WebSite: شناسه ثابت {origin}#website و publisher متصل به Organization.
 - ContactPoint: شناسه ثابت {origin}#contact-point و URL صفحه تماس.
-- sameAs فقط حساب عمومی Telegram موجود در منبع تماس چکاد است. هیچ شبکه اجتماعی یا حساب دیگری حدس زده نشده است.
+- sameAs فقط از متغیر صریح `VERIFIED_BRAND_PROFILE_URLS` و پس از تأیید مالک وارد گراف می‌شود؛ شناسه تماس/پشتیبانی Telegram به‌تنهایی هویت رسمی سازمان نیست. با خالی بودن متغیر، ویژگی sameAs حذف می‌شود.
 - صفحه، Breadcrumb و Entity اصلی از طریق @id به هم وصل می‌شوند؛ ارجاع شکسته یا ID تکراری در تست رد می‌شود.
 
 ## 2. Schemaهای متناسب با داده واقعی
