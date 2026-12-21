@@ -197,7 +197,7 @@ export default function PhysicsOlympiadPage() {
           </div>
         </section>
 
-        <section className="physics-discovery-section">
+        <section className="physics-support-section physics-discovery-section">
           <div className="container">
             <header className="physics-section-heading">
               <span className="physics-eyebrow">EXPLORE THE PHYSICS PATH</span>
