@@ -58,6 +58,7 @@ export function TutorProfile({ tutor }: { tutor: PublicPerson }) {
 
       <div className="tutor-profile-container tutor-profile-content">
         <section className="tutor-profile-main">
+          {tutor.credentials_verified ? <p className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm leading-7 text-blue-900">سوابق تحصیلی و حرفه‌ای نمایش‌داده‌شده در این پروفایل با مستندات بررسی شده‌اند.</p> : null}
           {(tutor.education || tutor.experience || tutor.medals) && (
             <article className="tutor-profile-panel">
               <span className="tutor-profile-kicker">ACADEMIC BACKGROUND</span>
