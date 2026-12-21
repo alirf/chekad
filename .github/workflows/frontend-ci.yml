@@ -41,6 +41,8 @@ jobs:
         run: npm run test:site-config
       - name: Validate page metadata, canonical and brand identity
         run: npm run test:content-seo
+      - name: Validate JSON-LD schemas and entity graph contracts
+        run: npm run test:structured-data
       - name: Validate production startup configuration
         run: npm run validate:site-origin
       - name: Route registry tests

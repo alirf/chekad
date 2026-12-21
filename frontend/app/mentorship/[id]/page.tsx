@@ -102,7 +102,7 @@ export default async function MentorProfilePage({
   return (
     <>
       <StructuredData pathname={`/mentorship/${mentorId}`} kind="profile" record={mentor}
-        name={name} description={mentor.bio} role="مشاور آموزشی"
+        name={name} description={mentor.bio} role="مشاور"
         topics={[...tracks, ...specialtyLinks.map(item => item.label), mentor.specialties || ""]}
         breadcrumbs={[{ href: "/mentorship", label: "مشاوران" }, { label: name }]} />
       <main id="main-content" className="mx-auto min-h-screen w-full max-w-5xl px-4 py-12" dir="rtl">

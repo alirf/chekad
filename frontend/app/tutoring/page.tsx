@@ -92,7 +92,7 @@ export default async function TutoringPage({ searchParams }: { searchParams: Pro
   if (initialTutors && page > Math.max(1, initialTutors.pages)) notFound();
   return (
     <main id="main-content" className="tutors-page">
-      <StructuredData pathname="/tutoring" kind="service" serviceType="آموزش خصوصی المپیاد" name="مدرسان"
+      <StructuredData pathname="/tutoring" kind="service" serviceType="کلاس خصوصی المپیاد" name="مدرسان"
         breadcrumbs={[{ href: "/", label: "خانه" }, { label: "مدرسان" }]} />
       <section className="tutors-hero">
         <div className="tutors-hero-orbit tutors-orbit-one" aria-hidden="true" />

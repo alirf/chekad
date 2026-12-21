@@ -150,7 +150,9 @@ function questionList(set: PublicQuestionSet, url: string, offset: number) {
 function attribution(url: string, role: "author" | "translator" | "publisher", name?: string | null) {
   if (!text(name)) return;
   const id = url + "#" + role;
-  return { "@type": role === "publisher" ? "Organization" : "Person", "@id": id, url: id, name: text(name) };
+  // A text-only credit has no public profile URL. Keep its identity page-scoped
+  // rather than implying that a fragment is a standalone person/publisher page.
+  return { "@type": role === "publisher" ? "Organization" : "Person", "@id": id, name: text(name) };
 }
 
 function isbnNumber(value?: string | null) {

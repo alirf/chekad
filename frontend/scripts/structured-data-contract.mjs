@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 
 const scriptPattern = /<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
-const pageTypes = ["WebPage", "CollectionPage", "ProfilePage"];
-const entityTypes = ["BlogPosting", "Person", "Book", "LearningResource", "Question", "ItemList", "Event", "Service"];
+const pageTypes = new Set(["WebPage", "CollectionPage", "ProfilePage"]);
+const allowedTypes = new Set([
+  "Organization", "WebSite", "ContactPoint", "WebPage", "CollectionPage", "ProfilePage",
+  "BreadcrumbList", "ListItem", "BlogPosting", "Person", "Book", "LearningResource",
+  "Question", "ItemList", "Event", "Service",
+]);
+const entityTypes = new Set(["BlogPosting", "Person", "Book", "LearningResource", "Question", "ItemList", "Event", "Service"]);
 const forbidden = new Set([
   "correct_answer", "solution_explanation", "acceptedAnswer", "suggestedAnswer", "answers", "attempts", "options",
   "telephone", "email", "capacity", "current_load", "focus_terms", "registration_url", "permission_note",
@@ -12,6 +17,20 @@ const forbidden = new Set([
 function plainText(html) {
   return html.replace(/<[^>]*>/g, "").replaceAll("&amp;", "&").replaceAll("&lt;", "<").replaceAll("&gt;", ">")
     .replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replace(/\s+/g, " ").trim();
+}
+
+function assertSafeSameAs(values, root) {
+  assert.ok(Array.isArray(values) && values.length > 0, "Organization must identify at least one approved public profile");
+  assert.equal(new Set(values).size, values.length, "Duplicate sameAs references are not allowed");
+  for (const value of values) {
+    const url = new URL(value);
+    assert.equal(url.protocol, "https:");
+    assert.equal(url.hostname, "t.me", "Only the established public Telegram account is approved as sameAs");
+    assert.match(url.pathname, /^\/[A-Za-z0-9_]{5,32}$/);
+    assert.equal(url.search, "");
+    assert.equal(url.hash, "");
+    assert.notEqual(url.origin, root);
+  }
 }
 
 export function assertNoGraph(html) {
@@ -40,23 +59,34 @@ export function assertGraph(html, canonical) {
     const id = value["@id"];
     if (!value["@type"]) {
       assert.deepEqual(Object.keys(value), ["@id"]);
+      assert.equal(typeof id, "string", "Every graph reference requires a non-empty @id");
+      assert.ok(id.trim());
       refs.add(id);
       return;
     }
+    assert.equal(typeof value["@type"], "string");
+    assert.ok(allowedTypes.has(value["@type"]), `Unsupported or unapproved Schema.org type ${value["@type"]}`);
     assert.ok(typeof id === "string" && !ids.has(id), `Missing or duplicate ID ${id}`);
     ids.add(id);
     assert.ok([canonical, root].includes(id.split("#")[0]), id);
-    assert.ok(typeof value.url === "string");
-    const url = new URL(value.url);
-    assert.equal(url.origin, root);
-    assert.ok(!url.search && !url.username && !url.password);
+
+    const scopedAttribution =
+      (value["@type"] === "Person" && /#(?:author|translator)$/.test(id))
+      || (value["@type"] === "Organization" && /#publisher$/.test(id));
+    if (typeof value.url === "string") {
+      const url = new URL(value.url);
+      assert.equal(url.origin, root);
+      assert.ok(!url.search && !url.username && !url.password);
+    } else {
+      assert.ok(scopedAttribution, `Only page-scoped text attributions may omit a public URL: ${id}`);
+    }
     if (value.name) assert.ok(body.includes(value.name.replace(/\s+/g, " ")), `Hidden name: ${value.name} at ${canonical}`);
     if (value.image) {
       assert.equal(new URL(value.image).origin, root);
       assert.match(new URL(value.image).pathname, /^\/api\/content\/media\/[a-f0-9]{32}\.(jpg|png|webp)$/);
       assert.ok(visible.includes(new URL(value.image).pathname));
     }
-    for (const key of ["dateModified", "datePublished"]) {
+    for (const key of ["dateModified", "datePublished", "startDate"]) {
       if (key in value) assert.equal(new Date(value[key]).toISOString(), value[key]);
     }
     for (const [key, nested] of Object.entries(value)) {
@@ -66,34 +96,83 @@ export function assertGraph(html, canonical) {
   }
   visit(nodes);
   for (const ref of refs) assert.ok(ids.has(ref), `Dangling reference ${ref}`);
-  const pages = nodes.filter(node => pageTypes.includes(node["@type"]));
+
+  for (const type of ["Organization", "WebSite", "ContactPoint"]) {
+    assert.equal(nodes.filter(node => node["@type"] === type).length, 1, `Expected exactly one ${type} node`);
+  }
+  const organization = nodes.find(node => node["@type"] === "Organization");
+  const website = nodes.find(node => node["@type"] === "WebSite");
+  const contactPoint = nodes.find(node => node["@type"] === "ContactPoint");
+  assert.equal(organization["@id"], root + "#organization", "Organization @id must stay stable across pages");
+  assert.equal(website["@id"], root + "#website", "WebSite @id must stay stable across pages");
+  assert.equal(contactPoint["@id"], root + "#contact-point", "ContactPoint @id must stay stable across pages");
+  assert.equal(organization.name, "چکاد");
+  assert.equal(organization.url, root);
+  assert.equal(organization.logo, root + "/chekad-logo.svg");
+  assertSafeSameAs(organization.sameAs, root);
+  assert.equal(organization.contactPoint["@id"], contactPoint["@id"]);
+  assert.equal(contactPoint.url, root + "/contact");
+  assert.equal(contactPoint.contactType, "customer support");
+  assert.deepEqual(contactPoint.availableLanguage, ["fa"]);
+  assert.equal(website.url, root);
+  assert.equal(website.name, organization.name);
+  assert.equal(website.publisher["@id"], organization["@id"]);
+
+  const pages = nodes.filter(node => pageTypes.has(node["@type"]));
   assert.equal(pages.length, 1);
   const page = pages[0];
   assert.equal(page.url, canonical);
   assert.equal(page["@id"], canonical);
   assert.ok(page.name);
-  const website = nodes.find(node => node["@id"] === page.isPartOf["@id"]);
-  assert.equal(website["@type"], "WebSite");
-  assert.equal(website.url, root);
-  const publisher = nodes.find(node => node["@id"] === website.publisher["@id"]);
-  assert.equal(publisher["@type"], "Organization");
-  assert.equal(publisher.name, "چکاد");
-  assert.equal(website.name, publisher.name);
-  assert.equal(publisher.url, root);
-  assert.equal(publisher.logo, root + "/chekad-logo.svg");
-  const contactPoint = nodes.find(node => node["@type"] === "ContactPoint");
-  assert.ok(contactPoint, "Organization must expose its public contact page");
-  assert.equal(publisher.contactPoint["@id"], contactPoint["@id"]);
-  assert.equal(contactPoint.url, root + "/contact");
-
+  assert.equal(page.inLanguage, "fa-IR");
+  assert.equal(page.isPartOf["@id"], website["@id"]);
   const entity = nodes.find(node => node["@id"] === page.mainEntity?.["@id"]);
   if (entity) {
-    assert.ok(entityTypes.includes(entity["@type"]));
+    assert.ok(entityTypes.has(entity["@type"]));
     assert.equal(entity.url, canonical);
     assert.equal(entity.mainEntityOfPage["@id"], canonical);
     assert.equal(entity.name, page.name);
-    if (entity["@type"] === "BlogPosting") assert.equal(entity.publisher["@id"], publisher["@id"]);
+    if (entity["@type"] === "BlogPosting") {
+      assert.equal(entity.headline, page.name);
+      assert.equal(entity.publisher["@id"], organization["@id"]);
+      if (entity.author) {
+        assert.equal(entity.author["@type"], "Person", "An article author must be represented by Person");
+        assert.ok(/#author$/.test(entity.author["@id"]), "Unlinked author credits must use a page-scoped identity");
+      }
+      if (entity.datePublished && entity.dateModified) {
+        assert.ok(entity.dateModified > entity.datePublished, "dateModified must be later than datePublished");
+      }
+    }
+    if (entity["@type"] === "Event") {
+      assert.equal(entity.organizer["@id"], organization["@id"]);
+      if (entity.eventStatus) assert.equal(entity.eventStatus, "https://schema.org/EventCompleted");
+    }
+    if (entity["@type"] === "Service") {
+      assert.equal(entity.provider["@id"], organization["@id"]);
+      assert.ok(typeof entity.serviceType === "string" && entity.serviceType.trim());
+      assert.ok(body.includes(entity.serviceType), "Service type must be stated in visible page text");
+    }
+    if (entity["@type"] === "Person" && entity.url === canonical) {
+      assert.ok(typeof entity.jobTitle === "string" && entity.jobTitle.trim());
+      assert.ok(body.includes(entity.jobTitle), "A profile job title must be visible on the profile page");
+      if (entity.knowsAbout) assert.ok(Array.isArray(entity.knowsAbout));
+    }
+    if (entity["@type"] === "Question") assert.ok(typeof entity.text === "string" && entity.text.trim());
+    if (entity["@type"] === "ItemList") {
+      assert.ok(Number.isInteger(entity.numberOfItems) && entity.numberOfItems >= entity.itemListElement.length);
+      const positions = entity.itemListElement.map(item => item.position);
+      assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
+      assert.equal(new Set(positions).size, positions.length);
+      for (const item of entity.itemListElement) {
+        assert.equal(item["@type"], "ListItem");
+        assert.ok(visible.includes(new URL(item.url).pathname), `List item URL is not visible: ${item.url}`);
+      }
+    }
+    if (entity["@type"] === "Book" && entity.isbn) {
+      assert.match(entity.isbn, /^(?:\d{9}[\dX]|97[89]\d{10})$/);
+    }
   }
+
   const breadcrumbs = nodes.find(node => node["@id"] === page.breadcrumb?.["@id"]);
   const nav = visible.match(/<nav\b[^>]*aria-label="مسیر صفحه"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   assert.equal(Boolean(breadcrumbs), Boolean(nav), `Breadcrumb mismatch at ${canonical}`);

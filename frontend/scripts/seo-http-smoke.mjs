@@ -816,7 +816,11 @@ try {
   assert.equal(structured.headline, article.title);
   assert.equal(structured.datePublished, new Date(article.published_at).toISOString());
   assert.equal(structured.dateModified, new Date(article.content_updated_at).toISOString());
+  assert.equal(structured.author["@type"], "Person");
+  assert.equal(structured.author["@id"], origin + "/blog/known-article#author");
   assert.equal(structured.author.name, "Verified Fixture Author");
+  assert.equal(structured.author.url, undefined, "A text-only author credit must not claim a standalone profile URL");
+  assert.equal(structured.publisher["@id"], origin + "#organization");
   assert.equal(structured.mainEntityOfPage["@id"], "https://chekad-ci.test-domain.org/blog/known-article");
 
   const secondArticleResponse = await fetch(base + "/blog/second-article");
@@ -1056,7 +1060,10 @@ try {
   const mentorshipDirectoryHtml = await mentorshipDirectoryResponse.text();
   assert.match(mentorshipDirectoryHtml, /Fixture Mentor/);
   assert.match(mentorshipDirectoryHtml, /A truthful mentor profile/);
-  assert.equal(assertCanonical(mentorshipDirectoryHtml, "/mentorship").entity?.["@type"], "Service");
+  const mentorshipService = assertCanonical(mentorshipDirectoryHtml, "/mentorship").entity;
+  assert.equal(mentorshipService?.["@type"], "Service");
+  assert.equal(mentorshipService?.provider?.["@id"], origin + "#organization");
+  assert.equal(mentorshipService?.serviceType, "مشاوره کنکور");
   assert.ok(mentorshipDirectoryHtml.includes('alt="Mentor portrait alternative"'));
   assert.doesNotMatch(mentorshipDirectoryHtml, /current_load|capacity/);
 
@@ -1259,7 +1266,10 @@ try {
   const tutoringDirectoryHtml = await tutoringDirectoryResponse.text();
   assert.match(tutoringDirectoryHtml, /Fixture Tutor/);
   assert.match(tutoringDirectoryHtml, /A truthful tutor bio/);
-  assert.equal(assertCanonical(tutoringDirectoryHtml, "/tutoring").entity?.["@type"], "Service");
+  const tutoringService = assertCanonical(tutoringDirectoryHtml, "/tutoring").entity;
+  assert.equal(tutoringService?.["@type"], "Service");
+  assert.equal(tutoringService?.provider?.["@id"], origin + "#organization");
+  assert.equal(tutoringService?.serviceType, "کلاس خصوصی المپیاد");
   assert.match(tutoringDirectoryHtml, /Mechanics and electromagnetism/);
   assert.ok(tutoringDirectoryHtml.includes('alt="Tutor portrait alternative"'));
   assert.doesNotMatch(tutoringDirectoryHtml, /current_load|capacity/);
@@ -1285,6 +1295,9 @@ try {
   const tutor = assertCanonical(tutorHtml, "/tutoring/42");
   assert.equal(tutor.page["@type"], "ProfilePage");
   assert.equal(tutor.entity["@type"], "Person");
+  assert.equal(tutor.entity["@id"], origin + "/tutoring/42#person");
+  assert.equal(tutor.entity.jobTitle, "مدرس");
+  assert.equal(tutor.entity.name, "Fixture Tutor");
 
   const fallbackTutorResponse = await fetch(base + "/tutoring/47");
   assert.equal(fallbackTutorResponse.status, 200);
@@ -1324,6 +1337,9 @@ try {
   const mentor = assertCanonical(mentorHtml, "/mentorship/43");
   assert.equal(mentor.page["@type"], "ProfilePage");
   assert.equal(mentor.entity["@type"], "Person");
+  assert.equal(mentor.entity["@id"], origin + "/mentorship/43#person");
+  assert.equal(mentor.entity.jobTitle, "مشاور");
+  assert.equal(mentor.entity.name, "Fixture Mentor");
 
   const fallbackMentorResponse = await fetch(base + "/mentorship/47");
   assert.equal(fallbackMentorResponse.status, 200);
@@ -1452,6 +1468,8 @@ try {
   const examGraph = assertCanonical(examHtml, "/exams/known-exam");
   assert.equal(examGraph.page["@type"], "WebPage");
   assert.equal(examGraph.entity?.["@type"], "Event");
+  assert.equal(examGraph.entity?.organizer?.["@id"], origin + "#organization");
+  assert.equal(examGraph.entity?.startDate, "2026-01-02T10:00:00.000Z");
   assert.equal(examGraph.page.datePublished, "2026-01-02T00:00:00.000Z");
   assert.equal(examGraph.page.dateModified, "2026-01-03T00:00:00.000Z");
 
@@ -1521,8 +1539,14 @@ try {
   assert.equal(book.entity["@type"], "Book");
   assert.equal(book.entity.isbn, "9780306406157");
   assert.equal(book.entity.numberOfPages, 81);
+  assert.equal(book.entity.author["@type"], "Person");
+  assert.equal(book.entity.author["@id"], origin + bookPath + "#author");
   assert.equal(book.entity.author.name, "Book author");
+  assert.equal(book.entity.author.url, undefined);
+  assert.equal(book.entity.publisher["@type"], "Organization");
+  assert.equal(book.entity.publisher["@id"], origin + bookPath + "#publisher");
   assert.equal(book.entity.publisher.name, "Book publisher");
+  assert.equal(book.entity.publisher.url, undefined);
   assert.equal(book.entity.datePublished, undefined, "A year is not a publication timestamp");
   assert.deepEqual(book.breadcrumbs.itemListElement.map(item => item.name),
     ["خانه", "مرکز منابع", "کنکور", "کنکور علوم انسانی", "Parent", "Child", "Book fixture"]);
