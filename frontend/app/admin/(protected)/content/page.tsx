@@ -54,8 +54,8 @@ const defaults: Record<Kind, Values> = {
   articles: { slug: "", title: "", excerpt: "", answer_summary: "", key_takeaways: "", body: "", category: "عمومی", tags: "", track: "", field: "", author_name: "", author_verified: "false", reviewer_name: "", reviewer_verified: "false", content_owner: "", sources: "[]", reviewed_at: "", cover_image_url: "", cover_image_alt: "", cover_image_decorative: "false", ...seoDefaults, status: "draft" },
   exams: { slug: "", title: "", description: "", field: "physics", stage: "", starts_at: "", duration_minutes: "0", registration_url: "", cover_image_url: "", cover_image_alt: "", cover_image_decorative: "false", ...seoDefaults, status: "draft" },
   pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", image_alt: "", image_decorative: "false", ...seoDefaults, status: "draft" },
-  mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", image_alt: "", image_decorative: "false", medals: "", education: "", capacity: "3", ...seoDefaults, status: "active", is_public: "true" },
-  tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", image_alt: "", image_decorative: "false", medals: "", education: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", ...seoDefaults, status: "active", is_public: "true" },
+  mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", image_alt: "", image_decorative: "false", medals: "", education: "", credentials_verified: "false", credentials_verification_note: "", capacity: "3", ...seoDefaults, status: "active", is_public: "true" },
+  tutors: { first_name: "", last_name: "", field: "physics", bio: "", specialties: "", experience: "", image_url: "", image_alt: "", image_decorative: "false", medals: "", education: "", credentials_verified: "false", credentials_verification_note: "", teaching_topics: "", teaching_method: "", sample_lesson_title: "", sample_lesson_url: "", capacity: "5", ...seoDefaults, status: "active", is_public: "true" },
   questions: { slug: "", title: "", prompt: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_type: "short_answer", options: "", image_url: "", image_alt: "", image_caption: "", image_width: "", image_height: "", image_decorative: "false", attachment_url: "", attachment_name: "", attachment_size_bytes: "", year: "", stage: "", source_owner: "", source_reference: "", permission_status: "unknown", permission_note: "", solution_explanation: "", solution_status: "draft", ...seoDefaults, status: "draft" },
   "question-sets": { slug: "", title: "", description: "", track: "olympiad", field: "physics", subject_id: "", topic_id: "", topic: "", difficulty: "intermediate", question_ids: "", permission_status: "unknown", permission_note: "", ...seoDefaults, status: "draft" },
   resources: { slug: "", title: "", description: "", track: "olympiad", field: "physics", topic: "", category_id: "", category_ids: "", topic_ids: "", level: "", audience: "", round: "", access_level: "public", source_reference: "", source_owner: "", license_name: "", resource_kind: "book", year: "", stage: "", exam_organization: "", translator: "", edition: "", page_count: "", cover_image_url: "", cover_image_alt: "", cover_image_decorative: "false", resource_type: "book", author: "", publisher: "", publication_year: "", isbn: "", language: "fa", publication_permission_status: "unknown", permission_reference: "", permission_note: "", ...seoDefaults, status: "draft" },
@@ -139,6 +139,8 @@ const fieldNames: Record<string, string> = {
   experience: "سابقه و تجربه",
   medals: "مدال‌ها",
   education: "تحصیلات",
+  credentials_verified: "تأیید سوابق و مدارک حرفه‌ای",
+  credentials_verification_note: "یادداشت مستند بررسی مدارک (داخلی)",
   teaching_topics: "مباحث قابل تدریس (هر مورد در یک خط)",
   teaching_method: "روش تدریس و رویکرد آموزشی",
   sample_lesson_title: "عنوان نمونه تدریس",
@@ -578,6 +580,14 @@ export default function AdminPage() {
         return;
       }
     }
+    if (kind === "mentors" || kind === "tutors") {
+      payload.credentials_verified = values.credentials_verified === "true";
+      payload.credentials_verification_note = values.credentials_verification_note.trim() || null;
+      if (payload.credentials_verified && (values.credentials_verification_note.trim().length < 10)) {
+        setError("برای تأیید سوابق و مدارک، یادداشت مستند حداقل ۱۰ نویسه‌ای لازم است.");
+        return;
+      }
+    }
     if (kind === "mentors") {
       const tracks = parseMentorTracks(values.mentor_tracks || "[]");
       if (values.is_public === "true" && tracks.length === 0) {
@@ -639,7 +649,7 @@ export default function AdminPage() {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(payload),
       });
-      const result = await response.json().catch(() => ({})) as { detail?: string; id?: number; slug?: string };
+      const result = await response.json().catch(() => ({})) as { detail?: string; id?: number; slug?: string; credentials_verification_reset?: boolean };
       if (!response.ok) throw new Error(result.detail || "ذخیره اطلاعات انجام نشد.");
       const savedId = selected ?? Number(result.id);
       if (mediaOwnerType() && Number.isSafeInteger(savedId) && savedId > 0) {
@@ -671,6 +681,11 @@ export default function AdminPage() {
         setRevisionRefresh((current) => current + 1);
         setMessage("مقاله ذخیره شد؛ تاریخچه نسخه‌های قبلی در همین فرم قابل مشاهده است.");
         await load(kind);
+        return;
+      }
+      if ((kind === "mentors" || kind === "tutors") && result.credentials_verification_reset) {
+        setMessage("اطلاعات پروفایل ذخیره شد؛ چون سوابق یا مدارک تغییر کردند، تأیید قبلی لغو شد. پس از بررسی دوباره مستندات، تأیید را مجدداً فعال کنید.");
+        setSelected(null); setValues(defaults[kind]); await load(kind);
         return;
       }
       setMessage("تغییرات با موفقیت ذخیره شد.");
@@ -900,7 +915,7 @@ export default function AdminPage() {
                     </div>
                   </div>
                 );
-                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "answer_summary", "key_takeaways", "teaching_topics", "teaching_method", "prompt", "options", "solution_explanation", "permission_note", "sources"].includes(field);
+                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "answer_summary", "key_takeaways", "teaching_topics", "teaching_method", "prompt", "options", "solution_explanation", "permission_note", "sources", "credentials_verification_note"].includes(field);
                 const choices: Record<string, string[]> = {
                   status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : kind === "questions" || kind === "question-sets" ? ["draft", "published", "archived"] : ["draft", "published"],
                   field: kind === "articles"
@@ -912,6 +927,7 @@ export default function AdminPage() {
                       : ["physics", "computer"],
                   track: kind === "articles" ? ["", "olympiad", "konkur"] : ["olympiad", "konkur"],
                   author_verified: kind === "articles" ? ["false", "true"] : [],
+                  credentials_verified: ["false", "true"],
                   difficulty: ["introductory", "intermediate", "advanced"],
                   access_level: ["public", "restricted"],
                   question_type: ["short_answer", "multiple_choice", "calculation", "proof", "other"],
@@ -986,6 +1002,8 @@ export default function AdminPage() {
                   <input id={inputId} type={["duration_minutes", "capacity", "year", "publication_year", "image_width", "image_height"].includes(field) ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value, ...(kind === "questions" && field === "image_url" && !e.target.value.trim() ? { image_width: "", image_height: "" } : {}) }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
                   {field === "slug" && kind === "pages" && <p className="mt-1 text-xs leading-6 text-blue-700">شناسه‌های ویژه برای ویرایش مسیرهای فعلی: home، about، contact، mentorship، tutoring، exams، blog، privacy، terms، olympiad-physics، olympiad-computer. سایر شناسه‌ها در مسیر /pages/ نمایش داده می‌شوند.</p>}
                   {field === "author_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">فقط پس از بررسی هویت و اجازه انتساب فعال شود؛ نام تأییدنشده عمومی نیست.</span>}
+                  {field === "credentials_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">این گزینه فقط پس از تطبیق مستند تحصیلات، سابقه، مدال‌ها و افتخارات فعال شود. تا پیش از آن، این موارد در صفحه عمومی مخفی می‌مانند. تغییر هرکدام از این فیلدها تأیید قبلی را لغو می‌کند.</span>}
+                  {field === "credentials_verification_note" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">یادداشت داخلی برای ممیزی: نوع مدرک و نتیجه تطبیق را کوتاه ثبت کنید؛ اطلاعات هویتی یا داده حساس غیرضروری وارد نکنید. این یادداشت عمومی نیست.</span>}
                   {field === "reviewer_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">فقط پس از تأیید هویت و صلاحیت مرتبط بازبین فعال شود. تاریخ بازبینی فقط با این گزینه قابل ثبت است.</span>}
                   {field === "sources" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">آرایه JSON؛ هر مورد: title، url (فقط HTTPS)، publisher و accessed_at. فقط منابع واقعی و دقیق را ثبت کنید.</span>}
                   {imageField && <><label htmlFor={inputId + "-upload"} className="mt-2 block text-xs font-semibold">بارگذاری تصویر</label><input id={inputId + "-upload"} type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, { alt_text: fieldAlt, caption: kind === "questions" ? values.image_caption : "", is_decorative: values[decorativeField] === "true" }, (asset) => setValues((v) => ({ ...v, [field]: asset.url, ...(kind === "questions" && field === "image_url" ? { image_width: String(asset.width), image_height: String(asset.height) } : {}) }))); }} /><MediaAssetPicker currentUrl={values[field]} onSelect={(asset: MediaPickerAsset) => {
