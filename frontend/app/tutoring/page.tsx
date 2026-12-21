@@ -98,43 +98,113 @@ export default async function TutoringPage({ searchParams }: { searchParams: Pro
         <div className="tutors-hero-orbit tutors-orbit-one" aria-hidden="true" />
         <div className="tutors-hero-orbit tutors-orbit-two" aria-hidden="true" />
         <div className="container">
-          <nav className="tutors-breadcrumb" aria-label="مسیر صفحه"><Link href="/">خانه</Link><span>/</span><span aria-current="page">مدرسان</span></nav>
+          <nav className="tutors-breadcrumb" aria-label="مسیر صفحه">
+            <Link href="/">خانه</Link><span>/</span><span aria-current="page">کلاس خصوصی</span>
+          </nav>
+
           <div className="tutors-hero-layout">
             <div className="tutors-hero-copy">
-              <span className="tutors-eyebrow"><i /> آموزش تخصصی در مسیر المپیاد</span>
-              <h1>کلاس خصوصی المپیاد؛<br /><em>روی همان چیزی که نیاز داری.</em></h1>
+              <span className="tutors-eyebrow"><i /> آموزش خصوصی تخصصی در چکاد</span>
+              <h1>
+                کلاس خصوصی مناسب
+                <br />
+                <em>برای مسیر المپیاد</em>
+                <br />
+                را پیدا کن.
+              </h1>
               <p>
-                چکاد برای دانش‌آموزان المپیاد فیزیک و کامپیوتر، کلاس خصوصی آموزشی برگزار می‌کند؛
-                کلاسی که موضوع آن از نیاز واقعی تو شروع می‌شود: یادگیری یک مبحث، حل مسئله یا رفع اشکال.
-                به‌جای انتخاب یک دوره ثابت، نیازت را توضیح می‌دهی تا تناسب موضوع با تخصص و ظرفیت مدرس بررسی شود.
+                چکاد کمک می‌کند با توجه به نیاز، سطح و هدف آموزشی‌ات، کلاس خصوصی مناسب را پیدا کنی؛
+                از یادگیری مفهومی و حل تمرین تا رفع اشکال و آمادگی تخصصی المپیاد فیزیک و کامپیوتر.
               </p>
-              <div className="tutors-hero-service-list">
-                <span><i>✓</i> آموزش مفهومی یک مبحث</span>
-                <span><i>✓</i> حل مسئله و تحلیل راه‌حل</span>
-                <span><i>✓</i> رفع اشکال و بررسی تمرین</span>
+
+              <div className="tutors-hero-service-list" role="group" aria-label="ویژگی‌های کلاس خصوصی">
+                <span><i>✓</i> تدریس مفهومی و هدفمند</span>
+                <span><i>✓</i> حل تمرین و رفع اشکال</span>
+                <span><i>✓</i> آمادگی المپیاد فیزیک</span>
+                <span><i>✓</i> آموزش تخصصی المپیاد کامپیوتر</span>
               </div>
-              <div className="tutors-hero-actions"><Link href="#tutor-directory" className="tutors-button tutors-button-primary">شناخت و بررسی مدرسان <Arrow /></Link><Link href="#tutor-request" className="tutors-button tutors-button-ghost">ثبت نیاز آموزشی</Link></div>
+
+              <div className="tutors-hero-actions">
+                <Link href="#tutor-directory" className="tutors-button tutors-button-primary">
+                  مشاهده مدرسان <Arrow />
+                </Link>
+                <Link href="#tutor-request" className="tutors-button tutors-button-ghost">
+                  ثبت نیاز آموزشی
+                </Link>
+              </div>
+
               <p className="tutors-hero-boundary">
-                این خدمت برای آموزش علمی و حل سؤال است؛ برای برنامه‌ریزی کلی، هدف‌گذاری و پیگیری مسیر المپیاد، صفحه مشاوران را ببین.
-                <Link href="/mentorship">آشنایی با منتورینگ <Arrow /></Link>
+                تخصص و سوابق هر مدرس را بررسی کن و بعد درباره کلاس تصمیم بگیر.
+                <Link href="/mentorship">برای برنامه‌ریزی مسیر، مشاوران چکاد را ببین <Arrow /></Link>
               </p>
-            </div>
-            <div className="tutors-hero-visual">
-              <div className="tutors-hero-image-wrap">
-                <Image
-                  src="/images/tutor-learning-hero.svg"
-                  alt="تصویر مفهومی کلاس خصوصی چکاد؛ آموزش فیزیک و کامپیوتر همراه با مدرس و دانش‌آموز"
-                  width={760}
-                  height={600}
-                  priority
-                />
+
+              <div className="tutors-hero-tracks" role="group" aria-label="زمینه‌های آموزشی">
+                <span><i aria-hidden="true">⚛</i> المپیاد فیزیک</span>
+                <span><i aria-hidden="true">⌘</i> المپیاد کامپیوتر</span>
+                <span><i aria-hidden="true">✎</i> رفع اشکال</span>
+                <span><i aria-hidden="true">∑</i> حل مسئله</span>
               </div>
-              <span className="tutors-image-tag tutors-image-tag-physics">المپیاد فیزیک</span>
-              <span className="tutors-image-tag tutors-image-tag-computer">المپیاد کامپیوتر</span>
+            </div>
+
+            <div className="tutors-hero-visual">
+              <div className="tutors-hero-visual-stack">
+                <div className="tutors-hero-image-wrap">
+                  <Image
+                    src="/images/tutoring-hero-session.webp"
+                    alt="مدرس در حال توضیح درس به دانش‌آموز و بررسی تمرین‌ها کنار لپ‌تاپ"
+                    width={1280}
+                    height={800}
+                    quality={86}
+                    sizes="(max-width: 760px) 100vw, (max-width: 1200px) 52vw, 680px"
+                    className="tutors-hero-photo"
+                    priority
+                  />
+                  <div className="tutors-hero-board" aria-hidden="true">
+                    <span>PHYSICS · COMPUTER SCIENCE</span>
+                    <strong>F = ma</strong>
+                    <small>f(x) = ax² + bx + c</small>
+                    <i>⌘</i>
+                  </div>
+                  <span className="tutors-image-tag tutors-image-tag-physics">
+                    <i aria-hidden="true">⚛</i>
+                    <span><b>المپیاد</b><small>آموزش و آمادگی تخصصی</small></span>
+                  </span>
+                  <span className="tutors-image-tag tutors-image-tag-computer">
+                    <i aria-hidden="true">⌘</i>
+                    <span><b>کلاس خصوصی</b><small>یادگیری عمیق و هدفمند</small></span>
+                  </span>
+                </div>
+
+                <div className="tutors-hero-highlights" role="group" aria-label="مزیت‌های کلاس خصوصی چکاد">
+                  <article>
+                    <span className="tutors-highlight-icon" aria-hidden="true">
+                      <svg viewBox="0 0 48 48" fill="none"><path d="M24 5 28.5 17.5 41 22l-12.5 4.5L24 39l-4.5-12.5L7 22l12.5-4.5L24 5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="m18 23 4 4 9-10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    </span>
+                    <span><b>مدرسان قابل بررسی</b><small>سوابق و تخصص شفاف</small></span>
+                  </article>
+                  <article>
+                    <span className="tutors-highlight-icon" aria-hidden="true">
+                      <svg viewBox="0 0 48 48" fill="none"><path d="m24 5 17 9-17 9-17-9 17-9Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="m7 23 17 9 17-9M7 32l17 9 17-9" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></svg>
+                    </span>
+                    <span><b>مسیرهای آموزشی متنوع</b><small>فیزیک و کامپیوتر</small></span>
+                  </article>
+                  <article>
+                    <span className="tutors-highlight-icon" aria-hidden="true">
+                      <svg viewBox="0 0 48 48" fill="none"><circle cx="21" cy="21" r="13" stroke="currentColor" strokeWidth="2"/><path d="m30.5 30.5 10 10M15 21l4 4 8-9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    </span>
+                    <span><b>انتخاب بر اساس نیاز</b><small>متناسب با هدف و سطح تو</small></span>
+                  </article>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        <div className="tutors-hero-bottom"><div className="container"><span>CHEKAD · PRIVATE TUTORING</span><i /><span>PHYSICS</span><i /><span>COMPUTER SCIENCE</span><b>یادگیری با فهمیدن شروع می‌شود</b></div></div>
+        <div className="tutors-hero-bottom">
+          <div className="container">
+            <span>CHEKAD · PRIVATE TUTORING</span><i /><span>PHYSICS</span><i /><span>COMPUTER SCIENCE</span>
+            <b>یادگیری با فهمیدن شروع می‌شود</b>
+          </div>
+        </div>
       </section>
 
       <section className="tutors-learning-section tutors-service-intro"><div className="container">
