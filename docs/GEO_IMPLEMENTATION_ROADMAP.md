@@ -587,7 +587,7 @@ Schema از نظر Syntax معتبر، از نظر معنا منطبق با مح
 
 **Commitهای اصلی:** `299dbaad`, `375e0eca`, `b03e5e83`, `f55c7909`, `583f14db`, `350b4666`, `48bc5888`, `cecad434`, `4d49c576`, `a4075099`, `17eef52c`, `2d728a32`, `9d3b3429`, `accd7a46`, `f912c43e`.
 
-**شواهد تست:** Migration chain تا `content_0022_article_revisions` موفق؛ Workflow محتوایی [#760](https://github.com/alirf/chekad/actions/runs/50766036579) با نتیجه `success` و `75 passed` برای سرویس Content و تست‌های People موفق است. Workflow فرانت‌اند برای Commit نهایی `f912c43e` هنوز در صف/در حال اجراست؛ تا پایان آن صحت Build فرانت‌اند تأییدشده تلقی نمی‌شود.
+**شواهد تست:** Migration chain تا `content_0022_article_revisions` موفق؛ Workflow محتوایی [#176](https://github.com/alirf/chekad/actions/runs/50766036579) با نتیجه `success` و `75 passed` برای سرویس Content و تست‌های People موفق است. Workflow فرانت‌اند برای Commit نهایی `f912c43e` هنوز در صف/در حال اجراست؛ تا پایان آن صحت Build فرانت‌اند تأییدشده تلقی نمی‌شود.
 
 - در بازبینی صفحات ثابت، صفحه تماس راه‌های ارتباطی را از تنظیمات سایت می‌خواند، اما صفحه شرایط استفاده شماره و شناسه تلگرام را Hardcode کرده بود. این ناهماهنگی با Commit `f912c43e` رفع شد تا از همان تنظیمات تماس سایت استفاده کند؛ هیچ شماره یا حساب جدیدی ساخته نشد.
 
