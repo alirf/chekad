@@ -25,7 +25,7 @@ export default function PrivacyPage() {
 
       <section className="content-section">
         <div className="container content-narrow privacy-prose">
-          <div className="privacy-updated"><span>نسخه اطلاعیه: 2026-12-21-v4</span><span>آخرین به‌روزرسانی: ۳۰ آذر ۱۴۰۵</span></div>
+          <div className="privacy-updated"><span>نسخه اطلاعیه: 2026-12-21-v5</span><span>آخرین به‌روزرسانی: ۳۰ آذر ۱۴۰۵</span></div>
 
           <h2>۱. مسئول پردازش اطلاعات</h2>
           <p>مسئول دریافت و استفاده از اطلاعات فرم‌های این وب‌سایت، مجموعه چکاد است. این اطلاعیه درباره فرم‌های عمومی درخواست منتورینگ و کلاس خصوصی و داده‌هایی است که در جریان بررسی این درخواست‌ها نگهداری می‌شوند.</p>
