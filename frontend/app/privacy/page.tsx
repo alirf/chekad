@@ -3,7 +3,7 @@ import { getCmsPageMetadata } from "../../lib/cms-pages";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { PageIntro } from "../../components/site-ui";
 import { PageBreadcrumbs } from "../../components/structured-data";
-import { getSiteContactDetails } from "../../lib/site-config";
+import { getConfiguredPrivacyContacts } from "../../lib/public-intake";
 
 const fallbackMetadata: Metadata = {
   title: "حریم خصوصی",
@@ -15,13 +15,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function PrivacyPage() {
-  const { email: privacyEmail } = getSiteContactDetails();
+  const privacyContacts = getConfiguredPrivacyContacts();
 
   return (
     <CmsPageOverride pathname="/privacy" slug="privacy">
     <main id="main-content">
       <PageBreadcrumbs pathname="/privacy" items={[{ href: "/", label: "خانه" }, { label: "حریم خصوصی" }]} />
-      <PageIntro eyebrow="PRIVACY NOTICE · 2026-12-21-v4" title="اطلاعاتت را فقط به‌اندازه نیاز مسیر دریافت می‌کنیم." description="این اطلاعیه توضیح می‌دهد چکاد برای ایجاد حساب دانش‌آموزی و ثبت درخواست منتورینگ یا کلاس خصوصی چه اطلاعاتی دریافت می‌کند، چرا به آن نیاز دارد و چگونه از آن نگهداری می‌کند." />
+      <PageIntro eyebrow="PRIVACY NOTICE · 2026-12-21-v5" title="اطلاعاتت را فقط به‌اندازه نیاز مسیر دریافت می‌کنیم." description="این اطلاعیه توضیح می‌دهد چکاد برای ایجاد حساب دانش‌آموزی و ثبت درخواست منتورینگ یا کلاس خصوصی چه اطلاعاتی دریافت می‌کند، چرا به آن نیاز دارد و چگونه از آن نگهداری می‌کند." />
 
       <section className="content-section">
         <div className="container content-narrow privacy-prose">
@@ -70,15 +70,17 @@ export default function PrivacyPage() {
           <h2>۹. درخواست دسترسی، اصلاح یا حذف</h2>
           <p>ولی یا سرپرست می‌تواند برای پیگیری درخواست، اصلاح اطلاعات یا درخواست حذف حساب دانش‌آموزی، با مسئول حریم خصوصی چکاد مکاتبه کند. در نسخه فعلی، حذف حساب از داخل پنل به‌صورت خودکار در دسترس نیست. برای محافظت از داده‌ها ممکن است پیش از انجام درخواست، اطلاعاتی متناسب برای احراز اختیار درخواست‌کننده مطالبه شود.</p>
           <p>برای گزارش خطای محتوایی یا درخواست اصلاح اطلاعات عمومی سایت نیز می‌توان از <a href="/contact">صفحه تماس با چکاد</a> استفاده کرد. گزارش بهتر است نشانی صفحه، بخش دقیق و منبع معتبر پشتیبان را داشته باشد؛ اطلاعات شخصی غیرضروری ارسال نشود.</p>
-          {privacyEmail ? (
+          {privacyContacts.email || privacyContacts.phone || privacyContacts.telegram ? (
             <div className="privacy-contact">
-              <strong>راه ارتباطی حریم خصوصی</strong>
-              <a href={"mailto:" + privacyEmail}>{privacyEmail}</a>
+              <strong>راه‌های تماس تنظیم‌شده برای حریم خصوصی</strong>
+              {privacyContacts.email ? <a href={"mailto:" + privacyContacts.email}>{privacyContacts.email}</a> : null}
+              {privacyContacts.phone ? <a href={"tel:" + privacyContacts.phone} dir="ltr">{privacyContacts.phone}</a> : null}
+              {privacyContacts.telegram ? <a href={"https://t.me/" + privacyContacts.telegram} target="_blank" rel="noopener noreferrer" dir="ltr">@{privacyContacts.telegram}</a> : null}
             </div>
           ) : (
             <div className="notice-panel">
-              <strong>راه ارتباطی مسئول حریم خصوصی هنوز تنظیم نشده است.</strong>
-              <p>تا زمان ثبت یک نشانی تماس معتبر و فعال در تنظیمات سرور، فرم‌های عمومی دریافت اطلاعات را آغاز نمی‌کنند.</p>
+              <strong>راه ارتباطی مسئول حریم خصوصی هنوز در تنظیمات سرور ثبت نشده است.</strong>
+              <p>تا ثبت دست‌کم یک راه تماس معتبر و فعال، API درخواست‌های عمومی را نمی‌پذیرد.</p>
             </div>
           )}
 
@@ -89,7 +91,7 @@ export default function PrivacyPage() {
           <p>در صورت تغییر در نوع اطلاعات، هدف استفاده، اشخاص دریافت‌کننده یا مدت نگهداری، نسخه جدید اطلاعیه با شماره نسخه و تاریخ تازه منتشر خواهد شد. پذیرش درخواست‌ها و ثبت‌نام‌های جدید به نسخه جدید اطلاعیه ارجاع داده می‌شود.</p>
 
           <div className="privacy-disclaimer">
-            این متن شرح عملیاتی رفتار فنی فعلی چکاد است و به‌تنهایی تأییدیه حقوقی یا تضمین انطباق با قوانین تمام حوزه‌های قضایی محسوب نمی‌شود. ثبت‌نام عمومی دانش‌آموزان باید تا زمان تعیین دوره نگهداری حساب، راه حذف حساب، راه تماس معتبر مسئول حریم خصوصی و بررسی متن رضایت سرپرست، غیرفعال بماند. پیش از دریافت عمومی اطلاعات افراد زیر ۱۸ سال، متن نهایی باید توسط مشاور حقوقی آشنا با محل فعالیت و محل اقامت کاربران بررسی شود.
+            این متن شرح عملیاتی رفتار فنی فعلی چکاد است و به‌تنهایی تأییدیه حقوقی یا تضمین انطباق با قوانین تمام حوزه‌های قضایی محسوب نمی‌شود. دریافت عمومی اطلاعات دانش‌آموزان باید تا زمان تعیین دوره نگهداری حساب، راه عملی حذف حساب، راه تماس معتبر مسئول حریم خصوصی و بررسی متن رضایت سرپرست، غیرفعال بماند. API علاوه بر فعال‌سازی عمومی، تأیید جداگانه شرایط استفاده و همین اطلاعیه، راه تماس معتبر و مبدأ امن HTTPS را نیز کنترل می‌کند. این تأییدها فقط پس از تکمیل بازبینی عملیاتی و حقوقی باید در تنظیمات استقرار فعال شوند. پیش از دریافت عمومی اطلاعات افراد زیر ۱۸ سال، متن نهایی باید توسط مشاور حقوقی آشنا با محل فعالیت و محل اقامت کاربران بررسی شود.
           </div>
         </div>
       </section>
