@@ -68,6 +68,7 @@ def api_dependencies():
 def public_intake_settings(monkeypatch):
     monkeypatch.setattr(settings, "public_applications_enabled", True)
     monkeypatch.setattr(settings, "terms_approved", True)
+    monkeypatch.setattr(settings, "privacy_notice_approved", True)
     monkeypatch.setattr(settings, "public_site_origin", "https://testserver")
     monkeypatch.setattr(settings, "privacy_contact_email", "privacy@example.test")
     monkeypatch.setattr(settings, "privacy_contact_phone", "")
