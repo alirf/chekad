@@ -6,31 +6,73 @@ import type { OlympiadField, PublicPerson } from "../lib/api";
 
 type FieldFilter = "all" | OlympiadField;
 const filters: Array<{ value: FieldFilter; label: string }> = [
-  { value: "all", label: "همه مدرسان" },
-  { value: "physics", label: "المپیاد فیزیک" },
-  { value: "computer", label: "المپیاد کامپیوتر" },
+  { value: "all", label: "همه مدرسان", icon: "people" },
+  { value: "physics", label: "المپیاد فیزیک", icon: "physics" },
+  { value: "computer", label: "المپیاد کامپیوتر", icon: "computer" },
 ];
+
+function FilterIcon({ name }: { name: string }) {
+  if (name === "physics") {
+    return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="3.8" stroke="currentColor" strokeWidth="1.7"/><ellipse cx="12" cy="12" rx="9" ry="3.8" stroke="currentColor" strokeWidth="1.7" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" stroke="currentColor" strokeWidth="1.7" transform="rotate(120 12 12)"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/></svg>;
+  }
+  if (name === "computer") {
+    return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 5l-3 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+  }
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3" stroke="currentColor" strokeWidth="1.7"/><path d="M3.5 19c.5-3 2.4-4.7 5.5-4.7s5 1.7 5.5 4.7M16 5.5a2.8 2.8 0 0 1 0 5.5M17 14.5c2.1.5 3.3 2 3.6 4.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>;
+}
+
 function TutorCard({ tutor }: { tutor: PublicPerson }) {
   const [imageFailed, setImageFailed] = useState(false);
   const name = (tutor.first_name + " " + tutor.last_name).trim();
-  const fieldLabel = tutor.field === "physics" ? "المپیاد فیزیک" : "المپیاد کامپیوتر";
-  const highlights = [
-    tutor.education ? { label: "تحصیلات", value: tutor.education } : null,
-    tutor.experience ? { label: "سابقه", value: tutor.experience } : null,
-    tutor.medals ? { label: "مدال‌ها", value: tutor.medals } : null,
-  ].filter((item): item is { label: string; value: string } => Boolean(item));
+  const fieldLabel = tutor.field === "physics" ? "مدرس المپیاد فیزیک" : tutor.field === "computer" ? "مدرس المپیاد کامپیوتر" : "مدرس چکاد";
+  const details = [
+    tutor.experience ? { label: "سابقه", value: tutor.experience, icon: "◷" } : null,
+    tutor.medals ? { label: "مدال‌ها", value: tutor.medals, icon: "★" } : null,
+    tutor.education ? { label: "تحصیلات", value: tutor.education, icon: "⌂" } : null,
+  ].filter((item): item is { label: string; value: string; icon: string } => Boolean(item));
+  const description = tutor.bio || tutor.teaching_method || tutor.achievements || "";
+  const topics = tutor.teaching_topics || "";
+
   return (
     <article className="tutors-card">
-      <div className="tutors-card-head">
-        <div className="tutors-card-avatar">{tutor.image_url && !imageFailed ? <img src={tutor.image_url} alt={tutor.image_alt?.trim() || ("تصویر " + name)} loading="lazy" onError={() => setImageFailed(true)} /> : <span aria-hidden="true">{tutor.first_name.trim().slice(0, 1) || "م"}</span>}</div>
-        <div className="tutors-card-identity"><span className="tutors-card-field">{fieldLabel}</span><h3>{name}</h3>{tutor.specialties && <p>{tutor.specialties}</p>}</div>
+      <div className="tutors-card-topline">
+        <span className="tutors-card-published"><i aria-hidden="true">✓</i> پروفایل عمومی</span>
+        {tutor.medals ? <span className="tutors-card-medal" title={tutor.medals}><i aria-hidden="true">★</i> سوابق مدالی</span> : null}
       </div>
-      {tutor.bio && <p className="tutors-card-bio">{tutor.bio}</p>}
-      {highlights.length > 0 && <dl className="tutors-card-facts">{highlights.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>}
-      <div className="tutors-card-footer"><Link href={"/tutoring/" + tutor.id}>مشاهده پروفایل مدرس <span aria-hidden="true">←</span></Link><small>اطلاعات بیشتر و نمونه تدریس در پروفایل</small></div>
+
+      <div className="tutors-card-head">
+        <div className="tutors-card-avatar">
+          {tutor.image_url && !imageFailed
+            ? <img src={tutor.image_url} alt={tutor.image_alt?.trim() || ("تصویر " + name)} loading="lazy" onError={() => setImageFailed(true)} />
+            : <span aria-hidden="true">{tutor.first_name.trim().slice(0, 1) || "م"}</span>}
+        </div>
+        <div className="tutors-card-identity">
+          <h3>{name}</h3>
+          <p className="tutors-card-field">{fieldLabel}</p>
+          {tutor.specialties ? <p className="tutors-card-specialty">{tutor.specialties}</p> : null}
+        </div>
+      </div>
+
+      {description ? <p className="tutors-card-bio">{description}</p> : null}
+      {topics ? <div className="tutors-card-topic"><span aria-hidden="true">✦</span>{topics}</div> : null}
+
+      {details.length > 0 ? (
+        <dl className="tutors-card-facts">
+          {details.map((item) => <div key={item.label}>
+            <dt><i aria-hidden="true">{item.icon}</i>{item.label}</dt>
+            <dd>{item.value}</dd>
+          </div>)}
+        </dl>
+      ) : null}
+
+      <div className="tutors-card-footer">
+        <Link href={"/tutoring/" + tutor.id} className="tutors-card-profile-link">مشاهده پروفایل <span aria-hidden="true">←</span></Link>
+        <Link href="#tutor-request" className="tutors-card-request-link">درخواست کلاس <span aria-hidden="true">↗</span></Link>
+      </div>
     </article>
   );
 }
+
 type TutorPageResult = { items: PublicPerson[]; total: number; page: number; pages: number };
 type TutorDirectoryFilters = { q: string; field: "all" | OlympiadField; page: number };
 
@@ -50,28 +92,35 @@ export function TutorDirectory({ initialResult, queryFilters }: {
   const tutors = initialResult?.items ?? [];
   const pageCount = Math.max(1, initialResult?.pages ?? 0);
   const hasFilters = Boolean(queryFilters.q || queryFilters.field !== "all");
+
   return (
     <div className="tutors-directory">
-      <div className="tutors-directory-controls">
+      <div className="tutors-directory-toolbar">
         <div className="tutors-directory-filters" role="group" aria-label="فیلتر رشته مدرسان">
           {filters.map((item) => <Link
             key={item.value}
             href={tutorDirectoryHref({ ...queryFilters, field: item.value }, 1)}
             className={queryFilters.field === item.value ? "tutors-filter is-active" : "tutors-filter"}
             aria-current={queryFilters.field === item.value ? "page" : undefined}
-          ><span>{item.label}</span></Link>)}
+          ><FilterIcon name={item.icon}/><span>{item.label}</span></Link>)}
         </div>
+
         <form method="get" action="/tutoring" className="tutors-directory-search-form">
           {queryFilters.field !== "all" ? <input type="hidden" name="field" value={queryFilters.field} /> : null}
-          <label className="tutors-search"><span aria-hidden="true">⌕</span><input type="search" name="q" maxLength={100} defaultValue={queryFilters.q} placeholder="جست‌وجوی نام، مبحث یا تخصص..." aria-label="جست‌وجوی مدرسان" /></label>
-          <button type="submit" className="tutors-directory-search-submit">جست‌وجو</button>
+          <label className="tutors-search">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.8"/><path d="m16 16 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+            <input type="search" name="q" maxLength={100} defaultValue={queryFilters.q} placeholder="جست‌وجوی نام مدرس، درس یا تخصص..." aria-label="جست‌وجوی مدرسان" />
+          </label>
+          <button type="submit" className="tutors-directory-search-submit"><span>جست‌وجو</span><i aria-hidden="true">⌕</i></button>
           {hasFilters ? <Link href="/tutoring" className="tutors-directory-reset">حذف فیلترها</Link> : null}
         </form>
       </div>
+
       <div className="tutors-directory-meta" aria-live="polite">
         {initialResult ? `${initialResult.total.toLocaleString("fa-IR")} مدرس` : "فهرست مدرسان در دسترس نیست"}
         {queryFilters.field !== "all" ? <span>رشته: {queryFilters.field === "physics" ? "فیزیک" : "کامپیوتر"}</span> : null}
       </div>
+
       {!initialResult ? (
         <div className="tutors-directory-state" role="alert"><span className="tutors-state-icon">!</span><h3>دریافت فهرست مدرسان ممکن نشد.</h3><p>سرویس اطلاعات مدرسان در دسترس نیست. کمی بعد دوباره تلاش کن.</p></div>
       ) : tutors.length === 0 ? (

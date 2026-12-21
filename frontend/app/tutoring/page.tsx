@@ -204,10 +204,16 @@ export default async function TutoringPage({ searchParams }: { searchParams: Pro
 
       <TutoringJourney />
 
-      <section className="tutors-directory-section" id="tutor-directory"><div className="container">
-        <header className="tutors-section-heading tutors-directory-heading"><div><span className="tutors-kicker">MEET THE TUTORS</span><h2>مدرسان چکاد را بشناس</h2><p>تخصص، سوابق و شیوه تدریس هر مدرس را بررسی کن و بعد درباره کلاس تصمیم بگیر.</p></div><span className="tutors-directory-note">فقط پروفایل‌های عمومی و فعال نمایش داده می‌شوند.</span></header>
-        <TutorDirectory initialResult={initialTutors} queryFilters={{ q, field, page }} />
-      </div></section>
+      <section className="tutors-directory-section" id="tutor-directory">
+        <div className="container">
+          <header className="tutors-directory-heading">
+            <span className="tutors-directory-eyebrow"><i aria-hidden="true" /> مدرسان منتشرشده در چکاد</span>
+            <h2>با بهترین <em>معلمان</em> چکاد یاد بگیر</h2>
+            <p>دسترسی به معلمان تخصصی برای تدریس، رفع اشکال و آمادگی المپیاد فیزیک و کامپیوتر.</p>
+          </header>
+          <TutorDirectory initialResult={initialTutors} queryFilters={{ q, field, page }} />
+        </div>
+      </section>
 
       <section className="tutors-request-section" id="tutor-request"><div className="container tutors-request-layout">
         <aside className="tutors-request-aside"><span className="tutors-kicker">YOUR LEARNING NEED</span><h2>مبحثی هست که می‌خواهی بهتر یاد بگیری؟</h2><p>رشته و موضوع آموزشی موردنیازت را بنویس. درخواستت در چکاد بررسی می‌شود و درباره گزینه‌های متناسب و جزئیات کلاس با تو و خانواده‌ات هماهنگ می‌کنیم.</p>
