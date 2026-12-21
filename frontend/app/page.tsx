@@ -10,13 +10,13 @@ import { CmsPageOverride } from "../components/cms-page-override";
 import { RemotePeople } from "../components/remote-people";
 
 const fallbackMetadata: Metadata = {
-  title: "چکاد | همراه مطمئن شما در مسیر المپیاد",
+  title: "چکاد | همراه مسیر کنکور و المپیاد",
   description:
-    "چکاد همراه دانش‌آموزان المپیاد فیزیک و کامپیوتر است؛ با منتورینگ تخصصی، کلاس خصوصی و برنامه‌ریزی متناسب با نیاز هر دانش‌آموز.",
+    "چکاد همراه دانش‌آموزان در مسیر کنکور و المپیاد است؛ با آموزش هدفمند، مشاوره تخصصی، کلاس خصوصی و منابع آموزشی.",
   openGraph: {
-    title: "چکاد | همراه مطمئن شما در مسیر المپیاد",
+    title: "چکاد | همراه مسیر کنکور و المپیاد",
     description:
-      "منتورینگ و کلاس خصوصی تخصصی برای دانش‌آموزان المپیاد فیزیک و کامپیوتر.",
+      "آموزش هدفمند، مشاوره تخصصی و منابع آموزشی برای مسیر کنکور و المپیاد.",
     type: "website",
     locale: "fa_IR",
       images: [{ url: SITE_LOGO_PATH, alt: "لوگوی چکاد" }],
@@ -125,105 +125,95 @@ export default function Home() {
     <CmsPageOverride pathname="/" slug="home">
       <StructuredData pathname="/" name={SITE_BRAND_NAME} />
       <main id="main-content" className="home-page">
-        <section className="home-hero">
-          <Image
-            src="/images/mountain-climber.webp"
-            alt=""
-            fill
-            preload
-            fetchPriority="high"
-            sizes="(max-width: 760px) 100vw, 60vw"
-            unoptimized
-            className="home-hero-image"
-          />
-          <div
-            className="home-hero-photo"
-            aria-hidden="true"
-          />
+        <section className="home-hero" aria-labelledby="home-hero-title">
           <div className="home-hero-rings" aria-hidden="true" />
+          <div className="home-hero-mountains" aria-hidden="true" />
           <div className="container home-hero-grid">
             <div className="home-hero-copy">
               <span className="home-eyebrow">
-                مؤسسه مشاوره و پشتیبانی المپیادهای علمی
+                <i aria-hidden="true" />
+                آموزش، مشاوره و همراهی تخصصی
               </span>
-              <h1>
-                چکاد؛ همراه مطمئن شما
+              <h1 id="home-hero-title">
+                برای هدفت، مسیر درست را
                 <br />
-                در مسیر <span>المپیاد</span>
+                با <span>چکاد</span> انتخاب کن.
               </h1>
               <p className="home-hero-description">
-                منتورینگ تخصصی، کلاس‌های خصوصی و برنامه‌ریزی حرفه‌ای برای موفقیت
-                در المپیاد فیزیک و کامپیوتر.
+                از آمادگی کنکور تا مسیر تخصصی المپیاد، با آموزش هدفمند، مشاوره و همراهی افراد باتجربه.
               </p>
               <div className="home-hero-actions">
-                <Link href="/mentorship/apply" className="button button-primary button-large">
-                  شروع مسیر با چکاد <Arrow />
+                <Link href="/register" className="button button-primary button-large">
+                  شروع مسیر من <Arrow />
                 </Link>
                 <Link href="/mentorship" className="button button-secondary button-large">
-                  معرفی خدمات <span aria-hidden="true">▷</span>
+                  آشنایی با خدمات <Arrow />
                 </Link>
               </div>
-              <div className="home-hero-dots" aria-hidden="true">
-                <span className="is-active" />
-                <span />
-                <span />
-              </div>
+              <nav className="home-hero-services" aria-label="خدمات چکاد">
+                <Link href="/mentorship" className="home-hero-service-chip">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 12H3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v-7Zm16 0h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2v-7ZM20 19a4 4 0 0 1-4 3h-2"/></svg>
+                  مشاوره تخصصی
+                </Link>
+                <Link href="/tutoring" className="home-hero-service-chip">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  کلاس خصوصی
+                </Link>
+                <Link href="/resources" className="home-hero-service-chip">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
+                  منابع آموزشی
+                </Link>
+              </nav>
+            </div>
+
+            <div className="home-hero-media">
+              <Image
+                src="/images/student-study-hero.webp"
+                alt="دانش‌آموزی در حال مطالعه و یادداشت‌برداری پشت میز"
+                fill
+                priority
+                fetchPriority="high"
+                sizes="(max-width: 760px) 100vw, 50vw"
+                className="home-hero-student-image"
+              />
             </div>
           </div>
         </section>
 
-        <section className="home-olympiad-promo" aria-label="مسیرهای تخصصی چکاد">
+        <section className="home-olympiad-promo" aria-label="مسیرهای آموزشی چکاد">
           <div className="container home-olympiad-promo-grid">
-            <Link href="/olympiads/physics" className="home-promo-card home-promo-physics">
-              <Image
-                src="https://images.unsplash.com/photo-1780956184973-d44ec1497078?auto=format&fit=crop&fm=jpg&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&ixlib=rb-4.1.0&q=75&w=1400"
-                alt=""
-                fill
-                sizes="(max-width: 760px) 100vw, 50vw"
-                loading="lazy"
-                unoptimized
-                className="home-promo-background-image"
-              />
+            <Link href="/resources/konkur" className="home-promo-card home-promo-exam">
               <div className="home-promo-copy">
-                <h2>المپیاد فیزیک</h2>
-                <p>همراهی حرفه‌ای در مسیر المپیاد فیزیک</p>
+                <h2>مسیر کنکور</h2>
+                <p>برنامه‌ریزی، مشاوره و آمادگی آزمون</p>
               </div>
               <span className="home-promo-arrow" aria-hidden="true">←</span>
-              <span className="home-promo-art home-promo-art-physics" aria-hidden="true">
-                <svg viewBox="0 0 128 88" fill="none">
-                  <ellipse cx="64" cy="44" rx="51" ry="17" stroke="currentColor" strokeWidth="2.5" transform="rotate(-27 64 44)" />
-                  <ellipse cx="64" cy="44" rx="51" ry="17" stroke="currentColor" strokeWidth="2.5" transform="rotate(27 64 44)" />
-                  <ellipse cx="64" cy="44" rx="17" ry="51" stroke="currentColor" strokeWidth="2.5" />
-                  <circle cx="64" cy="44" r="7" fill="#ffb02e" />
-                  <circle cx="16" cy="29" r="4" fill="#8bd3ff" />
-                  <circle cx="106" cy="64" r="4" fill="#8bd3ff" />
-                  <circle cx="78" cy="1" r="3" fill="#ffb02e" />
+              <span className="home-promo-art home-promo-art-cap" aria-hidden="true">
+                <svg viewBox="0 0 160 110" fill="none">
+                  <path d="m12 39 68-27 68 27-68 27-68-27Z" fill="#3d6592" stroke="#8bbce8" strokeWidth="2" />
+                  <path d="M43 53v25c21 18 54 18 75 0V53L80 68 43 53Z" fill="#234a75" stroke="#79a9d8" strokeWidth="2" />
+                  <path d="m145 42 1 34" stroke="#f6b13b" strokeWidth="3" strokeLinecap="round" />
+                  <path d="M142 77h8l-4 10-4-10Z" fill="#f6b13b" />
+                  <path d="M26 91h108l-10 9H36l-10-9Z" fill="#557da7" />
+                  <path d="M35 83h90l-8 7H43l-8-7Z" fill="#294f79" stroke="#779ec5" strokeWidth="1.5" />
                 </svg>
               </span>
             </Link>
-            <Link href="/olympiads/computer" className="home-promo-card home-promo-computer">
-              <Image
-                src="https://images.pexels.com/photos/6424590/pexels-photo-6424590.jpeg?auto=compress&cs=tinysrgb&w=1200"
-                alt=""
-                fill
-                sizes="(max-width: 760px) 100vw, 50vw"
-                loading="lazy"
-                unoptimized
-                className="home-promo-background-image home-promo-background-image-computer"
-              />
+            <Link href="/resources/olympiad" className="home-promo-card home-promo-olympiad">
               <div className="home-promo-copy">
-                <h2>المپیاد کامپیوتر</h2>
-                <p>آماده‌سازی تخصصی برای موفقیت در المپیاد کامپیوتر</p>
+                <h2>مسیر المپیاد</h2>
+                <p>آموزش تخصصی، منتورینگ و حل مسئله</p>
               </div>
               <span className="home-promo-arrow" aria-hidden="true">←</span>
-              <span className="home-promo-art home-promo-art-computer" aria-hidden="true">
-                <svg viewBox="0 0 128 88" fill="none">
-                  <rect x="17" y="9" width="94" height="59" rx="7" stroke="currentColor" strokeWidth="4" />
-                  <path d="M27 20h74v37H27z" fill="#0b315a" fillOpacity=".56" />
-                  <path d="m48 31-10 8 10 8m32-16 10 8-10 8m-8-12-8 9" stroke="#91d5ff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M8 74h112l-8 8H16l-8-8Z" fill="currentColor" />
-                  <path d="M56 74h16l3 4H53l3-4Z" fill="#0b315a" />
-                  <circle cx="101" cy="15" r="3" fill="#ffb02e" />
+              <span className="home-promo-art home-promo-art-atom" aria-hidden="true">
+                <svg viewBox="0 0 160 110" fill="none">
+                  <ellipse cx="80" cy="55" rx="67" ry="23" stroke="#91d8ff" strokeWidth="2.5" transform="rotate(-28 80 55)" />
+                  <ellipse cx="80" cy="55" rx="67" ry="23" stroke="#91d8ff" strokeWidth="2.5" transform="rotate(28 80 55)" />
+                  <ellipse cx="80" cy="55" rx="23" ry="50" stroke="#91d8ff" strokeWidth="2.5" />
+                  <circle cx="80" cy="55" r="8" fill="#ffb02e" />
+                  <circle cx="18" cy="35" r="4" fill="#ffb02e" />
+                  <circle cx="137" cy="76" r="4" fill="#ffb02e" />
+                  <circle cx="91" cy="5" r="3" fill="#91d8ff" />
                 </svg>
               </span>
             </Link>
