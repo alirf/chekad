@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPublicSiteOrigin, getSitemapOrigin, getSiteContactDetails } from "./site-config.ts";
+import { getPublicSiteOrigin, getSitemapOrigin, getSiteContactDetails, getVerifiedBrandProfileUrls } from "./site-config.ts";
 import { canonicalUrl } from "./public-seo.ts";
 
 test("uses a deterministic localhost origin outside production when unset", () => {
@@ -77,4 +77,29 @@ test("central public contact identity rejects malformed overrides and preserves 
   assert.equal(details.phone, "09918891553");
   assert.equal(details.telegram, "alirf11");
   assert.equal(details.email, "");
+});
+
+
+test("does not infer official brand profiles from contact details", () => {
+  assert.deepEqual(getVerifiedBrandProfileUrls({}), []);
+  assert.deepEqual(getVerifiedBrandProfileUrls({
+    PRIVACY_CONTACT_TELEGRAM: "support_handle",
+  }), []);
+});
+
+test("accepts only explicitly configured, secure and canonical brand profile URLs", () => {
+  const profiles = getVerifiedBrandProfileUrls({
+    VERIFIED_BRAND_PROFILE_URLS: [
+      " https://profiles.example.net/chekad/ ",
+      "https://profiles.example.net/chekad",
+      "http://profiles.example.net/insecure",
+      "https://profiles.example.net/",
+      "https://user:pass@profiles.example.net/credentialed",
+      "https://profiles.example.net/chekad?ref=tracking",
+      "https://profiles.example.net/chekad#section",
+      "not a URL",
+    ].join(","),
+  });
+
+  assert.deepEqual(profiles, ["https://profiles.example.net/chekad"]);
 });
