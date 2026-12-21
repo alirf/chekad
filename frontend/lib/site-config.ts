@@ -86,3 +86,44 @@ export function getSiteContactDetails(env: Partial<NodeJS.ProcessEnv> = process.
     contactPath: "/contact",
   };
 }
+
+
+/**
+ * Public Organization.sameAs identities are opt-in. A support contact handle is
+ * not proof that the linked account is an official brand profile.
+ *
+ * The deployment owner must verify account ownership before setting this value.
+ * Invalid, non-HTTPS, tracking, root-only and duplicate URLs are ignored.
+ */
+export function getVerifiedBrandProfileUrls(env: Partial<NodeJS.ProcessEnv> = process.env): string[] {
+  const raw = env.VERIFIED_BRAND_PROFILE_URLS?.trim();
+  if (!raw) return [];
+
+  const urls: string[] = [];
+  for (const candidate of raw.split(/[\r\n,]/)) {
+    const value = candidate.trim();
+    if (!value) continue;
+
+    try {
+      const url = new URL(value);
+      const hostname = url.hostname.toLowerCase();
+      const isReservedHost = RESERVED_EXAMPLE_HOSTS.has(hostname) ||
+        RESERVED_HOST_SUFFIXES.some((suffix) => hostname.endsWith(suffix)) ||
+        IP_ADDRESS_PATTERN.test(hostname);
+
+      if (url.protocol !== "https:" || !hostname.includes(".") || isReservedHost ||
+          url.username || url.password || url.search || url.hash || url.pathname === "/") {
+        continue;
+      }
+
+      url.hostname = hostname;
+      url.pathname = url.pathname.replace(/\/+$/, "") || "/";
+      const normalized = url.origin + url.pathname;
+      if (!urls.includes(normalized)) urls.push(normalized);
+    } catch {
+      // Fail closed: malformed profile URLs must never enter public structured data.
+    }
+  }
+
+  return urls;
+}
