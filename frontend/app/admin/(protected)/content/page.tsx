@@ -20,6 +20,13 @@ type MediaUploadOptions = { display_name?: string; alt_text?: string; caption?: 
 type MentorTrack = "entrance_exam" | "physics_olympiad" | "computer_olympiad";
 type AdminQuestionTopic = { id: number; subject_id: number; parent_topic_id: number | null; title: string; slug: string; status: string };
 type AdminQuestionSubject = { id: number; track: string; field: string; title: string; slug: string; status: string; topics: AdminQuestionTopic[] };
+type ArticleRevision = {
+  id: number;
+  article_id: number;
+  editor_id: number;
+  snapshot: Record<string, unknown>;
+  created_at: string;
+};
 
 const mentorTrackOptions: Array<{ value: MentorTrack; label: string }> = [
   { value: "entrance_exam", label: "مشاوره کنکور" },
@@ -221,6 +228,9 @@ export default function AdminPage() {
   const [mediaPreviewUrls, setMediaPreviewUrls] = useState<Record<string, string>>({});
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [questionSubjects, setQuestionSubjects] = useState<AdminQuestionSubject[]>([]);
+  const [articleRevisions, setArticleRevisions] = useState<ArticleRevision[]>([]);
+  const [revisionsLoading, setRevisionsLoading] = useState(false);
+  const [revisionsError, setRevisionsError] = useState("");
   const articleBodyRef = useRef<HTMLTextAreaElement>(null);
   const fields = useMemo(() => {
     const allFields = Object.keys(defaults[kind]).filter((field) => !field.endsWith("_decorative"));
@@ -333,6 +343,47 @@ export default function AdminPage() {
       .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "خطا در دریافت طبقه‌بندی"); });
     return () => { active = false; };
   }, [kind]);
+
+  useEffect(() => {
+    if (kind !== "articles" || !selected) {
+      setArticleRevisions([]);
+      setRevisionsError("");
+      setRevisionsLoading(false);
+      return;
+    }
+    let active = true;
+    setRevisionsLoading(true);
+    setRevisionsError("");
+    fetch(endpoints.articles + "/" + selected + "/revisions", {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    })
+      .then(async (response) => {
+        const payload: unknown = await response.json().catch(() => null);
+        if (!response.ok) {
+          const detail = payload && typeof payload === "object" && "detail" in payload
+            ? String((payload as { detail?: unknown }).detail || "")
+            : "";
+          throw new Error(detail || "دریافت تاریخچه نسخه‌های مقاله انجام نشد.");
+        }
+        if (!Array.isArray(payload)) throw new Error("ساختار پاسخ تاریخچه مقاله معتبر نیست.");
+        return payload as ArticleRevision[];
+      })
+      .then((items) => {
+        if (active) setArticleRevisions(items);
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setArticleRevisions([]);
+          setRevisionsError(cause instanceof Error ? cause.message : "خطا در دریافت تاریخچه مقاله.");
+        }
+      })
+      .finally(() => {
+        if (active) setRevisionsLoading(false);
+      });
+    return () => { active = false; };
+  }, [kind, selected]);
 
   function choose(row: Row) {
     setPdfFile(null);
@@ -1083,6 +1134,76 @@ export default function AdminPage() {
                 <button type="button" onClick={() => { setPdfFile(null); setSelected(null); setSavedPageSlug(null); setValues(defaults[kind]); }} className="rounded-xl border border-slate-300 px-5 py-3 font-bold">پاک‌کردن فرم</button>
               </div>
             </form>
+            {kind === "articles" && selected ? (
+              <section className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="article-revisions-heading">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 id="article-revisions-heading" className="font-extrabold text-slate-900">تاریخچه و مقایسه نسخه‌های مقاله</h3>
+                    <p className="mt-1 text-xs leading-6 text-slate-600">نسخه‌های قبلی فقط برای مدیران احراز هویت‌شده قابل مشاهده‌اند. هر Snapshot محتوای پیش از یک ویرایش معنادار را نگه می‌دارد.</p>
+                  </div>
+                  <button type="button" disabled={revisionsLoading} onClick={() => {
+                    setRevisionsLoading(true);
+                    setRevisionsError("");
+                    fetch(endpoints.articles + "/" + selected + "/revisions", {
+                      credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" },
+                    }).then(async (response) => {
+                      const payload: unknown = await response.json().catch(() => null);
+                      if (!response.ok || !Array.isArray(payload)) throw new Error("بازیابی تاریخچه نسخه‌ها ناموفق بود.");
+                      setArticleRevisions(payload as ArticleRevision[]);
+                    }).catch((cause: unknown) => setRevisionsError(cause instanceof Error ? cause.message : "خطا در دریافت تاریخچه."))
+                      .finally(() => setRevisionsLoading(false));
+                  }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold disabled:opacity-50">بازخوانی تاریخچه</button>
+                </div>
+                {revisionsLoading ? <p role="status" className="mt-3 text-sm text-slate-600">در حال دریافت تاریخچه…</p> : null}
+                {revisionsError ? <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{revisionsError}</p> : null}
+                {!revisionsLoading && !revisionsError && articleRevisions.length === 0 ? (
+                  <p className="mt-3 rounded-lg bg-white p-3 text-sm text-slate-600">برای این مقاله هنوز نسخه قبلی ثبت نشده است. تاریخچه از اولین ویرایش محتوایی پس از ایجاد رکورد ساخته می‌شود.</p>
+                ) : null}
+                <div className="mt-3 space-y-3">
+                  {articleRevisions.map((revision) => {
+                    const snapshot = revision.snapshot || {};
+                    const comparedFields: Array<{ key: string; label: string; current: string }> = [
+                      { key: "title", label: "عنوان", current: values.title || "" },
+                      { key: "excerpt", label: "خلاصه", current: values.excerpt || "" },
+                      { key: "answer_summary", label: "پاسخ کوتاه", current: values.answer_summary || "" },
+                      { key: "body", label: "متن مقاله", current: values.body || "" },
+                      { key: "category", label: "دسته‌بندی", current: values.category || "" },
+                      { key: "author_name", label: "نویسنده", current: values.author_name || "" },
+                      { key: "reviewer_name", label: "بازبین علمی", current: values.reviewer_name || "" },
+                      { key: "sources", label: "منابع", current: values.sources || "[]" },
+                    ];
+                    const revisionDate = new Date(revision.created_at);
+                    const revisionLabel = Number.isNaN(revisionDate.getTime())
+                      ? revision.created_at
+                      : new Intl.DateTimeFormat("fa-IR", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Tehran" }).format(revisionDate);
+                    return (
+                      <details key={revision.id} className="rounded-xl border border-slate-200 bg-white p-3">
+                        <summary className="cursor-pointer list-inside font-bold text-slate-800">
+                          نسخه #{revision.id.toLocaleString("fa-IR")} · {revisionLabel} · مدیر با شناسه {revision.editor_id.toLocaleString("fa-IR")}
+                        </summary>
+                        <p className="mt-2 text-xs leading-6 text-slate-500">ستون «نسخه قبلی» از Snapshot تغییرناپذیر پایگاه داده خوانده می‌شود. ستون «مقدار فعلی فرم» ممکن است شامل ویرایش ذخیره‌نشده باشد.</p>
+                        <div className="mt-3 space-y-3">
+                          {comparedFields.map((field) => {
+                            const previous = snapshot[field.key];
+                            const previousText = previous == null ? "—" : typeof previous === "string" ? previous : JSON.stringify(previous, null, 2);
+                            const currentText = field.current || "—";
+                            return (
+                              <div key={field.key} className="rounded-lg bg-slate-50 p-3">
+                                <h4 className="mb-2 text-sm font-bold text-slate-800">{field.label}</h4>
+                                <div className="grid gap-3 md:grid-cols-2">
+                                  <div><span className="mb-1 block text-xs font-bold text-slate-500">نسخه قبلی</span><pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-white p-2 text-xs leading-6 text-slate-700">{previousText}</pre></div>
+                                  <div><span className="mb-1 block text-xs font-bold text-slate-500">مقدار فعلی فرم</span><pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-white p-2 text-xs leading-6 text-slate-700">{currentText}</pre></div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </details>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
             <p className="mt-4 text-xs leading-6 text-slate-500">تصویرها در فضای ذخیره‌سازی ماندگار چکاد نگهداری می‌شوند. پیش از انتشار، محتوا و لینک‌ها را بازبینی کنید. فقط مدیر احراز هویت‌شده به عملیات ایجاد، ویرایش، حذف و بارگذاری دسترسی دارد.</p>
           </section>
         </div>
