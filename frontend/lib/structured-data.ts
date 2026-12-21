@@ -33,7 +33,7 @@ export type PageInput = {
   | { kind: "article"; record: DatedRecord & { category?: string; author_name?: string | null } }
   | { kind: "exam"; record: DatedRecord & { status?: string; starts_at?: string | null } }
   | { kind: "service"; record?: PublicRecord | null; serviceType: string }
-  | { kind: "profile"; record: PublicRecord; role: "مدرس" | "مشاور آموزشی"; topics: string[] }
+  | { kind: "profile"; record: PublicRecord; role: "مدرس" | "مشاور"; topics: string[] }
   | { kind: "question"; record: PublicRecord & { prompt: string }; level: string; topic?: string | null }
   | { kind: "set"; record: PublicRecord & PublicQuestionSet; offset: number }
   | { kind: "resource"; record: PublicRecord & ResourceDetails; kindLabel: string }
