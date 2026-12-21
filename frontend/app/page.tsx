@@ -505,21 +505,104 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-faq-section">
+        <section className="home-faq-section" aria-labelledby="home-faq-title">
           <div className="container home-faq-layout">
             <div className="home-faq-intro">
-              <span className="home-section-kicker">FAQ</span>
-              <h2>قبل از شروع،<br /><span>هر سؤالی داری بپرس.</span></h2>
+              <span className="home-faq-kicker">FAQ</span>
+              <h2 id="home-faq-title">قبل از شروع،<br /><span>هر سؤالی داری بپرس.</span></h2>
               <p>اگر درباره خدمات، انتخاب منتور یا مراحل درخواست ابهامی داری، پاسخ پرسش‌های پرتکرار را اینجا پیدا کن.</p>
-              <Link href="/contact" className="home-inline-link">ارتباط با چکاد <Arrow /></Link>
+
+              <div className="home-faq-topics" aria-label="موضوعات پرسش‌ها">
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM16 4.2a4 4 0 0 1 0 7.6M17 15h1.5a3.5 3.5 0 0 1 3.5 3.5V20"/></svg>
+                  منتورینگ
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                  کلاس خصوصی
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4a4 4 0 0 1-8 0V4ZM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 12v5m-4 3h8m-7-3h6"/></svg>
+                  المپیاد
+                </span>
+              </div>
+
+              <Link href="/contact" className="home-faq-contact-link">ارتباط با چکاد <Arrow /></Link>
+
+              <div className="home-faq-art" aria-hidden="true">
+                <svg viewBox="0 0 440 285" role="presentation">
+                  <defs>
+                    <linearGradient id="faq-book-blue" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#294d83"/>
+                      <stop offset="1" stopColor="#10294d"/>
+                    </linearGradient>
+                    <linearGradient id="faq-book-cover" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stopColor="#fdfefe"/>
+                      <stop offset="1" stopColor="#dce5f0"/>
+                    </linearGradient>
+                    <linearGradient id="faq-cap" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#263f70"/>
+                      <stop offset="1" stopColor="#0d1d3d"/>
+                    </linearGradient>
+                    <filter id="faq-art-shadow" x="-30%" y="-30%" width="160%" height="180%">
+                      <feGaussianBlur stdDeviation="9"/>
+                    </filter>
+                  </defs>
+                  <ellipse cx="225" cy="254" rx="170" ry="15" fill="#6f8fb8" opacity=".16" filter="url(#faq-art-shadow)"/>
+                  <path d="M34 205c57-46 105-35 157-8 63 33 125 23 215-27v115H34Z" fill="#dce8fa" opacity=".55"/>
+                  <g transform="translate(48 145)">
+                    <path d="m22 48 260-31 45 21-264 36Z" fill="#10284b"/>
+                    <path d="m22 48 260-31 45 21-264 36Z" fill="none" stroke="#d7a85d" strokeWidth="3"/>
+                    <path d="m63 71 264-31v36L63 108Z" fill="url(#faq-book-cover)"/>
+                    <path d="m22 48 41 23v37L22 83Z" fill="#d2ddeb"/>
+                    <path d="m63 71 264-31M63 80l264-31M63 89l264-31" stroke="#c3cfde" strokeWidth="1.5" opacity=".7"/>
+                    <path d="m5 108 286-34 51 24-290 39Z" fill="#17345d"/>
+                    <path d="m5 108 286-34 51 24-290 39Z" fill="none" stroke="#d7a85d" strokeWidth="3"/>
+                    <path d="m52 137 290-39v39L52 176Z" fill="url(#faq-book-cover)"/>
+                    <path d="m5 108 47 29v39L5 148Z" fill="#cbd8e8"/>
+                    <path d="m52 146 290-39M52 155l290-39M52 164l290-39" stroke="#bdcbdc" strokeWidth="1.5" opacity=".7"/>
+                    <path d="m35 8 247-29 54 25-249 33Z" fill="#244879"/>
+                    <path d="m35 8 247-29 54 25-249 33Z" fill="none" stroke="#e1b466" strokeWidth="3"/>
+                    <path d="m87 37 249-33v27L87 64Z" fill="#f3f6fa"/>
+                    <path d="m35 8 52 29v27L35 35Z" fill="#d6e0ed"/>
+                  </g>
+                  <g transform="translate(183 14)">
+                    <path d="M33 53c7-17 68-22 83-2l-4 43c-17 22-62 24-79 0Z" fill="#101e3b"/>
+                    <path d="m0 36 83-30 111 34-88 34Z" fill="url(#faq-cap)" stroke="#0c1a34" strokeWidth="2"/>
+                    <path d="m83 40 111 0-88 34Z" fill="#1b3159" opacity=".65"/>
+                    <path d="M82 39 166 57" stroke="#d9aa5d" strokeWidth="3" strokeLinecap="round"/>
+                    <circle cx="166" cy="57" r="4" fill="#e6bd77"/>
+                    <path d="M166 57v50" stroke="#d7a85d" strokeWidth="2.5"/>
+                    <path d="M166 107c-9 10-10 21-5 25 6 3 12-4 10-13l-2-12Z" fill="#d9aa5d"/>
+                    <path d="m161 130 10-1" stroke="#b98439" strokeWidth="2" strokeLinecap="round"/>
+                  </g>
+                </svg>
+              </div>
             </div>
-            <div className="home-faq-list">
-              {faqs.map((item) => (
-                <details className="home-faq-item" key={item.question}>
-                  <summary><strong>{item.question}</strong><i aria-hidden="true">+</i></summary>
-                  <p>{item.answer}</p>
-                </details>
-              ))}
+
+            <div className="home-faq-content">
+              <div className="home-faq-list-heading">
+                <span>پرسش‌های پرتکرار</span>
+                <span>{faqs.length.toLocaleString("fa-IR")} پرسش و پاسخ</span>
+              </div>
+              <div className="home-faq-list">
+                {faqs.map((item, index) => (
+                  <details className="home-faq-item" key={item.question} open={index === 1}>
+                    <summary>
+                      <span className="home-faq-question-index" aria-hidden="true">
+                        {(index + 1).toLocaleString("fa-IR", { minimumIntegerDigits: 2, useGrouping: false })}
+                      </span>
+                      <strong>{item.question}</strong>
+                      <span className="home-faq-toggle" aria-hidden="true" />
+                    </summary>
+                    <div className="home-faq-answer">
+                      <span className="home-faq-answer-label">پاسخ چکاد</span>
+                      <p>{item.answer}</p>
+                    </div>
+                  </details>
+                ))}
+              </div>
+              <p className="home-faq-footnote">برای مشاهده پاسخ، پرسش موردنظرت را انتخاب کن.</p>
             </div>
           </div>
         </section>
