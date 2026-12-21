@@ -44,7 +44,7 @@ const seoDefaults: Values = {
 };
 const seoFields = ["seo_title", "seo_description", "canonical_path", "robots_index", "robots_follow", "og_title", "og_description", "og_image_url", "og_image_alt", "focus_terms"];
 const defaults: Record<Kind, Values> = {
-  articles: { slug: "", title: "", excerpt: "", answer_summary: "", key_takeaways: "", body: "", category: "عمومی", tags: "", track: "", field: "", author_name: "", author_verified: "false", cover_image_url: "", cover_image_alt: "", cover_image_decorative: "false", ...seoDefaults, status: "draft" },
+  articles: { slug: "", title: "", excerpt: "", answer_summary: "", key_takeaways: "", body: "", category: "عمومی", tags: "", track: "", field: "", author_name: "", author_verified: "false", reviewer_name: "", reviewer_verified: "false", content_owner: "", sources: "[]", reviewed_at: "", cover_image_url: "", cover_image_alt: "", cover_image_decorative: "false", ...seoDefaults, status: "draft" },
   exams: { slug: "", title: "", description: "", field: "physics", stage: "", starts_at: "", duration_minutes: "0", registration_url: "", cover_image_url: "", cover_image_alt: "", cover_image_decorative: "false", ...seoDefaults, status: "draft" },
   pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", image_alt: "", image_decorative: "false", ...seoDefaults, status: "draft" },
   mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", image_alt: "", image_decorative: "false", medals: "", education: "", capacity: "3", ...seoDefaults, status: "active", is_public: "true" },
@@ -96,6 +96,11 @@ const fieldNames: Record<string, string> = {
   tags: "برچسب‌ها (با کاما جدا کنید)",
   author_name: "نام نویسنده",
   author_verified: "تأیید انتساب نویسنده",
+  reviewer_name: "نام بازبین علمی",
+  reviewer_verified: "تأیید بازبین علمی",
+  content_owner: "مسئول محتوای مقاله (داخلی)",
+  sources: "منابع و ارجاعات (JSON)",
+  reviewed_at: "تاریخ آخرین بازبینی علمی (ISO)",
   cover_image_url: "تصویر شاخص",
   cover_image_alt: "متن جایگزین تصویر شاخص",
   image_alt: "متن جایگزین تصویر اصلی",
@@ -343,6 +348,8 @@ export default function AdminPage() {
         next[key] = JSON.stringify(tracks);
       } else if ((key === "focus_terms" || key === "options" || key === "key_takeaways") && Array.isArray(value)) {
         next[key] = value.join("\n");
+      } else if (key === "sources" && Array.isArray(value)) {
+        next[key] = JSON.stringify(value, null, 2);
       } else if ((key === "category_ids" || key === "topic_ids") && Array.isArray(value)) {
         next[key] = value.join(",");
       } else {
@@ -508,6 +515,16 @@ export default function AdminPage() {
       payload.answer_summary = values.answer_summary.trim() || null;
       payload.key_takeaways = keyTakeaways;
       payload.author_verified = values.author_verified === "true";
+      payload.reviewer_verified = values.reviewer_verified === "true";
+      payload.reviewed_at = values.reviewed_at.trim() || null;
+      try {
+        const sources = JSON.parse(values.sources || "[]");
+        if (!Array.isArray(sources)) throw new Error("not-array");
+        payload.sources = sources;
+      } catch {
+        setError("منابع باید آرایه JSON معتبر باشند؛ هر منبع شامل title و url از نوع HTTPS باشد.");
+        return;
+      }
     }
     if (kind === "mentors") {
       const tracks = parseMentorTracks(values.mentor_tracks || "[]");
@@ -908,7 +925,9 @@ export default function AdminPage() {
                   long ? <>{field === "body" && <div className="mb-2 flex flex-wrap gap-1"><button type="button" onClick={() => formatArticle("**")} className="rounded-md border px-2 py-1 text-xs">Bold</button><button type="button" onClick={() => formatArticle("*")} className="rounded-md border px-2 py-1 text-xs">Italic</button><button type="button" onClick={() => formatArticle("\n## ")} className="rounded-md border px-2 py-1 text-xs">H2</button><button type="button" onClick={() => formatArticle("\n### ")} className="rounded-md border px-2 py-1 text-xs">H3</button><button type="button" onClick={() => formatArticle("\n- ")} className="rounded-md border px-2 py-1 text-xs">فهرست</button><button type="button" onClick={() => formatArticle("\n1. ")} className="rounded-md border px-2 py-1 text-xs">مراحل</button><button type="button" onClick={insertArticleLink} className="rounded-md border px-2 py-1 text-xs">پیوند</button></div>}{field === "body" && <p className="mb-2 text-xs font-normal leading-6 text-slate-500">عنوان مقاله خودکار H1 صفحه است. برای بخش‌ها از ## (H2) و زیر‌بخش‌ها از ### (H3) استفاده کنید؛ پاسخ اصلی را در «پاسخ کوتاه» بنویسید، سپس مراحل و نکات را منظم بیاورید. لینک بیرونی باید به سند یا صفحه دقیق و مرتبط برود؛ جدول را فقط برای داده‌های واقعاً قابل‌مقایسه بسازید.</p>}{field === "key_takeaways" && <p className="mb-2 text-xs font-normal leading-6 text-slate-500">هر نکته یک گزاره مستقل و قابل فهم باشد؛ حداکثر ۸ مورد و ۲۴۰ نویسه برای هر مورد. این فیلد اختیاری است.</p>}{field === "answer_summary" && <p className="mb-2 text-xs font-normal leading-6 text-slate-500">در صورت تناسب، پاسخ اصلی مقاله را در ۱ تا ۳ جمله روشن بنویسید. این فیلد اختیاری است و جایگزین عنوان یا بدنه مقاله نیست.</p>}<textarea id={inputId} ref={field === "body" ? articleBodyRef : undefined} rows={field === "body" ? 12 : field === "key_takeaways" ? 5 : 4} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" /></> :
                   <input id={inputId} type={["duration_minutes", "capacity", "year", "publication_year", "image_width", "image_height"].includes(field) ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value, ...(kind === "questions" && field === "image_url" && !e.target.value.trim() ? { image_width: "", image_height: "" } : {}) }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
                   {field === "slug" && kind === "pages" && <p className="mt-1 text-xs leading-6 text-blue-700">شناسه‌های ویژه برای ویرایش مسیرهای فعلی: home، about، contact، mentorship، tutoring، exams، blog، privacy، terms، olympiad-physics، olympiad-computer. سایر شناسه‌ها در مسیر /pages/ نمایش داده می‌شوند.</p>}
-                  {field === "author_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">فقط زمانی «تأیید شده» را انتخاب کنید که هویت و اجازه انتساب این نام به‌عنوان نویسنده واقعاً بررسی شده باشد. نام تأییدنشده در خروجی عمومی و داده ساختاریافته نمایش داده نمی‌شود.</span>}
+                  {field === "author_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">فقط پس از بررسی هویت و اجازه انتساب فعال شود؛ نام تأییدنشده عمومی نیست.</span>}
+                  {field === "reviewer_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">فقط پس از تأیید هویت و صلاحیت مرتبط بازبین فعال شود. تاریخ بازبینی فقط با این گزینه قابل ثبت است.</span>}
+                  {field === "sources" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">آرایه JSON؛ هر مورد: title، url (فقط HTTPS)، publisher و accessed_at. فقط منابع واقعی و دقیق را ثبت کنید.</span>}
                   {imageField && <><label htmlFor={inputId + "-upload"} className="mt-2 block text-xs font-semibold">بارگذاری تصویر</label><input id={inputId + "-upload"} type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-xs" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadImage(file, { alt_text: fieldAlt, caption: kind === "questions" ? values.image_caption : "", is_decorative: values[decorativeField] === "true" }, (asset) => setValues((v) => ({ ...v, [field]: asset.url, ...(kind === "questions" && field === "image_url" ? { image_width: String(asset.width), image_height: String(asset.height) } : {}) }))); }} /><MediaAssetPicker currentUrl={values[field]} onSelect={(asset: MediaPickerAsset) => {
                     setMediaPreviewUrls((current) => ({ ...current, [asset.url]: asset.preview_url }));
                     setValues((current) => ({ ...current, [field]: asset.url, [field === "cover_image_url" ? "cover_image_alt" : "image_alt"]: asset.alt_text || fieldAlt || "", [decorativeField]: String(asset.is_decorative), ...(kind === "questions" && field === "image_url" ? { image_width: String(asset.width), image_height: String(asset.height) } : {}) }));
