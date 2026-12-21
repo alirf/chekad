@@ -27,29 +27,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return getCmsPageMetadata({ slug: "home", pathname: "/", fallback: fallbackMetadata });
 }
 
-const processSteps = [
-  {
-    number: "۰۱",
-    title: "نیازت را مشخص کن",
-    text: "رشته و نوع همراهی موردنظرت را انتخاب کن و درخواست را با اطلاعات لازم ثبت کن.",
-  },
-  {
-    number: "۰۲",
-    title: "درخواست بررسی می‌شود",
-    text: "تیم چکاد شرایط و هدف آموزشی را بررسی می‌کند تا گزینه‌های متناسب مشخص شوند.",
-  },
-  {
-    number: "۰۳",
-    title: "گزینه‌ها را بشناس و انتخاب کن",
-    text: "اطلاعات افراد پیشنهادی در اختیار دانش‌آموز قرار می‌گیرد تا انتخاب آگاهانه‌ای داشته باشد.",
-  },
-  {
-    number: "۰۴",
-    title: "همراهی را شروع کن",
-    text: "پس از هماهنگی، مسیر ارتباط و جزئیات ادامه همکاری با شفافیت مشخص می‌شود.",
-  },
-];
-
 const faqs = [
   {
     question: "چکاد در چه رشته‌هایی فعالیت می‌کند؟",
@@ -342,47 +319,6 @@ export default function Home() {
               <Link href="/mentorship/apply" className="home-service-showcase-start">شروع همکاری <Arrow /></Link>
               <span className="home-service-showcase-divider" aria-hidden="true" />
               <Link href="/mentorship" className="button button-primary button-large home-service-showcase-details">مشاهده جزئیات خدمات <Arrow /></Link>
-            </div>
-          </div>
-        </section>
-
-        <section className="home-process-section">
-          <div className="container home-process-layout">
-            <div className="home-process-intro">
-              <span className="home-section-kicker">HOW IT WORKS</span>
-              <h2>شروع همکاری،<br /><span>قدم‌به‌قدم و شفاف.</span></h2>
-              <p>از ثبت درخواست تا انتخاب فرد مناسب، مسیر را روشن نگه می‌داریم تا دانش‌آموز و خانواده بدانند در هر مرحله چه اتفاقی می‌افتد.</p>
-              <Link href="/mentorship" className="home-inline-link">آشنایی با فرایند منتورینگ <Arrow /></Link>
-              <div className="home-process-aside">
-                <span className="home-process-aside-icon" aria-hidden="true">↗</span>
-                <div><strong>انتخاب نهایی با دانش‌آموز است</strong><p>پس از بررسی نیاز، گزینه‌های متناسب معرفی می‌شوند و فرصت انتخاب وجود دارد.</p></div>
-              </div>
-            </div>
-            <div className="home-process-steps" role="group" aria-label="مراحل شروع همکاری">
-              <div className="home-process-steps-heading">
-                <div>
-                  <span>مسیر همکاری</span>
-                  <strong>از درخواست تا شروع همراهی</strong>
-                </div>
-                <span className="home-process-count">۴ مرحله ساده</span>
-              </div>
-              <div className="home-process-timeline">
-                {processSteps.map((step, index) => (
-                  <article className="home-process-step" key={step.number}>
-                    <div className="home-process-step-index">
-                      <span>{step.number}</span>
-                      {index < processSteps.length - 1 ? <i /> : null}
-                    </div>
-                    <div className="home-process-step-content">
-                      <div className="home-process-step-heading">
-                        <h3>{step.title}</h3>
-                        <span>مرحله {step.number}</span>
-                      </div>
-                      <p>{step.text}</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
             </div>
           </div>
         </section>
