@@ -136,6 +136,7 @@ export default async function MentorProfilePage({
                 ))}
               </ul>
             ) : null}
+            {mentor.credentials_verified ? <p className="mt-3 inline-flex rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800">سوابق تحصیلی و حرفه‌ای نمایش‌داده‌شده با مستندات بررسی شده‌اند.</p> : null}
             {mentor.specialties ? <p className="mt-5 text-sm leading-8 text-slate-600">{mentor.specialties}</p> : null}
             {specialtyLinks.length > 0 ? (
               <nav aria-label="صفحات رشته و تخصص" className="mt-5 flex flex-wrap gap-3">
