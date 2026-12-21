@@ -2076,7 +2076,7 @@ def create_article(payload: ArticleInput, db: Session = Depends(get_db), _: dict
 
 
 @app.put("/admin/articles/{article_id}")
-def update_article(article_id: int, payload: ArticleInput, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+def update_article(article_id: int, payload: ArticleInput, db: Session = Depends(get_db), admin: dict = Depends(require_admin)):
     image_url_is_safe(payload.cover_image_url)
     row = db.get(models.Article, article_id)
     if not row: raise HTTPException(404, "article not found")
@@ -2086,16 +2086,46 @@ def update_article(article_id: int, payload: ArticleInput, db: Session = Depends
     was_public = row.status == "published" and payload.status == "published"
     data = payload.model_dump()
     first_publication = data["status"] == "published" and row.published_at is None
+    has_editorial_changes = _has_content_changes(row, data, ARTICLE_CONTENT_FIELDS)
+    if has_editorial_changes:
+        snapshot = {}
+        for field in ARTICLE_CONTENT_FIELDS:
+            value = getattr(row, field, None)
+            snapshot[field] = _article_timestamp(value) if isinstance(value, datetime) else value
+        db.add(models.ArticleRevision(
+            article_id=row.id,
+            editor_id=admin["id"],
+            snapshot=snapshot,
+        ))
     if first_publication:
         data["published_at"] = datetime.now(timezone.utc)
         data["content_updated_at"] = data["published_at"]
-    elif _has_content_changes(row, data, ARTICLE_CONTENT_FIELDS):
+    elif has_editorial_changes:
         data["content_updated_at"] = _next_content_updated_at(row.content_updated_at)
     for key, value in data.items(): setattr(row, key, value)
     if was_public and old_slug != row.slug:
         add_url_redirect(db, f"/blog/{old_slug}", f"/blog/{row.slug}", flatten_existing=True)
     db.commit(); db.refresh(row)
     return article_dict(row, include_focus_terms=True)
+
+
+@app.get("/admin/articles/{article_id}/revisions")
+def admin_article_revisions(article_id: int, db: Session = Depends(get_db), _: dict = Depends(require_admin)):
+    if not db.get(models.Article, article_id):
+        raise HTTPException(404, "article not found")
+    revisions = (
+        db.query(models.ArticleRevision)
+        .filter(models.ArticleRevision.article_id == article_id)
+        .order_by(models.ArticleRevision.created_at.desc(), models.ArticleRevision.id.desc())
+        .all()
+    )
+    return [{
+        "id": revision.id,
+        "article_id": revision.article_id,
+        "editor_id": revision.editor_id,
+        "snapshot": revision.snapshot,
+        "created_at": _article_timestamp(revision.created_at),
+    } for revision in revisions]
 
 
 @app.delete("/admin/articles/{article_id}")
