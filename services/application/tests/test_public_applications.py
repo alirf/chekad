@@ -49,10 +49,12 @@ def client():
     original_email = settings.privacy_contact_email
     original_origin = settings.public_site_origin
     original_terms_approved = settings.terms_approved
+    original_privacy_notice_approved = settings.privacy_notice_approved
     settings.public_applications_enabled = True
     settings.privacy_contact_email = "privacy@example.test"
     settings.public_site_origin = "https://testserver"
     settings.terms_approved = True
+    settings.privacy_notice_approved = True
 
     def override_get_db():
         db = TestingSessionLocal()
@@ -71,6 +73,7 @@ def client():
     settings.privacy_contact_email = original_email
     settings.public_site_origin = original_origin
     settings.terms_approved = original_terms_approved
+    settings.privacy_notice_approved = original_privacy_notice_approved
     Base.metadata.drop_all(bind=TEST_ENGINE)
 
 
@@ -621,3 +624,14 @@ def test_authenticated_student_api_responses_are_not_cacheable_or_indexable(clie
     assert response.headers["cache-control"] == "private, no-store, max-age=0"
     assert response.headers["pragma"] == "no-cache"
     assert response.headers["x-robots-tag"] == "noindex, nofollow, noarchive"
+
+
+def test_public_application_intake_requires_explicit_privacy_notice_approval(client):
+    settings.privacy_notice_approved = False
+    response = client.post(
+        "/mentorship-applications",
+        json={**valid_common_payload(), "level": "در حال مطالعه"},
+        headers=same_origin_headers(),
+    )
+    assert response.status_code == 503
+    assert "در دسترس نیست" in response.json()["detail"]
