@@ -19,8 +19,27 @@ function renderMath(expression: string, displayMode: boolean): ReactNode {
   );
 }
 
+function safeMarkdownHref(value: string): string | undefined {
+  const href = value.trim();
+  if (!href || /[\u0000-\u0020\\]/.test(href)) return;
+  if (href.startsWith("/") && !href.startsWith("//")) return href;
+  try {
+    const url = new URL(href);
+    if (url.protocol === "https:" && !url.username && !url.password) return url.toString();
+  } catch {
+    // Invalid URLs are rendered as ordinary text.
+  }
+}
+
 function renderInline(value: string): ReactNode[] {
-  return value.split(/(\$\$[^$]+\$\$|\$(?!\$)[^$\n]+\$|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((part, index) => {
+  return value.split(/(\[[^\]\n]+\]\([^)\s]+\)|\$\$[^$]+\$\$|\$(?!\$)[^$\n]+\$|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((part, index) => {
+    const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+    if (link) {
+      const href = safeMarkdownHref(link[2]);
+      if (!href) return <span key={index}>{part}</span>;
+      const external = href.startsWith("https://");
+      return <a key={index} href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{link[1]}</a>;
+    }
     if (part.startsWith("$$") && part.endsWith("$$")) return <span key={index}>{renderMath(part.slice(2, -2), true)}</span>;
     if (part.startsWith("$") && part.endsWith("$")) return <span key={index}>{renderMath(part.slice(1, -1), false)}</span>;
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
@@ -28,6 +47,20 @@ function renderInline(value: string): ReactNode[] {
     if (part.startsWith("`") && part.endsWith("`")) return <code key={index} dir="ltr">{part.slice(1, -1)}</code>;
     return <span key={index}>{part}</span>;
   });
+}
+
+function tableCells(line: string): string[] {
+  const value = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return value.split("|").map((cell) => cell.trim());
+}
+
+function isTableDelimiter(line: string): boolean {
+  const cells = tableCells(line);
+  return cells.length >= 2 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+}
+
+function isOrderedListItem(line: string): boolean {
+  return /^\s*\d+[.)]\s+/.test(line);
 }
 
 export function MarkdownContent({ source }: { source: string }) {
@@ -78,6 +111,35 @@ export function MarkdownContent({ source }: { source: string }) {
       index += 1;
       continue;
     }
+
+    if (index + 1 < lines.length && line.includes("|") && isTableDelimiter(lines[index + 1])) {
+      const headers = tableCells(line);
+      index += 2;
+      const rows: string[][] = [];
+      while (index < lines.length && lines[index].trim().includes("|")) {
+        const cells = tableCells(lines[index]);
+        if (cells.some(Boolean)) rows.push(cells);
+        index += 1;
+      }
+      blocks.push(
+        <div key={index} className="my-6 overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr>{headers.map((cell, cellIndex) => <th key={cellIndex} scope="col" className="border border-slate-300 bg-slate-50 px-3 py-2 text-right font-bold">{renderInline(cell)}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {headers.map((_header, cellIndex) => <td key={cellIndex} className="border border-slate-200 px-3 py-2 align-top">{renderInline(row[cellIndex] || "")}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
+
     if (line.startsWith("> ")) { blocks.push(<blockquote key={index}>{renderInline(line.slice(2))}</blockquote>); index += 1; continue; }
     if (/^[-*] /.test(line)) {
       const items: string[] = [];
@@ -85,11 +147,25 @@ export function MarkdownContent({ source }: { source: string }) {
         items.push(lines[index].replace(/^\s*[-*] /, ""));
         index += 1;
       }
-      blocks.push(<ul key={index}>{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ul>);
+      blocks.push(<ul key={index} className="list-disc space-y-1 pr-6">{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ul>);
       continue;
     }
+    if (isOrderedListItem(line)) {
+      const items: string[] = [];
+      const start = Number(line.match(/^\s*(\d+)[.)]/)?.[1] || 1);
+      while (index < lines.length && isOrderedListItem(lines[index])) {
+        items.push(lines[index].replace(/^\s*\d+[.)]\s+/, ""));
+        index += 1;
+      }
+      blocks.push(<ol key={index} start={start} className="list-decimal space-y-1 pr-6">{items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}</ol>);
+      continue;
+    }
+
     const paragraph: string[] = [];
-    while (index < lines.length && lines[index].trim() && !/^(#{1,3} |[-*] |> |\$\$)/.test(lines[index].trim())) {
+    while (index < lines.length && lines[index].trim()
+      && !/^(#{1,6} |[-*] |> |\$\$)/.test(lines[index].trim())
+      && !isOrderedListItem(lines[index])
+      && !(index + 1 < lines.length && lines[index].includes("|") && isTableDelimiter(lines[index + 1]))) {
       paragraph.push(lines[index].trim());
       index += 1;
     }

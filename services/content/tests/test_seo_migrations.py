@@ -67,7 +67,14 @@ def test_seo_migration_keeps_legacy_content_and_preserves_indexability(tmp_path,
         article_columns = {
             row[1] for row in connection.execute(text("PRAGMA table_info(articles)"))
         }
-        assert {"track", "field", "author_name", "author_verified", "content_updated_at"} <= article_columns
+        assert {"track", "field", "author_name", "author_verified", "content_updated_at",
+                "answer_summary", "key_takeaways"} <= article_columns
+        article_answers = connection.execute(text(
+            "SELECT answer_summary, key_takeaways FROM articles WHERE slug = 'legacy-article'"
+        )).mappings().one()
+        assert article_answers["answer_summary"] is None
+        takeaways = article_answers["key_takeaways"]
+        assert (json.loads(takeaways) if isinstance(takeaways, str) else takeaways) == []
 
         inspector_tables = set(connection.execute(text(
             "SELECT name FROM sqlite_master WHERE type = 'table'"

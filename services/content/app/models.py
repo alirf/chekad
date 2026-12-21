@@ -78,6 +78,8 @@ class Article(SeoMetadataMixin, Base):
     slug = Column(String(160), unique=True, nullable=False, index=True)
     title = Column(String(240), nullable=False)
     excerpt = Column(Text, default="", nullable=False)
+    answer_summary = Column(Text, nullable=True)
+    key_takeaways = Column(JSON, nullable=False, default=list, server_default="[]")
     body = Column(Text, default="", nullable=False)
     category = Column(String(80), default="عمومی", nullable=False, index=True)
     tags = Column(String(500), default="", nullable=False)

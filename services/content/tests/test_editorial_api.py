@@ -920,6 +920,8 @@ def test_article_taxonomy_and_verified_author_are_validated_and_publicly_gated()
         _article_payload("article-wrong-olympiad-field", track="olympiad", field="humanities"),
         _article_payload("article-wrong-konkur-field", track="konkur", field="physics"),
         _article_payload("article-author-without-name", author_verified=True, author_name=None),
+        _article_payload("article-too-many-key-takeaways", key_takeaways=[f"نکته {index}" for index in range(9)]),
+        _article_payload("article-long-key-takeaway", key_takeaways=["x" * 241]),
         _article_payload("article-empty-body", body="  "),
         _article_payload("article-empty-title", title="   "),
     ]
@@ -1120,3 +1122,39 @@ def test_sitemap_cms_landing_overrides_do_not_create_standalone_aliases():
             assert feed["overrides"][0]["indexable"] is indexable
         assert c.delete(route).status_code == 200
         assert c.get("/sitemap").json()["overrides"] == []
+
+
+def test_article_answer_structure_is_optional_normalized_and_public():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    payload = _article_payload(
+        "article-structured-answer",
+        answer_summary="  پاسخ مستقیم مقاله  ",
+        key_takeaways=["  نکته اول  ", "", "نکته دوم", "نکته اول"],
+    )
+    created = c.post("/admin/articles", json=payload)
+    assert created.status_code == 201, created.text
+    data = created.json()
+    assert data["answer_summary"] == "پاسخ مستقیم مقاله"
+    assert data["key_takeaways"] == ["نکته اول", "نکته دوم"]
+
+    public = c.get("/articles/article-structured-answer")
+    assert public.status_code == 200
+    assert public.json()["answer_summary"] == "پاسخ مستقیم مقاله"
+    assert public.json()["key_takeaways"] == ["نکته اول", "نکته دوم"]
+
+    optional = c.post("/admin/articles", json=_article_payload("article-without-answer-fields"))
+    assert optional.status_code == 201
+    assert optional.json()["answer_summary"] is None
+    assert optional.json()["key_takeaways"] == []
+    optional_public = c.get("/articles/article-without-answer-fields")
+    assert optional_public.status_code == 200
+    assert optional_public.json()["answer_summary"] is None
+    assert optional_public.json()["key_takeaways"] == []
+
+    old_content_time = data["content_updated_at"]
+    updated_payload = {**payload, "key_takeaways": ["نکته ویرایش‌شده"]}
+    updated = c.put(f"/admin/articles/{data['id']}", json=updated_payload)
+    assert updated.status_code == 200
+    assert updated.json()["key_takeaways"] == ["نکته ویرایش‌شده"]
+    assert updated.json()["content_updated_at"] > old_content_time

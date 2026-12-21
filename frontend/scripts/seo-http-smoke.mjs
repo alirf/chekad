@@ -34,7 +34,22 @@ const article = {
   slug: "known-article",
   title: "Published fixture article",
   excerpt: "An integration-test excerpt.",
-  body: "Server-rendered article body.",
+  answer_summary: "A direct answer for the article reader.",
+  key_takeaways: ["First extraction-friendly point.", "Second independent key point."],
+  body: [
+    "## Why this article matters",
+    "",
+    "Server-rendered article body.",
+    "",
+    "1. First ordered step",
+    "2. Second ordered step",
+    "",
+    "| Property | Measured value |",
+    "| --- | --- |",
+    "| Example result | 42 units |",
+    "",
+    "[Verified external reference](https://example.org/study). [Internal reference](/about). [Unsafe reference](javascript:alert(1)).",
+  ].join("\n"),
   category: "آموزشی",
   cover_image_url: "https://cdn.example.org/article-cover.webp",
   cover_image_alt: "Article cover alternative",
@@ -800,6 +815,17 @@ try {
   const articleHtml = await articleResponse.text();
   assert.match(articleHtml, /Published fixture article/);
   assert.match(articleHtml, /Server-rendered article body/);
+  assert.match(articleHtml, /<section class="blog-article-answer" aria-labelledby="article-answer-heading">/);
+  assert.match(articleHtml, /<h2 id="article-answer-heading">پاسخ کوتاه<\/h2>/);
+  assert.match(articleHtml, /A direct answer for the article reader\./);
+  assert.match(articleHtml, /<section class="blog-article-takeaways"/);
+  assert.match(articleHtml, /First extraction-friendly point\./);
+  assert.match(articleHtml, /<h2>Why this article matters<\/h2>/);
+  assert.match(articleHtml, /<ol[^>]*>[\s\S]*?First ordered step[\s\S]*?Second ordered step/);
+  assert.match(articleHtml, /<table[^>]*>[\s\S]*?<th[^>]+scope="col"/);
+  assert.match(articleHtml, /href="https:\/\/example\.org\/study" target="_blank" rel="noopener noreferrer">Verified external reference/);
+  assert.match(articleHtml, /href="\/about">Internal reference/);
+  assert.doesNotMatch(articleHtml, /href="javascript:/);
   assert.match(articleHtml, /Article SEO fixture title/);
   assert.match(articleHtml, /name="description" content="Article SEO fixture description"/);
   assert.ok(articleHtml.includes('property="og:description" content="Article OG fixture description"'));
@@ -1524,7 +1550,7 @@ try {
   assert.match(unregisteredHtml, /این صفحه پیدا نشد/);
   assert.match(unregisteredHtml, /name="robots" content="noindex"/);
   assert.doesNotMatch(unregisteredHtml, /<link rel="canonical"/);
-  assert.doesNotMatch(unregisteredHtml, /attacker\\.example/);
+  assert.doesNotMatch(unregisteredHtml, /attacker\.example/);
 
   for (const path of ["/terms", "/mentorship/apply", "/resources", "/resources/konkur",
     "/resources/konkur/humanities", "/resources/konkur/humanities/categories/primary/nested",
@@ -1739,7 +1765,7 @@ try {
             .sort((left, right) => right - left)[0] || 0;
           const networkItems = report.audits["network-requests"]?.details?.items || [];
           const fontRequests = networkItems.filter((request) =>
-            request.resourceType === "Font" || /\\.(?:woff2?|ttf|otf)(?:\\?|$)/i.test(request.url || ""),
+            request.resourceType === "Font" || /\.(?:woff2?|ttf|otf)(?:\\?|$)/i.test(request.url || ""),
           );
           const fontTransferBytes = fontRequests.reduce((total, request) => total + Number(request.transferSize || 0), 0);
           const score = Math.round((report.categories.performance?.score ?? 0) * 100);

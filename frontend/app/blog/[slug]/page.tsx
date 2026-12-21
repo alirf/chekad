@@ -15,6 +15,7 @@ import "../blog.css";
 
 type Article = {
   slug: string; title: string; excerpt: string; body: string; category: string;
+  answer_summary?: string | null; key_takeaways?: string[];
   track?: "olympiad" | "konkur" | null; field?: string | null; author_name?: string | null;
   cover_image_url?: string | null; cover_image_alt?: string | null;
   media_assets?: MediaAssetMetadataMap;
@@ -50,7 +51,7 @@ function plainText(value: string): string {
     .replace(/[`*_>#~-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
 }
 function safeDescription(article: Article): string {
-  return article.seo_description?.trim() || article.excerpt?.trim() || plainText(article.body);
+  return article.seo_description?.trim() || article.excerpt?.trim() || article.answer_summary?.trim() || plainText(article.body);
 }
 function displayDate(value?: string | null): string {
   if (!value) return "";
@@ -106,6 +107,18 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
           <h1>{article.title}</h1>
           {article.author_name ? <p className="blog-article-byline">نویسنده: <span id="author">{article.author_name}</span></p> : null}
           {description ? <p className="blog-article-lead">{description}</p> : null}
+          {article.answer_summary?.trim() ? (
+            <section className="blog-article-answer" aria-labelledby="article-answer-heading">
+              <h2 id="article-answer-heading">پاسخ کوتاه</h2>
+              <p>{article.answer_summary}</p>
+            </section>
+          ) : null}
+          {article.key_takeaways?.length ? (
+            <section className="blog-article-takeaways" aria-labelledby="article-takeaways-heading">
+              <h2 id="article-takeaways-heading">نکات کلیدی</h2>
+              <ul>{article.key_takeaways.map((item, index) => <li key={index}>{item}</li>)}</ul>
+            </section>
+          ) : null}
           {article.cover_image_url ? <ResponsiveMediaImage src={article.cover_image_url} media={article.media_assets} alt={article.cover_image_alt || undefined} fallbackAlt={article.title}
             width={1200} height={675} sizes="(max-width: 780px) 100vw, 780px" priority className="blog-detail-cover" /> : null}
           <MarkdownContent source={article.body} />

@@ -157,6 +157,16 @@
 .blog-article-page .markdown-content h2{margin-top:37px;font-size:25px}
 .blog-article-page .markdown-content h3{margin-top:27px;font-size:19px}
 .blog-article-page .markdown-content p{margin-bottom:20px}
+.blog-article-page .markdown-content a{color:#245ec7;text-decoration:underline;text-underline-offset:3px}
+.blog-article-page .markdown-content ol,.blog-article-page .markdown-content ul{margin:18px 0 24px;line-height:2.1}
+.blog-article-page .markdown-content table{min-width:520px}
+.blog-article-page .markdown-content th{background:#f4f7fb;font-weight:800}
+.blog-article-page .blog-article-answer{margin:22px 0;padding:20px 22px;border-right:4px solid #356ae6;border-radius:12px;background:#f4f7fc}
+.blog-article-page .blog-article-answer h2,.blog-article-page .blog-article-takeaways h2{margin:0 0 8px;font-size:17px;font-weight:900;color:#15243a}
+.blog-article-page .blog-article-answer p{margin:0;color:#29425e;line-height:2.1}
+.blog-article-page .blog-article-takeaways{margin:24px 0;padding:18px 22px;border:1px solid #e3eaf3;border-radius:12px}
+.blog-article-page .blog-article-takeaways ul{margin:8px 0 0;padding-right:20px;list-style:disc;line-height:2.1}
+
 .blog-article-footer{display:flex;flex-wrap:wrap;gap:12px;margin-top:42px;padding-top:20px;border-top:1px solid #e8edf3}
 .blog-article-footer a{color:#285e91;font-size:10px;font-weight:900}
 .blog-related-section{padding:65px 0 80px;background:#f6f8fb}

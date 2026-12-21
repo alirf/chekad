@@ -308,6 +308,8 @@ class ArticleInput(SEOInput):
     slug: str = Field(min_length=1, max_length=160, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     title: str = Field(min_length=1, max_length=240)
     excerpt: str = Field(default="", max_length=2000)
+    answer_summary: str | None = Field(default=None, max_length=1000)
+    key_takeaways: list[str] = Field(default_factory=list, max_length=8)
     body: str = ""
     category: str = Field(default="عمومی", min_length=1, max_length=80)
     tags: str = Field(default="", max_length=500)
@@ -325,6 +327,28 @@ class ArticleInput(SEOInput):
         normalized = normalize_taxonomy_display(value)
         if not normalized:
             raise ValueError("عنوان و دسته‌بندی مقاله نباید خالی باشند.")
+        return normalized
+
+    @field_validator("answer_summary")
+    @classmethod
+    def normalize_article_answer_summary(cls, value):
+        normalized = value.strip() if value else None
+        return normalized or None
+
+    @field_validator("key_takeaways")
+    @classmethod
+    def normalize_article_key_takeaways(cls, value):
+        normalized = []
+        for item in value:
+            text = item.strip()
+            if not text:
+                continue
+            if len(text) > 240:
+                raise ValueError("هر نکته کلیدی باید حداکثر ۲۴۰ نویسه باشد.")
+            if text not in normalized:
+                normalized.append(text)
+        if len(normalized) > 8:
+            raise ValueError("حداکثر ۸ نکته کلیدی برای هر مقاله مجاز است.")
         return normalized
 
     @field_validator("tags")
@@ -985,7 +1009,7 @@ def _article_timestamp(value):
 
 
 ARTICLE_CONTENT_FIELDS = (
-    "slug", "title", "excerpt", "body", "category", "tags", "track", "field",
+    "slug", "title", "excerpt", "answer_summary", "key_takeaways", "body", "category", "tags", "track", "field",
     "author_name", "author_verified", "cover_image_url", "cover_image_alt", "status",
 )
 EXAM_CONTENT_FIELDS = (
@@ -1011,7 +1035,7 @@ def article_dict(row, *, include_focus_terms: bool = False):
     data = {
         key: getattr(row, key)
         for key in (
-            "id", "slug", "title", "excerpt", "body", "category", "tags",
+            "id", "slug", "title", "excerpt", "answer_summary", "key_takeaways", "body", "category", "tags",
             "track", "field", "author_name", "author_verified",
             "cover_image_url", "cover_image_alt", "status",
         )
@@ -1029,7 +1053,7 @@ def public_article_dict(row, db: Session | None = None):
     data = {
         key: getattr(row, key)
         for key in (
-            "slug", "title", "excerpt", "body", "category", "tags", "track", "field",
+            "slug", "title", "excerpt", "answer_summary", "key_takeaways", "body", "category", "tags", "track", "field",
             "cover_image_url", "cover_image_alt",
         )
     }

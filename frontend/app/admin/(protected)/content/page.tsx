@@ -44,7 +44,7 @@ const seoDefaults: Values = {
 };
 const seoFields = ["seo_title", "seo_description", "canonical_path", "robots_index", "robots_follow", "og_title", "og_description", "og_image_url", "og_image_alt", "focus_terms"];
 const defaults: Record<Kind, Values> = {
-  articles: { slug: "", title: "", excerpt: "", body: "", category: "عمومی", tags: "", track: "", field: "", author_name: "", author_verified: "false", cover_image_url: "", cover_image_alt: "", cover_image_decorative: "false", ...seoDefaults, status: "draft" },
+  articles: { slug: "", title: "", excerpt: "", answer_summary: "", key_takeaways: "", body: "", category: "عمومی", tags: "", track: "", field: "", author_name: "", author_verified: "false", cover_image_url: "", cover_image_alt: "", cover_image_decorative: "false", ...seoDefaults, status: "draft" },
   exams: { slug: "", title: "", description: "", field: "physics", stage: "", starts_at: "", duration_minutes: "0", registration_url: "", cover_image_url: "", cover_image_alt: "", cover_image_decorative: "false", ...seoDefaults, status: "draft" },
   pages: { slug: "", title: "", description: "", content: "", sections: "[]", layout: "standard", image_url: "", image_alt: "", image_decorative: "false", ...seoDefaults, status: "draft" },
   mentors: { first_name: "", last_name: "", field: "", mentor_tracks: "[]", bio: "", achievements: "", specialties: "", experience: "", image_url: "", image_alt: "", image_decorative: "false", medals: "", education: "", capacity: "3", ...seoDefaults, status: "active", is_public: "true" },
@@ -81,6 +81,8 @@ const fieldNames: Record<string, string> = {
   slug: "شناسه یکتا (انگلیسی)",
   title: "عنوان",
   excerpt: "خلاصه مقاله",
+  answer_summary: "پاسخ کوتاه و مستقیم (اختیاری)",
+  key_takeaways: "نکات کلیدی (هر مورد در یک خط؛ حداکثر ۸ مورد)",
   body: "متن مقاله (Markdown)",
   category: "دسته‌بندی",
   category_ids: "دسته‌بندی‌ها",
@@ -177,6 +179,10 @@ function parseFocusTerms(value: string): string[] {
   return value.split(/\r?\n/).map((term) => term.trim()).filter(Boolean);
 }
 
+function parseKeyTakeaways(value: string): string[] {
+  return [...new Set(value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean))];
+}
+
 function safePreviewCanonical(path: string): boolean {
   if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\") || path.includes("?") || path.includes("#")) return false;
   if (path.endsWith("/") && path !== "/") return false;
@@ -230,7 +236,7 @@ export default function AdminPage() {
   const personName = [values.first_name, values.last_name].filter(Boolean).join(" ").trim();
   const previewTitle = values.seo_title.trim() || values.title.trim() || personName;
   const articleBodySummary = (values.body || "").replace(/```[\s\S]*?```/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_>#~-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
-  const previewDescription = values.seo_description.trim() || values.excerpt.trim() || values.description.trim() || values.bio.trim() || values.specialties.trim() || values.prompt.trim() || (kind === "articles" ? articleBodySummary : "");
+  const previewDescription = values.seo_description.trim() || values.excerpt.trim() || values.answer_summary.trim() || values.description.trim() || values.bio.trim() || values.specialties.trim() || values.prompt.trim() || (kind === "articles" ? articleBodySummary : "");
   const routePath = kind === "articles" && values.slug ? "/blog/" + values.slug
     : kind === "exams" && values.slug ? "/exams/" + values.slug
     : kind === "pages" && values.slug ? pagePaths[values.slug] || "/pages/" + values.slug
@@ -335,7 +341,7 @@ export default function AdminPage() {
           ? row.mentor_tracks
           : typeof row.mentor_track === "string" ? [row.mentor_track] : [];
         next[key] = JSON.stringify(tracks);
-      } else if ((key === "focus_terms" || key === "options") && Array.isArray(value)) {
+      } else if ((key === "focus_terms" || key === "options" || key === "key_takeaways") && Array.isArray(value)) {
         next[key] = value.join("\n");
       } else if ((key === "category_ids" || key === "topic_ids") && Array.isArray(value)) {
         next[key] = value.join(",");
@@ -474,6 +480,16 @@ export default function AdminPage() {
     setValues((v) => ({ ...v, body: next }));
   }
 
+  function insertArticleLink() {
+    const textarea = articleBodyRef.current;
+    const current = values.body || "";
+    const start = textarea?.selectionStart ?? current.length;
+    const end = textarea?.selectionEnd ?? current.length;
+    const selectedText = current.slice(start, end) || "متن لینک";
+    const link = "[" + selectedText + "](https://example.com)";
+    setValues((v) => ({ ...v, body: current.slice(0, start) + link + current.slice(end) }));
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const payload: Record<string, unknown> = { ...values };
@@ -482,8 +498,15 @@ export default function AdminPage() {
     payload.robots_follow = values.robots_follow !== "false";
     if (kind === "tutors" && !selected) payload.canonical_path = null;
     if (kind === "articles") {
+      const keyTakeaways = parseKeyTakeaways(values.key_takeaways || "");
+      if (keyTakeaways.length > 8 || keyTakeaways.some((item) => item.length > 240)) {
+        setError("حداکثر ۸ نکته کلیدی با طول حداکثر ۲۴۰ نویسه برای هر مورد مجاز است.");
+        return;
+      }
       payload.track = values.track || null;
       payload.field = values.field || null;
+      payload.answer_summary = values.answer_summary.trim() || null;
+      payload.key_takeaways = keyTakeaways;
       payload.author_verified = values.author_verified === "true";
     }
     if (kind === "mentors") {
@@ -800,7 +823,7 @@ export default function AdminPage() {
                     </div>
                   </div>
                 );
-                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "teaching_topics", "teaching_method", "prompt", "options", "solution_explanation", "permission_note"].includes(field);
+                const long = ["body", "content", "description", "bio", "achievements", "experience", "medals", "excerpt", "answer_summary", "key_takeaways", "teaching_topics", "teaching_method", "prompt", "options", "solution_explanation", "permission_note"].includes(field);
                 const choices: Record<string, string[]> = {
                   status: kind === "mentors" || kind === "tutors" ? ["active", "inactive", "paused"] : kind === "exams" ? ["draft", "published", "upcoming", "closed", "completed"] : kind === "questions" || kind === "question-sets" ? ["draft", "published", "archived"] : ["draft", "published"],
                   field: kind === "articles"
@@ -882,7 +905,7 @@ export default function AdminPage() {
                       ? { subject_id: "", topic_id: "", topic: "" }
                       : {}),
                   }))} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5">{options.map((option) => <option key={option || "none"} value={option}>{choiceLabels[field]?.[option] || option}</option>)}</select> :
-                  long ? <>{field === "body" && <div className="mb-2 flex flex-wrap gap-1"><button type="button" onClick={() => formatArticle("**")} className="rounded-md border px-2 py-1 text-xs">Bold</button><button type="button" onClick={() => formatArticle("*")} className="rounded-md border px-2 py-1 text-xs">Italic</button><button type="button" onClick={() => formatArticle("\n## ")} className="rounded-md border px-2 py-1 text-xs">Heading</button><button type="button" onClick={() => formatArticle("\n- ")} className="rounded-md border px-2 py-1 text-xs">List</button></div>}<textarea id={inputId} ref={field === "body" ? articleBodyRef : undefined} rows={field === "body" || field === "content" ? 10 : 4} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" /></> :
+                  long ? <>{field === "body" && <div className="mb-2 flex flex-wrap gap-1"><button type="button" onClick={() => formatArticle("**")} className="rounded-md border px-2 py-1 text-xs">Bold</button><button type="button" onClick={() => formatArticle("*")} className="rounded-md border px-2 py-1 text-xs">Italic</button><button type="button" onClick={() => formatArticle("\n## ")} className="rounded-md border px-2 py-1 text-xs">H2</button><button type="button" onClick={() => formatArticle("\n### ")} className="rounded-md border px-2 py-1 text-xs">H3</button><button type="button" onClick={() => formatArticle("\n- ")} className="rounded-md border px-2 py-1 text-xs">فهرست</button><button type="button" onClick={() => formatArticle("\n1. ")} className="rounded-md border px-2 py-1 text-xs">مراحل</button><button type="button" onClick={insertArticleLink} className="rounded-md border px-2 py-1 text-xs">پیوند</button></div>}{field === "body" && <p className="mb-2 text-xs font-normal leading-6 text-slate-500">عنوان مقاله خودکار H1 صفحه است. برای بخش‌ها از ## (H2) و زیر‌بخش‌ها از ### (H3) استفاده کنید؛ پاسخ اصلی را در «پاسخ کوتاه» بنویسید، سپس مراحل و نکات را منظم بیاورید. لینک بیرونی باید به سند یا صفحه دقیق و مرتبط برود؛ جدول را فقط برای داده‌های واقعاً قابل‌مقایسه بسازید.</p>}{field === "key_takeaways" && <p className="mb-2 text-xs font-normal leading-6 text-slate-500">هر نکته یک گزاره مستقل و قابل فهم باشد؛ حداکثر ۸ مورد و ۲۴۰ نویسه برای هر مورد. این فیلد اختیاری است.</p>}{field === "answer_summary" && <p className="mb-2 text-xs font-normal leading-6 text-slate-500">در صورت تناسب، پاسخ اصلی مقاله را در ۱ تا ۳ جمله روشن بنویسید. این فیلد اختیاری است و جایگزین عنوان یا بدنه مقاله نیست.</p>}<textarea id={inputId} ref={field === "body" ? articleBodyRef : undefined} rows={field === "body" ? 12 : field === "key_takeaways" ? 5 : 4} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" /></> :
                   <input id={inputId} type={["duration_minutes", "capacity", "year", "publication_year", "image_width", "image_height"].includes(field) ? "number" : field === "starts_at" ? "datetime-local" : "text"} value={values[field] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value, ...(kind === "questions" && field === "image_url" && !e.target.value.trim() ? { image_width: "", image_height: "" } : {}) }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5" />}
                   {field === "slug" && kind === "pages" && <p className="mt-1 text-xs leading-6 text-blue-700">شناسه‌های ویژه برای ویرایش مسیرهای فعلی: home، about، contact، mentorship، tutoring، exams، blog، privacy، terms، olympiad-physics، olympiad-computer. سایر شناسه‌ها در مسیر /pages/ نمایش داده می‌شوند.</p>}
                   {field === "author_verified" && <span className="mt-1 block text-xs font-normal leading-6 text-slate-500">فقط زمانی «تأیید شده» را انتخاب کنید که هویت و اجازه انتساب این نام به‌عنوان نویسنده واقعاً بررسی شده باشد. نام تأییدنشده در خروجی عمومی و داده ساختاریافته نمایش داده نمی‌شود.</span>}
@@ -1032,7 +1055,7 @@ export default function AdminPage() {
                   ) : <p className="mt-2 text-xs text-amber-700">برای فعال شدن بارگذاری، ابتدا رکورد منبع را ذخیره کنید.</p>}
                 </fieldset>
               )}
-              {kind === "articles" && <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="mb-2 text-sm font-bold text-slate-700">پیش‌نمایش نوشتار</p><div className="mb-2 text-lg font-extrabold text-slate-900">{values.title || "عنوان مقاله"}</div>{values.body ? <MarkdownContent source={values.body} /> : <p className="text-sm leading-8 text-slate-600">متن مقاله پس از نوشتن در این بخش پیش‌نمایش داده می‌شود.</p>}</div>}
+              {kind === "articles" && <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="mb-2 text-sm font-bold text-slate-700">پیش‌نمایش نوشتار</p><div className="mb-2 text-lg font-extrabold text-slate-900">{values.title || "عنوان مقاله"}</div>{values.answer_summary.trim() && <section className="mb-3 rounded-lg border-r-4 border-blue-600 bg-white p-3"><h4 className="font-bold">پاسخ کوتاه</h4><p className="mt-1 text-sm leading-7">{values.answer_summary}</p></section>}{parseKeyTakeaways(values.key_takeaways || "").length > 0 && <section className="mb-3 rounded-lg bg-white p-3"><h4 className="font-bold">نکات کلیدی</h4><ul className="mt-2 list-disc space-y-1 pr-5 text-sm">{parseKeyTakeaways(values.key_takeaways).map((item, index) => <li key={index}>{item}</li>)}</ul></section>}{values.body ? <MarkdownContent source={values.body} /> : <p className="text-sm leading-8 text-slate-600">متن مقاله پس از نوشتن در این بخش پیش‌نمایش داده می‌شود.</p>}</div>}
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <button disabled={busy} className="rounded-xl bg-blue-700 px-5 py-3 font-bold text-white disabled:opacity-50">{busy ? "در حال انجام..." : selected ? "ذخیره تغییرات" : "ایجاد و ذخیره"}</button>
                 {kind === "pages" && selected && savedPageSlug && <Link href={"/admin/content/preview/" + savedPageSlug} target="_blank" rel="noreferrer" title="نسخهٔ ذخیره‌شده را نمایش می‌دهد؛ برای دیدن آخرین تغییرات ابتدا ذخیره کنید." className="rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 font-bold text-amber-900">پیش‌نمایش نسخهٔ ذخیره‌شده</Link>}
