@@ -215,10 +215,57 @@ export default async function TutoringPage({ searchParams }: { searchParams: Pro
         </div>
       </section>
 
-      <section className="tutors-faq-section"><div className="container tutors-faq-layout">
-        <header className="tutors-faq-heading"><span className="tutors-kicker">FAQ</span><h2>پرسش‌های متداول</h2><p>پاسخ پرسش‌هایی که ممکن است پیش از ثبت درخواست داشته باشی.</p><Link href="/contact">سؤال دیگری داری؟ با چکاد در ارتباط باش <Arrow /></Link></header>
-        <div className="tutors-faq-list">{faqs.map((item, index) => <details className="tutors-faq-item" key={item.question}><summary><span>{String(index + 1).padStart(2, "0")}</span><b>{item.question}</b><i aria-hidden="true">+</i></summary><p>{item.answer}</p></details>)}</div>
-      </div></section>
+      <section className="home-faq-section tutoring-home-faq" aria-labelledby="tutoring-faq-title">
+        <div className="container home-faq-layout">
+          <div className="home-faq-intro">
+            <span className="home-faq-kicker">سؤالات متداول کلاس خصوصی</span>
+            <h2 id="tutoring-faq-title">قبل از انتخاب مدرس،<br /><span>هر سؤالی داری بپرس.</span></h2>
+            <p>اگر درباره انتخاب مدرس، موضوع کلاس، ثبت درخواست یا هماهنگی جلسه ابهامی داری، پاسخ پرسش‌های پرتکرار را اینجا پیدا کن.</p>
+
+            <div className="home-faq-topics" aria-label="موضوعات پرسش‌ها">
+              <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3.5 20v-1.5A4.5 4.5 0 0 1 8 14h2a4.5 4.5 0 0 1 4.5 4.5V20M16 4.5a3.5 3.5 0 0 1 0 7M17 15h1a3 3 0 0 1 3 3v2" /></svg>
+                انتخاب مدرس
+              </span>
+              <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" /><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h6" /></svg>
+                آموزش و رفع اشکال
+              </span>
+              <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18M8 14h3M8 17h6" /></svg>
+                زمان و هماهنگی
+              </span>
+            </div>
+
+            <Link href="/contact" className="home-faq-contact-link">ارتباط با چکاد <Arrow /></Link>
+          </div>
+
+          <div className="home-faq-content">
+            <div className="home-faq-list-heading">
+              <span>پرسش‌های پرتکرار</span>
+              <span>{faqs.length.toLocaleString("fa-IR")} پرسش و پاسخ</span>
+            </div>
+            <div className="home-faq-list">
+              {faqs.map((item, index) => (
+                <details className="home-faq-item" key={item.question} open={index === 0}>
+                  <summary>
+                    <span className="home-faq-question-index" aria-hidden="true">
+                      {(index + 1).toLocaleString("fa-IR", { minimumIntegerDigits: 2, useGrouping: false })}
+                    </span>
+                    <strong>{item.question}</strong>
+                    <span className="home-faq-toggle" aria-hidden="true" />
+                  </summary>
+                  <div className="home-faq-answer">
+                    <span className="home-faq-answer-label">پاسخ چکاد</span>
+                    <p>{item.answer}</p>
+                  </div>
+                </details>
+              ))}
+            </div>
+            <p className="home-faq-footnote">برای مشاهده پاسخ، پرسش موردنظرت را انتخاب کن.</p>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }
