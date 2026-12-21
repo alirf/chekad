@@ -1158,3 +1158,55 @@ def test_article_answer_structure_is_optional_normalized_and_public():
     assert updated.status_code == 200
     assert updated.json()["key_takeaways"] == ["نکته ویرایش‌شده"]
     assert updated.json()["content_updated_at"] > old_content_time
+
+
+def test_article_sources_and_verified_reviewer_are_public_only_when_approved():
+    app.dependency_overrides[require_admin] = admin
+    c = client()
+    payload = _article_payload(
+        "article-evidence-metadata",
+        author_name="نویسنده واقعی",
+        author_verified=True,
+        reviewer_name="بازبین تأییدشده",
+        reviewer_verified=True,
+        content_owner="مسئول داخلی",
+        reviewed_at="2026-12-20T10:30:00Z",
+        sources=[{
+            "title": "راهنمای رسمی",
+            "url": "https://example.org/reference",
+            "publisher": "ناشر رسمی",
+            "accessed_at": "2026-12-20",
+        }],
+    )
+    created = c.post("/admin/articles", json=payload)
+    assert created.status_code == 201, created.text
+    article_id = created.json()["id"]
+    assert created.json()["reviewer_verified"] is True
+    assert created.json()["content_owner"] == "مسئول داخلی"
+    assert created.json()["sources"][0]["title"] == "راهنمای رسمی"
+
+    published_payload = {**payload, "status": "published", "robots_index": True}
+    published = c.put(f"/admin/articles/{article_id}", json=published_payload)
+    assert published.status_code == 200
+    public = c.get("/articles/article-evidence-metadata")
+    assert public.status_code == 200
+    assert public.json()["author_name"] == "نویسنده واقعی"
+    assert public.json()["reviewer_name"] == "بازبین تأییدشده"
+    assert public.json()["sources"][0]["url"] == "https://example.org/reference"
+    assert public.json()["reviewed_at"].endswith("Z")
+    assert "content_owner" not in public.json()
+    assert "reviewer_verified" not in public.json()
+
+    invalid_source = _article_payload(
+        "article-invalid-source",
+        sources=[{"title": "منبع نامعتبر", "url": "http://example.org"}],
+    )
+    assert c.post("/admin/articles", json=invalid_source).status_code == 422
+
+    invalid_review = _article_payload(
+        "article-unverified-review-date",
+        reviewer_name="بازبین",
+        reviewer_verified=False,
+        reviewed_at="2026-12-20T10:30:00Z",
+    )
+    assert c.post("/admin/articles", json=invalid_review).status_code == 422
