@@ -1,6 +1,6 @@
 export const SITE_BRAND_NAME = "چکاد";
-export const SITE_FOOTER_LOGO_PATH = "/chekad-logo-white.svg";
 export const SITE_LOGO_PATH = "/chekad-logo.svg";
+export const SITE_FOOTER_LOGO_PATH = SITE_LOGO_PATH;
 export const SITE_DEFAULT_TITLE = "همراه تخصصی مسیر المپیاد";
 export const SITE_DEFAULT_DESCRIPTION =
   "چکاد همراه دانش‌آموزان المپیاد فیزیک و کامپیوتر است؛ از منتورینگ و تدریس خصوصی تا آزمون‌های تخصصی و محتوای هدفمند.";

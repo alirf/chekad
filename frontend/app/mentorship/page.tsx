@@ -239,17 +239,6 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
               </div>
 
               <Link href="/contact" className="home-faq-contact-link">ارتباط با چکاد <Arrow /></Link>
-
-              <div className="home-faq-art" aria-hidden="true">
-                <Image
-                  src="/images/faq-books-cap.webp"
-                  alt=""
-                  width={1448}
-                  height={1086}
-                  className="home-faq-art-image"
-                  sizes="(max-width: 560px) 0px, (max-width: 820px) 230px, 440px"
-                />
-              </div>
             </div>
 
             <div className="home-faq-content">

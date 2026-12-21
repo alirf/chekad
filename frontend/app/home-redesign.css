@@ -863,8 +863,9 @@ body:has(.home-page) .brand-logo-header {
   display: block;
   width: 104px;
   height: 104px;
-  border-radius: 0;
-  background: transparent;
+  padding: 4px;
+  border-radius: 10px;
+  background: #fff;
   object-fit: contain;
 }
 
