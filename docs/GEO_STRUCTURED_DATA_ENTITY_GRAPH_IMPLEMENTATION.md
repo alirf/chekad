@@ -2,7 +2,9 @@
 
 - تاریخ اجرا: 2026-12-21
 - مخزن: alirf/chekad
-- وضعیت: **IN_PROGRESS — پیاده‌سازی و تست‌ها اضافه شده‌اند؛ CI در انتظار**
+- وضعیت: **DONE — پیاده‌سازی، تست‌ها و تمام Jobهای CI موفق شدند**
+- Commit نهایی کد: `1549872f08e5c982c00f4efa8d1b14d826c7a606`
+- CI جامع: [Workflow #743 — success](https://github.com/alirf/chekad/actions/runs/50756048762)
 - فایل گراف: frontend/lib/structured-data.ts
 - مولد JSON-LD: frontend/components/structured-data.tsx
 - قرارداد اعتبارسنجی: frontend/scripts/structured-data-contract.mjs
@@ -53,7 +55,7 @@
 - شناسه‌های شکسته، duplicate ID، JSON-LD تکراری، داده‌های حساس، URLهای ناامن و تاریخ‌های ناسازگار رد می‌شوند.
 - آزمون SSR، نوع صفحات سرویس/پروفایل/آزمون/سؤال/مجموعه سؤال/کتاب/منبع را با داده Fixture کنترل می‌کند.
 
-**وضعیت پذیرش:** اجرای Workflow جدید CI هنوز ثبت نشده است؛ تا موفقیت کامل Build، Lint، TypeScript، تست مستقل JSON-LD، SSR/Crawl و آزمون‌های Backend، مرحله DONE تلقی نمی‌شود.
+**نتیجه پذیرش: DONE.** Workflow شماره 743 برای Commit نهایی این مرحله با نتیجه `success` پایان یافت. ESLint، TypeScript، تست مستقل JSON-LD، Build تولیدی Next.js، Performance Budget، SSR SEO/Sitemap Crawl/Visual Regression و تمام Jobهای Backend، Migration، PostgreSQL و TLS موفق شدند.
 
 ## 6. محدودیت‌ها
 
