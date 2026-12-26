@@ -54,7 +54,7 @@ for (const path of publicRoutes) {
     assert.match(tag[0], /\bid="main-content"/, `${path} main landmark must be the skip-link target`);
   }
   const h1Count = (source.match(/<h1\b/g) || []).length;
-  const delegatesHeading = /<(PageIntro|CmsPageRenderer|TutorProfile)\b/.test(source);
+  const delegatesHeading = /<(PageIntro|CmsPageRenderer|TutorProfile|ResourcesHero)\b/.test(source);
   assert.ok(h1Count === 1 || delegatesHeading || path.endsWith("/verify/page.tsx"),
     `${path} must provide one primary page heading`);
   assert.ok(h1Count <= 2, `${path} must not contain duplicate primary headings`);

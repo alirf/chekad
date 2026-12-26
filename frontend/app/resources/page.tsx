@@ -1,39 +1,48 @@
 import { PageBreadcrumbs } from "../../components/structured-data";
 import { ResourcesHero } from "../../components/resources-hero";
+import { ResponsiveMediaImage } from "../../components/responsive-media-image";
 import "./resources-hero.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CmsPageRenderer } from "../../components/cms-page-renderer";
 import { buildContentMetadata } from "../../lib/content-seo";
 import { getCmsPage } from "../../lib/cms-pages";
 import {
   getResourcePage,
   type PublicResource,
-  type ResourcePage,
 } from "../../lib/resource-center";
 import {
   MIN_INDEXABLE_QUESTIONS,
   difficultyLabel,
   fieldLabel,
   getPublicQuestions,
+  getPublicQuestionSets,
   getQuestionTaxonomy,
   parseQuestionFilters,
-  questionFilterParams,
   questionTypeLabel,
   type QuestionSearchParams,
   type QuestionFilters,
   type PublicQuestion,
-  type QuestionTaxonomy,
+  type PublicQuestionSet,
 } from "../../lib/question-bank";
 import { learningFieldTitle, learningTrackTitle } from "../../lib/taxonomy";
 
 type Search = QuestionSearchParams & {
   content?: string | string[];
   resource_kind?: string | string[];
+  kind?: string | string[];
 };
 
-type ContentMode = "all" | "resources" | "questions";
+type DirectoryKind = "all" | "book" | "handout" | "question_set" | "lesson" | "question";
+
+const DIRECTORY_KINDS: Array<{ value: DirectoryKind; label: string }> = [
+  { value: "all", label: "همه منابع" },
+  { value: "book", label: "کتاب" },
+  { value: "handout", label: "جزوه" },
+  { value: "question_set", label: "مجموعه سوالات" },
+  { value: "lesson", label: "درس‌نامه" },
+  { value: "question", label: "سؤال تکی" },
+];
 
 const RESOURCE_KINDS = [
   { value: "book", label: "کتاب" },
@@ -49,39 +58,45 @@ const RESOURCE_KINDS = [
 const first = (value?: string | string[]) =>
   Array.isArray(value) ? value[0] || "" : value || "";
 
-function contentMode(value: string): ContentMode {
-  return value === "resources" || value === "questions" ? value : "all";
+function directoryKind(value: string, legacyContent: string, legacyResourceKind = ""): DirectoryKind {
+  const legacyKind = legacyResourceKind === "book" ? "book"
+    : legacyResourceKind === "handout" ? "handout"
+      : legacyResourceKind === "pdf" ? "lesson" : "";
+  const candidate = value || (legacyContent === "questions" ? "question" : legacyKind || "all");
+  return DIRECTORY_KINDS.some((item) => item.value === candidate) ? candidate as DirectoryKind : "all";
 }
 
 function resourceKindLabel(value?: string | null): string {
   return RESOURCE_KINDS.find((kind) => kind.value === value)?.label || "منبع آموزشی";
 }
 
-function buildModeHref(mode: ContentMode, filters: QuestionFilters): string {
+function directoryHref({
+  filters,
+  kind,
+  track = filters.track,
+  field = filters.field,
+  page = 1,
+}: {
+  filters: QuestionFilters;
+  kind: DirectoryKind;
+  track?: string;
+  field?: string;
+  page?: number;
+}): string {
   const params = new URLSearchParams();
-  if (mode !== "all") params.set("content", mode);
+  if (track) params.set("track", track);
+  if (field) params.set("field", field);
   if (filters.q) params.set("q", filters.q);
-  if (filters.track) params.set("track", filters.track);
-  if (filters.field) params.set("field", filters.field);
+  if (filters.topic) params.set("topic", filters.topic);
+  const sameLearningPath = track === filters.track && field === filters.field;
+  if (sameLearningPath && filters.subject_id) params.set("subject_id", filters.subject_id);
+  if (sameLearningPath && filters.topic_id) params.set("topic_id", filters.topic_id);
+  if (filters.difficulty) params.set("difficulty", filters.difficulty);
+  if (filters.question_type) params.set("question_type", filters.question_type);
+  if (kind !== "all") params.set("kind", kind);
+  if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `/resources?${query}` : "/resources";
-}
-
-function resourcePageHref(filters: QuestionFilters, resourceKind: string, page: number): string {
-  const params = new URLSearchParams();
-  params.set("content", "resources");
-  if (filters.q) params.set("q", filters.q);
-  if (filters.track) params.set("track", filters.track);
-  if (filters.field) params.set("field", filters.field);
-  if (resourceKind) params.set("resource_kind", resourceKind);
-  if (page > 1) params.set("page", String(page));
-  return `/resources?${params.toString()}`;
-}
-
-function questionPageHref(filters: QuestionFilters, page: number): string {
-  const params = questionFilterParams(filters, page);
-  params.set("content", "questions");
-  return `/resources?${params.toString()}`;
 }
 
 async function getLandingCounts() {
@@ -89,11 +104,15 @@ async function getLandingCounts() {
     track: "", field: "", subject_id: "", topic_id: "", topic: "",
     difficulty: "", question_type: "", q: "", page: 1,
   };
-  const [resources, questions] = await Promise.all([
+  const [resources, questions, questionSets] = await Promise.all([
     getResourcePage({ page: 1, pageSize: 1 }),
     getPublicQuestions(defaultQuestionFilters),
+    getPublicQuestionSets(defaultQuestionFilters),
   ]);
-  return { resourceTotal: resources.pagination.total, questionTotal: questions.total };
+  return {
+    resourceTotal: resources.pagination.total,
+    questionTotal: questions.total + questionSets.total,
+  };
 }
 
 export async function generateMetadata({
@@ -103,10 +122,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const params = await searchParams;
   const filters = parseQuestionFilters(params);
-  const mode = contentMode(first(params.content));
+  const mode = directoryKind(first(params.kind), first(params.content), first(params.resource_kind));
   const cmsPage = await getCmsPage("resources").catch(() => null);
   const isDefaultView = mode === "all" &&
-    !filters.q && !filters.track && !filters.field && filters.page === 1;
+    !filters.q && !filters.track && !filters.field && !filters.subject_id && !filters.topic_id &&
+    !filters.difficulty && !filters.question_type && filters.page === 1;
   const counts = isDefaultView ? await getLandingCounts() : null;
   const canIndex = isDefaultView &&
     Boolean(counts && (counts.resourceTotal > 0 || counts.questionTotal >= MIN_INDEXABLE_QUESTIONS)) &&
@@ -141,43 +161,44 @@ export default async function LearningResourcesPage({
 }) {
   const params = await searchParams;
   const filters = parseQuestionFilters(params);
-  const mode = contentMode(first(params.content));
-  const requestedKind = first(params.resource_kind);
-  const resourceKind = RESOURCE_KINDS.some((kind) => kind.value === requestedKind) ? requestedKind : "";
-  const pageNumber = filters.page;
+  const legacyResourceKind = first(params.resource_kind);
+  const kind = directoryKind(first(params.kind), first(params.content), legacyResourceKind);
+  const resourceKind = kind === "book" ? "book"
+    : kind === "handout" ? "handout"
+      : kind === "lesson" ? "pdf"
+        : kind === "all" && RESOURCE_KINDS.some((item) => item.value === legacyResourceKind) ? legacyResourceKind
+          : "";
+  const hasQuestionOnlyFilters = Boolean(filters.subject_id || filters.topic_id || filters.difficulty || filters.question_type);
+  const showResources = !["question_set", "question"].includes(kind) &&
+    !(kind === "all" && hasQuestionOnlyFilters);
+  const showQuestionSets = kind === "all" || kind === "question_set";
+  const showQuestions = kind === "all" || kind === "question";
 
-  const resourcePromise: Promise<ResourcePage | null> = mode === "questions"
-    ? Promise.resolve(null)
-    : getResourcePage({
-        track: filters.track || undefined,
-        field: filters.field || undefined,
-        q: filters.q || undefined,
-        resourceKind: mode === "resources" ? resourceKind || undefined : undefined,
-        page: mode === "resources" ? pageNumber : 1,
-        pageSize: mode === "all" ? 6 : 20,
-      });
-
-  const questionPromise: Promise<Awaited<ReturnType<typeof getPublicQuestions>> | null> = mode === "resources"
-    ? Promise.resolve(null)
-    : getPublicQuestions({ ...filters, page: mode === "questions" ? pageNumber : 1 });
-
-  const taxonomyPromise: Promise<QuestionTaxonomy | null> = mode === "questions"
-    ? getQuestionTaxonomy()
-    : Promise.resolve(null);
-
-  const cmsPromise = getCmsPage("resources").catch(() => null);
-
-  const [resourceResult, questionResult, taxonomy, cmsPage] = await Promise.all([
-    resourcePromise,
-    questionPromise,
-    taxonomyPromise,
-    cmsPromise,
+  const [resourceResult, questionSetResult, questionResult, taxonomy] = await Promise.all([
+    showResources
+      ? getResourcePage({
+          track: filters.track || undefined,
+          field: filters.field || undefined,
+          q: filters.q || undefined,
+          resourceKind: resourceKind || undefined,
+          page: filters.page,
+          pageSize: 20,
+        })
+      : Promise.resolve(null),
+    showQuestionSets ? getPublicQuestionSets(filters) : Promise.resolve(null),
+    showQuestions ? getPublicQuestions(filters) : Promise.resolve(null),
+    getQuestionTaxonomy(),
   ]);
 
-  if (mode === "resources" && resourceResult && pageNumber > Math.max(1, resourceResult.pagination.pages)) notFound();
-  if (mode === "questions" && questionResult && pageNumber > Math.max(1, questionResult.pages)) notFound();
+  const maxPages = Math.max(
+    resourceResult?.pagination.pages || 0,
+    questionSetResult?.pages || 0,
+    questionResult?.pages || 0,
+    1,
+  );
+  if (filters.page > maxPages) notFound();
 
-  const scopedSubjects = (taxonomy?.subjects || []).filter((subject) =>
+  const scopedSubjects = taxonomy.subjects.filter((subject) =>
     (!filters.track || subject.track === filters.track) &&
     (!filters.field || subject.field === filters.field),
   );
@@ -188,15 +209,30 @@ export default async function LearningResourcesPage({
     ? [{ value: "physics", label: "فیزیک" }, { value: "computer", label: "کامپیوتر" }]
     : filters.track === "konkur"
       ? [
-          { value: "humanities", label: "علوم انسانی" },
           { value: "mathematics", label: "ریاضی" },
-          { value: "experimental_sciences", label: "علوم تجربی" },
+          { value: "experimental_sciences", label: "تجربی" },
+          { value: "humanities", label: "انسانی" },
         ]
-      : [];
+      : [
+          { value: "mathematics", label: "ریاضی" },
+          { value: "experimental_sciences", label: "تجربی" },
+          { value: "humanities", label: "انسانی" },
+          { value: "physics", label: "المپیاد فیزیک" },
+          { value: "computer", label: "المپیاد کامپیوتر" },
+        ];
 
-  const modeHref = (nextMode: ContentMode) => buildModeHref(nextMode, filters);
-  const hasSharedFilters = Boolean(filters.q || filters.track || filters.field);
-  const resetHref = mode === "all" ? "/resources" : `/resources?content=${mode}`;
+  const topCategories = [
+    { track: "konkur", field: "mathematics", label: "ریاضی", icon: "∑" },
+    { track: "konkur", field: "experimental_sciences", label: "تجربی", icon: "⚗" },
+    { track: "konkur", field: "humanities", label: "انسانی", icon: "文" },
+    { track: "olympiad", field: "physics", label: "المپیاد فیزیک", icon: "⚛" },
+    { track: "olympiad", field: "computer", label: "المپیاد کامپیوتر", icon: "⌘" },
+  ];
+
+  const totalCount =
+    (resourceResult?.pagination.total || 0) +
+    (questionSetResult?.total || 0) +
+    (questionResult?.total || 0);
 
   const breadcrumbs = (
     <PageBreadcrumbs
@@ -208,231 +244,171 @@ export default async function LearningResourcesPage({
     />
   );
 
-  const directory = (
-    <div className="container resources-directory" dir="rtl">
-      <ResourcesHero breadcrumbs={breadcrumbs} />
-
-      <nav aria-label="دسته‌بندی محتوای آموزشی" className="mb-5 grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-2">
-        <Link
-          href={modeHref("all")}
-          aria-current={mode === "all" ? "page" : undefined}
-          className={`rounded-xl px-2 py-3 text-center text-sm font-extrabold transition sm:px-4 ${mode === "all" ? "bg-blue-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}
-        >
-          همه محتوا
-        </Link>
-        <Link
-          href={modeHref("resources")}
-          aria-current={mode === "resources" ? "page" : undefined}
-          className={`rounded-xl px-2 py-3 text-center text-sm font-extrabold transition sm:px-4 ${mode === "resources" ? "bg-blue-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}
-        >
-          کتاب و جزوه
-        </Link>
-        <Link
-          href={modeHref("questions")}
-          aria-current={mode === "questions" ? "page" : undefined}
-          className={`rounded-xl px-2 py-3 text-center text-sm font-extrabold transition sm:px-4 ${mode === "questions" ? "bg-blue-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}
-        >
-          بانک سؤال
-        </Link>
-      </nav>
-
-      <form id="resource-filters" method="get" action="/resources" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
-        {mode !== "all" ? <input type="hidden" name="content" value={mode} /> : null}
-        <label className="text-sm font-bold text-slate-700 sm:col-span-2 lg:col-span-3">
-          جست‌وجو در منابع آموزشی
-          <input
-            type="search"
-            name="q"
-            maxLength={120}
-            defaultValue={filters.q}
-            placeholder="عنوان کتاب، نام درس، مبحث یا متن سؤال را جست‌وجو کن"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-normal outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-          />
-        </label>
-        <label className="text-sm font-bold text-slate-700">
-          مسیر آموزشی
-          <select name="track" defaultValue={filters.track} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm">
-            <option value="">کنکور و المپیاد</option>
-            <option value="olympiad">المپیاد</option>
-            <option value="konkur">کنکور</option>
-          </select>
-        </label>
-        <label className="text-sm font-bold text-slate-700">
-          رشته / گروه
-          <select name="field" defaultValue={filters.field} disabled={!filters.track} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm disabled:bg-slate-100">
-            <option value="">همه رشته‌ها</option>
-            {fieldOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-
-        {mode === "resources" ? (
-          <label className="text-sm font-bold text-slate-700">
-            نوع منبع
-            <select name="resource_kind" defaultValue={resourceKind} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm">
-              <option value="">همه منابع</option>
-              {RESOURCE_KINDS.map((kind) => <option key={kind.value} value={kind.value}>{kind.label}</option>)}
-            </select>
-          </label>
-        ) : null}
-
-        {mode === "questions" ? (
-          <>
-            <label className="text-sm font-bold text-slate-700">
-              درس
-              <select name="subject_id" defaultValue={filters.subject_id} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm">
-                <option value="">همه درس‌ها</option>
-                {scopedSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.title}</option>)}
-              </select>
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              مبحث / زیربخش
-              <select name="topic_id" defaultValue={filters.topic_id} disabled={!selectedSubject} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm disabled:bg-slate-100">
-                <option value="">همه مباحث</option>
-                {topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.parent_topic_id ? "↳ " : ""}{topic.title}</option>)}
-              </select>
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              سطح دشواری
-              <select name="difficulty" defaultValue={filters.difficulty} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm">
-                <option value="">همه سطوح</option>
-                <option value="introductory">مقدماتی</option>
-                <option value="intermediate">متوسط</option>
-                <option value="advanced">پیشرفته</option>
-              </select>
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              نوع سؤال
-              <select name="question_type" defaultValue={filters.question_type} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm">
-                <option value="">همه انواع</option>
-                <option value="short_answer">پاسخ کوتاه</option>
-                <option value="multiple_choice">چندگزینه‌ای</option>
-                <option value="calculation">محاسباتی</option>
-                <option value="proof">اثبات</option>
-                <option value="other">سایر</option>
-              </select>
-            </label>
-          </>
-        ) : null}
-
-        <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-3">
-          <button type="submit" className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-blue-800">اعمال فیلترها</button>
-          {(hasSharedFilters || resourceKind || filters.subject_id || filters.topic_id || filters.difficulty || filters.question_type) ? (
-            <Link href={resetHref} className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">پاک‌کردن فیلترها</Link>
-          ) : null}
-        </div>
-      </form>
-
-      {mode === "all" ? (
-        <div className="space-y-10">
-          <section aria-labelledby="all-resource-results">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold text-blue-700">کتابخانه چکاد</p>
-                <h2 id="all-resource-results" className="mt-1 text-xl font-black text-slate-900">کتاب‌ها، جزوه‌ها و فایل‌های آموزشی</h2>
-                <p className="mt-1 text-xs text-slate-500">{(resourceResult?.pagination.total || 0).toLocaleString("fa-IR")} منبع ثبت‌شده</p>
-              </div>
-              <Link href={buildModeHref("resources", filters)} className="text-sm font-extrabold text-blue-700 hover:text-blue-900">مشاهده همه منابع ←</Link>
-            </div>
-            {resourceResult?.items.length ? (
-              <ul className="grid gap-3 md:grid-cols-2">
-                {resourceResult.items.map((resource) => <ResourceCard key={resource.id} resource={resource} />)}
-              </ul>
-            ) : (
-              <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-sm leading-7 text-slate-600">در حال حاضر منبعی با مجوز انتشار تأییدشده در این بخش ثبت نشده است.</p>
-            )}
-          </section>
-
-          <section aria-labelledby="all-question-results">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold text-blue-700">تمرین و ارزیابی</p>
-                <h2 id="all-question-results" className="mt-1 text-xl font-black text-slate-900">بانک سؤال</h2>
-                <p className="mt-1 text-xs text-slate-500">{(questionResult?.total || 0).toLocaleString("fa-IR")} سؤال منتشرشده</p>
-              </div>
-              <Link href={buildModeHref("questions", filters)} className="text-sm font-extrabold text-blue-700 hover:text-blue-900">مشاهده همه سؤال‌ها ←</Link>
-            </div>
-            {questionResult?.items.length ? (
-              <ul className="grid gap-3 md:grid-cols-2">
-                {questionResult.items.slice(0, 6).map((question) => <QuestionCard key={question.slug} question={question} />)}
-              </ul>
-            ) : (
-              <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-sm leading-7 text-slate-600">در حال حاضر سؤال تأییدشده‌ای برای نمایش عمومی ثبت نشده است.</p>
-            )}
-          </section>
-        </div>
-      ) : null}
-
-      {mode === "resources" ? (
-        <section aria-labelledby="resource-results-title">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 id="resource-results-title" className="text-xl font-black text-slate-900">منابع آموزشی منتشرشده</h2>
-              <p className="mt-1 text-xs text-slate-500" role="status" aria-live="polite">
-                {(resourceResult?.pagination.total || 0).toLocaleString("fa-IR")} منبع · صفحه {pageNumber.toLocaleString("fa-IR")} از {Math.max(resourceResult?.pagination.pages || 0, 1).toLocaleString("fa-IR")}
-              </p>
-            </div>
-          </div>
-          {resourceResult?.items.length ? (
-            <ul className="grid gap-3 md:grid-cols-2">
-              {resourceResult.items.map((resource) => <ResourceCard key={resource.id} resource={resource} />)}
-            </ul>
-          ) : (
-            <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm leading-8 text-slate-600">
-              {filters.q || resourceKind ? "منبعی مطابق فیلترهای انتخاب‌شده پیدا نشد." : "در حال حاضر منبعی با مجوز انتشار تأییدشده برای نمایش عمومی ثبت نشده است."}
-            </p>
-          )}
-          {resourceResult && resourceResult.pagination.pages > 1 ? (
-            <nav aria-label="صفحه‌بندی منابع آموزشی" className="mt-7 flex items-center justify-between">
-              {pageNumber > 1 ? <Link rel="prev" href={resourcePageHref(filters, resourceKind, pageNumber - 1)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold">صفحه قبل</Link> : <span />}
-              <span className="text-sm text-slate-600" aria-current="page">{pageNumber.toLocaleString("fa-IR")} / {resourceResult.pagination.pages.toLocaleString("fa-IR")}</span>
-              {pageNumber < resourceResult.pagination.pages ? <Link rel="next" href={resourcePageHref(filters, resourceKind, pageNumber + 1)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold">صفحه بعد</Link> : <span />}
-            </nav>
-          ) : null}
-        </section>
-      ) : null}
-
-      {mode === "questions" ? (
-        <section aria-labelledby="question-results-title">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 id="question-results-title" className="text-xl font-black text-slate-900">سؤال‌های منتشرشده</h2>
-              <p className="mt-1 text-xs text-slate-500" role="status" aria-live="polite" aria-atomic="true">
-                {(questionResult?.total || 0).toLocaleString("fa-IR")} سؤال · صفحه {pageNumber.toLocaleString("fa-IR")} از {Math.max(questionResult?.pages || 0, 1).toLocaleString("fa-IR")}
-              </p>
-            </div>
-          </div>
-          {questionResult?.items.length ? (
-            <ul className="grid gap-3 md:grid-cols-2">
-              {questionResult.items.map((question) => <QuestionCard key={question.slug} question={question} />)}
-            </ul>
-          ) : (
-            <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm leading-8 text-slate-600">
-              در حال حاضر سؤال تأییدشده‌ای با این مشخصات برای نمایش عمومی وجود ندارد.
-            </p>
-          )}
-          {questionResult && questionResult.pages > 1 ? (
-            <nav aria-label="صفحه‌بندی بانک سؤال" className="mt-7 flex items-center justify-between">
-              {pageNumber > 1 ? <Link rel="prev" href={questionPageHref(filters, pageNumber - 1)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold">صفحه قبل</Link> : <span />}
-              <span className="text-sm text-slate-600" aria-current="page">{pageNumber.toLocaleString("fa-IR")} / {questionResult.pages.toLocaleString("fa-IR")}</span>
-              {pageNumber < questionResult.pages ? <Link rel="next" href={questionPageHref(filters, pageNumber + 1)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold">صفحه بعد</Link> : <span />}
-            </nav>
-          ) : null}
-        </section>
-      ) : null}
-    </div>
-  );
-
-  if (cmsPage) {
-    return (
-      <CmsPageRenderer page={{ ...cmsPage, title: "منابع آموزشی" }} hideHeader mainClassName="resources-cms-shell">
-        {directory}
-      </CmsPageRenderer>
-    );
-  }
-
   return (
     <main id="main-content" className="resources-page-shell">
-      {directory}
+      <div className="container resources-directory" dir="rtl">
+        <ResourcesHero breadcrumbs={breadcrumbs} />
+
+        <section className="resources-catalog" aria-label="جست‌وجو و فهرست منابع آموزشی">
+          <nav className="resources-track-picker" aria-label="انتخاب رشته یا مسیر آموزشی">
+            {topCategories.map((category) => {
+              const selected = filters.track === category.track && filters.field === category.field;
+              const href = selected
+                ? directoryHref({ filters, kind, track: "", field: "" })
+                : directoryHref({ filters, kind, track: category.track, field: category.field });
+              return (
+                <Link
+                  key={`${category.track}-${category.field}`}
+                  href={href}
+                  aria-current={selected ? "page" : undefined}
+                  className={`resources-track-option${selected ? " is-active" : ""}`}
+                >
+                  <span className="resources-track-icon" aria-hidden="true">{category.icon}</span>
+                  <span>{category.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="resources-results-toolbar">
+            <form method="get" action="/resources" className="resources-search-form" role="search">
+              {filters.track ? <input type="hidden" name="track" value={filters.track} /> : null}
+              {filters.field ? <input type="hidden" name="field" value={filters.field} /> : null}
+              {kind !== "all" ? <input type="hidden" name="kind" value={kind} /> : null}
+              {filters.subject_id ? <input type="hidden" name="subject_id" value={filters.subject_id} /> : null}
+              {filters.topic_id ? <input type="hidden" name="topic_id" value={filters.topic_id} /> : null}
+              {filters.topic ? <input type="hidden" name="topic" value={filters.topic} /> : null}
+              {filters.difficulty ? <input type="hidden" name="difficulty" value={filters.difficulty} /> : null}
+              {filters.question_type ? <input type="hidden" name="question_type" value={filters.question_type} /> : null}
+              <label className="sr-only" htmlFor="resources-search">جست‌وجو در منابع آموزشی</label>
+              <input
+                id="resources-search"
+                type="search"
+                name="q"
+                maxLength={120}
+                defaultValue={filters.q}
+                placeholder="جست‌وجو در منابع..."
+              />
+              <span aria-hidden="true" className="resources-search-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+              </span>
+              <button type="submit">جست‌وجو</button>
+            </form>
+            <p className="resources-results-count" role="status" aria-live="polite">
+              <span className="resources-count-icon" aria-hidden="true">▤</span>
+              {totalCount.toLocaleString("fa-IR")} منبع یافت شد
+            </p>
+          </div>
+
+          <div className="resources-catalog-layout">
+            <aside className="resources-filter-panel" aria-label="فیلتر منابع آموزشی">
+              <div className="resources-filter-heading">
+                <span>فیلتر منابع</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 5h16l-6.2 7.2v5.3l-3.6 1.8v-7.1L4 5Z" /></svg>
+              </div>
+              <form method="get" action="/resources" className="resources-filter-form">
+                {filters.q ? <input type="hidden" name="q" value={filters.q} /> : null}
+
+                <fieldset className="resources-filter-group">
+                  <legend>نوع منبع</legend>
+                  {DIRECTORY_KINDS.filter((item) => item.value !== "all").map((item) => (
+                    <label key={item.value} className="resources-filter-choice">
+                      <input type="radio" name="kind" value={item.value} defaultChecked={kind === item.value} />
+                      <span>{item.label}</span>
+                    </label>
+                  ))}
+                  <label className="resources-filter-choice">
+                    <input type="radio" name="kind" value="all" defaultChecked={kind === "all"} />
+                    <span>همه موارد</span>
+                  </label>
+                </fieldset>
+
+                <fieldset className="resources-filter-group">
+                  <legend>مقطع / هدف</legend>
+                  <label className="resources-filter-choice">
+                    <input type="radio" name="track" value="konkur" defaultChecked={filters.track === "konkur"} />
+                    <span>کنکور سراسری</span>
+                  </label>
+                  <label className="resources-filter-choice">
+                    <input type="radio" name="track" value="olympiad" defaultChecked={filters.track === "olympiad"} />
+                    <span>المپیاد علمی</span>
+                  </label>
+                  <label className="resources-filter-choice">
+                    <input type="radio" name="track" value="" defaultChecked={!filters.track} />
+                    <span>همه مسیرها</span>
+                  </label>
+                </fieldset>
+
+                <fieldset className="resources-filter-group">
+                  <legend>رشته / گروه آموزشی</legend>
+                  <select name="field" defaultValue={filters.field} aria-label="رشته یا گروه آموزشی">
+                    <option value="">همه رشته‌ها</option>
+                    {fieldOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                </fieldset>
+
+                <fieldset className="resources-filter-group">
+                  <legend>درس</legend>
+                  <select name="subject_id" defaultValue={filters.subject_id}>
+                    <option value="">همه درس‌ها</option>
+                    {scopedSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.title}</option>)}
+                  </select>
+                  <select name="topic_id" defaultValue={filters.topic_id} disabled={!selectedSubject}>
+                    <option value="">همه مباحث</option>
+                    {topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.parent_topic_id ? "↳ " : ""}{topic.title}</option>)}
+                  </select>
+                </fieldset>
+
+                <fieldset className="resources-filter-group">
+                  <legend>سطح دشواری</legend>
+                  <select name="difficulty" defaultValue={filters.difficulty}>
+                    <option value="">همه سطوح</option>
+                    <option value="introductory">مقدماتی</option>
+                    <option value="intermediate">متوسط</option>
+                    <option value="advanced">پیشرفته</option>
+                  </select>
+                </fieldset>
+
+                <div className="resources-filter-actions">
+                  <button type="submit">اعمال فیلترها</button>
+                  <Link href="/resources">پاک‌کردن فیلترها</Link>
+                </div>
+              </form>
+            </aside>
+
+            <section className="resources-results-panel" aria-label="نتایج منابع آموزشی">
+              <div className="resources-card-grid">
+                {resourceResult?.items.map((resource) => (
+                  <ResourceCard key={`resource-${resource.id}`} resource={resource} />
+                ))}
+                {questionSetResult?.items.map((set) => (
+                  <QuestionSetCard key={`set-${set.slug}`} set={set} />
+                ))}
+                {questionResult?.items.map((question) => (
+                  <QuestionCard key={`question-${question.slug}`} question={question} />
+                ))}
+              </div>
+
+              {!totalCount ? (
+                <div className="resources-empty-state">
+                  <span aria-hidden="true">⌕</span>
+                  <h2>موردی پیدا نشد</h2>
+                  <p>با تغییر رشته، نوع منبع یا عبارت جست‌وجو دوباره امتحان کن.</p>
+                  <Link href="/resources">نمایش همه منابع</Link>
+                </div>
+              ) : null}
+
+              {maxPages > 1 ? (
+                <nav className="resources-pagination" aria-label="صفحه‌بندی منابع آموزشی">
+                  {filters.page > 1 ? <Link rel="prev" href={directoryHref({ filters, kind, page: filters.page - 1 })}>صفحه قبل</Link> : <span />}
+                  <span aria-current="page">{filters.page.toLocaleString("fa-IR")} / {maxPages.toLocaleString("fa-IR")}</span>
+                  {filters.page < maxPages ? <Link rel="next" href={directoryHref({ filters, kind, page: filters.page + 1 })}>صفحه بعد</Link> : <span />}
+                </nav>
+              ) : null}
+            </section>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
@@ -441,34 +417,114 @@ function ResourceCard({ resource }: { resource: PublicResource }) {
   const href = `/resources/${resource.track}/${resource.field}/items/${resource.slug}`;
   const trackLabel = learningTrackTitle(resource.track);
   const fieldTitle = learningFieldTitle(resource.track, resource.field);
+  const kindLabel = resourceKindLabel(resource.resource_kind || resource.resource_type);
   return (
-    <li className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-extrabold text-blue-800">{resourceKindLabel(resource.resource_kind || resource.resource_type)}</span>
-        <span className="text-[11px] font-semibold text-slate-500">{trackLabel} · {fieldTitle}</span>
+    <article className="resources-item-card">
+      <Link href={href} className="resources-card-cover-link" aria-label={`مشاهده ${resource.title}`}>
+        <div className="resources-card-cover">
+          {resource.cover_image_url ? (
+            <ResponsiveMediaImage
+              src={resource.cover_image_url}
+              alt={resource.title}
+              fallbackAlt={resource.title}
+              width={480}
+              height={620}
+              sizes="(max-width: 700px) 45vw, (max-width: 1100px) 30vw, 220px"
+              className="resources-card-cover-image"
+              fit="contain"
+            />
+          ) : (
+            <div className="resources-card-cover-placeholder" aria-hidden="true">
+              <span className="resources-placeholder-mark">PDF</span>
+              <span className="resources-placeholder-lines"><i /><i /><i /></span>
+              <span className="resources-placeholder-label">{kindLabel}</span>
+            </div>
+          )}
+          <span className={`resources-card-badge${resource.track === "olympiad" ? " is-olympiad" : ""}`}>{trackLabel}</span>
+        </div>
+      </Link>
+      <div className="resources-card-body">
+        <p className="resources-card-eyebrow">{fieldTitle} · {kindLabel}</p>
+        <Link href={href} className="resources-card-title">{resource.title}</Link>
+        <div className="resources-card-meta">
+          <span>{resource.page_count ? `${resource.page_count.toLocaleString("fa-IR")} صفحه` : "فایل آموزشی"}</span>
+          <span>PDF</span>
+        </div>
+        <div className="resources-card-actions">
+          <Link href={href} className="resources-download-link">
+            <span>مشاهده و دریافت فایل</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19v2h16v-2" /></svg>
+          </Link>
+          <Link href={href} className="resources-save-link" aria-label={`جزئیات ${resource.title}`} title="مشاهده جزئیات منبع">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 3h12v18l-6-4-6 4V3Z" /></svg>
+          </Link>
+        </div>
       </div>
-      <Link href={href} className="block text-base font-black leading-7 text-slate-900 transition hover:text-blue-700">{resource.title}</Link>
-      {resource.description ? <p className="mt-2 line-clamp-3 text-sm leading-7 text-slate-600">{resource.description}</p> : null}
-      <p className="mt-3 text-xs leading-6 text-slate-500">
-        {[resource.author, resource.publisher, resource.year ? String(resource.year) : ""].filter(Boolean).join(" · ") || "جزئیات و فایل‌های قابل دریافت در صفحه منبع"}
-      </p>
-      <Link href={href} className="mt-4 inline-flex text-sm font-extrabold text-blue-700 hover:text-blue-900">مشاهده منبع ←</Link>
-    </li>
+    </article>
+  );
+}
+
+function QuestionSetCard({ set }: { set: PublicQuestionSet }) {
+  return (
+    <article className="resources-item-card">
+      <Link href={`/question-sets/${set.slug}`} className="resources-card-cover-link" aria-label={`مشاهده ${set.title}`}>
+        <div className="resources-card-cover resources-card-cover-question">
+          <div className="resources-question-cover-mark" aria-hidden="true">
+            <span>؟</span><span>∑</span><span>✓</span>
+          </div>
+          <span className="resources-card-badge is-konkur">مجموعه سؤال</span>
+        </div>
+      </Link>
+      <div className="resources-card-body">
+        <p className="resources-card-eyebrow">{fieldLabel(set.field)}{set.subject_title ? ` · ${set.subject_title}` : ""}</p>
+        <Link href={`/question-sets/${set.slug}`} className="resources-card-title">{set.title}</Link>
+        <div className="resources-card-meta">
+          <span>{set.difficulty ? difficultyLabel(set.difficulty) : "مجموعه آموزشی"}</span>
+          <span>سؤال</span>
+        </div>
+        <div className="resources-card-actions">
+          <Link href={`/question-sets/${set.slug}`} className="resources-download-link">
+            <span>مشاهده مجموعه</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg>
+          </Link>
+          <span className="resources-save-link" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 3h12v18l-6-4-6 4V3Z" /></svg>
+          </span>
+        </div>
+      </div>
+    </article>
   );
 }
 
 function QuestionCard({ question }: { question: PublicQuestion }) {
+  const href = `/questions/${question.slug}`;
   return (
-    <li className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-extrabold text-amber-800">بانک سؤال</span>
-        <span className="text-[11px] font-semibold text-slate-500">{learningTrackTitle(question.track)} · {fieldLabel(question.field)}</span>
+    <article className="resources-item-card">
+      <Link href={href} className="resources-card-cover-link" aria-label={`مشاهده ${question.title}`}>
+        <div className="resources-card-cover resources-card-cover-question">
+          <div className="resources-question-cover-mark" aria-hidden="true">
+            <span>؟</span><span>+</span><span>✓</span>
+          </div>
+          <span className="resources-card-badge is-konkur">سؤال</span>
+        </div>
+      </Link>
+      <div className="resources-card-body">
+        <p className="resources-card-eyebrow">{fieldLabel(question.field)}{question.subject_title ? ` · ${question.subject_title}` : ""}</p>
+        <Link href={href} className="resources-card-title">{question.title}</Link>
+        <div className="resources-card-meta">
+          <span>{difficultyLabel(question.difficulty)}</span>
+          <span>{questionTypeLabel(question.question_type)}</span>
+        </div>
+        <div className="resources-card-actions">
+          <Link href={href} className="resources-download-link">
+            <span>مشاهده سؤال</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg>
+          </Link>
+          <span className="resources-save-link" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 3h12v18l-6-4-6 4V3Z" /></svg>
+          </span>
+        </div>
       </div>
-      <Link href={`/questions/${question.slug}`} className="block text-base font-black leading-7 text-slate-900 transition hover:text-blue-700">{question.title}</Link>
-      <p className="mt-2 text-xs leading-6 text-slate-500">
-        {[question.subject_title, question.topic_title || question.topic, difficultyLabel(question.difficulty), questionTypeLabel(question.question_type)].filter(Boolean).join(" · ")}
-      </p>
-      <Link href={`/questions/${question.slug}`} className="mt-4 inline-flex text-sm font-extrabold text-blue-700 hover:text-blue-900">مشاهده و حل سؤال ←</Link>
-    </li>
+    </article>
   );
 }

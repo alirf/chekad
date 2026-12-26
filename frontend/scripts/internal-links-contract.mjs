@@ -25,8 +25,13 @@ const [header, footer, resources, resourceTrack, resourceField, resourceCategory
 
 assert.match(header, /href="\/resources">منابع آموزشی/, "Main navigation must expose the unified learning library");
 assert.doesNotMatch(header, /href="\/questions"/, "The old question-bank listing must not remain in the main navigation");
-assert.match(resources, /modeHref\("questions"\)/, "The unified library must expose a question-bank view");
-assert.match(resources, /modeHref\("resources"\)/, "The unified library must expose a resource-library view");
+assert.match(resources, /"question_set"/, "The unified library must expose question sets in its shared filter");
+assert.match(resources, /"question"/, "The unified library must preserve the individual question-bank view");
+assert.match(resources, /getPublicQuestionSets\(filters\)/, "Question sets must be loaded into the unified catalogue");
+assert.match(resources, /getPublicQuestions\(filters\)/, "Individual questions must be loaded into the unified catalogue");
+for (const field of ["mathematics", "experimental_sciences", "humanities", "physics", "computer"]) {
+  assert.ok(resources.includes(`field: "${field}"`), `The unified library must offer ${field} in its top learning-path selector`);
+}
 for (const path of [
   "/resources/olympiad/physics",
   "/resources/olympiad/computer",
