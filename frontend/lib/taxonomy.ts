@@ -36,7 +36,7 @@ export function learningTrackTitle(track: string): string {
 export function learningPathBreadcrumbs(track: ResourceTrack, field: ResourceField, linkField = false): LearningBreadcrumb[] {
   return [
     { href: "/", label: "خانه" },
-    { href: "/resources", label: "مرکز منابع" },
+    { href: "/resources", label: "منابع آموزشی" },
     { href: `/resources/${track}`, label: learningTrackTitle(track) },
     { href: linkField ? `/resources/${track}/${field}` : undefined, label: learningFieldTitle(track, field) },
   ];
@@ -51,7 +51,7 @@ export function learningPathLinks(track: ResourceTrack, field: ResourceField) {
   const title = learningFieldTitle(track, field);
   const links = [
     { href: `/resources/${track}/${field}`, label: `منابع ${title}` },
-    { href: `/questions?track=${track}&field=${field}`, label: `بانک سؤال ${title}` },
+    { href: `/resources?content=questions&track=${track}&field=${field}`, label: `سؤال‌های ${title}` },
     { href: `/blog?track=${track}&field=${field}`, label: `مقاله‌های ${title}` },
     { href: `/exams?track=${track}&field=${field}`, label: `آزمون‌های ${title}` },
   ];

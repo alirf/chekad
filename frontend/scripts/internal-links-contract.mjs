@@ -23,10 +23,10 @@ const [header, footer, resources, resourceTrack, resourceField, resourceCategory
   source("../lib/taxonomy.ts"),
 ]);
 
-assert.match(header, /href="\/resources"/, "Main navigation must expose the resource center");
-assert.match(header, /href="\/questions"/, "Main navigation must expose the question bank");
-assert.match(resources, /href="\/resources\/olympiad"/);
-assert.match(resources, /href="\/resources\/konkur"/);
+assert.match(header, /href="\/resources">منابع آموزشی/, "Main navigation must expose the unified learning library");
+assert.doesNotMatch(header, /href="\/questions"/, "The old question-bank listing must not remain in the main navigation");
+assert.match(resources, /modeHref\("questions"\)/, "The unified library must expose a question-bank view");
+assert.match(resources, /modeHref\("resources"\)/, "The unified library must expose a resource-library view");
 for (const path of [
   "/resources/olympiad/physics",
   "/resources/olympiad/computer",
@@ -36,12 +36,14 @@ for (const path of [
 ]) {
   assert.ok(footer.includes(path), `Footer must expose ${path}`);
 }
-assert.ok(footer.includes('{ href: "/questions"'), "Footer must link to the question bank");
+assert.ok(footer.includes('{ href: "/resources", label: "منابع آموزشی"'), "Footer must link to the unified learning library");
+assert.ok(!footer.includes('{ href: "/questions"'), "Footer must not expose the legacy question-bank listing");
 assert.ok(footer.includes('{ href: "/question-sets"'), "Footer must link to question sets");
+assert.match(questionList, /permanentRedirect\(`\/resources\?\$\{params\.toString\(\)\}`\)/, "The old question-bank URL must redirect into the unified library");
 for (const [name, content] of Object.entries({
-  resourceTrack, resourceField, resourceCategory, article, exam, question, questionList, questionSets, resourceDetail,
+  resourceTrack, resourceField, resourceCategory, article, exam, question, questionSets, resourceDetail,
 })) {
-  assert.match(content, /PageBreadcrumbs/, `${name} must render visible and structured breadcrumbs`);
+  if (name !== "questionList") assert.match(content, /PageBreadcrumbs/, `${name} must render visible and structured breadcrumbs`);
 }
 for (const [name, content] of Object.entries({ article, exam, question, resourceDetail, resourceField, resourceCategory })) {
   assert.match(content, /LearningPathLinks/, `${name} must link to the matching learning path`);

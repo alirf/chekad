@@ -12,11 +12,11 @@ export const ROUTE_REGISTRY = [
   { path: "/mentorship", access: "public", description: "منتورینگ" },
   { path: "/mentorship/apply", access: "public", description: "درخواست منتورینگ" },
   { path: "/mentorship/[id]", access: "public", description: "پروفایل مشاور" },
-  { path: "/questions", access: "public", description: "بانک سؤال" },
+  { path: "/questions", access: "public", description: "تغییرمسیر قدیمی بانک سؤال به منابع آموزشی" },
   { path: "/question-sets", access: "public", description: "فهرست مجموعه سؤال‌ها" },
   { path: "/questions/[slug]", access: "public", description: "سؤال" },
   { path: "/question-sets/[slug]", access: "public", description: "مجموعه سؤال" },
-  { path: "/resources", access: "public", description: "مرکز منابع" },
+  { path: "/resources", access: "public", description: "منابع آموزشی یکپارچه" },
   { path: "/resources/[track]", access: "public", description: "مسیر آموزشی منابع" },
   { path: "/resources/[track]/[field]", access: "public", description: "گروه یا رشته منابع" },
   { path: "/resources/[track]/[field]/past-exams", access: "public", description: "آرشیو آزمون‌های سال‌های قبل" },
@@ -96,7 +96,7 @@ export type ResourceField =
   | "experimental_sciences";
 
 export const RESOURCE_ROUTE_PATTERNS = [
-  { path: "/resources", access: "public", description: "مرکز منابع" },
+  { path: "/resources", access: "public", description: "منابع آموزشی یکپارچه" },
   { path: "/resources/[track]", access: "public", description: "مسیر آموزشی منابع" },
   { path: "/resources/[track]/[field]", access: "public", description: "گروه یا رشته منابع" },
   { path: "/resources/[track]/[field]/past-exams", access: "public", description: "آرشیو آزمون‌های سال‌های قبل" },

@@ -17,7 +17,6 @@ const publicRoutes = [
   "frontend/app/terms/page.tsx",
   "frontend/app/question-sets/page.tsx",
   "frontend/app/question-sets/[slug]/page.tsx",
-  "frontend/app/questions/page.tsx",
   "frontend/app/questions/[slug]/page.tsx",
   "frontend/app/resources/page.tsx",
   "frontend/app/resources/[track]/page.tsx",
@@ -42,6 +41,9 @@ const publicRoutes = [
   "frontend/app/login/page.tsx",
   "frontend/app/register/page.tsx",
 ];
+
+const legacyQuestionListing = await read("frontend/app/questions/page.tsx");
+assert.match(legacyQuestionListing, /permanentRedirect\(/, "The old question-bank route must redirect to the unified learning library");
 
 for (const path of publicRoutes) {
   const source = await read(path);

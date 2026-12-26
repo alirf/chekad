@@ -72,7 +72,7 @@ async function paths(): Promise<SitemapPath[]> {
     if (!Number.isSafeInteger(result?.total) || !Array.isArray(result.items) || result.total < result.items.length) {
       throw new Error("Invalid question collection");
     }
-    if (result.total >= MIN_INDEXABLE_QUESTIONS) add({ url: path });
+    if (path !== "/questions" && result.total >= MIN_INDEXABLE_QUESTIONS) add({ url: path });
     for (const item of result.items) {
       if (!item.url.startsWith(path + "/")) throw new Error("Invalid question path");
       add(item);

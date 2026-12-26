@@ -214,6 +214,12 @@ test("public list query policy removes unknown, duplicate, empty and default par
   assert.equal(url.search, "?q=%D9%81%DB%8C%D8%B2%DB%8C%DA%A9&track=olympiad&field=physics&subject_id=7");
 });
 
+test("the unified learning library keeps supported resource and question filters", () => {
+  const url = new URL("https://chekad.test-domain.org/resources?unknown=1&content=questions&track=olympiad&field=physics&subject_id=007&difficulty=advanced&question_type=proof&page=1");
+  assert.equal(normalizePublicListQuery(url), true);
+  assert.equal(url.search, "?content=questions&track=olympiad&field=physics&subject_id=7&difficulty=advanced&question_type=proof");
+});
+
 test("public list query policy rejects invalid values and incompatible route fields", () => {
   const url = new URL("https://chekad.test-domain.org/exams?track=olympiad&field=humanities&status=unknown&page=999999&sort=popular");
   assert.equal(normalizePublicListQuery(url), true);

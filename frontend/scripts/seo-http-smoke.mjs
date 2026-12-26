@@ -1575,7 +1575,7 @@ try {
   assert.equal(book.entity.publisher.url, undefined);
   assert.equal(book.entity.datePublished, undefined, "A year is not a publication timestamp");
   assert.deepEqual(book.breadcrumbs.itemListElement.map(item => item.name),
-    ["خانه", "مرکز منابع", "کنکور", "کنکور علوم انسانی", "Parent", "Child", "Book fixture"]);
+    ["خانه", "منابع آموزشی", "کنکور", "کنکور علوم انسانی", "Parent", "Child", "Book fixture"]);
 
   for (const patch of [{ status: "draft" }, { access_level: "restricted" }, { publication_permission_status: "revoked" }]) {
     bookOverrides = patch;

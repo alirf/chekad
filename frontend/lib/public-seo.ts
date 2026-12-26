@@ -109,7 +109,7 @@ export function isPrivatePath(pathname: string): boolean {
 
 
 type PublicListQueryKey =
-  | "q" | "category" | "track" | "field" | "status" | "resource_kind"
+  | "q" | "category" | "track" | "field" | "status" | "resource_kind" | "content"
   | "subject_id" | "topic_id" | "topic" | "difficulty" | "question_type"
   | "year" | "stage" | "level" | "audience" | "round" | "language"
   | "author" | "publisher" | "exam_organization" | "mentor_track" | "page";
@@ -127,7 +127,7 @@ const LIST_QUERY_POLICIES: Record<string, readonly PublicListQueryKey[]> = {
   "/exams": ["q", "track", "field", "status", "page"],
   "/questions": ["q", "track", "field", "subject_id", "topic_id", "topic", "difficulty", "question_type", "page"],
   "/question-sets": ["q", "track", "field", "subject_id", "topic_id", "difficulty", "page"],
-  "/resources": ["q", "resource_kind", "page"],
+  "/resources": ["content", "q", "track", "field", "resource_kind", "subject_id", "topic_id", "topic", "difficulty", "question_type", "page"],
   "/mentorship": ["q", "mentor_track", "page"],
   "/tutoring": ["q", "field", "page"],
 };
@@ -174,6 +174,7 @@ function normalizeListQueryValue(key: PublicListQueryKey, raw: string, pathname:
   }
   if (key === "status") return new Set(["registering", "published", "upcoming", "closed", "completed"]).has(value) ? value : null;
   if (key === "resource_kind") return RESOURCE_KINDS.has(value) ? value : null;
+  if (key === "content") return new Set(["resources", "questions"]).has(value) ? value : null;
   if (key === "difficulty") return new Set(["introductory", "intermediate", "advanced"]).has(value) ? value : null;
   if (key === "question_type") return new Set(["short_answer", "multiple_choice", "calculation", "proof", "other"]).has(value) ? value : null;
   if (key === "subject_id" || key === "topic_id") {

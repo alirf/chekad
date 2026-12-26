@@ -26,7 +26,7 @@ test("all five approved learning fields have contextual discovery paths", () => 
       const links = learningPathLinks(track, field);
       const hrefs = links.map((item) => item.href);
       assert.ok(hrefs.includes(`/resources/${track}/${field}`));
-      assert.ok(hrefs.includes(`/questions?track=${track}&field=${field}`));
+      assert.ok(hrefs.includes(`/resources?content=questions&track=${track}&field=${field}`));
       assert.ok(hrefs.includes(`/blog?track=${track}&field=${field}`));
       assert.ok(hrefs.includes(`/exams?track=${track}&field=${field}`));
       assert.equal(new Set(hrefs).size, hrefs.length, "learning path destinations must be unique");

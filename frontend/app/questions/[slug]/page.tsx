@@ -66,7 +66,7 @@ export default async function QuestionDetailPage({
           level={difficultyLabel(question.difficulty)} topic={question.topic_title || question.topic || question.subject_title}
           items={[
           { href: "/", label: "خانه" },
-          { href: "/questions", label: "بانک سؤال" },
+          { href: "/resources?content=questions", label: "منابع آموزشی" },
           { label: question.title },
         ]} />
         <article className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-9">
@@ -154,7 +154,7 @@ export default async function QuestionDetailPage({
           </section>
         ) : null}
 
-        <Link href="/questions" className="mt-6 inline-flex text-sm font-bold text-blue-700">بازگشت به بانک سؤال</Link>
+        <Link href="/resources?content=questions" className="mt-6 inline-flex text-sm font-bold text-blue-700">بازگشت به منابع آموزشی</Link>
       </div>
     </main>
   );

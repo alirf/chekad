@@ -28,7 +28,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const canIndex = !filtered && page.pagination.total > 0 && cmsPage?.robots_index !== false;
   return buildContentMetadata({
     record: { ...(cmsPage || {}), canonical_path: `/resources/${track}/${field}`, robots_index: canIndex },
-    title: cmsPage?.title || `${title} | مرکز منابع چکاد`,
+    title: cmsPage?.title || `${title} | منابع آموزشی چکاد`,
     description: cmsPage?.description || `منابع آموزشی منتشرشده و دارای مجوز برای ${title}.`,
     pathname: `/resources/${track}/${field}`,
     featureImageUrl: cmsPage?.image_url,

@@ -66,7 +66,7 @@ export default async function PastExamArchivePage({ params, searchParams }: { pa
   return (
     <main id="main-content" className="content-section"><div className="container content-narrow" dir="rtl">
       <PageBreadcrumbs pathname={`/resources/${track}/${field}/past-exams`} kind="collection"
-        name={`آرشیو آزمون‌های سال‌های قبل · ${fieldTitle}`} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "مرکز منابع" }, { href: `/resources/${track}`, label: track === "olympiad" ? "المپیاد" : "کنکور" }, { href: `/resources/${track}/${field}`, label: fieldTitle }, { label: "آرشیو آزمون‌ها" }]} />
+        name={`آرشیو آزمون‌های سال‌های قبل · ${fieldTitle}`} items={[{ href: "/", label: "خانه" }, { href: "/resources", label: "منابع آموزشی" }, { href: `/resources/${track}`, label: track === "olympiad" ? "المپیاد" : "کنکور" }, { href: `/resources/${track}/${field}`, label: fieldTitle }, { label: "آرشیو آزمون‌ها" }]} />
       <h1 className="section-heading">آرشیو آزمون‌های سال‌های قبل · {fieldTitle}</h1>
       <p className="mb-7 leading-8 text-slate-600">فقط دفترچه‌ها و فایل‌هایی نمایش داده می‌شوند که وضعیت انتشار و مجوز آن‌ها تأیید شده باشد.</p>
       <form method="get" className="mb-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3">

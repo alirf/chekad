@@ -31,8 +31,7 @@ const footerGroups = [
   {
     title: "منابع و یادگیری",
     links: [
-      { href: "/resources", label: "مرکز منابع" },
-      { href: "/questions", label: "بانک سؤال" },
+      { href: "/resources", label: "منابع آموزشی" },
       { href: "/question-sets", label: "مجموعه سؤال‌ها" },
       { href: "/blog", label: "مجله و مقالات" },
     ],

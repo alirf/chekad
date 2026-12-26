@@ -188,7 +188,7 @@ export default async function ResourceDetailPage({
             </section>
           ) : null}
         </article>
-        <Link href="/resources" className="mt-6 inline-flex text-sm font-bold text-blue-700">بازگشت به مرکز منابع</Link>
+        <Link href="/resources" className="mt-6 inline-flex text-sm font-bold text-blue-700">بازگشت به منابع آموزشی</Link>
       </div>
     </main>
   );
