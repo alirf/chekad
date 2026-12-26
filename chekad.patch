@@ -1,751 +1,865 @@
 diff --git a/frontend/app/blog/blog.css b/frontend/app/blog/blog.css
-index 6fa2db8265ecbe42f7441a6e26fd51c94b5078ae..480400038786afdb2afa4566b2919ee2486cf606 100644
+index 480400038786afdb2afa4566b2919ee2486cf606..6dd3cd74755d1fd0098aeb6f687f2cf59c50eee5 100644
 --- a/frontend/app/blog/blog.css
 +++ b/frontend/app/blog/blog.css
-@@ -1,152 +1,147 @@
--.blog-page{--blog-navy:#102640;--blog-blue:#3b70b9;--blog-teal:#20b6b5;--blog-gold:#f2b35a;--blog-ink:#1b3552;--blog-muted:#6f8094;overflow:hidden;background:#fff;color:var(--blog-ink)}
--.blog-page .container{width:min(1240px,calc(100% - 56px));margin-inline:auto}
--.blog-hero{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 82% 17%,rgba(52,111,182,.24),transparent 34%),radial-gradient(ellipse at 14% 94%,rgba(32,182,181,.12),transparent 34%),linear-gradient(125deg,#10243c,#132d4b 70%,#10243d)}
--.blog-hero-grid{position:absolute;inset:0;z-index:-1;opacity:.16;background-image:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:58px 58px;mask-image:linear-gradient(90deg,transparent,#000 45%,#000)}
--.blog-hero .breadcrumbs{position:relative;z-index:2;color:#94a9c2}
--.blog-hero-layout{min-height:565px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:32px;padding-block:35px 75px}
--.blog-hero-copy{position:relative;z-index:2;max-width:640px}
--.blog-kicker{display:inline-flex;align-items:center;gap:10px;padding:8px 13px;border:1px solid #ffffff29;border-radius:40px;color:#c5d3e2;background:#ffffff0b;font-size:11px;font-weight:800}
--.blog-kicker i{width:7px;height:7px;border-radius:50%;background:var(--blog-teal);box-shadow:0 0 0 5px #20b6b51f}
--.blog-hero-copy h1{margin:24px 0 16px;color:#fff;font-size:clamp(42px,5vw,64px);line-height:1.55;letter-spacing:-1.8px;font-weight:950}
--.blog-hero-copy h1 em{color:var(--blog-gold);font-style:normal}
--.blog-hero-copy>p{max-width:570px;margin:0;color:#bfccda;font-size:13px;line-height:2.5}
--.blog-hero-actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:27px}
--.blog-button{min-height:49px;display:inline-flex;align-items:center;justify-content:center;gap:13px;padding:11px 19px;border:1px solid transparent;border-radius:11px;font-size:11px;font-weight:900;transition:transform .2s ease,background .2s ease,border-color .2s ease}
-+.blog-page{--blog-navy:#082746;--blog-navy-2:#0d3559;--blog-blue:#2d6ca5;--blog-teal:#21c0c2;--blog-gold:#f6bd4b;--blog-ink:#142d49;--blog-muted:#718196;overflow:hidden;background:#f8fafc;color:var(--blog-ink)}
-+.blog-page .container{width:min(1240px,calc(100% - 48px));margin-inline:auto}
-+.blog-hero{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 82% 10%,#17618a66,transparent 34%),radial-gradient(ellipse at 13% 88%,#0b9eaa3b,transparent 34%),linear-gradient(112deg,#061e36,#0b3153 58%,#06223d)}
-+.blog-hero-grid{position:absolute;inset:0;z-index:-1;opacity:.13;background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(90deg,transparent,#000 38%,#000)}
-+.blog-hero-layout{min-height:320px;display:grid;grid-template-columns:1fr 1.08fr;align-items:center;gap:26px;padding-block:22px 27px}
-+.blog-hero-copy{position:relative;z-index:2;max-width:590px;grid-column:1}
-+.blog-kicker{display:inline-flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid #ffffff25;border-radius:30px;color:#d4e4f2;background:#ffffff0b;font-size:10px;font-weight:850}
-+.blog-kicker i{width:7px;height:7px;border-radius:50%;background:var(--blog-teal);box-shadow:0 0 0 5px #21c0c225}
-+.blog-hero-copy h1{margin:12px 0 8px;color:#fff;font-size:clamp(28px,4vw,43px);line-height:1.45;letter-spacing:-.7px;font-weight:950}
-+.blog-hero-copy h1 em{color:#39d0cf;font-style:normal}
-+.blog-hero-copy>p{max-width:560px;margin:0;color:#d1dce8;font-size:11px;line-height:2.2}
-+.blog-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-+.blog-button{min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:8px 17px;border:1px solid transparent;border-radius:30px;font-size:10px;font-weight:900;transition:transform .2s ease,background .2s ease,border-color .2s ease}
+@@ -1,24 +1,23 @@
+ .blog-page{--blog-navy:#082746;--blog-navy-2:#0d3559;--blog-blue:#2d6ca5;--blog-teal:#21c0c2;--blog-gold:#f6bd4b;--blog-ink:#142d49;--blog-muted:#718196;overflow:hidden;background:#f8fafc;color:var(--blog-ink)}
+ .blog-page .container{width:min(1240px,calc(100% - 48px));margin-inline:auto}
+-.blog-hero{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 82% 10%,#17618a66,transparent 34%),radial-gradient(ellipse at 13% 88%,#0b9eaa3b,transparent 34%),linear-gradient(112deg,#061e36,#0b3153 58%,#06223d)}
+-.blog-hero-grid{position:absolute;inset:0;z-index:-1;opacity:.13;background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(90deg,transparent,#000 38%,#000)}
+-.blog-hero-layout{min-height:320px;display:grid;grid-template-columns:1fr 1.08fr;align-items:center;gap:26px;padding-block:22px 27px}
+-.blog-hero-copy{position:relative;z-index:2;max-width:590px;grid-column:1}
+-.blog-kicker{display:inline-flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid #ffffff25;border-radius:30px;color:#d4e4f2;background:#ffffff0b;font-size:10px;font-weight:850}
+-.blog-kicker i{width:7px;height:7px;border-radius:50%;background:var(--blog-teal);box-shadow:0 0 0 5px #21c0c225}
+-.blog-hero-copy h1{margin:12px 0 8px;color:#fff;font-size:clamp(28px,4vw,43px);line-height:1.45;letter-spacing:-.7px;font-weight:950}
+-.blog-hero-copy h1 em{color:#39d0cf;font-style:normal}
+-.blog-hero-copy>p{max-width:560px;margin:0;color:#d1dce8;font-size:11px;line-height:2.2}
+-.blog-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+-.blog-button{min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:8px 17px;border:1px solid transparent;border-radius:30px;font-size:10px;font-weight:900;transition:transform .2s ease,background .2s ease,border-color .2s ease}
++.blog-hero{position:relative;isolation:isolate;overflow:hidden;color:#fff;border-bottom:1px solid #1a5b7a;background:radial-gradient(ellipse at 18% 48%,#0c617c55,transparent 34%),radial-gradient(ellipse at 48% -15%,#087eaa50,transparent 28%),linear-gradient(112deg,#041d35 0%,#082b49 52%,#041f39 100%);box-shadow:0 10px 28px #092b4714}
++.blog-hero-layout{min-height:386px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:26px;padding-block:7px}
++.blog-hero-copy{position:relative;z-index:2;grid-column:1;max-width:570px;justify-self:end;text-align:right}
++.blog-kicker{display:inline-flex;align-items:center;gap:9px;padding:7px 13px;border:1px solid #ffffff28;border-radius:30px;color:#d9e8f4;background:linear-gradient(120deg,#ffffff12,#ffffff06);box-shadow:inset 0 1px #ffffff12;font-size:11px;font-weight:850}
++.blog-kicker i{width:8px;height:8px;border-radius:50%;background:var(--blog-teal);box-shadow:0 0 0 5px #21c0c225,0 0 12px #21c0c2a8}
++.blog-hero-copy h1{margin:12px 0 9px;color:#fff;font-size:clamp(34px,3.65vw,46px);line-height:1.42;letter-spacing:-.8px;font-weight:950;text-wrap:balance}
++.blog-hero-copy h1 em{color:#39d0cf;font-style:normal;text-shadow:0 0 22px #27c8c42b}
++.blog-hero-copy>p{max-width:555px;margin:0;color:#d5e0ea;font-size:12px;line-height:2.15}
++.blog-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:13px;margin-top:19px}
++.blog-button{min-height:50px;display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:11px 25px;border:1px solid transparent;border-radius:30px;font-size:13px;font-weight:950;transition:transform .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease}
  .blog-button:hover{transform:translateY(-2px)}
--.blog-button-primary{color:#172b44;background:var(--blog-gold);box-shadow:0 9px 22px #080f1c33}
--.blog-button-primary:hover{background:#ffca7e}
--.blog-button-outline{color:#eaf1f8;border-color:#ffffff3d;background:#ffffff08}
--.blog-button-outline:hover{border-color:#ffffff80;background:#ffffff13}
--.blog-hero-points{display:flex;flex-wrap:wrap;gap:10px 17px;margin-top:26px;color:#9eb0c4;font-size:10px}
--.blog-hero-points span{display:flex;align-items:center;gap:7px}
--.blog-hero-points i{width:16px;height:16px;display:grid;place-items:center;border-radius:50%;color:#70d5cc;background:#20b6b51b;font-size:10px;font-style:normal}
--.blog-art{position:relative;width:min(100%,510px);aspect-ratio:1.13;margin-inline:auto;display:grid;place-items:center}
--.blog-art::before{content:"";position:absolute;width:69%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#20b6b521,#3b70b916 52%,transparent 73%)}
--.blog-art-orbit{position:absolute;border:1px solid #91afd02b;border-radius:50%}
--.blog-art-orbit-one{width:78%;aspect-ratio:1;transform:rotate(-25deg)}
--.blog-art-orbit-two{width:96%;height:43%;border-color:#20b6b54d;border-style:dashed;transform:rotate(32deg)}
--.blog-book{position:relative;z-index:2;width:220px;height:165px;display:flex;filter:drop-shadow(0 25px 32px #06142670);transform:rotate(-7deg)}
--.blog-book-page{position:relative;width:50%;height:100%;padding:25px 15px;border:1px solid #ffffff38;background:linear-gradient(145deg,#f8fbff,#dce8f4)}
--.blog-book-page-left{border-radius:13px 3px 4px 12px;transform:skewY(2deg)}
--.blog-book-page-right{border-radius:3px 13px 12px 4px;transform:skewY(-2deg);background:linear-gradient(145deg,#fff,#eaf2fa)}
--.blog-book-page-left i,.blog-book-page-right i{display:block;height:4px;margin-bottom:12px;border-radius:5px;background:#a9bfd5}
--.blog-book-page-left i:nth-child(2){width:85%}.blog-book-page-left i:nth-child(3){width:72%}
--.blog-book-page-left b{display:block;width:40px;height:40px;margin:18px auto 0;border:1px solid #91b5d4;border-radius:50%;background:radial-gradient(circle,#8ccfc9 0 4px,transparent 5px)}
--.blog-book-page-right span{display:block;margin:-6px 0 8px;color:#23486c;font-size:37px;font-weight:950;text-align:center}
--.blog-book-page-right i{height:3px;background:#b8c8d8}
--.blog-book-page-right i:nth-child(3){width:82%}.blog-book-page-right i:nth-child(4){width:66%}
--.blog-book-spine{position:absolute;top:3px;bottom:3px;left:calc(50% - 2px);width:4px;border-radius:5px;background:#6c8cae;box-shadow:0 0 8px #17365355}
--.blog-art-tag{position:absolute;z-index:3;display:grid;gap:2px;padding:10px 13px;border:1px solid #ffffff2b;border-radius:11px;background:#203a57ed;box-shadow:0 13px 28px #06142655}
--.blog-art-tag b{color:#f2c17e;font:10px monospace;letter-spacing:1px;direction:ltr}
--.blog-art-tag span{color:#b4c3d4;font-size:8px}
--.blog-art-tag-one{top:17%;right:0}.blog-art-tag-two{bottom:17%;left:0}
--.blog-art-tag-two b{color:#83d9d2}
--.blog-art-dot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--blog-gold);box-shadow:0 0 0 6px #f2b35a20}
--.blog-art-dot-one{top:17%;left:19%}.blog-art-dot-two{bottom:21%;right:16%;width:6px;height:6px;background:var(--blog-teal);box-shadow:0 0 0 6px #20b6b51f}
--.blog-art-caption{position:absolute;bottom:5%;right:24%;color:#758eaa;font:8px monospace;letter-spacing:1.4px;direction:ltr}
--.blog-hero-baseline{position:absolute;right:0;bottom:0;left:0;border-top:1px solid #ffffff20}
--.blog-hero-baseline .container{min-height:45px;display:flex;align-items:center;gap:15px;color:#879ab1;font:9px monospace;letter-spacing:1.3px;direction:ltr}
--.blog-hero-baseline i{width:4px;height:4px;border-radius:50%;background:var(--blog-teal)}
--.blog-hero-baseline b{margin-left:auto;color:#b5c3d4;font-size:10px;font-weight:700;letter-spacing:0;direction:rtl}
--.blog-intro-section{padding:55px 0;background:#fff}
--.blog-intro-layout{display:grid;grid-template-columns:90px 1fr;gap:25px;align-items:center;max-width:960px}
--.blog-intro-mark{position:relative;width:76px;height:76px;display:grid;place-items:center;border:1px solid #dfeaf3;border-radius:22px 22px 22px 6px;background:linear-gradient(145deg,#f7fbff,#edf4fa);transform:rotate(-5deg)}
--.blog-intro-mark span{position:absolute;top:8px;left:10px;color:#8da5bd;font:8px monospace}
--.blog-intro-mark b{color:#244c75;font-size:41px;font-weight:950}
--.blog-eyebrow{display:inline-block;color:#3b70b9;font-size:9px;font-weight:950;letter-spacing:1.7px}
--.blog-intro-layout h2{margin:5px 0 6px;color:#1b3552;font-size:clamp(22px,2.8vw,30px);font-weight:950;line-height:1.7}
--.blog-intro-layout p{max-width:850px;margin:0;color:#5b6b80;font-size:11px;line-height:2.45}
--.blog-articles-section{padding:78px 0 86px;background:#f6f8fb;scroll-margin-top:100px}
--.blog-section-heading{display:flex;align-items:end;justify-content:space-between;gap:25px;margin-bottom:29px}
--.blog-section-heading h2{margin:7px 0 0;color:#1b3552;font-size:clamp(25px,3vw,34px);font-weight:950}
--.blog-section-heading>p{max-width:400px;margin:0 0 5px;color:#5b6b80;font-size:11px;line-height:2.2}
--.blog-list-loading{min-height:180px;display:grid;place-items:center;border:1px solid #e2eaf2;border-radius:17px;color:#728399;background:#fff;font-size:12px}
--.blog-page .empty-state{min-height:220px;border:1px dashed #cbd9e7;border-radius:18px;background:#fff}
--.blog-filter-bar{display:flex;align-items:center;gap:16px;margin-bottom:23px;padding:14px 16px;border:1px solid #e2eaf2;border-radius:14px;background:#fff}
--.blog-filter-label{flex:0 0 auto;color:#526b84;font-size:10px;font-weight:950}
--.blog-filter-options{display:flex;flex-wrap:wrap;gap:8px}
--.blog-filter-chip{min-height:32px;display:inline-flex;align-items:center;gap:8px;padding:6px 11px;border:1px solid #e3eaf1;border-radius:30px;color:#6b7d92;background:#fff;font-size:10px;font-weight:800;transition:background .2s ease,border-color .2s ease,color .2s ease}
-+.blog-button-primary{color:#172b44;background:var(--blog-gold);box-shadow:0 8px 20px #020e1d44}
-+.blog-button-primary:hover{background:#ffcf72}
-+.blog-button-outline{color:#eaf1f8;border-color:#ffffff55;background:#ffffff08}
-+.blog-button-outline:hover{border-color:#ffffff99;background:#ffffff16}
-+.blog-art{position:relative;grid-column:2;grid-row:1;width:min(100%,500px);aspect-ratio:1.35;margin-inline:auto;display:grid;place-items:center}
-+.blog-art::before{content:"";position:absolute;width:74%;height:72%;border-radius:50%;background:radial-gradient(ellipse,#1c9cae38,#2d6ca51c 55%,transparent 75%)}
-+.blog-art svg{position:relative;z-index:1;width:100%;height:100%;overflow:visible}
-+.blog-articles-section{padding:18px 0 62px;background:#f8fafc;scroll-margin-top:90px}
-+.blog-topic-nav{display:flex;align-items:center;gap:9px;overflow-x:auto;padding:3px 0 16px;scrollbar-width:thin}
-+.blog-topic-nav a{flex:0 0 auto;min-height:39px;display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border:1px solid #e1e9f1;border-radius:28px;color:#334b65;background:#fff;box-shadow:0 3px 12px #163a5a08;font-size:10px;font-weight:850;white-space:nowrap;transition:all .18s ease}
-+.blog-topic-nav a:hover{border-color:#9bbbd4;color:#1f5d91}
-+.blog-topic-nav a.is-active{border-color:#0b4d79;color:#fff;background:linear-gradient(120deg,#0b3c64,#087c99);box-shadow:0 7px 18px #0a3b6030}
-+.blog-featured-section{padding:4px 0 18px}
-+.blog-featured-stack{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(270px,.95fr);gap:13px}
-+.blog-featured-card,.blog-mini-feature{position:relative;overflow:hidden;display:grid;min-width:0;border:1px solid #dfe8f1;border-radius:18px;background:#fff;box-shadow:0 8px 24px #14334d0b}
-+.blog-featured-card{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);min-height:285px;border:2px solid #eab849;box-shadow:0 9px 24px #dca83b1c}
-+.blog-featured-content{align-self:center;min-width:0;padding:22px 23px}
-+.blog-featured-content h2{margin:9px 0 8px;color:#18324f;font-size:clamp(17px,2vw,24px);font-weight:950;line-height:1.7}
-+.blog-featured-content h2 a:hover,.blog-article-body h3 a:hover,.blog-mini-feature h3 a:hover{color:#2672a8}
-+.blog-featured-content>p,.blog-mini-feature-content>p{margin:0;color:#5d6e81;font-size:10px;line-height:2.15}
-+.blog-featured-label{display:inline-flex;margin-top:11px;padding:5px 10px;border-radius:20px;color:#523c0d;background:#f8d36c;font-size:9px;font-weight:950}
-+.blog-featured-media,.blog-mini-feature-media{position:relative;display:block;min-width:0;min-height:100%;overflow:hidden;background:#0b2b49}
-+.blog-featured-image,.blog-mini-feature-image{display:block;width:100%;height:100%;min-height:100%;object-fit:cover}
-+.blog-featured-art,.blog-mini-feature-art,.blog-article-art{position:relative;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:6px;color:#fff;background:radial-gradient(circle at 70% 22%,#3b91c855,transparent 42%),linear-gradient(135deg,#0b2947,#174b70)}
-+.blog-featured-art::before,.blog-mini-feature-art::before,.blog-article-art::before{content:"";position:absolute;width:72%;aspect-ratio:1;border:1px solid #ffffff2a;border-radius:50%;box-shadow:0 0 0 18px #ffffff08,0 0 0 36px #ffffff05}
-+.blog-featured-art>span,.blog-mini-feature-art>span,.blog-article-art>span{position:relative;z-index:1;color:#f5c46e;font-size:70px;font-weight:950;line-height:1}
-+.blog-featured-art>small,.blog-mini-feature-art>small,.blog-article-art>small{position:relative;z-index:1;color:#a8c2d7;font:8px monospace;letter-spacing:1.5px;direction:ltr}
-+.blog-featured-art>i,.blog-mini-feature-art>i,.blog-article-art>i{position:absolute;top:24%;right:22%;width:7px;height:7px;border-radius:50%;background:#20c0bd;box-shadow:0 0 0 6px #20c0bd22}
-+.blog-featured-art>b,.blog-mini-feature-art>b,.blog-article-art>b{position:absolute;bottom:13px;left:13px;color:#ffffff55;font:8px monospace;direction:ltr}
-+.blog-mini-feature-list{display:grid;grid-template-rows:1fr 1fr;gap:12px;min-height:285px}
-+.blog-mini-feature{grid-template-columns:minmax(0,1fr) 38%;min-height:0;background:linear-gradient(120deg,#082746,#103b60);border-color:#1b5579;box-shadow:0 8px 20px #102e4c15}
-+.blog-mini-feature-content{align-self:center;min-width:0;padding:13px 15px;color:#fff}
-+.blog-mini-feature .blog-article-meta{gap:5px}
-+.blog-mini-feature .blog-category-chip{color:#a7f2eb;background:#0e777e55}
-+.blog-mini-feature .blog-taxonomy-chip{color:#d5e7ff;background:#ffffff16}
-+.blog-mini-feature .blog-article-meta time{color:#c1d0dd}
-+.blog-mini-feature h3{margin:7px 0;color:#fff;font-size:12px;line-height:1.75;font-weight:950}
-+.blog-mini-feature-content>p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;color:#c0cfdd;font-size:9px}
-+.blog-mini-feature .blog-read-link{margin-top:7px;color:#f6c65e;font-size:9px}
-+.blog-mini-feature-media{grid-column:2;grid-row:1}
-+.blog-mini-feature-image{object-fit:cover}
-+.blog-mini-feature-art{height:100%;min-height:100%}
-+.blog-article-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
-+.blog-category-chip{display:inline-flex;align-items:center;min-height:20px;padding:3px 8px;border-radius:20px;color:#187e80;background:#e5f7f5;font-size:8px;font-weight:900}
-+.blog-taxonomy-chip{display:inline-flex;align-items:center;min-height:20px;padding:3px 8px;border-radius:20px;color:#315d93;background:#edf4fb;font-size:8px;font-weight:850}
-+.blog-article-meta time{color:#738196;font-size:8px}
-+.blog-read-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;color:#286da7;font-size:9px;font-weight:950}
-+.blog-read-link b{font-size:15px;transition:transform .2s ease}
-+.blog-read-link:hover b{transform:translateX(-4px)}
-+.blog-archive-toolbar{display:grid;grid-template-columns:minmax(210px,.95fr) minmax(0,2fr) auto;align-items:center;gap:14px;margin:9px 0 25px;padding:12px 14px;border:1px solid #e1e8ef;border-radius:15px;background:#fff;box-shadow:0 5px 18px #173a5808}
-+.blog-archive-search{display:flex;align-items:center;min-width:0}
-+.blog-archive-search>label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-+.blog-archive-search>div{display:flex;align-items:center;width:100%;min-width:0}
-+.blog-archive-search input{width:100%;min-width:0;min-height:39px;padding:8px 12px;border:0;outline:0;color:#29445f;background:transparent;font:inherit;font-size:10px}
-+.blog-archive-search input::placeholder{color:#9aa8b7}
-+.blog-archive-search button{flex:0 0 37px;width:37px;height:37px;border:1px solid #dce6ef;border-radius:10px;color:#173b5b;background:#f5f9fc;font-size:24px;line-height:1}
-+.blog-toolbar-selects{display:flex;align-items:center;justify-content:flex-start;gap:13px;min-width:0}
-+.blog-archive-filters{display:flex;align-items:center;gap:8px;min-width:0}
-+.blog-filter-label{flex:0 0 auto;color:#526b84;font-size:9px;font-weight:950}
-+.blog-filter-options{display:flex;flex-wrap:wrap;gap:5px}
-+.blog-filter-chip{min-height:29px;display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #e3eaf1;border-radius:25px;color:#6b7d92;background:#fff;font-size:9px;font-weight:800;white-space:nowrap;transition:background .2s ease,border-color .2s ease,color .2s ease}
- .blog-filter-chip:hover{border-color:#b9cde0;color:#315d93}
- .blog-filter-chip.is-active{border-color:#d6e8e7;color:#187c79;background:#eaf8f6}
--.blog-filter-chip>span{display:inline-grid;min-width:19px;height:19px;place-items:center;padding-inline:4px;border-radius:20px;color:#3e6e8b;background:#fff;font-size:9px}
--.blog-featured-card{overflow:hidden;display:grid;grid-template-columns:1.05fr .95fr;min-height:300px;margin-bottom:20px;border:1px solid #e1e9f1;border-radius:19px;background:#fff;box-shadow:0 14px 36px #142a4308}
--.blog-featured-image,.blog-featured-art{width:100%;height:100%;min-height:300px;object-fit:cover}
--.blog-featured-art{position:relative;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:7px;color:#fff;background:radial-gradient(circle at 70% 25%,#3b70b944,transparent 40%),linear-gradient(135deg,#10243c,#173655)}
--.blog-featured-art::before,.blog-featured-art::after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff23;border-radius:50%}
--.blog-featured-art::after{width:190px;height:190px;border-style:dashed;border-color:#20b6b55c}
--.blog-featured-art>span{position:relative;z-index:1;color:#f2c17e;font-size:100px;font-weight:950;line-height:1}
--.blog-featured-art>small{position:relative;z-index:1;color:#a8bdd2;font:8px monospace;letter-spacing:2px;direction:ltr}
--.blog-featured-art>i{position:absolute;top:23%;right:22%;width:8px;height:8px;border-radius:50%;background:var(--blog-teal);box-shadow:0 0 0 6px #20b6b51f}
--.blog-featured-art>b{position:absolute;bottom:15px;left:19px;color:#ffffff55;font:12px monospace}
--.blog-featured-content{align-self:center;padding:29px 30px}
--.blog-article-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
--.blog-category-chip{display:inline-flex;align-items:center;min-height:23px;padding:4px 9px;border-radius:20px;color:#267b78;background:#eaf8f6;font-size:9px;font-weight:900}
--.blog-article-meta time{color:#5f7085;font-size:9px}
--.blog-featured-label{display:block;margin-top:19px;color:#80520c;font-size:9px;font-weight:950}
--.blog-featured-content h2{margin:6px 0 7px;color:#1b3552;font-size:clamp(20px,2.5vw,27px);font-weight:950;line-height:1.7}
--.blog-featured-content h2 a:hover,.blog-article-body h3 a:hover{color:#356eb2}
--.blog-featured-content>p{margin:0;color:#5b6b80;font-size:11px;line-height:2.4}
--.blog-read-link{display:inline-flex;align-items:center;gap:12px;margin-top:18px;color:#356eb2;font-size:10px;font-weight:950}
--.blog-read-link b{font-size:16px;transition:transform .2s ease}
--.blog-read-link:hover b{transform:translateX(-4px)}
--.blog-article-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
--.blog-article-card{overflow:hidden;display:flex;flex-direction:column;min-width:0;border:1px solid #e1e9f1;border-radius:17px;background:#fff;box-shadow:0 13px 34px #142a4308;transition:transform .2s ease,border-color .2s ease}
--.blog-article-card:hover{transform:translateY(-3px);border-color:#c5d7e9}
--.blog-article-image,.blog-article-art{width:100%;aspect-ratio:16/9;object-fit:cover}
--.blog-article-art{position:relative;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:2px;color:#fff;background:radial-gradient(circle at 70% 20%,#3b70b933,transparent 42%),linear-gradient(135deg,#132943,#1c4262)}
--.blog-article-art::before,.blog-article-art::after{content:"";position:absolute;width:135px;height:135px;border:1px solid #ffffff20;border-radius:50%}
--.blog-article-art::after{width:95px;height:95px;border-style:dashed;border-color:#20b6b54d}
--.blog-article-art>span{position:relative;z-index:1;color:#f2c17e;font-size:52px;font-weight:950;line-height:1}
--.blog-article-art>small{position:relative;z-index:1;color:#a8bdd2;font:7px monospace;letter-spacing:1.5px;direction:ltr}
--.blog-article-body{flex:1;display:flex;flex-direction:column;padding:18px 19px 19px}
--.blog-article-body h3{margin:10px 0 6px;color:#203b58;font-size:15px;font-weight:950;line-height:1.8}
--.blog-article-body>p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;min-height:66px;margin:0;color:#596a7f;font-size:10px;line-height:2.2}
--.blog-article-body .blog-read-link{margin-top:auto;padding-top:13px}
-+.blog-filter-chip>span{display:inline-grid;min-width:17px;height:17px;place-items:center;padding-inline:3px;border-radius:20px;color:#3e6e8b;background:#f2f7fa;font-size:8px}
-+.blog-clear-filters{justify-self:end;color:#9b6b39;font-size:9px;font-weight:850;white-space:nowrap}
-+.blog-archive-results{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:0 0 17px}
-+.blog-archive-results .blog-eyebrow{color:#c18b25;font-size:8px;letter-spacing:1.3px}
-+.blog-archive-results h2{position:relative;margin:5px 0 3px;padding-bottom:7px;color:#152e4b;font-size:clamp(21px,2.7vw,29px);font-weight:950}
-+.blog-archive-results h2::after{content:"";position:absolute;right:0;bottom:0;width:54px;height:4px;border-radius:8px;background:#efb83f}
-+.blog-archive-results p{margin:0;color:#718096;font-size:9px;line-height:1.9}
-+.blog-result-total{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #e0e9f1;border-radius:10px;color:#718096;background:#fff;font-size:9px}
-+.blog-result-total strong{color:#1d5d8d;font-size:17px}
-+.blog-latest-layout{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:18px;align-items:start}
-+.blog-latest-main{min-width:0}
-+.blog-article-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-+.blog-article-card{overflow:hidden;display:flex;flex-direction:column;min-width:0;border:1px solid #e0e8ef;border-radius:15px;background:#fff;box-shadow:0 8px 23px #142a4308;transition:transform .2s ease,border-color .2s ease}
-+.blog-article-card:hover{transform:translateY(-3px);border-color:#b8cfe1}
-+.blog-card-media{display:block;overflow:hidden;aspect-ratio:16/9;background:#0b2947}
-+.blog-article-image{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
-+.blog-article-card:hover .blog-article-image{transform:scale(1.035)}
-+.blog-article-art{width:100%;height:100%;min-height:120px}
-+.blog-article-art>span{font-size:48px}
-+.blog-article-body{flex:1;display:flex;flex-direction:column;padding:12px 13px 13px}
-+.blog-article-body .blog-article-meta{gap:5px}
-+.blog-article-body h3{margin:8px 0 6px;color:#203b58;font-size:12px;font-weight:950;line-height:1.8}
-+.blog-article-body>p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;min-height:57px;margin:0;color:#596a7f;font-size:9px;line-height:2.1}
-+.blog-card-footer{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:auto;padding-top:10px;color:#8290a0;font-size:8px}
-+.blog-card-footer .blog-read-link{margin:0;white-space:nowrap}
-+.blog-archive-sidebar{display:grid;gap:13px}
-+.blog-sidebar-panel,.blog-sidebar-cta{padding:16px 15px;border:1px solid #e1e9f1;border-radius:15px;background:#fff;box-shadow:0 8px 22px #14334d08}
-+.blog-sidebar-panel h3{margin:0;color:#1c3551;font-size:13px;font-weight:950}
-+.blog-sidebar-panel h3 span{color:#efb83f}
-+.blog-sidebar-panel>p{margin:5px 0 11px;color:#718096;font-size:9px;line-height:1.9}
-+.blog-sidebar-categories{display:grid}
-+.blog-sidebar-categories a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #edf1f5;color:#334d67;font-size:9px;font-weight:850}
-+.blog-sidebar-categories a b{display:grid;min-width:21px;height:21px;place-items:center;border-radius:6px;color:#77530f;background:#fff0c8;font-size:8px}
-+.blog-sidebar-cta{color:#fff;border-color:#15466b;background:linear-gradient(145deg,#082746,#12476c)}
-+.blog-sidebar-cta-icon{display:grid;width:35px;height:35px;place-items:center;margin-bottom:9px;border:1px solid #eab94e77;border-radius:10px;color:#f5c65e;font-size:20px}
-+.blog-sidebar-cta h3{margin:0 0 6px;color:#fff;font-size:13px;font-weight:950;line-height:1.7}
-+.blog-sidebar-cta p{margin:0;color:#c4d2df;font-size:9px;line-height:2}
-+.blog-sidebar-cta a{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:9px 10px;border-radius:8px;color:#18324c;background:#f5bf4d;font-size:9px;font-weight:950}
-+.blog-archive-empty{padding:42px 22px;border:1px dashed #cad8e5;border-radius:16px;background:#fff;text-align:center}
-+.blog-archive-empty h3{margin:0 0 8px;color:#294662;font-size:16px;font-weight:900}
-+.blog-archive-empty p{margin:0;color:#7a8a9b;font-size:11px;line-height:2}
-+.blog-archive-empty a{display:inline-flex;margin-top:15px;padding:9px 14px;border-radius:9px;color:#fff;background:#285e91;font-size:10px;font-weight:850}
- .blog-single-article-note{margin-top:8px;padding:13px 16px;border:1px solid #e2eaf2;border-radius:12px;color:#5b6b80;background:#fff;font-size:10px}
--.blog-result-count{margin:17px 0 0;color:#8b9aad;font-size:9px;text-align:left}
--.blog-bottom-section{padding:0 0 82px;background:#f6f8fb}
--.blog-bottom-panel{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:25px;padding:35px 40px;border-radius:21px;color:#fff;background:#173655}
-+.blog-pagination{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:23px}
-+.blog-pagination a,.blog-pagination>span{display:inline-flex;align-items:center;justify-content:center;min-width:35px;min-height:35px;padding:7px 12px;border:1px solid #dce5ee;border-radius:9px;color:#48647f;background:#fff;font-size:10px;font-weight:850}
-+.blog-pagination [aria-current=page]{border-color:#f2c65c;color:#142d49;background:#ffc84f}
-+.blog-pagination [aria-disabled=true]{opacity:.45}
-+.blog-bottom-section{padding:0 0 60px;background:#f8fafc}
-+.blog-bottom-panel{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:25px;padding:28px 32px;border-radius:18px;color:#fff;background:linear-gradient(115deg,#082746,#123e60)}
- .blog-bottom-panel::before{content:"";position:absolute;z-index:-1;left:4%;top:-240px;width:470px;height:470px;border:1px solid #ffffff1a;border-radius:50%;box-shadow:0 0 0 45px #ffffff08,0 0 0 90px #ffffff05}
- .blog-bottom-panel>div:first-child{position:relative;z-index:1}
--.blog-bottom-panel>div:first-child>span{color:#9cb7d2;font:9px monospace;letter-spacing:2px;direction:ltr}
--.blog-bottom-panel h2{margin:8px 0 5px;color:#fff;font-size:clamp(20px,3vw,28px);font-weight:900}
--.blog-bottom-panel p{margin:0;color:#b4c3d4;font-size:11px;line-height:2.2}
--.blog-bottom-actions{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:10px}
--.blog-bottom-actions a{display:inline-flex;align-items:center;gap:13px;padding:12px 15px;border:1px solid #ffffff36;border-radius:10px;color:#fff;background:#ffffff0b;font-size:10px;font-weight:900}
-+.blog-bottom-panel>div:first-child>span{color:#9cb7d2;font:8px monospace;letter-spacing:2px;direction:ltr}
-+.blog-bottom-panel h2{margin:7px 0 5px;color:#fff;font-size:clamp(18px,2.4vw,25px);font-weight:900}
-+.blog-bottom-panel p{margin:0;color:#b4c3d4;font-size:10px;line-height:2.2}
-+.blog-bottom-actions{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:9px}
-+.blog-bottom-actions a{display:inline-flex;align-items:center;gap:10px;padding:10px 13px;border:1px solid #ffffff36;border-radius:9px;color:#fff;background:#ffffff0b;font-size:9px;font-weight:900}
- .blog-bottom-actions a:first-child{color:#1d334c;border-color:transparent;background:var(--blog-gold)}
--.blog-bottom-actions b{font-size:15px}
--.blog-bottom-panel>strong{position:absolute;z-index:-1;left:20px;bottom:-105px;color:#ffffff0b;font-size:250px;line-height:1}
--@media(max-width:980px){.blog-hero-layout{min-height:510px;gap:10px}.blog-art{transform:scale(.92)}.blog-article-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-featured-content{padding:23px}}
--@media(max-width:760px){.blog-page .container{width:min(100% - 38px,620px)}.blog-hero-layout{grid-template-columns:1fr;gap:0;padding-block:34px 70px}.blog-hero-copy{max-width:660px}.blog-hero-copy h1{font-size:clamp(39px,9vw,54px)}.blog-art{width:min(100%,390px);margin-top:0;transform:none}.blog-intro-section,.blog-articles-section{padding-block:58px}.blog-intro-layout{grid-template-columns:60px 1fr;gap:16px}.blog-intro-mark{width:57px;height:57px;border-radius:17px 17px 17px 5px}.blog-intro-mark b{font-size:32px}.blog-section-heading{display:block}.blog-section-heading>p{margin-top:8px}.blog-featured-card{grid-template-columns:1fr}.blog-featured-image,.blog-featured-art{min-height:0;aspect-ratio:16/8}.blog-featured-content{padding:22px}.blog-filter-bar{align-items:flex-start;flex-direction:column;gap:9px}.blog-article-grid{grid-template-columns:1fr 1fr}.blog-bottom-section{padding-bottom:60px}.blog-bottom-panel{align-items:flex-start;flex-direction:column;padding:27px 24px}}
--@media(max-width:520px){.blog-page .container{width:calc(100% - 32px)}.blog-hero-layout{padding-top:27px}.blog-hero-copy h1{letter-spacing:-1px}.blog-hero-copy>p{font-size:12px}.blog-hero-points{gap:9px 12px;font-size:9px}.blog-art{max-width:340px}.blog-book{width:180px;height:135px}.blog-art-tag{padding:8px 10px}.blog-art-tag-one{right:0}.blog-art-tag-two{left:0}.blog-art-caption{right:17%;font-size:6px}.blog-hero-baseline .container{min-height:39px;gap:10px;font-size:7px}.blog-hero-baseline span:nth-of-type(3),.blog-hero-baseline i:nth-of-type(2){display:none}.blog-hero-baseline b{font-size:8px}.blog-intro-layout{grid-template-columns:1fr;gap:12px}.blog-intro-mark{width:49px;height:49px}.blog-intro-mark b{font-size:27px}.blog-intro-layout h2{font-size:23px}.blog-section-heading h2{font-size:26px}.blog-article-grid{grid-template-columns:1fr}.blog-featured-content{padding:19px}.blog-featured-content h2{font-size:21px}.blog-article-body{padding:17px}.blog-article-body>p{min-height:0}.blog-filter-options{gap:6px}.blog-filter-chip{padding-inline:9px;font-size:9px}.blog-result-count{font-size:8px}.blog-bottom-actions{width:100%}.blog-bottom-actions a{flex:1;justify-content:center}.blog-bottom-panel h2{font-size:22px}}
-+.blog-bottom-actions b{font-size:14px}
-+.blog-bottom-panel>strong{position:absolute;z-index:-1;left:20px;bottom:-105px;color:#ffffff0b;font-size:230px;line-height:1}
-+@media(max-width:1050px){.blog-featured-stack{grid-template-columns:minmax(0,1.2fr) minmax(250px,.9fr)}.blog-archive-toolbar{grid-template-columns:minmax(190px,.7fr) minmax(0,2fr)}.blog-clear-filters{grid-column:1/-1}.blog-latest-layout{grid-template-columns:minmax(0,1fr) 210px}}
-+@media(max-width:760px){.blog-page .container{width:min(100% - 34px,620px)}.blog-hero-layout{grid-template-columns:1fr;gap:0;min-height:0;padding-block:28px 12px}.blog-hero-copy{grid-column:1;grid-row:1;max-width:100%}.blog-hero-copy h1{font-size:clamp(29px,7vw,40px)}.blog-hero-copy>p{font-size:10px}.blog-art{grid-column:1;grid-row:2;width:min(100%,390px);margin-top:0}.blog-articles-section{padding-top:13px}.blog-topic-nav{padding-bottom:12px}.blog-featured-stack{grid-template-columns:1fr}.blog-featured-card{min-height:0;grid-template-columns:1fr 1fr}.blog-featured-media{min-height:220px}.blog-featured-content{padding:17px}.blog-featured-content h2{font-size:18px}.blog-mini-feature-list{grid-template-columns:1fr 1fr;grid-template-rows:1fr;min-height:150px}.blog-mini-feature{grid-template-columns:1fr;grid-template-rows:85px 1fr}.blog-mini-feature-media{grid-column:1;grid-row:1}.blog-mini-feature-content{grid-column:1;grid-row:2;padding:10px}.blog-mini-feature h3{font-size:10px}.blog-mini-feature-content>p{display:none}.blog-mini-feature .blog-read-link{margin-top:5px}.blog-archive-toolbar{grid-template-columns:1fr;gap:10px;padding:11px}.blog-toolbar-selects{display:grid;gap:9px}.blog-archive-filters{align-items:flex-start;flex-direction:column;gap:5px}.blog-filter-options{gap:5px}.blog-archive-results{align-items:flex-start}.blog-latest-layout{grid-template-columns:1fr}.blog-archive-sidebar{grid-template-columns:1fr 1fr}.blog-article-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-bottom-panel{align-items:flex-start;flex-direction:column;padding:23px}}
-+@media(max-width:520px){.blog-page .container{width:calc(100% - 28px)}.blog-hero-copy h1{font-size:29px}.blog-hero-copy>p{font-size:9px;line-height:2.1}.blog-hero-actions{margin-top:12px}.blog-button{min-height:35px;padding:7px 12px;font-size:9px}.blog-art{max-width:330px}.blog-topic-nav a{min-height:34px;padding-inline:12px;font-size:9px}.blog-featured-card{grid-template-columns:1fr}.blog-featured-media{grid-row:1;min-height:0;aspect-ratio:16/8}.blog-featured-content{grid-row:2}.blog-mini-feature-list{min-height:130px;gap:8px}.blog-mini-feature{grid-template-rows:70px 1fr}.blog-mini-feature h3{font-size:9px}.blog-mini-feature .blog-article-meta time{display:none}.blog-archive-results{display:block}.blog-result-total{display:inline-flex;margin-top:8px}.blog-article-grid{grid-template-columns:1fr}.blog-article-card{display:grid;grid-template-columns:36% minmax(0,1fr)}.blog-card-media{height:100%;min-height:145px;aspect-ratio:auto}.blog-article-body{padding:10px}.blog-article-body h3{font-size:10px;margin:6px 0}.blog-article-body>p{min-height:0;-webkit-line-clamp:2;font-size:8px}.blog-article-body .blog-article-meta .blog-taxonomy-chip{display:none}.blog-card-footer{font-size:7px}.blog-card-footer .blog-read-link{font-size:8px}.blog-archive-sidebar{grid-template-columns:1fr}.blog-bottom-actions{width:100%}.blog-bottom-actions a{flex:1;justify-content:center}}
+-.blog-button-primary{color:#172b44;background:var(--blog-gold);box-shadow:0 8px 20px #020e1d44}
+-.blog-button-primary:hover{background:#ffcf72}
+-.blog-button-outline{color:#eaf1f8;border-color:#ffffff55;background:#ffffff08}
+-.blog-button-outline:hover{border-color:#ffffff99;background:#ffffff16}
+-.blog-art{position:relative;grid-column:2;grid-row:1;width:min(100%,500px);aspect-ratio:1.35;margin-inline:auto;display:grid;place-items:center}
+-.blog-art::before{content:"";position:absolute;width:74%;height:72%;border-radius:50%;background:radial-gradient(ellipse,#1c9cae38,#2d6ca51c 55%,transparent 75%)}
+-.blog-art svg{position:relative;z-index:1;width:100%;height:100%;overflow:visible}
++.blog-button svg{width:18px;height:18px;flex:0 0 auto}
++.blog-button-primary{min-width:238px;color:#182a3d;border-color:#ffdc7b;background:linear-gradient(180deg,#ffda79 0%,#f4b52f 100%);box-shadow:0 8px 22px #020e1d55,inset 0 1px #fff8}
++.blog-button-primary:hover{background:linear-gradient(180deg,#ffe39a 0%,#ffca55 100%);box-shadow:0 11px 26px #020e1d66,inset 0 1px #fff9}
++.blog-button-outline{min-width:184px;color:#f0f6fb;border-color:#8bb3d0aa;background:#ffffff08;box-shadow:inset 0 1px #ffffff16}
++.blog-button-outline:hover{border-color:#d0e7f8;background:#ffffff16}
++.blog-art{position:relative;grid-column:2;grid-row:1;width:min(100%,625px);aspect-ratio:625/383;margin-inline:auto;display:block;align-self:center}
++.blog-art img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+ .blog-articles-section{padding:18px 0 62px;background:#f8fafc;scroll-margin-top:90px}
+ .blog-topic-nav{display:flex;align-items:center;gap:9px;overflow-x:auto;padding:3px 0 16px;scrollbar-width:thin}
+ .blog-topic-nav a{flex:0 0 auto;min-height:39px;display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border:1px solid #e1e9f1;border-radius:28px;color:#334b65;background:#fff;box-shadow:0 3px 12px #163a5a08;font-size:10px;font-weight:850;white-space:nowrap;transition:all .18s ease}
+@@ -135,8 +134,8 @@
+ .blog-bottom-actions b{font-size:14px}
+ .blog-bottom-panel>strong{position:absolute;z-index:-1;left:20px;bottom:-105px;color:#ffffff0b;font-size:230px;line-height:1}
+ @media(max-width:1050px){.blog-featured-stack{grid-template-columns:minmax(0,1.2fr) minmax(250px,.9fr)}.blog-archive-toolbar{grid-template-columns:minmax(190px,.7fr) minmax(0,2fr)}.blog-clear-filters{grid-column:1/-1}.blog-latest-layout{grid-template-columns:minmax(0,1fr) 210px}}
+-@media(max-width:760px){.blog-page .container{width:min(100% - 34px,620px)}.blog-hero-layout{grid-template-columns:1fr;gap:0;min-height:0;padding-block:28px 12px}.blog-hero-copy{grid-column:1;grid-row:1;max-width:100%}.blog-hero-copy h1{font-size:clamp(29px,7vw,40px)}.blog-hero-copy>p{font-size:10px}.blog-art{grid-column:1;grid-row:2;width:min(100%,390px);margin-top:0}.blog-articles-section{padding-top:13px}.blog-topic-nav{padding-bottom:12px}.blog-featured-stack{grid-template-columns:1fr}.blog-featured-card{min-height:0;grid-template-columns:1fr 1fr}.blog-featured-media{min-height:220px}.blog-featured-content{padding:17px}.blog-featured-content h2{font-size:18px}.blog-mini-feature-list{grid-template-columns:1fr 1fr;grid-template-rows:1fr;min-height:150px}.blog-mini-feature{grid-template-columns:1fr;grid-template-rows:85px 1fr}.blog-mini-feature-media{grid-column:1;grid-row:1}.blog-mini-feature-content{grid-column:1;grid-row:2;padding:10px}.blog-mini-feature h3{font-size:10px}.blog-mini-feature-content>p{display:none}.blog-mini-feature .blog-read-link{margin-top:5px}.blog-archive-toolbar{grid-template-columns:1fr;gap:10px;padding:11px}.blog-toolbar-selects{display:grid;gap:9px}.blog-archive-filters{align-items:flex-start;flex-direction:column;gap:5px}.blog-filter-options{gap:5px}.blog-archive-results{align-items:flex-start}.blog-latest-layout{grid-template-columns:1fr}.blog-archive-sidebar{grid-template-columns:1fr 1fr}.blog-article-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-bottom-panel{align-items:flex-start;flex-direction:column;padding:23px}}
+-@media(max-width:520px){.blog-page .container{width:calc(100% - 28px)}.blog-hero-copy h1{font-size:29px}.blog-hero-copy>p{font-size:9px;line-height:2.1}.blog-hero-actions{margin-top:12px}.blog-button{min-height:35px;padding:7px 12px;font-size:9px}.blog-art{max-width:330px}.blog-topic-nav a{min-height:34px;padding-inline:12px;font-size:9px}.blog-featured-card{grid-template-columns:1fr}.blog-featured-media{grid-row:1;min-height:0;aspect-ratio:16/8}.blog-featured-content{grid-row:2}.blog-mini-feature-list{min-height:130px;gap:8px}.blog-mini-feature{grid-template-rows:70px 1fr}.blog-mini-feature h3{font-size:9px}.blog-mini-feature .blog-article-meta time{display:none}.blog-archive-results{display:block}.blog-result-total{display:inline-flex;margin-top:8px}.blog-article-grid{grid-template-columns:1fr}.blog-article-card{display:grid;grid-template-columns:36% minmax(0,1fr)}.blog-card-media{height:100%;min-height:145px;aspect-ratio:auto}.blog-article-body{padding:10px}.blog-article-body h3{font-size:10px;margin:6px 0}.blog-article-body>p{min-height:0;-webkit-line-clamp:2;font-size:8px}.blog-article-body .blog-article-meta .blog-taxonomy-chip{display:none}.blog-card-footer{font-size:7px}.blog-card-footer .blog-read-link{font-size:8px}.blog-archive-sidebar{grid-template-columns:1fr}.blog-bottom-actions{width:100%}.blog-bottom-actions a{flex:1;justify-content:center}}
++@media(max-width:760px){.blog-page .container{width:min(100% - 34px,620px)}.blog-hero-layout{grid-template-columns:1fr;gap:0;min-height:0;padding-block:28px 15px}.blog-hero-copy{grid-column:1;grid-row:1;max-width:100%}.blog-hero-copy h1{font-size:clamp(29px,7vw,40px)}.blog-hero-copy>p{font-size:10px}.blog-art{grid-column:1;grid-row:2;width:min(100%,500px);margin-top:7px}.blog-articles-section{padding-top:13px}.blog-topic-nav{padding-bottom:12px}.blog-featured-stack{grid-template-columns:1fr}.blog-featured-card{min-height:0;grid-template-columns:1fr 1fr}.blog-featured-media{min-height:220px}.blog-featured-content{padding:17px}.blog-featured-content h2{font-size:18px}.blog-mini-feature-list{grid-template-columns:1fr 1fr;grid-template-rows:1fr;min-height:150px}.blog-mini-feature{grid-template-columns:1fr;grid-template-rows:85px 1fr}.blog-mini-feature-media{grid-column:1;grid-row:1}.blog-mini-feature-content{grid-column:1;grid-row:2;padding:10px}.blog-mini-feature h3{font-size:10px}.blog-mini-feature-content>p{display:none}.blog-mini-feature .blog-read-link{margin-top:5px}.blog-archive-toolbar{grid-template-columns:1fr;gap:10px;padding:11px}.blog-toolbar-selects{display:grid;gap:9px}.blog-archive-filters{align-items:flex-start;flex-direction:column;gap:5px}.blog-filter-options{gap:5px}.blog-archive-results{align-items:flex-start}.blog-latest-layout{grid-template-columns:1fr}.blog-archive-sidebar{grid-template-columns:1fr 1fr}.blog-article-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-bottom-panel{align-items:flex-start;flex-direction:column;padding:23px}}
++@media(max-width:520px){.blog-page .container{width:calc(100% - 28px)}.blog-hero-copy h1{font-size:29px}.blog-hero-copy>p{font-size:9px;line-height:2.1}.blog-hero-actions{margin-top:12px}.blog-button{min-height:35px;padding:7px 12px;font-size:9px}.blog-art{max-width:390px}.blog-topic-nav a{min-height:34px;padding-inline:12px;font-size:9px}.blog-featured-card{grid-template-columns:1fr}.blog-featured-media{grid-row:1;min-height:0;aspect-ratio:16/8}.blog-featured-content{grid-row:2}.blog-mini-feature-list{min-height:130px;gap:8px}.blog-mini-feature{grid-template-rows:70px 1fr}.blog-mini-feature h3{font-size:9px}.blog-mini-feature .blog-article-meta time{display:none}.blog-archive-results{display:block}.blog-result-total{display:inline-flex;margin-top:8px}.blog-article-grid{grid-template-columns:1fr}.blog-article-card{display:grid;grid-template-columns:36% minmax(0,1fr)}.blog-card-media{height:100%;min-height:145px;aspect-ratio:auto}.blog-article-body{padding:10px}.blog-article-body h3{font-size:10px;margin:6px 0}.blog-article-body>p{min-height:0;-webkit-line-clamp:2;font-size:8px}.blog-article-body .blog-article-meta .blog-taxonomy-chip{display:none}.blog-card-footer{font-size:7px}.blog-card-footer .blog-read-link{font-size:8px}.blog-archive-sidebar{grid-template-columns:1fr}.blog-bottom-actions{width:100%}.blog-bottom-actions a{flex:1;justify-content:center}}
  @media(prefers-reduced-motion:reduce){.blog-page *{scroll-behavior:auto!important;transition-duration:.01ms!important}}
  
--
--/* SSR article archive, archive filtering and editorial detail */
--.blog-archive-section{padding-top:22px}
--.blog-archive-toolbar{display:grid;gap:15px;margin-bottom:24px;padding:17px;border:1px solid #e2eaf2;border-radius:16px;background:#fff}
--.blog-archive-search{display:grid;gap:7px}
--.blog-archive-search>label,.blog-archive-filters>.blog-filter-label{color:#526b84;font-size:10px;font-weight:900}
--.blog-archive-search>div{display:flex;gap:8px}
--.blog-archive-search input{min-width:0;min-height:42px;flex:1;padding:8px 12px;border:1px solid #dfe7ef;border-radius:9px;color:#29445f;background:#fff;font:inherit;font-size:11px}
--.blog-archive-search button{min-width:88px;padding:8px 14px;border:0;border-radius:9px;color:#fff;background:#285e91;font-size:10px;font-weight:900}
--.blog-archive-filters{display:flex;align-items:flex-start;gap:15px}
--.blog-archive-filters>.blog-filter-label{flex:0 0 90px;padding-top:10px}
--.blog-clear-filters{justify-self:start;color:#9b6b39;font-size:10px;font-weight:850}
--.blog-taxonomy-chip{display:inline-flex;align-items:center;min-height:23px;padding:4px 9px;border-radius:20px;color:#315d93;background:#edf4fb;font-size:9px;font-weight:850}
--.blog-article-author{display:block;margin-top:12px;color:#526b82;font-size:9px}
--.blog-archive-results{display:flex;justify-content:space-between;gap:15px;margin:0 0 14px;color:#596a80;font-size:10px}
--.blog-archive-results p{margin:0}.blog-archive-results strong{color:#285e91;font-size:15px}
--.blog-archive-empty{padding:42px 22px;border:1px dashed #cad8e5;border-radius:16px;background:#fff;text-align:center}
--.blog-archive-empty h3{margin:0 0 8px;color:#294662;font-size:16px;font-weight:900}
--.blog-archive-empty p{margin:0;color:#7a8a9b;font-size:11px;line-height:2}
--.blog-archive-empty a{display:inline-flex;margin-top:15px;padding:9px 14px;border-radius:9px;color:#fff;background:#285e91;font-size:10px;font-weight:850}
--.blog-pagination{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:25px}
--.blog-pagination a,.blog-pagination>span{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 12px;border:1px solid #dce5ee;border-radius:9px;color:#48647f;background:#fff;font-size:10px;font-weight:850}
--.blog-pagination [aria-current=page]{border-color:#d6e8e7;color:#187c79;background:#eaf8f6}
--.blog-pagination [aria-disabled=true]{opacity:.45}
-+/* Editorial article detail */
- .blog-article-page .breadcrumbs{margin-block:25px}
--.blog-article-content{padding-top:35px}
-+.blog-article-content{padding:35px 0 60px}
- .blog-article-page .article-body{max-width:820px}
- .blog-article-page .article-body h1{margin:20px 0 14px}
- .blog-article-byline{margin:0 0 10px;color:#5b6b80;font-size:11px}
-@@ -166,10 +161,9 @@
- .blog-article-page .blog-article-answer p{margin:0;color:#29425e;line-height:2.1}
- .blog-article-page .blog-article-takeaways{margin:24px 0;padding:18px 22px;border:1px solid #e3eaf3;border-radius:12px}
- .blog-article-page .blog-article-takeaways ul{margin:8px 0 0;padding-right:20px;list-style:disc;line-height:2.1}
--
- .blog-article-footer{display:flex;flex-wrap:wrap;gap:12px;margin-top:42px;padding-top:20px;border-top:1px solid #e8edf3}
- .blog-article-footer a{color:#285e91;font-size:10px;font-weight:900}
--.blog-related-section{padding:65px 0 80px;background:#f6f8fb}
-+.blog-related-section{padding:55px 0 70px;background:#f6f8fb}
- .blog-related-section header{margin-bottom:22px}
- .blog-related-section header h2{margin:6px 0;color:#1b3552;font-size:28px;font-weight:950}
- .blog-related-section header p{margin:0;color:#5b6b80;font-size:11px}
-@@ -181,6 +175,5 @@
- .blog-related-card h3{margin:6px 0;color:#203b58;font-size:14px;line-height:1.8}
- .blog-related-card p{margin:0;color:#596a7f;font-size:10px;line-height:2}
- .blog-related-card a{display:inline-flex;gap:8px;margin-top:9px;color:#356eb2;font-size:10px;font-weight:900}
--.cms-page-appended-content{margin-top:24px}
--@media(max-width:760px){.blog-archive-filters{display:grid;gap:7px}.blog-archive-filters>.blog-filter-label{padding-top:0}.blog-related-grid{grid-template-columns:1fr 1fr}.blog-archive-results{font-size:9px}}
--@media(max-width:520px){.blog-archive-toolbar{padding:13px}.blog-archive-search>div{flex-wrap:wrap}.blog-archive-search button{width:100%}.blog-related-grid{grid-template-columns:1fr}.blog-article-lead{font-size:13px!important}.blog-article-page .article-body h1{font-size:29px}}
-+@media(max-width:760px){.blog-related-grid{grid-template-columns:1fr 1fr}}
-+@media(max-width:520px){.blog-related-grid{grid-template-columns:1fr}.blog-article-lead{font-size:13px!important}.blog-article-page .article-body h1{font-size:29px}}
+ /* Editorial article detail */
 diff --git a/frontend/app/blog/page.tsx b/frontend/app/blog/page.tsx
-index f869070da61ec2a8c8d67f909697eef7eb8df7ac..02f231acebee930d1e783b064793c15b8c1a6c20 100644
+index 02f231acebee930d1e783b064793c15b8c1a6c20..f1fc4845f7af590ea9150280b05579ce3209f17f 100644
 --- a/frontend/app/blog/page.tsx
 +++ b/frontend/app/blog/page.tsx
-@@ -1,12 +1,13 @@
+@@ -1,5 +1,6 @@
  import type { Metadata } from "next";
  import Link from "next/link";
--import { CmsPageOverride } from "../../components/cms-page-override";
++import Image from "next/image";
  import { ArticleArchive, articleArchiveBreadcrumbs, fetchArticleArchive } from "../../components/article-archive";
-+import { CmsPageOverride } from "../../components/cms-page-override";
+ import { CmsPageOverride } from "../../components/cms-page-override";
  import { getCmsPage } from "../../lib/cms-pages";
- import { buildContentMetadata } from "../../lib/content-seo";
- import "./blog.css";
- 
- type SearchParams = Record<string, string | string[] | undefined>;
-+
- export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
-   const params = await searchParams;
-   const [cms, archive] = await Promise.all([
-@@ -17,8 +18,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
-   return {
-     ...buildContentMetadata({
-       record: cms || {},
--      title: cms?.title || "مجله چکاد | مقاله‌ها و تجربه‌های المپیاد",
--      description: cms?.description || "یادداشت‌ها، راهنماها و تجربه‌های منتشرشده درباره مسیر المپیاد فیزیک و کامپیوتر.",
-+      title: cms?.title || "مجله چکاد | مقالات مشاوره‌ای و اخبار کنکور و المپیاد",
-+      description: cms?.description || "مقالات مشاوره تحصیلی، راهنمای مطالعه و تازه‌ترین اخبار کنکور و المپیادهای علمی در مجله چکاد.",
-       pathname: "/blog",
-       featureImageUrl: cms?.image_url,
-       featureImageAlt: cms?.image_alt,
-@@ -30,19 +31,70 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
-     },
+@@ -32,69 +33,6 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
    };
  }
-+
- function JournalArtwork() {
-   return (
-     <div className="blog-art" aria-hidden="true">
--      <div className="blog-art-orbit blog-art-orbit-one" /><div className="blog-art-orbit blog-art-orbit-two" />
--      <div className="blog-book"><div className="blog-book-page blog-book-page-left"><i /><i /><i /><b /></div>
--        <div className="blog-book-page blog-book-page-right"><span>چ</span><i /><i /><i /></div><div className="blog-book-spine" /></div>
--      <div className="blog-art-tag blog-art-tag-one"><b>IDEA</b><span>یک پرسش خوب</span></div>
--      <div className="blog-art-tag blog-art-tag-two"><b>INSIGHT</b><span>نگاهی عمیق‌تر</span></div>
--      <i className="blog-art-dot blog-art-dot-one" /><i className="blog-art-dot blog-art-dot-two" />
--      <span className="blog-art-caption">READ · THINK · DISCOVER</span>
-+      <svg viewBox="0 0 560 390" role="presentation">
-+        <defs>
-+          <linearGradient id="journalBookA" x1="0" y1="0" x2="1" y2="1">
-+            <stop offset="0" stopColor="#3d78ad" /><stop offset="1" stopColor="#102d4b" />
-+          </linearGradient>
-+          <linearGradient id="journalBookB" x1="0" y1="0" x2="1" y2="1">
-+            <stop offset="0" stopColor="#f8fbff" /><stop offset="1" stopColor="#a9c2d8" />
-+          </linearGradient>
-+          <linearGradient id="journalPaper" x1="0" y1="0" x2="1" y2="1">
-+            <stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#d8e6f3" />
-+          </linearGradient>
-+          <filter id="journalShadow" x="-30%" y="-30%" width="160%" height="180%">
-+            <feGaussianBlur in="SourceAlpha" stdDeviation="10" />
-+            <feOffset dy="14" />
-+            <feComponentTransfer><feFuncA type="linear" slope=".45" /></feComponentTransfer>
-+            <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
-+          </filter>
-+        </defs>
-+        <ellipse cx="282" cy="324" rx="226" ry="28" fill="#020d1b" opacity=".38" />
-+        <ellipse cx="280" cy="190" rx="228" ry="126" fill="none" stroke="#1db8c0" strokeWidth="2" opacity=".45" transform="rotate(-13 280 190)" />
-+        <ellipse cx="280" cy="190" rx="248" ry="90" fill="none" stroke="#f4b64f" strokeWidth="3" opacity=".7" transform="rotate(13 280 190)" />
-+        <path d="M58 242c48-55 102-66 157-42" fill="none" stroke="#f4b64f" strokeWidth="3" strokeLinecap="round" />
-+        <path d="M380 67c42-29 87-27 122 1" fill="none" stroke="#1db8c0" strokeWidth="3" strokeLinecap="round" />
-+        <g filter="url(#journalShadow)" transform="translate(95 170) rotate(-8 140 85)">
-+          <path d="M15 72 254 52l28 28L44 106Z" fill="#071b30" />
-+          <path d="M15 47 254 27l28 28L44 81Z" fill="url(#journalBookA)" stroke="#77a9ce" strokeWidth="2" />
-+          <path d="M15 47 44 81v25L15 72Z" fill="#0c2945" />
-+          <path d="M15 14 254-6l28 28L44 48Z" fill="#e6eff7" />
-+          <path d="M15 14 254-6v25L44 73Z" fill="#17466d" />
-+          <path d="M44 48 282 22v26L44 73Z" fill="#0c3153" />
-+          <path d="M30 4 258-15l23 24L52 29Z" fill="url(#journalBookB)" />
-+          <path d="M30 4 52 29v19L30 26Z" fill="#9ebbd2" />
-+          <path d="M52 29 281 9v17L52 48Z" fill="#d5e4ef" />
-+          <path d="M52 48 281 26v14L52 63Z" fill="#0e385c" />
-+          <path d="M72 84 251 69" stroke="#74a7c8" strokeWidth="2" opacity=".7" />
-+        </g>
-+        <g filter="url(#journalShadow)" transform="translate(294 74) rotate(7 80 125)">
-+          <path d="M10 15 147 1l34 26-15 225-140 15Z" fill="url(#journalPaper)" stroke="#a8c0d5" strokeWidth="3" />
-+          <path d="m147 1 34 26-35 3Z" fill="#b9cede" />
-+          <rect x="37" y="51" width="79" height="42" rx="8" fill="#d94a3f" />
-+          <text x="76" y="78" fill="#fff" textAnchor="middle" fontSize="21" fontWeight="900">NEWS</text>
-+          <path d="M34 119h99M34 139h87M34 159h96M34 179h69" stroke="#91abc2" strokeWidth="7" strokeLinecap="round" opacity=".8" />
-+          <path d="M35 205h70" stroke="#c3d3e1" strokeWidth="6" strokeLinecap="round" />
-+        </g>
-+        <g transform="translate(385 277) rotate(18)">
-+          <path d="M0 0 12-10 18 2 6 13Z" fill="#f3bd55" />
-+          <path d="m6 13 12-11 5 54-12 8Z" fill="#d9e7f2" />
-+          <path d="m11 56 12-8-4 23Z" fill="#e7c58d" />
-+        </g>
-+        <g transform="translate(170 120)">
-+          <path d="M0 14 25 0l25 14-25 14Z" fill="#f5c46e" />
-+          <path d="M8 16v18c10 9 25 9 35 0V16L25 26Z" fill="#d99c36" />
-+          <path d="M50 14v20" stroke="#f5c46e" strokeWidth="4" strokeLinecap="round" />
-+        </g>
-+        <circle cx="77" cy="122" r="6" fill="#22c0bd" /><circle cx="466" cy="283" r="5" fill="#f4b64f" />
-+      </svg>
-     </div>
-   );
- }
-+
+ 
+-function JournalArtwork() {
+-  return (
+-    <div className="blog-art" aria-hidden="true">
+-      <svg viewBox="0 0 560 390" role="presentation">
+-        <defs>
+-          <linearGradient id="journalBookA" x1="0" y1="0" x2="1" y2="1">
+-            <stop offset="0" stopColor="#3d78ad" /><stop offset="1" stopColor="#102d4b" />
+-          </linearGradient>
+-          <linearGradient id="journalBookB" x1="0" y1="0" x2="1" y2="1">
+-            <stop offset="0" stopColor="#f8fbff" /><stop offset="1" stopColor="#a9c2d8" />
+-          </linearGradient>
+-          <linearGradient id="journalPaper" x1="0" y1="0" x2="1" y2="1">
+-            <stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#d8e6f3" />
+-          </linearGradient>
+-          <filter id="journalShadow" x="-30%" y="-30%" width="160%" height="180%">
+-            <feGaussianBlur in="SourceAlpha" stdDeviation="10" />
+-            <feOffset dy="14" />
+-            <feComponentTransfer><feFuncA type="linear" slope=".45" /></feComponentTransfer>
+-            <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
+-          </filter>
+-        </defs>
+-        <ellipse cx="282" cy="324" rx="226" ry="28" fill="#020d1b" opacity=".38" />
+-        <ellipse cx="280" cy="190" rx="228" ry="126" fill="none" stroke="#1db8c0" strokeWidth="2" opacity=".45" transform="rotate(-13 280 190)" />
+-        <ellipse cx="280" cy="190" rx="248" ry="90" fill="none" stroke="#f4b64f" strokeWidth="3" opacity=".7" transform="rotate(13 280 190)" />
+-        <path d="M58 242c48-55 102-66 157-42" fill="none" stroke="#f4b64f" strokeWidth="3" strokeLinecap="round" />
+-        <path d="M380 67c42-29 87-27 122 1" fill="none" stroke="#1db8c0" strokeWidth="3" strokeLinecap="round" />
+-        <g filter="url(#journalShadow)" transform="translate(95 170) rotate(-8 140 85)">
+-          <path d="M15 72 254 52l28 28L44 106Z" fill="#071b30" />
+-          <path d="M15 47 254 27l28 28L44 81Z" fill="url(#journalBookA)" stroke="#77a9ce" strokeWidth="2" />
+-          <path d="M15 47 44 81v25L15 72Z" fill="#0c2945" />
+-          <path d="M15 14 254-6l28 28L44 48Z" fill="#e6eff7" />
+-          <path d="M15 14 254-6v25L44 73Z" fill="#17466d" />
+-          <path d="M44 48 282 22v26L44 73Z" fill="#0c3153" />
+-          <path d="M30 4 258-15l23 24L52 29Z" fill="url(#journalBookB)" />
+-          <path d="M30 4 52 29v19L30 26Z" fill="#9ebbd2" />
+-          <path d="M52 29 281 9v17L52 48Z" fill="#d5e4ef" />
+-          <path d="M52 48 281 26v14L52 63Z" fill="#0e385c" />
+-          <path d="M72 84 251 69" stroke="#74a7c8" strokeWidth="2" opacity=".7" />
+-        </g>
+-        <g filter="url(#journalShadow)" transform="translate(294 74) rotate(7 80 125)">
+-          <path d="M10 15 147 1l34 26-15 225-140 15Z" fill="url(#journalPaper)" stroke="#a8c0d5" strokeWidth="3" />
+-          <path d="m147 1 34 26-35 3Z" fill="#b9cede" />
+-          <rect x="37" y="51" width="79" height="42" rx="8" fill="#d94a3f" />
+-          <text x="76" y="78" fill="#fff" textAnchor="middle" fontSize="21" fontWeight="900">NEWS</text>
+-          <path d="M34 119h99M34 139h87M34 159h96M34 179h69" stroke="#91abc2" strokeWidth="7" strokeLinecap="round" opacity=".8" />
+-          <path d="M35 205h70" stroke="#c3d3e1" strokeWidth="6" strokeLinecap="round" />
+-        </g>
+-        <g transform="translate(385 277) rotate(18)">
+-          <path d="M0 0 12-10 18 2 6 13Z" fill="#f3bd55" />
+-          <path d="m6 13 12-11 5 54-12 8Z" fill="#d9e7f2" />
+-          <path d="m11 56 12-8-4 23Z" fill="#e7c58d" />
+-        </g>
+-        <g transform="translate(170 120)">
+-          <path d="M0 14 25 0l25 14-25 14Z" fill="#f5c46e" />
+-          <path d="M8 16v18c10 9 25 9 35 0V16L25 26Z" fill="#d99c36" />
+-          <path d="M50 14v20" stroke="#f5c46e" strokeWidth="4" strokeLinecap="round" />
+-        </g>
+-        <circle cx="77" cy="122" r="6" fill="#22c0bd" /><circle cx="466" cy="283" r="5" fill="#f4b64f" />
+-      </svg>
+-    </div>
+-  );
+-}
+-
  export default async function BlogPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
    return (
      <CmsPageOverride
-@@ -50,15 +102,23 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
-       slug="blog"
-       collectionBreadcrumbs={articleArchiveBreadcrumbs}
-       appendContent={
--        <>
-+        <div className="blog-page">
-           <ArticleArchive searchParams={searchParams} />
-           <section className="blog-bottom-section">
-             <div className="container blog-bottom-panel">
--              <div><span>KEEP MOVING FORWARD</span><h2>مطالعه، بخشی از مسیر است؛ نه تمام آن.</h2><p>برای همراهی در برنامه‌ریزی مسیر یا یادگیری یک مبحث، با خدمات چکاد بیشتر آشنا شو.</p></div>
--              <div className="blog-bottom-actions"><Link href="/mentorship">منتورینگ <b>←</b></Link><Link href="/tutoring">کلاس خصوصی <b>←</b></Link></div><strong aria-hidden="true">C.</strong>
-+              <div>
-+                <span>CHEKAD · KEEP LEARNING</span>
-+                <h2>برای قدم بعدی مسیرت، همراهت هستیم.</h2>
-+                <p>برای برنامه‌ریزی تحصیلی یا یادگیری عمیق‌تر یک مبحث، با خدمات آموزشی چکاد آشنا شو.</p>
-+              </div>
-+              <div className="blog-bottom-actions">
-+                <Link href="/mentorship">مشاوره و منتورینگ <b aria-hidden="true">←</b></Link>
-+                <Link href="/tutoring">کلاس خصوصی <b aria-hidden="true">←</b></Link>
-+              </div>
-+              <strong aria-hidden="true">C.</strong>
-             </div>
-           </section>
--        </>
-+        </div>
-       }
+@@ -123,7 +61,6 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
      >
        <main id="main-content" className="blog-page">
-@@ -67,23 +127,18 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
+         <section className="blog-hero">
+-          <div className="blog-hero-grid" aria-hidden="true" />
            <div className="container">
              <div className="blog-hero-layout">
                <div className="blog-hero-copy">
--                <span className="blog-kicker"><i /> مجله تخصصی چکاد</span>
--                <h1>برای پرسش‌های بهتر،<br /><em>نگاه عمیق‌تر بساز.</em></h1>
--                <p>مجموعه‌ای از مقاله‌ها، راهنماها و تجربه‌های مرتبط با مسیر المپیاد؛ برای اینکه مفاهیم را دقیق‌تر ببینی، روش مطالعه‌ات را بهتر بشناسی و با فکر روشن‌تری ادامه بدهی.</p>
--                <div className="blog-hero-actions"><a className="blog-button blog-button-primary" href="#articles">مطالعه مقاله‌ها <span>↓</span></a>
--                  <Link href="/about" className="blog-button blog-button-outline">درباره رویکرد چکاد</Link></div>
--                <div className="blog-hero-points"><span><i>✓</i> محتوای مرتبط با فیزیک</span><span><i>✓</i> محتوای مرتبط با کامپیوتر</span><span><i>✓</i> فقط مطالب منتشرشده</span></div>
-+                <span className="blog-kicker"><i /> مرجع مقالات و اخبار چکاد</span>
-+                <h1>مقالات مشاوره‌ای و<br /><em>اخبار کنکور و المپیاد</em></h1>
-+                <p>در این صفحه به مجموعه‌ای از مقالات مشاوره تحصیلی، روش‌های مطالعه، برنامه‌ریزی، انتخاب رشته و همچنین جدیدترین اخبار و اطلاعیه‌های کنکور و المپیاد دسترسی دارید.</p>
-+                <div className="blog-hero-actions">
-+                  <a className="blog-button blog-button-primary" href="#articles">مشاهده مقالات <span aria-hidden="true">←</span></a>
-+                  <a className="blog-button blog-button-outline" href="#latest">آخرین اخبار <span aria-hidden="true">♧</span></a>
-+                </div>
+@@ -132,10 +69,26 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
+                 <p>در این صفحه به مجموعه‌ای از مقالات مشاوره تحصیلی، روش‌های مطالعه، برنامه‌ریزی، انتخاب رشته و همچنین جدیدترین اخبار و اطلاعیه‌های کنکور و المپیاد دسترسی دارید.</p>
+                 <div className="blog-hero-actions">
+                   <a className="blog-button blog-button-primary" href="#articles">مشاهده مقالات <span aria-hidden="true">←</span></a>
+-                  <a className="blog-button blog-button-outline" href="#latest">آخرین اخبار <span aria-hidden="true">♧</span></a>
++                  <a className="blog-button blog-button-outline" href="#latest">آخرین اخبار
++                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
++                      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
++                      <path d="M10 21h4" />
++                    </svg>
++                  </a>
+                 </div>
                </div>
-               <JournalArtwork />
+-              <JournalArtwork />
++              <div className="blog-art">
++                <Image
++                  src="/images/blog-hero-editorial.webp"
++                  alt=""
++                  aria-hidden="true"
++                  width={625}
++                  height={383}
++                  priority
++                  fetchPriority="high"
++                  sizes="(max-width: 760px) 100vw, 50vw"
++                />
++              </div>
              </div>
            </div>
--          <div className="blog-hero-baseline"><div className="container"><span>CHEKAD · JOURNAL</span><i /><span>PHYSICS</span><i /><span>COMPUTER SCIENCE</span><b>دانش را بخوان، به پرسش تبدیل کن</b></div></div>
          </section>
--        <section className="blog-intro-section"><div className="container blog-intro-layout">
--          <div className="blog-intro-mark"><span>01</span><b>چ</b></div>
--          <div><span className="blog-eyebrow">A PLACE FOR IDEAS</span><h2>یادگیری با یک پاسخ تمام نمی‌شود.</h2>
--            <p>گاهی یک توضیح دقیق، تجربه‌ای کوتاه یا زاویه دید تازه کمک می‌کند مسئله‌ای را بهتر بفهمی. مجله چکاد برای جمع‌آوری همین محتواهای مفید و قابل‌استفاده است؛ مطالبی که پس از انتشار، می‌توانی هر زمان به آن‌ها برگردی.</p></div>
--        </div></section>
-       </main>
-     </CmsPageOverride>
-   );
-diff --git a/frontend/components/article-archive.tsx b/frontend/components/article-archive.tsx
-index 2f51d5a8ae0eab4d0d4a493989b81bf9b42f8f18..6e582d9730bc9ac17899b7f17a2b99eb46663dab 100644
---- a/frontend/components/article-archive.tsx
-+++ b/frontend/components/article-archive.tsx
-@@ -1,6 +1,5 @@
- import Link from "next/link";
- import { notFound } from "next/navigation";
--import { Breadcrumbs } from "./site-ui";
- import { PUBLIC_CACHE_TAGS, privateNoStoreOptions, publicCacheOptions } from "../lib/public-cache";
- 
- export const articleArchiveBreadcrumbs = [{ href: "/", label: "خانه" }, { label: "مجله چکاد" }];
-@@ -70,31 +69,67 @@ function trackLabel(track: string, field: string): string {
-   if (!track) return "";
-   return FIELD_LABELS[field] || (track === "olympiad" ? "المپیاد" : "کنکور");
- }
--function ArticleCard({ article, featured = false }: { article: ArticleSummary; featured?: boolean }) {
-+function ArticleVisual({ article, featured = false, compact = false }: { article: ArticleSummary; featured?: boolean; compact?: boolean }) {
-+  const className = compact ? "blog-mini-feature-art" : featured ? "blog-featured-art" : "blog-article-art";
-+  const imageClass = compact ? "blog-mini-feature-image" : featured ? "blog-featured-image" : "blog-article-image";
-+  return article.cover_image_url ? (
-+    // Public article covers are served by the content service and already carry editorial alt text.
-+    <img className={imageClass}
-+      src={article.cover_image_url} alt={article.cover_image_alt || article.title}
-+      width={1200} height={675} loading={featured ? "eager" : "lazy"}
-+      sizes={featured ? "(max-width: 760px) 100vw, 58vw" : compact ? "(max-width: 760px) 36vw, 15vw" : "(max-width: 760px) 50vw, 30vw"}
-+      fetchPriority={featured ? "high" : "auto"} decoding="async" />
-+  ) : (
-+    <div className={className} aria-hidden="true">
-+      <span>چ</span><small>CHEKAD · JOURNAL</small>
-+      <i /><b>READ · THINK · DISCOVER</b>
-+    </div>
-+  );
-+}
-+function ArticleMeta({ article }: { article: ArticleSummary }) {
-   const date = articleDate(article.published_at);
-   const taxonomy = trackLabel(article.track || "", article.field || "");
-   return (
--    <article className={featured ? "blog-featured-card" : "blog-article-card"}>
--      {article.cover_image_url ? (
--        <img className={featured ? "blog-featured-image" : "blog-article-image"}
--          src={article.cover_image_url} alt={article.cover_image_alt || article.title}
--          width={1200} height={675} loading={featured ? "eager" : "lazy"}
--          sizes={featured ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 50vw, 33vw"}
--          fetchPriority={featured ? "high" : "auto"} decoding="async" />
--      ) : <div className={featured ? "blog-featured-art" : "blog-article-art"} aria-hidden="true"><span>چ</span><small>CHEKAD · JOURNAL</small></div>}
--      <div className={featured ? "blog-featured-content" : "blog-article-body"}>
--        <div className="blog-article-meta">
--          <span className="blog-category-chip">{article.category}</span>
--          {taxonomy ? <span className="blog-taxonomy-chip">{taxonomy}</span> : null}
--          {date && article.published_at ? <time dateTime={article.published_at}>{date}</time> : null}
--        </div>
--        {featured ? <span className="blog-featured-label">تازه‌ترین نوشته</span> : null}
--        {featured ? <h2><Link href={"/blog/" + article.slug}>{article.title}</Link></h2>
--          : <h3><Link href={"/blog/" + article.slug}>{article.title}</Link></h3>}
-+    <div className="blog-article-meta">
-+      <span className="blog-category-chip">{article.category}</span>
-+      {taxonomy ? <span className="blog-taxonomy-chip">{taxonomy}</span> : null}
-+      {date && article.published_at ? <time dateTime={article.published_at}>{date}</time> : null}
-+    </div>
-+  );
-+}
-+function FeaturedArticle({ article, compact = false }: { article: ArticleSummary; compact?: boolean }) {
-+  return (
-+    <article className={compact ? "blog-mini-feature" : "blog-featured-card"}>
-+      <div className={compact ? "blog-mini-feature-content" : "blog-featured-content"}>
-+        <ArticleMeta article={article} />
-+        {!compact ? <span className="blog-featured-label">تازه‌ترین مطلب</span> : null}
-+        {compact ? <h3><Link href={"/blog/" + article.slug}>{article.title}</Link></h3>
-+          : <h2><Link href={"/blog/" + article.slug}>{article.title}</Link></h2>}
-         <p>{article.excerpt || "برای آشنایی با محتوای این مطلب، ادامه آن را بخوان."}</p>
--        {article.author_name ? <span className="blog-article-author">نویسنده: {article.author_name}</span> : null}
-         <Link className="blog-read-link" href={"/blog/" + article.slug}>مطالعه مقاله <b aria-hidden="true">←</b></Link>
-       </div>
-+      <Link href={"/blog/" + article.slug} className={compact ? "blog-mini-feature-media" : "blog-featured-media"}
-+        aria-label={"مطالعه " + article.title}>
-+        <ArticleVisual article={article} featured={!compact} compact={compact} />
-+      </Link>
-+    </article>
-+  );
-+}
-+function ArticleCard({ article }: { article: ArticleSummary }) {
-+  return (
-+    <article className="blog-article-card">
-+      <Link className="blog-card-media" href={"/blog/" + article.slug} aria-label={"مطالعه " + article.title}>
-+        <ArticleVisual article={article} />
-+      </Link>
-+      <div className="blog-article-body">
-+        <ArticleMeta article={article} />
-+        <h3><Link href={"/blog/" + article.slug}>{article.title}</Link></h3>
-+        <p>{article.excerpt || "برای آشنایی با محتوای این مطلب، ادامه آن را بخوان."}</p>
-+        <div className="blog-card-footer">
-+          {article.author_name ? <span>نویسنده: {article.author_name}</span> : <span>مجله چکاد</span>}
-+          <Link className="blog-read-link" href={"/blog/" + article.slug}>مطالعه مقاله <b aria-hidden="true">←</b></Link>
-+        </div>
-+      </div>
-     </article>
-   );
- }
-@@ -127,78 +162,124 @@ export async function ArticleArchive({ searchParams }: { searchParams: Promise<S
-     : track === "konkur" ? ["humanities", "mathematics", "experimental_sciences"] : [];
-   const filterParams = new URLSearchParams(query);
-   filterParams.delete("page");
-+  const featured = items.slice(0, 3);
-+  const latest = items.slice(3);
-   return (
-     <section className="blog-articles-section blog-archive-section" id="articles">
-       <div className="container">
--        <Breadcrumbs items={articleArchiveBreadcrumbs} />
--        <header className="blog-section-heading">
--          <div><span className="blog-eyebrow">THE JOURNAL</span><h2>مطالب منتشرشده</h2></div>
--          <p>مقاله‌های منتشرشده را بر اساس دسته، مسیر آموزشی یا عبارت دلخواه پیدا کن.</p>
--        </header>
-+        <nav className="blog-topic-nav" aria-label="دسته‌بندی مطالب">
-+          <Link className={!track && !category ? "is-active" : ""} href="/blog">همه مطالب</Link>
-+          <Link className={track === "konkur" ? "is-active" : ""} href={archiveUrl(filterParams, { track: "konkur", field: null, category: null })}>کنکور</Link>
-+          <Link className={track === "olympiad" ? "is-active" : ""} href={archiveUrl(filterParams, { track: "olympiad", field: null, category: null })}>المپیاد</Link>
-+          {archive?.categories.slice(0, 5).map((item) => (
-+            <Link key={item.name} className={category === item.name ? "is-active" : ""}
-+              href={archiveUrl(filterParams, { category: category === item.name ? null : item.name })}>{item.name}</Link>
-+          ))}
-+        </nav>
-+
-+        {!unavailable && featured.length ? (
-+          <section className="blog-featured-section" aria-label="مطالب منتخب">
-+            <div className="blog-featured-stack">
-+              {featured[0] ? <FeaturedArticle article={featured[0]} /> : null}
-+              <div className="blog-mini-feature-list">
-+                {featured.slice(1).map((article) => <FeaturedArticle key={article.slug} article={article} compact />)}
-+              </div>
-+            </div>
-+          </section>
-+        ) : null}
-+
-         <div className="blog-archive-toolbar">
-           <form method="get" action="/blog" className="blog-archive-search">
-             <label htmlFor="blog-search">جست‌وجو در مقاله‌ها</label>
-             <div>
--              <input id="blog-search" type="search" name="q" maxLength={100} defaultValue={q} placeholder="عنوان، خلاصه یا متن مقاله..." />
-+              <input id="blog-search" type="search" name="q" maxLength={100} defaultValue={q} placeholder="جست‌وجو در مقالات و اخبار..." />
-               {category ? <input type="hidden" name="category" value={category} /> : null}
-               {track ? <input type="hidden" name="track" value={track} /> : null}
-               {field ? <input type="hidden" name="field" value={field} /> : null}
--              <button type="submit">جست‌وجو</button>
-+              <button type="submit" aria-label="جست‌وجو">⌕</button>
-             </div>
-           </form>
--          <div className="blog-archive-filters">
--            <span className="blog-filter-label">مسیر آموزشی</span>
--            <div className="blog-filter-options">
--              <Link className={"blog-filter-chip" + (!track ? " is-active" : "")} aria-current={!track ? "page" : undefined} href={archiveUrl(filterParams, { track: null, field: null })}>همه مسیرها</Link>
--              <Link className={"blog-filter-chip" + (track === "olympiad" ? " is-active" : "")} aria-current={track === "olympiad" ? "page" : undefined} href={archiveUrl(filterParams, { track: "olympiad", field: null })}>المپیاد</Link>
--              <Link className={"blog-filter-chip" + (track === "konkur" ? " is-active" : "")} aria-current={track === "konkur" ? "page" : undefined} href={archiveUrl(filterParams, { track: "konkur", field: null })}>کنکور</Link>
--            </div>
--          </div>
--          {fieldOptions.length ? (
--            <div className="blog-archive-filters" role="group" aria-label="فیلتر گروه و رشته"><span className="blog-filter-label">گروه / رشته</span>
-+          <div className="blog-toolbar-selects">
-+            <div className="blog-archive-filters">
-+              <span className="blog-filter-label">مسیر آموزشی</span>
-               <div className="blog-filter-options">
--                {fieldOptions.map((option) => <Link key={option}
--                  className={"blog-filter-chip" + (field === option ? " is-active" : "")}
--                  aria-current={field === option ? "page" : undefined}
--                  href={archiveUrl(filterParams, { field: field === option ? null : option })}>{FIELD_LABELS[option]}</Link>)}
-+                <Link className={"blog-filter-chip" + (!track ? " is-active" : "")} aria-current={!track ? "page" : undefined} href={archiveUrl(filterParams, { track: null, field: null })}>همه مسیرها</Link>
-+                <Link className={"blog-filter-chip" + (track === "olympiad" ? " is-active" : "")} aria-current={track === "olympiad" ? "page" : undefined} href={archiveUrl(filterParams, { track: "olympiad", field: null })}>المپیاد</Link>
-+                <Link className={"blog-filter-chip" + (track === "konkur" ? " is-active" : "")} aria-current={track === "konkur" ? "page" : undefined} href={archiveUrl(filterParams, { track: "konkur", field: null })}>کنکور</Link>
-               </div>
-             </div>
--          ) : null}
--          {archive?.categories.length ? (
--            <div className="blog-archive-filters" role="group" aria-label="فیلتر دسته‌بندی"><span className="blog-filter-label">دسته‌بندی</span>
--              <div className="blog-filter-options">
--                <Link className={"blog-filter-chip" + (!category ? " is-active" : "")} aria-current={!category ? "page" : undefined} href={archiveUrl(filterParams, { category: null })}>همه مطالب</Link>
--                {archive.categories.map((item) => <Link key={item.name}
--                  className={"blog-filter-chip" + (category === item.name ? " is-active" : "")}
--                  aria-current={category === item.name ? "page" : undefined}
--                  href={archiveUrl(filterParams, { category: category === item.name ? null : item.name })}>
--                  {item.name}<span>{item.count.toLocaleString("fa-IR")}</span>
--                </Link>)}
-+            {fieldOptions.length ? (
-+              <div className="blog-archive-filters" role="group" aria-label="فیلتر گروه و رشته">
-+                <span className="blog-filter-label">رشته</span>
-+                <div className="blog-filter-options">
-+                  {fieldOptions.map((option) => <Link key={option}
-+                    className={"blog-filter-chip" + (field === option ? " is-active" : "")}
-+                    aria-current={field === option ? "page" : undefined}
-+                    href={archiveUrl(filterParams, { field: field === option ? null : option })}>{FIELD_LABELS[option]}</Link>)}
-+                </div>
-               </div>
--            </div>
--          ) : null}
--          {q || category || track || field ? <Link href="/blog" className="blog-clear-filters">پاک‌کردن همه فیلترها</Link> : null}
-+            ) : null}
-+            {archive?.categories.length ? (
-+              <div className="blog-archive-filters" role="group" aria-label="فیلتر دسته‌بندی">
-+                <span className="blog-filter-label">دسته‌بندی</span>
-+                <div className="blog-filter-options">
-+                  <Link className={"blog-filter-chip" + (!category ? " is-active" : "")} aria-current={!category ? "page" : undefined} href={archiveUrl(filterParams, { category: null })}>همه</Link>
-+                  {archive.categories.map((item) => <Link key={item.name}
-+                    className={"blog-filter-chip" + (category === item.name ? " is-active" : "")}
-+                    aria-current={category === item.name ? "page" : undefined}
-+                    href={archiveUrl(filterParams, { category: category === item.name ? null : item.name })}>
-+                    {item.name}<span>{item.count.toLocaleString("fa-IR")}</span>
-+                  </Link>)}
-+                </div>
-+              </div>
-+            ) : null}
-+          </div>
-+          {q || category || track || field ? <Link href="/blog" className="blog-clear-filters">پاک‌کردن فیلترها</Link> : null}
-+        </div>
-+
-+        <div className="blog-archive-results" id="latest" role="status" aria-live="polite" aria-atomic="true">
-+          <div><span className="blog-eyebrow">LATEST STORIES</span><h2>جدیدترین مقالات و اخبار</h2>
-+            <p>جدیدترین مطالب آموزشی، نکات مشاوره‌ای و اخبار کنکور و المپیاد را در این بخش دنبال کنید.</p></div>
-+          <div className="blog-result-total"><strong>{total.toLocaleString("fa-IR")}</strong><span>مطلب منتشرشده</span></div>
-         </div>
-+
-         {unavailable ? (
-           <div className="blog-archive-empty" role="status"><h3>دریافت مقاله‌ها موقتاً ممکن نیست</h3><p>سرویس محتوا در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.</p></div>
-         ) : !items.length ? (
-           <div className="blog-archive-empty" role="status"><h3>مقاله‌ای با این مشخصات پیدا نشد</h3><p>فیلترها را تغییر بده یا همه مقاله‌های منتشرشده را ببین.</p><Link href="/blog">نمایش همه مقاله‌ها</Link></div>
-         ) : (
--          <>
--            <div className="blog-archive-results" role="status" aria-live="polite" aria-atomic="true">
--              <p><strong>{total.toLocaleString("fa-IR")}</strong> مقاله منتشرشده</p>
--              <span aria-current="page">صفحه {page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
-+          <div className="blog-latest-layout">
-+            <div className="blog-latest-main">
-+              {latest.length ? <div className="blog-article-grid">{latest.map((article) => <ArticleCard key={article.slug} article={article} />)}</div>
-+                : <div className="blog-single-article-note">برای نمایش مطالب بیشتر، صفحه بعد را ببینید یا فیلترها را تغییر دهید.</div>}
-+              {pageCount > 1 ? (
-+                <nav className="blog-pagination" aria-label="صفحه‌بندی مقاله‌ها">
-+                  {page > 1 ? <Link rel="prev" href={archiveUrl(query, { page: page > 2 ? String(page - 1) : null })}>قبلی</Link> : <span aria-disabled="true">قبلی</span>}
-+                  <span aria-current="page">{page.toLocaleString("fa-IR")}</span>
-+                  {page < pageCount ? <Link rel="next" href={archiveUrl(query, { page: String(page + 1) })}>بعدی</Link> : <span aria-disabled="true">بعدی</span>}
-+                </nav>
-+              ) : null}
-             </div>
--            {items[0] ? <ArticleCard article={items[0]} featured /> : null}
--            {items.length > 1 ? <div className="blog-article-grid">{items.slice(1).map((article) => <ArticleCard key={article.slug} article={article} />)}</div> : null}
--            {pageCount > 1 ? (
--              <nav className="blog-pagination" aria-label="صفحه‌بندی مقاله‌ها">
--                {page > 1 ? <Link rel="prev" href={archiveUrl(query, { page: page > 2 ? String(page - 1) : null })}>صفحه قبل</Link> : <span aria-disabled="true">صفحه قبل</span>}
--                <span aria-current="page">صفحه {page.toLocaleString("fa-IR")}</span>
--                {page < pageCount ? <Link rel="next" href={archiveUrl(query, { page: String(page + 1) })}>صفحه بعد</Link> : <span aria-disabled="true">صفحه بعد</span>}
--              </nav>
--            ) : null}
--          </>
-+            <aside className="blog-archive-sidebar">
-+              <section className="blog-sidebar-panel">
-+                <h3><span aria-hidden="true">✦</span> دسته‌بندی مطالب</h3>
-+                <p>مطالب را بر اساس موضوع موردنیازت پیدا کن.</p>
-+                <div className="blog-sidebar-categories">
-+                  {archive?.categories.slice(0, 7).map((item) => (
-+                    <Link key={item.name} href={archiveUrl(filterParams, { category: item.name })}>
-+                      <span>{item.name}</span><b>{item.count.toLocaleString("fa-IR")}</b>
-+                    </Link>
-+                  ))}
-+                </div>
-+              </section>
-+              <section className="blog-sidebar-cta">
-+                <span className="blog-sidebar-cta-icon" aria-hidden="true">✉</span>
-+                <h3>برای مسیرت راهنمایی می‌خواهی؟</h3>
-+                <p>با مشاوران چکاد درباره انتخاب مسیر و برنامه‌ریزی تحصیلی گفت‌وگو کن.</p>
-+                <Link href="/mentorship">آشنایی با مشاوره <b aria-hidden="true">←</b></Link>
-+              </section>
-+            </aside>
-+          </div>
-         )}
-       </div>
-     </section>
+diff --git a/frontend/public/images/blog-hero-editorial.webp b/frontend/public/images/blog-hero-editorial.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..06329b1728bae1f666896c02b317a9ac34210e68
+GIT binary patch
+literal 35378
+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
+
+literal 0
+HcmV?d00001
+
