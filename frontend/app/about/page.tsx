@@ -112,8 +112,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function AboutPage() {
   return (
-    <CmsPageOverride slug="about">
-      <PageBreadcrumbs items={[{ name: "خانه", url: "/" }, { name: "درباره ما", url: "/about" }]} />
+    <CmsPageOverride pathname="/about" slug="about">
+      <PageBreadcrumbs
+        pathname="/about"
+        items={[{ href: "/", label: "خانه" }, { label: "درباره ما" }]}
+      />
       <main id="main-content" className="about-page">
         <section className="about-hero-section">
           <div className="container about-hero-layout">
