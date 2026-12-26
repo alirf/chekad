@@ -1,934 +1,751 @@
-diff --git a/frontend/app/resources/page.tsx b/frontend/app/resources/page.tsx
-index 44c7d5c0be875435866fcf6a6fdadccdb07874fe..33157caf65511707a11e8bf8d21dae758b9067c2 100644
---- a/frontend/app/resources/page.tsx
-+++ b/frontend/app/resources/page.tsx
-@@ -222,11 +222,11 @@ export default async function LearningResourcesPage({
-         ];
+diff --git a/frontend/app/blog/blog.css b/frontend/app/blog/blog.css
+index 6fa2db8265ecbe42f7441a6e26fd51c94b5078ae..480400038786afdb2afa4566b2919ee2486cf606 100644
+--- a/frontend/app/blog/blog.css
++++ b/frontend/app/blog/blog.css
+@@ -1,152 +1,147 @@
+-.blog-page{--blog-navy:#102640;--blog-blue:#3b70b9;--blog-teal:#20b6b5;--blog-gold:#f2b35a;--blog-ink:#1b3552;--blog-muted:#6f8094;overflow:hidden;background:#fff;color:var(--blog-ink)}
+-.blog-page .container{width:min(1240px,calc(100% - 56px));margin-inline:auto}
+-.blog-hero{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 82% 17%,rgba(52,111,182,.24),transparent 34%),radial-gradient(ellipse at 14% 94%,rgba(32,182,181,.12),transparent 34%),linear-gradient(125deg,#10243c,#132d4b 70%,#10243d)}
+-.blog-hero-grid{position:absolute;inset:0;z-index:-1;opacity:.16;background-image:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:58px 58px;mask-image:linear-gradient(90deg,transparent,#000 45%,#000)}
+-.blog-hero .breadcrumbs{position:relative;z-index:2;color:#94a9c2}
+-.blog-hero-layout{min-height:565px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:32px;padding-block:35px 75px}
+-.blog-hero-copy{position:relative;z-index:2;max-width:640px}
+-.blog-kicker{display:inline-flex;align-items:center;gap:10px;padding:8px 13px;border:1px solid #ffffff29;border-radius:40px;color:#c5d3e2;background:#ffffff0b;font-size:11px;font-weight:800}
+-.blog-kicker i{width:7px;height:7px;border-radius:50%;background:var(--blog-teal);box-shadow:0 0 0 5px #20b6b51f}
+-.blog-hero-copy h1{margin:24px 0 16px;color:#fff;font-size:clamp(42px,5vw,64px);line-height:1.55;letter-spacing:-1.8px;font-weight:950}
+-.blog-hero-copy h1 em{color:var(--blog-gold);font-style:normal}
+-.blog-hero-copy>p{max-width:570px;margin:0;color:#bfccda;font-size:13px;line-height:2.5}
+-.blog-hero-actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:27px}
+-.blog-button{min-height:49px;display:inline-flex;align-items:center;justify-content:center;gap:13px;padding:11px 19px;border:1px solid transparent;border-radius:11px;font-size:11px;font-weight:900;transition:transform .2s ease,background .2s ease,border-color .2s ease}
++.blog-page{--blog-navy:#082746;--blog-navy-2:#0d3559;--blog-blue:#2d6ca5;--blog-teal:#21c0c2;--blog-gold:#f6bd4b;--blog-ink:#142d49;--blog-muted:#718196;overflow:hidden;background:#f8fafc;color:var(--blog-ink)}
++.blog-page .container{width:min(1240px,calc(100% - 48px));margin-inline:auto}
++.blog-hero{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 82% 10%,#17618a66,transparent 34%),radial-gradient(ellipse at 13% 88%,#0b9eaa3b,transparent 34%),linear-gradient(112deg,#061e36,#0b3153 58%,#06223d)}
++.blog-hero-grid{position:absolute;inset:0;z-index:-1;opacity:.13;background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(90deg,transparent,#000 38%,#000)}
++.blog-hero-layout{min-height:320px;display:grid;grid-template-columns:1fr 1.08fr;align-items:center;gap:26px;padding-block:22px 27px}
++.blog-hero-copy{position:relative;z-index:2;max-width:590px;grid-column:1}
++.blog-kicker{display:inline-flex;align-items:center;gap:9px;padding:7px 12px;border:1px solid #ffffff25;border-radius:30px;color:#d4e4f2;background:#ffffff0b;font-size:10px;font-weight:850}
++.blog-kicker i{width:7px;height:7px;border-radius:50%;background:var(--blog-teal);box-shadow:0 0 0 5px #21c0c225}
++.blog-hero-copy h1{margin:12px 0 8px;color:#fff;font-size:clamp(28px,4vw,43px);line-height:1.45;letter-spacing:-.7px;font-weight:950}
++.blog-hero-copy h1 em{color:#39d0cf;font-style:normal}
++.blog-hero-copy>p{max-width:560px;margin:0;color:#d1dce8;font-size:11px;line-height:2.2}
++.blog-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
++.blog-button{min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:8px 17px;border:1px solid transparent;border-radius:30px;font-size:10px;font-weight:900;transition:transform .2s ease,background .2s ease,border-color .2s ease}
+ .blog-button:hover{transform:translateY(-2px)}
+-.blog-button-primary{color:#172b44;background:var(--blog-gold);box-shadow:0 9px 22px #080f1c33}
+-.blog-button-primary:hover{background:#ffca7e}
+-.blog-button-outline{color:#eaf1f8;border-color:#ffffff3d;background:#ffffff08}
+-.blog-button-outline:hover{border-color:#ffffff80;background:#ffffff13}
+-.blog-hero-points{display:flex;flex-wrap:wrap;gap:10px 17px;margin-top:26px;color:#9eb0c4;font-size:10px}
+-.blog-hero-points span{display:flex;align-items:center;gap:7px}
+-.blog-hero-points i{width:16px;height:16px;display:grid;place-items:center;border-radius:50%;color:#70d5cc;background:#20b6b51b;font-size:10px;font-style:normal}
+-.blog-art{position:relative;width:min(100%,510px);aspect-ratio:1.13;margin-inline:auto;display:grid;place-items:center}
+-.blog-art::before{content:"";position:absolute;width:69%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#20b6b521,#3b70b916 52%,transparent 73%)}
+-.blog-art-orbit{position:absolute;border:1px solid #91afd02b;border-radius:50%}
+-.blog-art-orbit-one{width:78%;aspect-ratio:1;transform:rotate(-25deg)}
+-.blog-art-orbit-two{width:96%;height:43%;border-color:#20b6b54d;border-style:dashed;transform:rotate(32deg)}
+-.blog-book{position:relative;z-index:2;width:220px;height:165px;display:flex;filter:drop-shadow(0 25px 32px #06142670);transform:rotate(-7deg)}
+-.blog-book-page{position:relative;width:50%;height:100%;padding:25px 15px;border:1px solid #ffffff38;background:linear-gradient(145deg,#f8fbff,#dce8f4)}
+-.blog-book-page-left{border-radius:13px 3px 4px 12px;transform:skewY(2deg)}
+-.blog-book-page-right{border-radius:3px 13px 12px 4px;transform:skewY(-2deg);background:linear-gradient(145deg,#fff,#eaf2fa)}
+-.blog-book-page-left i,.blog-book-page-right i{display:block;height:4px;margin-bottom:12px;border-radius:5px;background:#a9bfd5}
+-.blog-book-page-left i:nth-child(2){width:85%}.blog-book-page-left i:nth-child(3){width:72%}
+-.blog-book-page-left b{display:block;width:40px;height:40px;margin:18px auto 0;border:1px solid #91b5d4;border-radius:50%;background:radial-gradient(circle,#8ccfc9 0 4px,transparent 5px)}
+-.blog-book-page-right span{display:block;margin:-6px 0 8px;color:#23486c;font-size:37px;font-weight:950;text-align:center}
+-.blog-book-page-right i{height:3px;background:#b8c8d8}
+-.blog-book-page-right i:nth-child(3){width:82%}.blog-book-page-right i:nth-child(4){width:66%}
+-.blog-book-spine{position:absolute;top:3px;bottom:3px;left:calc(50% - 2px);width:4px;border-radius:5px;background:#6c8cae;box-shadow:0 0 8px #17365355}
+-.blog-art-tag{position:absolute;z-index:3;display:grid;gap:2px;padding:10px 13px;border:1px solid #ffffff2b;border-radius:11px;background:#203a57ed;box-shadow:0 13px 28px #06142655}
+-.blog-art-tag b{color:#f2c17e;font:10px monospace;letter-spacing:1px;direction:ltr}
+-.blog-art-tag span{color:#b4c3d4;font-size:8px}
+-.blog-art-tag-one{top:17%;right:0}.blog-art-tag-two{bottom:17%;left:0}
+-.blog-art-tag-two b{color:#83d9d2}
+-.blog-art-dot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--blog-gold);box-shadow:0 0 0 6px #f2b35a20}
+-.blog-art-dot-one{top:17%;left:19%}.blog-art-dot-two{bottom:21%;right:16%;width:6px;height:6px;background:var(--blog-teal);box-shadow:0 0 0 6px #20b6b51f}
+-.blog-art-caption{position:absolute;bottom:5%;right:24%;color:#758eaa;font:8px monospace;letter-spacing:1.4px;direction:ltr}
+-.blog-hero-baseline{position:absolute;right:0;bottom:0;left:0;border-top:1px solid #ffffff20}
+-.blog-hero-baseline .container{min-height:45px;display:flex;align-items:center;gap:15px;color:#879ab1;font:9px monospace;letter-spacing:1.3px;direction:ltr}
+-.blog-hero-baseline i{width:4px;height:4px;border-radius:50%;background:var(--blog-teal)}
+-.blog-hero-baseline b{margin-left:auto;color:#b5c3d4;font-size:10px;font-weight:700;letter-spacing:0;direction:rtl}
+-.blog-intro-section{padding:55px 0;background:#fff}
+-.blog-intro-layout{display:grid;grid-template-columns:90px 1fr;gap:25px;align-items:center;max-width:960px}
+-.blog-intro-mark{position:relative;width:76px;height:76px;display:grid;place-items:center;border:1px solid #dfeaf3;border-radius:22px 22px 22px 6px;background:linear-gradient(145deg,#f7fbff,#edf4fa);transform:rotate(-5deg)}
+-.blog-intro-mark span{position:absolute;top:8px;left:10px;color:#8da5bd;font:8px monospace}
+-.blog-intro-mark b{color:#244c75;font-size:41px;font-weight:950}
+-.blog-eyebrow{display:inline-block;color:#3b70b9;font-size:9px;font-weight:950;letter-spacing:1.7px}
+-.blog-intro-layout h2{margin:5px 0 6px;color:#1b3552;font-size:clamp(22px,2.8vw,30px);font-weight:950;line-height:1.7}
+-.blog-intro-layout p{max-width:850px;margin:0;color:#5b6b80;font-size:11px;line-height:2.45}
+-.blog-articles-section{padding:78px 0 86px;background:#f6f8fb;scroll-margin-top:100px}
+-.blog-section-heading{display:flex;align-items:end;justify-content:space-between;gap:25px;margin-bottom:29px}
+-.blog-section-heading h2{margin:7px 0 0;color:#1b3552;font-size:clamp(25px,3vw,34px);font-weight:950}
+-.blog-section-heading>p{max-width:400px;margin:0 0 5px;color:#5b6b80;font-size:11px;line-height:2.2}
+-.blog-list-loading{min-height:180px;display:grid;place-items:center;border:1px solid #e2eaf2;border-radius:17px;color:#728399;background:#fff;font-size:12px}
+-.blog-page .empty-state{min-height:220px;border:1px dashed #cbd9e7;border-radius:18px;background:#fff}
+-.blog-filter-bar{display:flex;align-items:center;gap:16px;margin-bottom:23px;padding:14px 16px;border:1px solid #e2eaf2;border-radius:14px;background:#fff}
+-.blog-filter-label{flex:0 0 auto;color:#526b84;font-size:10px;font-weight:950}
+-.blog-filter-options{display:flex;flex-wrap:wrap;gap:8px}
+-.blog-filter-chip{min-height:32px;display:inline-flex;align-items:center;gap:8px;padding:6px 11px;border:1px solid #e3eaf1;border-radius:30px;color:#6b7d92;background:#fff;font-size:10px;font-weight:800;transition:background .2s ease,border-color .2s ease,color .2s ease}
++.blog-button-primary{color:#172b44;background:var(--blog-gold);box-shadow:0 8px 20px #020e1d44}
++.blog-button-primary:hover{background:#ffcf72}
++.blog-button-outline{color:#eaf1f8;border-color:#ffffff55;background:#ffffff08}
++.blog-button-outline:hover{border-color:#ffffff99;background:#ffffff16}
++.blog-art{position:relative;grid-column:2;grid-row:1;width:min(100%,500px);aspect-ratio:1.35;margin-inline:auto;display:grid;place-items:center}
++.blog-art::before{content:"";position:absolute;width:74%;height:72%;border-radius:50%;background:radial-gradient(ellipse,#1c9cae38,#2d6ca51c 55%,transparent 75%)}
++.blog-art svg{position:relative;z-index:1;width:100%;height:100%;overflow:visible}
++.blog-articles-section{padding:18px 0 62px;background:#f8fafc;scroll-margin-top:90px}
++.blog-topic-nav{display:flex;align-items:center;gap:9px;overflow-x:auto;padding:3px 0 16px;scrollbar-width:thin}
++.blog-topic-nav a{flex:0 0 auto;min-height:39px;display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border:1px solid #e1e9f1;border-radius:28px;color:#334b65;background:#fff;box-shadow:0 3px 12px #163a5a08;font-size:10px;font-weight:850;white-space:nowrap;transition:all .18s ease}
++.blog-topic-nav a:hover{border-color:#9bbbd4;color:#1f5d91}
++.blog-topic-nav a.is-active{border-color:#0b4d79;color:#fff;background:linear-gradient(120deg,#0b3c64,#087c99);box-shadow:0 7px 18px #0a3b6030}
++.blog-featured-section{padding:4px 0 18px}
++.blog-featured-stack{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(270px,.95fr);gap:13px}
++.blog-featured-card,.blog-mini-feature{position:relative;overflow:hidden;display:grid;min-width:0;border:1px solid #dfe8f1;border-radius:18px;background:#fff;box-shadow:0 8px 24px #14334d0b}
++.blog-featured-card{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);min-height:285px;border:2px solid #eab849;box-shadow:0 9px 24px #dca83b1c}
++.blog-featured-content{align-self:center;min-width:0;padding:22px 23px}
++.blog-featured-content h2{margin:9px 0 8px;color:#18324f;font-size:clamp(17px,2vw,24px);font-weight:950;line-height:1.7}
++.blog-featured-content h2 a:hover,.blog-article-body h3 a:hover,.blog-mini-feature h3 a:hover{color:#2672a8}
++.blog-featured-content>p,.blog-mini-feature-content>p{margin:0;color:#5d6e81;font-size:10px;line-height:2.15}
++.blog-featured-label{display:inline-flex;margin-top:11px;padding:5px 10px;border-radius:20px;color:#523c0d;background:#f8d36c;font-size:9px;font-weight:950}
++.blog-featured-media,.blog-mini-feature-media{position:relative;display:block;min-width:0;min-height:100%;overflow:hidden;background:#0b2b49}
++.blog-featured-image,.blog-mini-feature-image{display:block;width:100%;height:100%;min-height:100%;object-fit:cover}
++.blog-featured-art,.blog-mini-feature-art,.blog-article-art{position:relative;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:6px;color:#fff;background:radial-gradient(circle at 70% 22%,#3b91c855,transparent 42%),linear-gradient(135deg,#0b2947,#174b70)}
++.blog-featured-art::before,.blog-mini-feature-art::before,.blog-article-art::before{content:"";position:absolute;width:72%;aspect-ratio:1;border:1px solid #ffffff2a;border-radius:50%;box-shadow:0 0 0 18px #ffffff08,0 0 0 36px #ffffff05}
++.blog-featured-art>span,.blog-mini-feature-art>span,.blog-article-art>span{position:relative;z-index:1;color:#f5c46e;font-size:70px;font-weight:950;line-height:1}
++.blog-featured-art>small,.blog-mini-feature-art>small,.blog-article-art>small{position:relative;z-index:1;color:#a8c2d7;font:8px monospace;letter-spacing:1.5px;direction:ltr}
++.blog-featured-art>i,.blog-mini-feature-art>i,.blog-article-art>i{position:absolute;top:24%;right:22%;width:7px;height:7px;border-radius:50%;background:#20c0bd;box-shadow:0 0 0 6px #20c0bd22}
++.blog-featured-art>b,.blog-mini-feature-art>b,.blog-article-art>b{position:absolute;bottom:13px;left:13px;color:#ffffff55;font:8px monospace;direction:ltr}
++.blog-mini-feature-list{display:grid;grid-template-rows:1fr 1fr;gap:12px;min-height:285px}
++.blog-mini-feature{grid-template-columns:minmax(0,1fr) 38%;min-height:0;background:linear-gradient(120deg,#082746,#103b60);border-color:#1b5579;box-shadow:0 8px 20px #102e4c15}
++.blog-mini-feature-content{align-self:center;min-width:0;padding:13px 15px;color:#fff}
++.blog-mini-feature .blog-article-meta{gap:5px}
++.blog-mini-feature .blog-category-chip{color:#a7f2eb;background:#0e777e55}
++.blog-mini-feature .blog-taxonomy-chip{color:#d5e7ff;background:#ffffff16}
++.blog-mini-feature .blog-article-meta time{color:#c1d0dd}
++.blog-mini-feature h3{margin:7px 0;color:#fff;font-size:12px;line-height:1.75;font-weight:950}
++.blog-mini-feature-content>p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;color:#c0cfdd;font-size:9px}
++.blog-mini-feature .blog-read-link{margin-top:7px;color:#f6c65e;font-size:9px}
++.blog-mini-feature-media{grid-column:2;grid-row:1}
++.blog-mini-feature-image{object-fit:cover}
++.blog-mini-feature-art{height:100%;min-height:100%}
++.blog-article-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
++.blog-category-chip{display:inline-flex;align-items:center;min-height:20px;padding:3px 8px;border-radius:20px;color:#187e80;background:#e5f7f5;font-size:8px;font-weight:900}
++.blog-taxonomy-chip{display:inline-flex;align-items:center;min-height:20px;padding:3px 8px;border-radius:20px;color:#315d93;background:#edf4fb;font-size:8px;font-weight:850}
++.blog-article-meta time{color:#738196;font-size:8px}
++.blog-read-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;color:#286da7;font-size:9px;font-weight:950}
++.blog-read-link b{font-size:15px;transition:transform .2s ease}
++.blog-read-link:hover b{transform:translateX(-4px)}
++.blog-archive-toolbar{display:grid;grid-template-columns:minmax(210px,.95fr) minmax(0,2fr) auto;align-items:center;gap:14px;margin:9px 0 25px;padding:12px 14px;border:1px solid #e1e8ef;border-radius:15px;background:#fff;box-shadow:0 5px 18px #173a5808}
++.blog-archive-search{display:flex;align-items:center;min-width:0}
++.blog-archive-search>label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
++.blog-archive-search>div{display:flex;align-items:center;width:100%;min-width:0}
++.blog-archive-search input{width:100%;min-width:0;min-height:39px;padding:8px 12px;border:0;outline:0;color:#29445f;background:transparent;font:inherit;font-size:10px}
++.blog-archive-search input::placeholder{color:#9aa8b7}
++.blog-archive-search button{flex:0 0 37px;width:37px;height:37px;border:1px solid #dce6ef;border-radius:10px;color:#173b5b;background:#f5f9fc;font-size:24px;line-height:1}
++.blog-toolbar-selects{display:flex;align-items:center;justify-content:flex-start;gap:13px;min-width:0}
++.blog-archive-filters{display:flex;align-items:center;gap:8px;min-width:0}
++.blog-filter-label{flex:0 0 auto;color:#526b84;font-size:9px;font-weight:950}
++.blog-filter-options{display:flex;flex-wrap:wrap;gap:5px}
++.blog-filter-chip{min-height:29px;display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #e3eaf1;border-radius:25px;color:#6b7d92;background:#fff;font-size:9px;font-weight:800;white-space:nowrap;transition:background .2s ease,border-color .2s ease,color .2s ease}
+ .blog-filter-chip:hover{border-color:#b9cde0;color:#315d93}
+ .blog-filter-chip.is-active{border-color:#d6e8e7;color:#187c79;background:#eaf8f6}
+-.blog-filter-chip>span{display:inline-grid;min-width:19px;height:19px;place-items:center;padding-inline:4px;border-radius:20px;color:#3e6e8b;background:#fff;font-size:9px}
+-.blog-featured-card{overflow:hidden;display:grid;grid-template-columns:1.05fr .95fr;min-height:300px;margin-bottom:20px;border:1px solid #e1e9f1;border-radius:19px;background:#fff;box-shadow:0 14px 36px #142a4308}
+-.blog-featured-image,.blog-featured-art{width:100%;height:100%;min-height:300px;object-fit:cover}
+-.blog-featured-art{position:relative;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:7px;color:#fff;background:radial-gradient(circle at 70% 25%,#3b70b944,transparent 40%),linear-gradient(135deg,#10243c,#173655)}
+-.blog-featured-art::before,.blog-featured-art::after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff23;border-radius:50%}
+-.blog-featured-art::after{width:190px;height:190px;border-style:dashed;border-color:#20b6b55c}
+-.blog-featured-art>span{position:relative;z-index:1;color:#f2c17e;font-size:100px;font-weight:950;line-height:1}
+-.blog-featured-art>small{position:relative;z-index:1;color:#a8bdd2;font:8px monospace;letter-spacing:2px;direction:ltr}
+-.blog-featured-art>i{position:absolute;top:23%;right:22%;width:8px;height:8px;border-radius:50%;background:var(--blog-teal);box-shadow:0 0 0 6px #20b6b51f}
+-.blog-featured-art>b{position:absolute;bottom:15px;left:19px;color:#ffffff55;font:12px monospace}
+-.blog-featured-content{align-self:center;padding:29px 30px}
+-.blog-article-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+-.blog-category-chip{display:inline-flex;align-items:center;min-height:23px;padding:4px 9px;border-radius:20px;color:#267b78;background:#eaf8f6;font-size:9px;font-weight:900}
+-.blog-article-meta time{color:#5f7085;font-size:9px}
+-.blog-featured-label{display:block;margin-top:19px;color:#80520c;font-size:9px;font-weight:950}
+-.blog-featured-content h2{margin:6px 0 7px;color:#1b3552;font-size:clamp(20px,2.5vw,27px);font-weight:950;line-height:1.7}
+-.blog-featured-content h2 a:hover,.blog-article-body h3 a:hover{color:#356eb2}
+-.blog-featured-content>p{margin:0;color:#5b6b80;font-size:11px;line-height:2.4}
+-.blog-read-link{display:inline-flex;align-items:center;gap:12px;margin-top:18px;color:#356eb2;font-size:10px;font-weight:950}
+-.blog-read-link b{font-size:16px;transition:transform .2s ease}
+-.blog-read-link:hover b{transform:translateX(-4px)}
+-.blog-article-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+-.blog-article-card{overflow:hidden;display:flex;flex-direction:column;min-width:0;border:1px solid #e1e9f1;border-radius:17px;background:#fff;box-shadow:0 13px 34px #142a4308;transition:transform .2s ease,border-color .2s ease}
+-.blog-article-card:hover{transform:translateY(-3px);border-color:#c5d7e9}
+-.blog-article-image,.blog-article-art{width:100%;aspect-ratio:16/9;object-fit:cover}
+-.blog-article-art{position:relative;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:2px;color:#fff;background:radial-gradient(circle at 70% 20%,#3b70b933,transparent 42%),linear-gradient(135deg,#132943,#1c4262)}
+-.blog-article-art::before,.blog-article-art::after{content:"";position:absolute;width:135px;height:135px;border:1px solid #ffffff20;border-radius:50%}
+-.blog-article-art::after{width:95px;height:95px;border-style:dashed;border-color:#20b6b54d}
+-.blog-article-art>span{position:relative;z-index:1;color:#f2c17e;font-size:52px;font-weight:950;line-height:1}
+-.blog-article-art>small{position:relative;z-index:1;color:#a8bdd2;font:7px monospace;letter-spacing:1.5px;direction:ltr}
+-.blog-article-body{flex:1;display:flex;flex-direction:column;padding:18px 19px 19px}
+-.blog-article-body h3{margin:10px 0 6px;color:#203b58;font-size:15px;font-weight:950;line-height:1.8}
+-.blog-article-body>p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;min-height:66px;margin:0;color:#596a7f;font-size:10px;line-height:2.2}
+-.blog-article-body .blog-read-link{margin-top:auto;padding-top:13px}
++.blog-filter-chip>span{display:inline-grid;min-width:17px;height:17px;place-items:center;padding-inline:3px;border-radius:20px;color:#3e6e8b;background:#f2f7fa;font-size:8px}
++.blog-clear-filters{justify-self:end;color:#9b6b39;font-size:9px;font-weight:850;white-space:nowrap}
++.blog-archive-results{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:0 0 17px}
++.blog-archive-results .blog-eyebrow{color:#c18b25;font-size:8px;letter-spacing:1.3px}
++.blog-archive-results h2{position:relative;margin:5px 0 3px;padding-bottom:7px;color:#152e4b;font-size:clamp(21px,2.7vw,29px);font-weight:950}
++.blog-archive-results h2::after{content:"";position:absolute;right:0;bottom:0;width:54px;height:4px;border-radius:8px;background:#efb83f}
++.blog-archive-results p{margin:0;color:#718096;font-size:9px;line-height:1.9}
++.blog-result-total{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #e0e9f1;border-radius:10px;color:#718096;background:#fff;font-size:9px}
++.blog-result-total strong{color:#1d5d8d;font-size:17px}
++.blog-latest-layout{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:18px;align-items:start}
++.blog-latest-main{min-width:0}
++.blog-article-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
++.blog-article-card{overflow:hidden;display:flex;flex-direction:column;min-width:0;border:1px solid #e0e8ef;border-radius:15px;background:#fff;box-shadow:0 8px 23px #142a4308;transition:transform .2s ease,border-color .2s ease}
++.blog-article-card:hover{transform:translateY(-3px);border-color:#b8cfe1}
++.blog-card-media{display:block;overflow:hidden;aspect-ratio:16/9;background:#0b2947}
++.blog-article-image{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
++.blog-article-card:hover .blog-article-image{transform:scale(1.035)}
++.blog-article-art{width:100%;height:100%;min-height:120px}
++.blog-article-art>span{font-size:48px}
++.blog-article-body{flex:1;display:flex;flex-direction:column;padding:12px 13px 13px}
++.blog-article-body .blog-article-meta{gap:5px}
++.blog-article-body h3{margin:8px 0 6px;color:#203b58;font-size:12px;font-weight:950;line-height:1.8}
++.blog-article-body>p{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;min-height:57px;margin:0;color:#596a7f;font-size:9px;line-height:2.1}
++.blog-card-footer{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:auto;padding-top:10px;color:#8290a0;font-size:8px}
++.blog-card-footer .blog-read-link{margin:0;white-space:nowrap}
++.blog-archive-sidebar{display:grid;gap:13px}
++.blog-sidebar-panel,.blog-sidebar-cta{padding:16px 15px;border:1px solid #e1e9f1;border-radius:15px;background:#fff;box-shadow:0 8px 22px #14334d08}
++.blog-sidebar-panel h3{margin:0;color:#1c3551;font-size:13px;font-weight:950}
++.blog-sidebar-panel h3 span{color:#efb83f}
++.blog-sidebar-panel>p{margin:5px 0 11px;color:#718096;font-size:9px;line-height:1.9}
++.blog-sidebar-categories{display:grid}
++.blog-sidebar-categories a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #edf1f5;color:#334d67;font-size:9px;font-weight:850}
++.blog-sidebar-categories a b{display:grid;min-width:21px;height:21px;place-items:center;border-radius:6px;color:#77530f;background:#fff0c8;font-size:8px}
++.blog-sidebar-cta{color:#fff;border-color:#15466b;background:linear-gradient(145deg,#082746,#12476c)}
++.blog-sidebar-cta-icon{display:grid;width:35px;height:35px;place-items:center;margin-bottom:9px;border:1px solid #eab94e77;border-radius:10px;color:#f5c65e;font-size:20px}
++.blog-sidebar-cta h3{margin:0 0 6px;color:#fff;font-size:13px;font-weight:950;line-height:1.7}
++.blog-sidebar-cta p{margin:0;color:#c4d2df;font-size:9px;line-height:2}
++.blog-sidebar-cta a{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:9px 10px;border-radius:8px;color:#18324c;background:#f5bf4d;font-size:9px;font-weight:950}
++.blog-archive-empty{padding:42px 22px;border:1px dashed #cad8e5;border-radius:16px;background:#fff;text-align:center}
++.blog-archive-empty h3{margin:0 0 8px;color:#294662;font-size:16px;font-weight:900}
++.blog-archive-empty p{margin:0;color:#7a8a9b;font-size:11px;line-height:2}
++.blog-archive-empty a{display:inline-flex;margin-top:15px;padding:9px 14px;border-radius:9px;color:#fff;background:#285e91;font-size:10px;font-weight:850}
+ .blog-single-article-note{margin-top:8px;padding:13px 16px;border:1px solid #e2eaf2;border-radius:12px;color:#5b6b80;background:#fff;font-size:10px}
+-.blog-result-count{margin:17px 0 0;color:#8b9aad;font-size:9px;text-align:left}
+-.blog-bottom-section{padding:0 0 82px;background:#f6f8fb}
+-.blog-bottom-panel{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:25px;padding:35px 40px;border-radius:21px;color:#fff;background:#173655}
++.blog-pagination{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:23px}
++.blog-pagination a,.blog-pagination>span{display:inline-flex;align-items:center;justify-content:center;min-width:35px;min-height:35px;padding:7px 12px;border:1px solid #dce5ee;border-radius:9px;color:#48647f;background:#fff;font-size:10px;font-weight:850}
++.blog-pagination [aria-current=page]{border-color:#f2c65c;color:#142d49;background:#ffc84f}
++.blog-pagination [aria-disabled=true]{opacity:.45}
++.blog-bottom-section{padding:0 0 60px;background:#f8fafc}
++.blog-bottom-panel{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:25px;padding:28px 32px;border-radius:18px;color:#fff;background:linear-gradient(115deg,#082746,#123e60)}
+ .blog-bottom-panel::before{content:"";position:absolute;z-index:-1;left:4%;top:-240px;width:470px;height:470px;border:1px solid #ffffff1a;border-radius:50%;box-shadow:0 0 0 45px #ffffff08,0 0 0 90px #ffffff05}
+ .blog-bottom-panel>div:first-child{position:relative;z-index:1}
+-.blog-bottom-panel>div:first-child>span{color:#9cb7d2;font:9px monospace;letter-spacing:2px;direction:ltr}
+-.blog-bottom-panel h2{margin:8px 0 5px;color:#fff;font-size:clamp(20px,3vw,28px);font-weight:900}
+-.blog-bottom-panel p{margin:0;color:#b4c3d4;font-size:11px;line-height:2.2}
+-.blog-bottom-actions{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:10px}
+-.blog-bottom-actions a{display:inline-flex;align-items:center;gap:13px;padding:12px 15px;border:1px solid #ffffff36;border-radius:10px;color:#fff;background:#ffffff0b;font-size:10px;font-weight:900}
++.blog-bottom-panel>div:first-child>span{color:#9cb7d2;font:8px monospace;letter-spacing:2px;direction:ltr}
++.blog-bottom-panel h2{margin:7px 0 5px;color:#fff;font-size:clamp(18px,2.4vw,25px);font-weight:900}
++.blog-bottom-panel p{margin:0;color:#b4c3d4;font-size:10px;line-height:2.2}
++.blog-bottom-actions{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:9px}
++.blog-bottom-actions a{display:inline-flex;align-items:center;gap:10px;padding:10px 13px;border:1px solid #ffffff36;border-radius:9px;color:#fff;background:#ffffff0b;font-size:9px;font-weight:900}
+ .blog-bottom-actions a:first-child{color:#1d334c;border-color:transparent;background:var(--blog-gold)}
+-.blog-bottom-actions b{font-size:15px}
+-.blog-bottom-panel>strong{position:absolute;z-index:-1;left:20px;bottom:-105px;color:#ffffff0b;font-size:250px;line-height:1}
+-@media(max-width:980px){.blog-hero-layout{min-height:510px;gap:10px}.blog-art{transform:scale(.92)}.blog-article-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-featured-content{padding:23px}}
+-@media(max-width:760px){.blog-page .container{width:min(100% - 38px,620px)}.blog-hero-layout{grid-template-columns:1fr;gap:0;padding-block:34px 70px}.blog-hero-copy{max-width:660px}.blog-hero-copy h1{font-size:clamp(39px,9vw,54px)}.blog-art{width:min(100%,390px);margin-top:0;transform:none}.blog-intro-section,.blog-articles-section{padding-block:58px}.blog-intro-layout{grid-template-columns:60px 1fr;gap:16px}.blog-intro-mark{width:57px;height:57px;border-radius:17px 17px 17px 5px}.blog-intro-mark b{font-size:32px}.blog-section-heading{display:block}.blog-section-heading>p{margin-top:8px}.blog-featured-card{grid-template-columns:1fr}.blog-featured-image,.blog-featured-art{min-height:0;aspect-ratio:16/8}.blog-featured-content{padding:22px}.blog-filter-bar{align-items:flex-start;flex-direction:column;gap:9px}.blog-article-grid{grid-template-columns:1fr 1fr}.blog-bottom-section{padding-bottom:60px}.blog-bottom-panel{align-items:flex-start;flex-direction:column;padding:27px 24px}}
+-@media(max-width:520px){.blog-page .container{width:calc(100% - 32px)}.blog-hero-layout{padding-top:27px}.blog-hero-copy h1{letter-spacing:-1px}.blog-hero-copy>p{font-size:12px}.blog-hero-points{gap:9px 12px;font-size:9px}.blog-art{max-width:340px}.blog-book{width:180px;height:135px}.blog-art-tag{padding:8px 10px}.blog-art-tag-one{right:0}.blog-art-tag-two{left:0}.blog-art-caption{right:17%;font-size:6px}.blog-hero-baseline .container{min-height:39px;gap:10px;font-size:7px}.blog-hero-baseline span:nth-of-type(3),.blog-hero-baseline i:nth-of-type(2){display:none}.blog-hero-baseline b{font-size:8px}.blog-intro-layout{grid-template-columns:1fr;gap:12px}.blog-intro-mark{width:49px;height:49px}.blog-intro-mark b{font-size:27px}.blog-intro-layout h2{font-size:23px}.blog-section-heading h2{font-size:26px}.blog-article-grid{grid-template-columns:1fr}.blog-featured-content{padding:19px}.blog-featured-content h2{font-size:21px}.blog-article-body{padding:17px}.blog-article-body>p{min-height:0}.blog-filter-options{gap:6px}.blog-filter-chip{padding-inline:9px;font-size:9px}.blog-result-count{font-size:8px}.blog-bottom-actions{width:100%}.blog-bottom-actions a{flex:1;justify-content:center}.blog-bottom-panel h2{font-size:22px}}
++.blog-bottom-actions b{font-size:14px}
++.blog-bottom-panel>strong{position:absolute;z-index:-1;left:20px;bottom:-105px;color:#ffffff0b;font-size:230px;line-height:1}
++@media(max-width:1050px){.blog-featured-stack{grid-template-columns:minmax(0,1.2fr) minmax(250px,.9fr)}.blog-archive-toolbar{grid-template-columns:minmax(190px,.7fr) minmax(0,2fr)}.blog-clear-filters{grid-column:1/-1}.blog-latest-layout{grid-template-columns:minmax(0,1fr) 210px}}
++@media(max-width:760px){.blog-page .container{width:min(100% - 34px,620px)}.blog-hero-layout{grid-template-columns:1fr;gap:0;min-height:0;padding-block:28px 12px}.blog-hero-copy{grid-column:1;grid-row:1;max-width:100%}.blog-hero-copy h1{font-size:clamp(29px,7vw,40px)}.blog-hero-copy>p{font-size:10px}.blog-art{grid-column:1;grid-row:2;width:min(100%,390px);margin-top:0}.blog-articles-section{padding-top:13px}.blog-topic-nav{padding-bottom:12px}.blog-featured-stack{grid-template-columns:1fr}.blog-featured-card{min-height:0;grid-template-columns:1fr 1fr}.blog-featured-media{min-height:220px}.blog-featured-content{padding:17px}.blog-featured-content h2{font-size:18px}.blog-mini-feature-list{grid-template-columns:1fr 1fr;grid-template-rows:1fr;min-height:150px}.blog-mini-feature{grid-template-columns:1fr;grid-template-rows:85px 1fr}.blog-mini-feature-media{grid-column:1;grid-row:1}.blog-mini-feature-content{grid-column:1;grid-row:2;padding:10px}.blog-mini-feature h3{font-size:10px}.blog-mini-feature-content>p{display:none}.blog-mini-feature .blog-read-link{margin-top:5px}.blog-archive-toolbar{grid-template-columns:1fr;gap:10px;padding:11px}.blog-toolbar-selects{display:grid;gap:9px}.blog-archive-filters{align-items:flex-start;flex-direction:column;gap:5px}.blog-filter-options{gap:5px}.blog-archive-results{align-items:flex-start}.blog-latest-layout{grid-template-columns:1fr}.blog-archive-sidebar{grid-template-columns:1fr 1fr}.blog-article-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-bottom-panel{align-items:flex-start;flex-direction:column;padding:23px}}
++@media(max-width:520px){.blog-page .container{width:calc(100% - 28px)}.blog-hero-copy h1{font-size:29px}.blog-hero-copy>p{font-size:9px;line-height:2.1}.blog-hero-actions{margin-top:12px}.blog-button{min-height:35px;padding:7px 12px;font-size:9px}.blog-art{max-width:330px}.blog-topic-nav a{min-height:34px;padding-inline:12px;font-size:9px}.blog-featured-card{grid-template-columns:1fr}.blog-featured-media{grid-row:1;min-height:0;aspect-ratio:16/8}.blog-featured-content{grid-row:2}.blog-mini-feature-list{min-height:130px;gap:8px}.blog-mini-feature{grid-template-rows:70px 1fr}.blog-mini-feature h3{font-size:9px}.blog-mini-feature .blog-article-meta time{display:none}.blog-archive-results{display:block}.blog-result-total{display:inline-flex;margin-top:8px}.blog-article-grid{grid-template-columns:1fr}.blog-article-card{display:grid;grid-template-columns:36% minmax(0,1fr)}.blog-card-media{height:100%;min-height:145px;aspect-ratio:auto}.blog-article-body{padding:10px}.blog-article-body h3{font-size:10px;margin:6px 0}.blog-article-body>p{min-height:0;-webkit-line-clamp:2;font-size:8px}.blog-article-body .blog-article-meta .blog-taxonomy-chip{display:none}.blog-card-footer{font-size:7px}.blog-card-footer .blog-read-link{font-size:8px}.blog-archive-sidebar{grid-template-columns:1fr}.blog-bottom-actions{width:100%}.blog-bottom-actions a{flex:1;justify-content:center}}
+ @media(prefers-reduced-motion:reduce){.blog-page *{scroll-behavior:auto!important;transition-duration:.01ms!important}}
  
-   const topCategories = [
--    { track: "konkur", field: "mathematics", label: "ریاضی", icon: "∑" },
--    { track: "konkur", field: "experimental_sciences", label: "تجربی", icon: "⚗" },
--    { track: "konkur", field: "humanities", label: "انسانی", icon: "文" },
--    { track: "olympiad", field: "physics", label: "المپیاد فیزیک", icon: "⚛" },
--    { track: "olympiad", field: "computer", label: "المپیاد کامپیوتر", icon: "⌘" },
-+    { track: "konkur", field: "mathematics", label: "ریاضی", image: "/images/resources-track-mathematics.webp" },
-+    { track: "konkur", field: "experimental_sciences", label: "تجربی", image: "/images/resources-track-experimental.webp" },
-+    { track: "konkur", field: "humanities", label: "انسانی", image: "/images/resources-track-humanities.webp" },
-+    { track: "olympiad", field: "physics", label: "المپیاد فیزیک", image: "/images/resources-track-physics.webp" },
-+    { track: "olympiad", field: "computer", label: "المپیاد کامپیوتر", image: "/images/resources-track-computer.webp" },
-   ];
+-
+-/* SSR article archive, archive filtering and editorial detail */
+-.blog-archive-section{padding-top:22px}
+-.blog-archive-toolbar{display:grid;gap:15px;margin-bottom:24px;padding:17px;border:1px solid #e2eaf2;border-radius:16px;background:#fff}
+-.blog-archive-search{display:grid;gap:7px}
+-.blog-archive-search>label,.blog-archive-filters>.blog-filter-label{color:#526b84;font-size:10px;font-weight:900}
+-.blog-archive-search>div{display:flex;gap:8px}
+-.blog-archive-search input{min-width:0;min-height:42px;flex:1;padding:8px 12px;border:1px solid #dfe7ef;border-radius:9px;color:#29445f;background:#fff;font:inherit;font-size:11px}
+-.blog-archive-search button{min-width:88px;padding:8px 14px;border:0;border-radius:9px;color:#fff;background:#285e91;font-size:10px;font-weight:900}
+-.blog-archive-filters{display:flex;align-items:flex-start;gap:15px}
+-.blog-archive-filters>.blog-filter-label{flex:0 0 90px;padding-top:10px}
+-.blog-clear-filters{justify-self:start;color:#9b6b39;font-size:10px;font-weight:850}
+-.blog-taxonomy-chip{display:inline-flex;align-items:center;min-height:23px;padding:4px 9px;border-radius:20px;color:#315d93;background:#edf4fb;font-size:9px;font-weight:850}
+-.blog-article-author{display:block;margin-top:12px;color:#526b82;font-size:9px}
+-.blog-archive-results{display:flex;justify-content:space-between;gap:15px;margin:0 0 14px;color:#596a80;font-size:10px}
+-.blog-archive-results p{margin:0}.blog-archive-results strong{color:#285e91;font-size:15px}
+-.blog-archive-empty{padding:42px 22px;border:1px dashed #cad8e5;border-radius:16px;background:#fff;text-align:center}
+-.blog-archive-empty h3{margin:0 0 8px;color:#294662;font-size:16px;font-weight:900}
+-.blog-archive-empty p{margin:0;color:#7a8a9b;font-size:11px;line-height:2}
+-.blog-archive-empty a{display:inline-flex;margin-top:15px;padding:9px 14px;border-radius:9px;color:#fff;background:#285e91;font-size:10px;font-weight:850}
+-.blog-pagination{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:25px}
+-.blog-pagination a,.blog-pagination>span{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 12px;border:1px solid #dce5ee;border-radius:9px;color:#48647f;background:#fff;font-size:10px;font-weight:850}
+-.blog-pagination [aria-current=page]{border-color:#d6e8e7;color:#187c79;background:#eaf8f6}
+-.blog-pagination [aria-disabled=true]{opacity:.45}
++/* Editorial article detail */
+ .blog-article-page .breadcrumbs{margin-block:25px}
+-.blog-article-content{padding-top:35px}
++.blog-article-content{padding:35px 0 60px}
+ .blog-article-page .article-body{max-width:820px}
+ .blog-article-page .article-body h1{margin:20px 0 14px}
+ .blog-article-byline{margin:0 0 10px;color:#5b6b80;font-size:11px}
+@@ -166,10 +161,9 @@
+ .blog-article-page .blog-article-answer p{margin:0;color:#29425e;line-height:2.1}
+ .blog-article-page .blog-article-takeaways{margin:24px 0;padding:18px 22px;border:1px solid #e3eaf3;border-radius:12px}
+ .blog-article-page .blog-article-takeaways ul{margin:8px 0 0;padding-right:20px;list-style:disc;line-height:2.1}
+-
+ .blog-article-footer{display:flex;flex-wrap:wrap;gap:12px;margin-top:42px;padding-top:20px;border-top:1px solid #e8edf3}
+ .blog-article-footer a{color:#285e91;font-size:10px;font-weight:900}
+-.blog-related-section{padding:65px 0 80px;background:#f6f8fb}
++.blog-related-section{padding:55px 0 70px;background:#f6f8fb}
+ .blog-related-section header{margin-bottom:22px}
+ .blog-related-section header h2{margin:6px 0;color:#1b3552;font-size:28px;font-weight:950}
+ .blog-related-section header p{margin:0;color:#5b6b80;font-size:11px}
+@@ -181,6 +175,5 @@
+ .blog-related-card h3{margin:6px 0;color:#203b58;font-size:14px;line-height:1.8}
+ .blog-related-card p{margin:0;color:#596a7f;font-size:10px;line-height:2}
+ .blog-related-card a{display:inline-flex;gap:8px;margin-top:9px;color:#356eb2;font-size:10px;font-weight:900}
+-.cms-page-appended-content{margin-top:24px}
+-@media(max-width:760px){.blog-archive-filters{display:grid;gap:7px}.blog-archive-filters>.blog-filter-label{padding-top:0}.blog-related-grid{grid-template-columns:1fr 1fr}.blog-archive-results{font-size:9px}}
+-@media(max-width:520px){.blog-archive-toolbar{padding:13px}.blog-archive-search>div{flex-wrap:wrap}.blog-archive-search button{width:100%}.blog-related-grid{grid-template-columns:1fr}.blog-article-lead{font-size:13px!important}.blog-article-page .article-body h1{font-size:29px}}
++@media(max-width:760px){.blog-related-grid{grid-template-columns:1fr 1fr}}
++@media(max-width:520px){.blog-related-grid{grid-template-columns:1fr}.blog-article-lead{font-size:13px!important}.blog-article-page .article-body h1{font-size:29px}}
+diff --git a/frontend/app/blog/page.tsx b/frontend/app/blog/page.tsx
+index f869070da61ec2a8c8d67f909697eef7eb8df7ac..02f231acebee930d1e783b064793c15b8c1a6c20 100644
+--- a/frontend/app/blog/page.tsx
++++ b/frontend/app/blog/page.tsx
+@@ -1,12 +1,13 @@
+ import type { Metadata } from "next";
+ import Link from "next/link";
+-import { CmsPageOverride } from "../../components/cms-page-override";
+ import { ArticleArchive, articleArchiveBreadcrumbs, fetchArticleArchive } from "../../components/article-archive";
++import { CmsPageOverride } from "../../components/cms-page-override";
+ import { getCmsPage } from "../../lib/cms-pages";
+ import { buildContentMetadata } from "../../lib/content-seo";
+ import "./blog.css";
  
-   const totalCount =
-@@ -262,9 +262,9 @@ export default async function LearningResourcesPage({
-                   href={href}
-                   aria-current={selected ? "page" : undefined}
-                   className={`resources-track-option${selected ? " is-active" : ""}`}
-+                  style={{ backgroundImage: `url("${category.image}")` }}
-                 >
--                  <span className="resources-track-icon" aria-hidden="true">{category.icon}</span>
--                  <span>{category.label}</span>
-+                  <span className="resources-track-label">{category.label}</span>
-                 </Link>
-               );
-             })}
-diff --git a/frontend/app/resources/resources-hero.css b/frontend/app/resources/resources-hero.css
-index b58af87ba4920608a400e90cd7c2b90b09f2162d..deeb86e2520e671b59a441d0cf295e7a476cb411 100644
---- a/frontend/app/resources/resources-hero.css
-+++ b/frontend/app/resources/resources-hero.css
-@@ -371,51 +371,84 @@
- }
- 
- .resources-track-option {
-+  position: relative;
-+  isolation: isolate;
-   display: flex;
--  min-height: 96px;
-+  min-height: 112px;
-   flex-direction: column;
-   align-items: center;
-   justify-content: center;
--  gap: 7px;
--  padding: 12px 8px;
--  border: 1px solid #e4edf5;
--  border-radius: 15px;
--  background: linear-gradient(145deg, #f3f9ff, #eaf4fc);
--  box-shadow: 0 5px 16px rgba(20, 66, 104, .06);
-+  overflow: hidden;
-+  padding: 12px 10px;
-+  border: 1px solid #dceaf5;
-+  border-radius: 17px;
-+  background-color: #eaf4fc;
-+  background-position: center;
-+  background-repeat: no-repeat;
-+  background-size: cover;
-+  box-shadow: 0 5px 16px rgba(20, 66, 104, .07);
-   color: #102b49;
-   font-size: 15px;
--  font-weight: 850;
-+  font-weight: 900;
-   text-align: center;
-   text-decoration: none;
--  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
-+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-+}
+ type SearchParams = Record<string, string | string[] | undefined>;
 +
-+.resources-track-option::before {
-+  position: absolute;
-+  z-index: 0;
-+  inset: 0;
-+  content: "";
-+  pointer-events: none;
-+  background: radial-gradient(
-+    ellipse at center,
-+    rgba(239, 248, 255, .99) 0%,
-+    rgba(239, 248, 255, .94) 27%,
-+    rgba(239, 248, 255, .62) 52%,
-+    rgba(239, 248, 255, .08) 100%
+ export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
+   const params = await searchParams;
+   const [cms, archive] = await Promise.all([
+@@ -17,8 +18,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
+   return {
+     ...buildContentMetadata({
+       record: cms || {},
+-      title: cms?.title || "مجله چکاد | مقاله‌ها و تجربه‌های المپیاد",
+-      description: cms?.description || "یادداشت‌ها، راهنماها و تجربه‌های منتشرشده درباره مسیر المپیاد فیزیک و کامپیوتر.",
++      title: cms?.title || "مجله چکاد | مقالات مشاوره‌ای و اخبار کنکور و المپیاد",
++      description: cms?.description || "مقالات مشاوره تحصیلی، راهنمای مطالعه و تازه‌ترین اخبار کنکور و المپیادهای علمی در مجله چکاد.",
+       pathname: "/blog",
+       featureImageUrl: cms?.image_url,
+       featureImageAlt: cms?.image_alt,
+@@ -30,19 +31,70 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
+     },
+   };
+ }
++
+ function JournalArtwork() {
+   return (
+     <div className="blog-art" aria-hidden="true">
+-      <div className="blog-art-orbit blog-art-orbit-one" /><div className="blog-art-orbit blog-art-orbit-two" />
+-      <div className="blog-book"><div className="blog-book-page blog-book-page-left"><i /><i /><i /><b /></div>
+-        <div className="blog-book-page blog-book-page-right"><span>چ</span><i /><i /><i /></div><div className="blog-book-spine" /></div>
+-      <div className="blog-art-tag blog-art-tag-one"><b>IDEA</b><span>یک پرسش خوب</span></div>
+-      <div className="blog-art-tag blog-art-tag-two"><b>INSIGHT</b><span>نگاهی عمیق‌تر</span></div>
+-      <i className="blog-art-dot blog-art-dot-one" /><i className="blog-art-dot blog-art-dot-two" />
+-      <span className="blog-art-caption">READ · THINK · DISCOVER</span>
++      <svg viewBox="0 0 560 390" role="presentation">
++        <defs>
++          <linearGradient id="journalBookA" x1="0" y1="0" x2="1" y2="1">
++            <stop offset="0" stopColor="#3d78ad" /><stop offset="1" stopColor="#102d4b" />
++          </linearGradient>
++          <linearGradient id="journalBookB" x1="0" y1="0" x2="1" y2="1">
++            <stop offset="0" stopColor="#f8fbff" /><stop offset="1" stopColor="#a9c2d8" />
++          </linearGradient>
++          <linearGradient id="journalPaper" x1="0" y1="0" x2="1" y2="1">
++            <stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#d8e6f3" />
++          </linearGradient>
++          <filter id="journalShadow" x="-30%" y="-30%" width="160%" height="180%">
++            <feGaussianBlur in="SourceAlpha" stdDeviation="10" />
++            <feOffset dy="14" />
++            <feComponentTransfer><feFuncA type="linear" slope=".45" /></feComponentTransfer>
++            <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
++          </filter>
++        </defs>
++        <ellipse cx="282" cy="324" rx="226" ry="28" fill="#020d1b" opacity=".38" />
++        <ellipse cx="280" cy="190" rx="228" ry="126" fill="none" stroke="#1db8c0" strokeWidth="2" opacity=".45" transform="rotate(-13 280 190)" />
++        <ellipse cx="280" cy="190" rx="248" ry="90" fill="none" stroke="#f4b64f" strokeWidth="3" opacity=".7" transform="rotate(13 280 190)" />
++        <path d="M58 242c48-55 102-66 157-42" fill="none" stroke="#f4b64f" strokeWidth="3" strokeLinecap="round" />
++        <path d="M380 67c42-29 87-27 122 1" fill="none" stroke="#1db8c0" strokeWidth="3" strokeLinecap="round" />
++        <g filter="url(#journalShadow)" transform="translate(95 170) rotate(-8 140 85)">
++          <path d="M15 72 254 52l28 28L44 106Z" fill="#071b30" />
++          <path d="M15 47 254 27l28 28L44 81Z" fill="url(#journalBookA)" stroke="#77a9ce" strokeWidth="2" />
++          <path d="M15 47 44 81v25L15 72Z" fill="#0c2945" />
++          <path d="M15 14 254-6l28 28L44 48Z" fill="#e6eff7" />
++          <path d="M15 14 254-6v25L44 73Z" fill="#17466d" />
++          <path d="M44 48 282 22v26L44 73Z" fill="#0c3153" />
++          <path d="M30 4 258-15l23 24L52 29Z" fill="url(#journalBookB)" />
++          <path d="M30 4 52 29v19L30 26Z" fill="#9ebbd2" />
++          <path d="M52 29 281 9v17L52 48Z" fill="#d5e4ef" />
++          <path d="M52 48 281 26v14L52 63Z" fill="#0e385c" />
++          <path d="M72 84 251 69" stroke="#74a7c8" strokeWidth="2" opacity=".7" />
++        </g>
++        <g filter="url(#journalShadow)" transform="translate(294 74) rotate(7 80 125)">
++          <path d="M10 15 147 1l34 26-15 225-140 15Z" fill="url(#journalPaper)" stroke="#a8c0d5" strokeWidth="3" />
++          <path d="m147 1 34 26-35 3Z" fill="#b9cede" />
++          <rect x="37" y="51" width="79" height="42" rx="8" fill="#d94a3f" />
++          <text x="76" y="78" fill="#fff" textAnchor="middle" fontSize="21" fontWeight="900">NEWS</text>
++          <path d="M34 119h99M34 139h87M34 159h96M34 179h69" stroke="#91abc2" strokeWidth="7" strokeLinecap="round" opacity=".8" />
++          <path d="M35 205h70" stroke="#c3d3e1" strokeWidth="6" strokeLinecap="round" />
++        </g>
++        <g transform="translate(385 277) rotate(18)">
++          <path d="M0 0 12-10 18 2 6 13Z" fill="#f3bd55" />
++          <path d="m6 13 12-11 5 54-12 8Z" fill="#d9e7f2" />
++          <path d="m11 56 12-8-4 23Z" fill="#e7c58d" />
++        </g>
++        <g transform="translate(170 120)">
++          <path d="M0 14 25 0l25 14-25 14Z" fill="#f5c46e" />
++          <path d="M8 16v18c10 9 25 9 35 0V16L25 26Z" fill="#d99c36" />
++          <path d="M50 14v20" stroke="#f5c46e" strokeWidth="4" strokeLinecap="round" />
++        </g>
++        <circle cx="77" cy="122" r="6" fill="#22c0bd" /><circle cx="466" cy="283" r="5" fill="#f4b64f" />
++      </svg>
+     </div>
+   );
+ }
++
+ export default async function BlogPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+   return (
+     <CmsPageOverride
+@@ -50,15 +102,23 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
+       slug="blog"
+       collectionBreadcrumbs={articleArchiveBreadcrumbs}
+       appendContent={
+-        <>
++        <div className="blog-page">
+           <ArticleArchive searchParams={searchParams} />
+           <section className="blog-bottom-section">
+             <div className="container blog-bottom-panel">
+-              <div><span>KEEP MOVING FORWARD</span><h2>مطالعه، بخشی از مسیر است؛ نه تمام آن.</h2><p>برای همراهی در برنامه‌ریزی مسیر یا یادگیری یک مبحث، با خدمات چکاد بیشتر آشنا شو.</p></div>
+-              <div className="blog-bottom-actions"><Link href="/mentorship">منتورینگ <b>←</b></Link><Link href="/tutoring">کلاس خصوصی <b>←</b></Link></div><strong aria-hidden="true">C.</strong>
++              <div>
++                <span>CHEKAD · KEEP LEARNING</span>
++                <h2>برای قدم بعدی مسیرت، همراهت هستیم.</h2>
++                <p>برای برنامه‌ریزی تحصیلی یا یادگیری عمیق‌تر یک مبحث، با خدمات آموزشی چکاد آشنا شو.</p>
++              </div>
++              <div className="blog-bottom-actions">
++                <Link href="/mentorship">مشاوره و منتورینگ <b aria-hidden="true">←</b></Link>
++                <Link href="/tutoring">کلاس خصوصی <b aria-hidden="true">←</b></Link>
++              </div>
++              <strong aria-hidden="true">C.</strong>
+             </div>
+           </section>
+-        </>
++        </div>
+       }
+     >
+       <main id="main-content" className="blog-page">
+@@ -67,23 +127,18 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
+           <div className="container">
+             <div className="blog-hero-layout">
+               <div className="blog-hero-copy">
+-                <span className="blog-kicker"><i /> مجله تخصصی چکاد</span>
+-                <h1>برای پرسش‌های بهتر،<br /><em>نگاه عمیق‌تر بساز.</em></h1>
+-                <p>مجموعه‌ای از مقاله‌ها، راهنماها و تجربه‌های مرتبط با مسیر المپیاد؛ برای اینکه مفاهیم را دقیق‌تر ببینی، روش مطالعه‌ات را بهتر بشناسی و با فکر روشن‌تری ادامه بدهی.</p>
+-                <div className="blog-hero-actions"><a className="blog-button blog-button-primary" href="#articles">مطالعه مقاله‌ها <span>↓</span></a>
+-                  <Link href="/about" className="blog-button blog-button-outline">درباره رویکرد چکاد</Link></div>
+-                <div className="blog-hero-points"><span><i>✓</i> محتوای مرتبط با فیزیک</span><span><i>✓</i> محتوای مرتبط با کامپیوتر</span><span><i>✓</i> فقط مطالب منتشرشده</span></div>
++                <span className="blog-kicker"><i /> مرجع مقالات و اخبار چکاد</span>
++                <h1>مقالات مشاوره‌ای و<br /><em>اخبار کنکور و المپیاد</em></h1>
++                <p>در این صفحه به مجموعه‌ای از مقالات مشاوره تحصیلی، روش‌های مطالعه، برنامه‌ریزی، انتخاب رشته و همچنین جدیدترین اخبار و اطلاعیه‌های کنکور و المپیاد دسترسی دارید.</p>
++                <div className="blog-hero-actions">
++                  <a className="blog-button blog-button-primary" href="#articles">مشاهده مقالات <span aria-hidden="true">←</span></a>
++                  <a className="blog-button blog-button-outline" href="#latest">آخرین اخبار <span aria-hidden="true">♧</span></a>
++                </div>
+               </div>
+               <JournalArtwork />
+             </div>
+           </div>
+-          <div className="blog-hero-baseline"><div className="container"><span>CHEKAD · JOURNAL</span><i /><span>PHYSICS</span><i /><span>COMPUTER SCIENCE</span><b>دانش را بخوان، به پرسش تبدیل کن</b></div></div>
+         </section>
+-        <section className="blog-intro-section"><div className="container blog-intro-layout">
+-          <div className="blog-intro-mark"><span>01</span><b>چ</b></div>
+-          <div><span className="blog-eyebrow">A PLACE FOR IDEAS</span><h2>یادگیری با یک پاسخ تمام نمی‌شود.</h2>
+-            <p>گاهی یک توضیح دقیق، تجربه‌ای کوتاه یا زاویه دید تازه کمک می‌کند مسئله‌ای را بهتر بفهمی. مجله چکاد برای جمع‌آوری همین محتواهای مفید و قابل‌استفاده است؛ مطالبی که پس از انتشار، می‌توانی هر زمان به آن‌ها برگردی.</p></div>
+-        </div></section>
+       </main>
+     </CmsPageOverride>
+   );
+diff --git a/frontend/components/article-archive.tsx b/frontend/components/article-archive.tsx
+index 2f51d5a8ae0eab4d0d4a493989b81bf9b42f8f18..6e582d9730bc9ac17899b7f17a2b99eb46663dab 100644
+--- a/frontend/components/article-archive.tsx
++++ b/frontend/components/article-archive.tsx
+@@ -1,6 +1,5 @@
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+-import { Breadcrumbs } from "./site-ui";
+ import { PUBLIC_CACHE_TAGS, privateNoStoreOptions, publicCacheOptions } from "../lib/public-cache";
+ 
+ export const articleArchiveBreadcrumbs = [{ href: "/", label: "خانه" }, { label: "مجله چکاد" }];
+@@ -70,31 +69,67 @@ function trackLabel(track: string, field: string): string {
+   if (!track) return "";
+   return FIELD_LABELS[field] || (track === "olympiad" ? "المپیاد" : "کنکور");
+ }
+-function ArticleCard({ article, featured = false }: { article: ArticleSummary; featured?: boolean }) {
++function ArticleVisual({ article, featured = false, compact = false }: { article: ArticleSummary; featured?: boolean; compact?: boolean }) {
++  const className = compact ? "blog-mini-feature-art" : featured ? "blog-featured-art" : "blog-article-art";
++  const imageClass = compact ? "blog-mini-feature-image" : featured ? "blog-featured-image" : "blog-article-image";
++  return article.cover_image_url ? (
++    // Public article covers are served by the content service and already carry editorial alt text.
++    <img className={imageClass}
++      src={article.cover_image_url} alt={article.cover_image_alt || article.title}
++      width={1200} height={675} loading={featured ? "eager" : "lazy"}
++      sizes={featured ? "(max-width: 760px) 100vw, 58vw" : compact ? "(max-width: 760px) 36vw, 15vw" : "(max-width: 760px) 50vw, 30vw"}
++      fetchPriority={featured ? "high" : "auto"} decoding="async" />
++  ) : (
++    <div className={className} aria-hidden="true">
++      <span>چ</span><small>CHEKAD · JOURNAL</small>
++      <i /><b>READ · THINK · DISCOVER</b>
++    </div>
 +  );
-+  transition: background .18s ease;
- }
- 
- .resources-track-option:hover {
-   transform: translateY(-2px);
-   border-color: #9dc8e8;
--  box-shadow: 0 9px 22px rgba(20, 66, 104, .11);
-+  box-shadow: 0 9px 22px rgba(20, 66, 104, .13);
- }
- 
- .resources-track-option.is-active {
-   border-color: #0e4e7e;
--  background: linear-gradient(145deg, #176294, #073b68);
-   box-shadow: 0 9px 22px rgba(4, 53, 91, .2);
-   color: #fff;
- }
- 
--.resources-track-icon {
--  display: grid;
--  width: 30px;
--  height: 30px;
--  place-items: center;
--  color: #0c345b;
--  font-size: 25px;
--  font-weight: 900;
--  line-height: 1;
-+.resources-track-option.is-active::before {
-+  background: radial-gradient(
-+    ellipse at center,
-+    rgba(5, 49, 85, .97) 0%,
-+    rgba(7, 62, 103, .91) 35%,
-+    rgba(7, 62, 103, .54) 68%,
-+    rgba(7, 62, 103, .2) 100%
++}
++function ArticleMeta({ article }: { article: ArticleSummary }) {
+   const date = articleDate(article.published_at);
+   const taxonomy = trackLabel(article.track || "", article.field || "");
+   return (
+-    <article className={featured ? "blog-featured-card" : "blog-article-card"}>
+-      {article.cover_image_url ? (
+-        <img className={featured ? "blog-featured-image" : "blog-article-image"}
+-          src={article.cover_image_url} alt={article.cover_image_alt || article.title}
+-          width={1200} height={675} loading={featured ? "eager" : "lazy"}
+-          sizes={featured ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 50vw, 33vw"}
+-          fetchPriority={featured ? "high" : "auto"} decoding="async" />
+-      ) : <div className={featured ? "blog-featured-art" : "blog-article-art"} aria-hidden="true"><span>چ</span><small>CHEKAD · JOURNAL</small></div>}
+-      <div className={featured ? "blog-featured-content" : "blog-article-body"}>
+-        <div className="blog-article-meta">
+-          <span className="blog-category-chip">{article.category}</span>
+-          {taxonomy ? <span className="blog-taxonomy-chip">{taxonomy}</span> : null}
+-          {date && article.published_at ? <time dateTime={article.published_at}>{date}</time> : null}
+-        </div>
+-        {featured ? <span className="blog-featured-label">تازه‌ترین نوشته</span> : null}
+-        {featured ? <h2><Link href={"/blog/" + article.slug}>{article.title}</Link></h2>
+-          : <h3><Link href={"/blog/" + article.slug}>{article.title}</Link></h3>}
++    <div className="blog-article-meta">
++      <span className="blog-category-chip">{article.category}</span>
++      {taxonomy ? <span className="blog-taxonomy-chip">{taxonomy}</span> : null}
++      {date && article.published_at ? <time dateTime={article.published_at}>{date}</time> : null}
++    </div>
 +  );
 +}
-+
-+.resources-track-option:focus-visible {
-+  outline: 3px solid #f1c84e;
-+  outline-offset: 3px;
++function FeaturedArticle({ article, compact = false }: { article: ArticleSummary; compact?: boolean }) {
++  return (
++    <article className={compact ? "blog-mini-feature" : "blog-featured-card"}>
++      <div className={compact ? "blog-mini-feature-content" : "blog-featured-content"}>
++        <ArticleMeta article={article} />
++        {!compact ? <span className="blog-featured-label">تازه‌ترین مطلب</span> : null}
++        {compact ? <h3><Link href={"/blog/" + article.slug}>{article.title}</Link></h3>
++          : <h2><Link href={"/blog/" + article.slug}>{article.title}</Link></h2>}
+         <p>{article.excerpt || "برای آشنایی با محتوای این مطلب، ادامه آن را بخوان."}</p>
+-        {article.author_name ? <span className="blog-article-author">نویسنده: {article.author_name}</span> : null}
+         <Link className="blog-read-link" href={"/blog/" + article.slug}>مطالعه مقاله <b aria-hidden="true">←</b></Link>
+       </div>
++      <Link href={"/blog/" + article.slug} className={compact ? "blog-mini-feature-media" : "blog-featured-media"}
++        aria-label={"مطالعه " + article.title}>
++        <ArticleVisual article={article} featured={!compact} compact={compact} />
++      </Link>
++    </article>
++  );
 +}
++function ArticleCard({ article }: { article: ArticleSummary }) {
++  return (
++    <article className="blog-article-card">
++      <Link className="blog-card-media" href={"/blog/" + article.slug} aria-label={"مطالعه " + article.title}>
++        <ArticleVisual article={article} />
++      </Link>
++      <div className="blog-article-body">
++        <ArticleMeta article={article} />
++        <h3><Link href={"/blog/" + article.slug}>{article.title}</Link></h3>
++        <p>{article.excerpt || "برای آشنایی با محتوای این مطلب، ادامه آن را بخوان."}</p>
++        <div className="blog-card-footer">
++          {article.author_name ? <span>نویسنده: {article.author_name}</span> : <span>مجله چکاد</span>}
++          <Link className="blog-read-link" href={"/blog/" + article.slug}>مطالعه مقاله <b aria-hidden="true">←</b></Link>
++        </div>
++      </div>
+     </article>
+   );
+ }
+@@ -127,78 +162,124 @@ export async function ArticleArchive({ searchParams }: { searchParams: Promise<S
+     : track === "konkur" ? ["humanities", "mathematics", "experimental_sciences"] : [];
+   const filterParams = new URLSearchParams(query);
+   filterParams.delete("page");
++  const featured = items.slice(0, 3);
++  const latest = items.slice(3);
+   return (
+     <section className="blog-articles-section blog-archive-section" id="articles">
+       <div className="container">
+-        <Breadcrumbs items={articleArchiveBreadcrumbs} />
+-        <header className="blog-section-heading">
+-          <div><span className="blog-eyebrow">THE JOURNAL</span><h2>مطالب منتشرشده</h2></div>
+-          <p>مقاله‌های منتشرشده را بر اساس دسته، مسیر آموزشی یا عبارت دلخواه پیدا کن.</p>
+-        </header>
++        <nav className="blog-topic-nav" aria-label="دسته‌بندی مطالب">
++          <Link className={!track && !category ? "is-active" : ""} href="/blog">همه مطالب</Link>
++          <Link className={track === "konkur" ? "is-active" : ""} href={archiveUrl(filterParams, { track: "konkur", field: null, category: null })}>کنکور</Link>
++          <Link className={track === "olympiad" ? "is-active" : ""} href={archiveUrl(filterParams, { track: "olympiad", field: null, category: null })}>المپیاد</Link>
++          {archive?.categories.slice(0, 5).map((item) => (
++            <Link key={item.name} className={category === item.name ? "is-active" : ""}
++              href={archiveUrl(filterParams, { category: category === item.name ? null : item.name })}>{item.name}</Link>
++          ))}
++        </nav>
 +
-+.resources-track-label {
-+  position: relative;
-+  z-index: 1;
-+  max-width: 100%;
-+  color: inherit;
-+  line-height: 1.8;
-+  text-shadow: 0 1px 2px rgba(255, 255, 255, .25);
- }
- 
--.resources-track-option.is-active .resources-track-icon {
--  color: #f7cc55;
-+.resources-track-option.is-active .resources-track-label {
-+  text-shadow: 0 1px 4px rgba(0, 0, 0, .28);
- }
- 
- .resources-results-toolbar {
-@@ -969,13 +1002,13 @@
-   }
- 
-   .resources-track-option {
--    min-height: 76px;
-+    min-height: 86px;
-     scroll-snap-align: start;
-     font-size: 11px;
-   }
- 
--  .resources-track-icon {
--    font-size: 21px;
-+  .resources-track-label {
-+    line-height: 1.65;
-   }
- 
-   .resources-results-toolbar {
-diff --git a/frontend/public/images/resources-track-computer.webp b/frontend/public/images/resources-track-computer.webp
-new file mode 100644
-index 0000000000000000000000000000000000000000..c9929625d09f0917917696a73646d6884687346e
-GIT binary patch
-literal 9800
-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
-
-literal 0
-HcmV?d00001
-
-diff --git a/frontend/public/images/resources-track-experimental.webp b/frontend/public/images/resources-track-experimental.webp
-new file mode 100644
-index 0000000000000000000000000000000000000000..146502f6b8bea5dd887dea8b89d5b770380e6609
-GIT binary patch
-literal 7812
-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
-zCCfOuC)sv;Ym@!&%0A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
-W&T=7@ju9K$<4>joT`~Q)OaK7h1!Qpm
-
-literal 0
-HcmV?d00001
-
-diff --git a/frontend/public/images/resources-track-humanities.webp b/frontend/public/images/resources-track-humanities.webp
-new file mode 100644
-index 0000000000000000000000000000000000000000..b7fe11ffdfa3f79a4d42b4eac45c00d653e5c442
-GIT binary patch
-literal 6952
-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
-
-literal 0
-HcmV?d00001
-
-diff --git a/frontend/public/images/resources-track-mathematics.webp b/frontend/public/images/resources-track-mathematics.webp
-new file mode 100644
-index 0000000000000000000000000000000000000000..bb6c9239ff4c54dfb152cdbf650763ddb5c068dc
-GIT binary patch
-literal 5268
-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
-al9+z|GVfFlw37xzu1e|Pa=1j^WFP>QT6o$3
-
-literal 0
-HcmV?d00001
-
-diff --git a/frontend/public/images/resources-track-physics.webp b/frontend/public/images/resources-track-physics.webp
-new file mode 100644
-index 0000000000000000000000000000000000000000..26455e6f36056176d447ddfebe4914d39af8727a
-GIT binary patch
-literal 7878
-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
-
-literal 0
-HcmV?d00001
-
++        {!unavailable && featured.length ? (
++          <section className="blog-featured-section" aria-label="مطالب منتخب">
++            <div className="blog-featured-stack">
++              {featured[0] ? <FeaturedArticle article={featured[0]} /> : null}
++              <div className="blog-mini-feature-list">
++                {featured.slice(1).map((article) => <FeaturedArticle key={article.slug} article={article} compact />)}
++              </div>
++            </div>
++          </section>
++        ) : null}
++
+         <div className="blog-archive-toolbar">
+           <form method="get" action="/blog" className="blog-archive-search">
+             <label htmlFor="blog-search">جست‌وجو در مقاله‌ها</label>
+             <div>
+-              <input id="blog-search" type="search" name="q" maxLength={100} defaultValue={q} placeholder="عنوان، خلاصه یا متن مقاله..." />
++              <input id="blog-search" type="search" name="q" maxLength={100} defaultValue={q} placeholder="جست‌وجو در مقالات و اخبار..." />
+               {category ? <input type="hidden" name="category" value={category} /> : null}
+               {track ? <input type="hidden" name="track" value={track} /> : null}
+               {field ? <input type="hidden" name="field" value={field} /> : null}
+-              <button type="submit">جست‌وجو</button>
++              <button type="submit" aria-label="جست‌وجو">⌕</button>
+             </div>
+           </form>
+-          <div className="blog-archive-filters">
+-            <span className="blog-filter-label">مسیر آموزشی</span>
+-            <div className="blog-filter-options">
+-              <Link className={"blog-filter-chip" + (!track ? " is-active" : "")} aria-current={!track ? "page" : undefined} href={archiveUrl(filterParams, { track: null, field: null })}>همه مسیرها</Link>
+-              <Link className={"blog-filter-chip" + (track === "olympiad" ? " is-active" : "")} aria-current={track === "olympiad" ? "page" : undefined} href={archiveUrl(filterParams, { track: "olympiad", field: null })}>المپیاد</Link>
+-              <Link className={"blog-filter-chip" + (track === "konkur" ? " is-active" : "")} aria-current={track === "konkur" ? "page" : undefined} href={archiveUrl(filterParams, { track: "konkur", field: null })}>کنکور</Link>
+-            </div>
+-          </div>
+-          {fieldOptions.length ? (
+-            <div className="blog-archive-filters" role="group" aria-label="فیلتر گروه و رشته"><span className="blog-filter-label">گروه / رشته</span>
++          <div className="blog-toolbar-selects">
++            <div className="blog-archive-filters">
++              <span className="blog-filter-label">مسیر آموزشی</span>
+               <div className="blog-filter-options">
+-                {fieldOptions.map((option) => <Link key={option}
+-                  className={"blog-filter-chip" + (field === option ? " is-active" : "")}
+-                  aria-current={field === option ? "page" : undefined}
+-                  href={archiveUrl(filterParams, { field: field === option ? null : option })}>{FIELD_LABELS[option]}</Link>)}
++                <Link className={"blog-filter-chip" + (!track ? " is-active" : "")} aria-current={!track ? "page" : undefined} href={archiveUrl(filterParams, { track: null, field: null })}>همه مسیرها</Link>
++                <Link className={"blog-filter-chip" + (track === "olympiad" ? " is-active" : "")} aria-current={track === "olympiad" ? "page" : undefined} href={archiveUrl(filterParams, { track: "olympiad", field: null })}>المپیاد</Link>
++                <Link className={"blog-filter-chip" + (track === "konkur" ? " is-active" : "")} aria-current={track === "konkur" ? "page" : undefined} href={archiveUrl(filterParams, { track: "konkur", field: null })}>کنکور</Link>
+               </div>
+             </div>
+-          ) : null}
+-          {archive?.categories.length ? (
+-            <div className="blog-archive-filters" role="group" aria-label="فیلتر دسته‌بندی"><span className="blog-filter-label">دسته‌بندی</span>
+-              <div className="blog-filter-options">
+-                <Link className={"blog-filter-chip" + (!category ? " is-active" : "")} aria-current={!category ? "page" : undefined} href={archiveUrl(filterParams, { category: null })}>همه مطالب</Link>
+-                {archive.categories.map((item) => <Link key={item.name}
+-                  className={"blog-filter-chip" + (category === item.name ? " is-active" : "")}
+-                  aria-current={category === item.name ? "page" : undefined}
+-                  href={archiveUrl(filterParams, { category: category === item.name ? null : item.name })}>
+-                  {item.name}<span>{item.count.toLocaleString("fa-IR")}</span>
+-                </Link>)}
++            {fieldOptions.length ? (
++              <div className="blog-archive-filters" role="group" aria-label="فیلتر گروه و رشته">
++                <span className="blog-filter-label">رشته</span>
++                <div className="blog-filter-options">
++                  {fieldOptions.map((option) => <Link key={option}
++                    className={"blog-filter-chip" + (field === option ? " is-active" : "")}
++                    aria-current={field === option ? "page" : undefined}
++                    href={archiveUrl(filterParams, { field: field === option ? null : option })}>{FIELD_LABELS[option]}</Link>)}
++                </div>
+               </div>
+-            </div>
+-          ) : null}
+-          {q || category || track || field ? <Link href="/blog" className="blog-clear-filters">پاک‌کردن همه فیلترها</Link> : null}
++            ) : null}
++            {archive?.categories.length ? (
++              <div className="blog-archive-filters" role="group" aria-label="فیلتر دسته‌بندی">
++                <span className="blog-filter-label">دسته‌بندی</span>
++                <div className="blog-filter-options">
++                  <Link className={"blog-filter-chip" + (!category ? " is-active" : "")} aria-current={!category ? "page" : undefined} href={archiveUrl(filterParams, { category: null })}>همه</Link>
++                  {archive.categories.map((item) => <Link key={item.name}
++                    className={"blog-filter-chip" + (category === item.name ? " is-active" : "")}
++                    aria-current={category === item.name ? "page" : undefined}
++                    href={archiveUrl(filterParams, { category: category === item.name ? null : item.name })}>
++                    {item.name}<span>{item.count.toLocaleString("fa-IR")}</span>
++                  </Link>)}
++                </div>
++              </div>
++            ) : null}
++          </div>
++          {q || category || track || field ? <Link href="/blog" className="blog-clear-filters">پاک‌کردن فیلترها</Link> : null}
++        </div>
++
++        <div className="blog-archive-results" id="latest" role="status" aria-live="polite" aria-atomic="true">
++          <div><span className="blog-eyebrow">LATEST STORIES</span><h2>جدیدترین مقالات و اخبار</h2>
++            <p>جدیدترین مطالب آموزشی، نکات مشاوره‌ای و اخبار کنکور و المپیاد را در این بخش دنبال کنید.</p></div>
++          <div className="blog-result-total"><strong>{total.toLocaleString("fa-IR")}</strong><span>مطلب منتشرشده</span></div>
+         </div>
++
+         {unavailable ? (
+           <div className="blog-archive-empty" role="status"><h3>دریافت مقاله‌ها موقتاً ممکن نیست</h3><p>سرویس محتوا در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.</p></div>
+         ) : !items.length ? (
+           <div className="blog-archive-empty" role="status"><h3>مقاله‌ای با این مشخصات پیدا نشد</h3><p>فیلترها را تغییر بده یا همه مقاله‌های منتشرشده را ببین.</p><Link href="/blog">نمایش همه مقاله‌ها</Link></div>
+         ) : (
+-          <>
+-            <div className="blog-archive-results" role="status" aria-live="polite" aria-atomic="true">
+-              <p><strong>{total.toLocaleString("fa-IR")}</strong> مقاله منتشرشده</p>
+-              <span aria-current="page">صفحه {page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
++          <div className="blog-latest-layout">
++            <div className="blog-latest-main">
++              {latest.length ? <div className="blog-article-grid">{latest.map((article) => <ArticleCard key={article.slug} article={article} />)}</div>
++                : <div className="blog-single-article-note">برای نمایش مطالب بیشتر، صفحه بعد را ببینید یا فیلترها را تغییر دهید.</div>}
++              {pageCount > 1 ? (
++                <nav className="blog-pagination" aria-label="صفحه‌بندی مقاله‌ها">
++                  {page > 1 ? <Link rel="prev" href={archiveUrl(query, { page: page > 2 ? String(page - 1) : null })}>قبلی</Link> : <span aria-disabled="true">قبلی</span>}
++                  <span aria-current="page">{page.toLocaleString("fa-IR")}</span>
++                  {page < pageCount ? <Link rel="next" href={archiveUrl(query, { page: String(page + 1) })}>بعدی</Link> : <span aria-disabled="true">بعدی</span>}
++                </nav>
++              ) : null}
+             </div>
+-            {items[0] ? <ArticleCard article={items[0]} featured /> : null}
+-            {items.length > 1 ? <div className="blog-article-grid">{items.slice(1).map((article) => <ArticleCard key={article.slug} article={article} />)}</div> : null}
+-            {pageCount > 1 ? (
+-              <nav className="blog-pagination" aria-label="صفحه‌بندی مقاله‌ها">
+-                {page > 1 ? <Link rel="prev" href={archiveUrl(query, { page: page > 2 ? String(page - 1) : null })}>صفحه قبل</Link> : <span aria-disabled="true">صفحه قبل</span>}
+-                <span aria-current="page">صفحه {page.toLocaleString("fa-IR")}</span>
+-                {page < pageCount ? <Link rel="next" href={archiveUrl(query, { page: String(page + 1) })}>صفحه بعد</Link> : <span aria-disabled="true">صفحه بعد</span>}
+-              </nav>
+-            ) : null}
+-          </>
++            <aside className="blog-archive-sidebar">
++              <section className="blog-sidebar-panel">
++                <h3><span aria-hidden="true">✦</span> دسته‌بندی مطالب</h3>
++                <p>مطالب را بر اساس موضوع موردنیازت پیدا کن.</p>
++                <div className="blog-sidebar-categories">
++                  {archive?.categories.slice(0, 7).map((item) => (
++                    <Link key={item.name} href={archiveUrl(filterParams, { category: item.name })}>
++                      <span>{item.name}</span><b>{item.count.toLocaleString("fa-IR")}</b>
++                    </Link>
++                  ))}
++                </div>
++              </section>
++              <section className="blog-sidebar-cta">
++                <span className="blog-sidebar-cta-icon" aria-hidden="true">✉</span>
++                <h3>برای مسیرت راهنمایی می‌خواهی؟</h3>
++                <p>با مشاوران چکاد درباره انتخاب مسیر و برنامه‌ریزی تحصیلی گفت‌وگو کن.</p>
++                <Link href="/mentorship">آشنایی با مشاوره <b aria-hidden="true">←</b></Link>
++              </section>
++            </aside>
++          </div>
+         )}
+       </div>
+     </section>
