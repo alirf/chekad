@@ -8,11 +8,13 @@ export function CmsPageRenderer({
   page,
   preview = false,
   hideHeader = false,
+  mainClassName,
   children,
 }: {
   page: CmsPageData;
   preview?: boolean;
   hideHeader?: boolean;
+  mainClassName?: string;
   children?: ReactNode;
 }) {
   const layoutClass = page.layout === "narrow"
@@ -22,7 +24,7 @@ export function CmsPageRenderer({
       : "max-w-5xl";
 
   return (
-    <main id="main-content" className="min-h-screen bg-white px-4 py-12" dir="rtl">
+    <main id="main-content" className={mainClassName || "min-h-screen bg-white px-4 py-12"} dir="rtl">
       {preview && (
         <div
           role="status"

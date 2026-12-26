@@ -1,3 +1,10 @@
+.resources-page-shell,
+.resources-cms-shell {
+  min-height: 100vh;
+  padding: 0;
+  background: #fff;
+}
+
 .container.resources-directory {
   width: min(1440px, calc(100% - 48px));
   max-width: 1440px;
@@ -39,6 +46,36 @@
   top: -225px;
   border: 1px solid rgba(255, 255, 255, .07);
   border-radius: 50%;
+}
+
+.resources-hero-breadcrumbs {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+
+.resources-hero-breadcrumbs .breadcrumbs {
+  padding-top: 12px;
+  pointer-events: auto;
+}
+
+.resources-hero-breadcrumbs .breadcrumbs ol {
+  color: rgba(224, 238, 250, .72);
+}
+
+.resources-hero-breadcrumbs .breadcrumbs a {
+  color: rgba(224, 238, 250, .76);
+  transition: color .2s ease;
+}
+
+.resources-hero-breadcrumbs .breadcrumbs a:hover {
+  color: #fff;
+}
+
+.resources-hero-breadcrumbs .breadcrumbs [aria-current="page"] {
+  color: #fff;
+  font-weight: 800;
 }
 
 .resources-hero-glow {
@@ -251,7 +288,7 @@
   .resources-hero-inner {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-    padding: 27px 19px 16px;
+    padding: 55px 19px 16px;
   }
 
   .resources-hero-copy {

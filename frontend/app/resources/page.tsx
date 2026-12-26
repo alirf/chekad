@@ -210,7 +210,7 @@ export default async function LearningResourcesPage({
 
   const directory = (
     <div className="container resources-directory" dir="rtl">
-      <ResourcesHero />
+      <ResourcesHero breadcrumbs={breadcrumbs} />
 
       <nav aria-label="دسته‌بندی محتوای آموزشی" className="mb-5 grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-2">
         <Link
@@ -424,16 +424,14 @@ export default async function LearningResourcesPage({
 
   if (cmsPage) {
     return (
-      <CmsPageRenderer page={{ ...cmsPage, title: "منابع آموزشی" }} hideHeader>
-        {breadcrumbs}
+      <CmsPageRenderer page={{ ...cmsPage, title: "منابع آموزشی" }} hideHeader mainClassName="resources-cms-shell">
         {directory}
       </CmsPageRenderer>
     );
   }
 
   return (
-    <main id="main-content" className="content-section">
-      {breadcrumbs}
+    <main id="main-content" className="resources-page-shell">
       {directory}
     </main>
   );

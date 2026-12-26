@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 type HeroIconName = "stack" | "cap" | "medal" | "document" | "check" | "award" | "lock";
 
@@ -34,10 +35,11 @@ function HeroIcon({ name, className }: { name: HeroIconName; className?: string 
   }
 }
 
-export function ResourcesHero() {
+export function ResourcesHero({ breadcrumbs }: { breadcrumbs?: ReactNode }) {
   return (
     <section className="resources-hero" aria-labelledby="resources-hero-title">
       <div className="resources-hero-glow" aria-hidden="true" />
+      {breadcrumbs ? <div className="resources-hero-breadcrumbs">{breadcrumbs}</div> : null}
       <div className="resources-hero-inner">
         <div className="resources-hero-copy">
           <div className="resources-hero-kicker">
