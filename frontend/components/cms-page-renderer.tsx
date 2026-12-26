@@ -7,10 +7,12 @@ import type { CmsPageData } from "../lib/cms-pages";
 export function CmsPageRenderer({
   page,
   preview = false,
+  hideHeader = false,
   children,
 }: {
   page: CmsPageData;
   preview?: boolean;
+  hideHeader?: boolean;
   children?: ReactNode;
 }) {
   const layoutClass = page.layout === "narrow"
@@ -31,11 +33,13 @@ export function CmsPageRenderer({
         </div>
       )}
       <article className={layoutClass + " mx-auto"}>
-        <header className="mb-10">
-          <h1 className="text-3xl font-black leading-relaxed text-slate-900">{page.title}</h1>
-          {page.description && <p className="mt-3 text-base leading-8 text-slate-600">{page.description}</p>}
-          {page.image_url && <ResponsiveMediaImage src={page.image_url} media={page.media_assets} alt={page.image_alt ?? undefined} fallbackAlt={page.title} className="mt-7 max-h-[440px] w-full rounded-2xl object-cover" width={1200} height={675} sizes="(max-width: 780px) 100vw, 1024px" priority fit="cover" />}
-        </header>
+        {!hideHeader ? (
+          <header className="mb-10">
+            <h1 className="text-3xl font-black leading-relaxed text-slate-900">{page.title}</h1>
+            {page.description && <p className="mt-3 text-base leading-8 text-slate-600">{page.description}</p>}
+            {page.image_url && <ResponsiveMediaImage src={page.image_url} media={page.media_assets} alt={page.image_alt ?? undefined} fallbackAlt={page.title} className="mt-7 max-h-[440px] w-full rounded-2xl object-cover" width={1200} height={675} sizes="(max-width: 780px) 100vw, 1024px" priority fit="cover" />}
+          </header>
+        ) : null}
         <div className={page.layout === "split" ? "grid gap-8 md:grid-cols-2" : "space-y-9"}>
           {(page.sections || []).map((section, index) => (
             <section key={index} className="min-w-0">

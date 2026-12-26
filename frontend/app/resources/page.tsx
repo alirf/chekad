@@ -1,4 +1,6 @@
 import { PageBreadcrumbs } from "../../components/structured-data";
+import { ResourcesHero } from "../../components/resources-hero";
+import "./resources-hero.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -207,22 +209,8 @@ export default async function LearningResourcesPage({
   );
 
   const directory = (
-    <div className="container content-narrow" dir="rtl">
-      <section className="relative mb-7 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-900 px-6 py-8 text-white sm:px-9 sm:py-10">
-        <div className="pointer-events-none absolute -left-12 -top-16 h-56 w-56 rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute -left-2 -top-6 h-36 w-36 rounded-full border border-white/10" />
-        <div className="relative max-w-2xl">
-          <p className="text-xs font-bold tracking-[0.18em] text-blue-200">CHEKAD · LEARNING LIBRARY</p>
-          <h2 className="mt-3 text-2xl font-black leading-relaxed sm:text-3xl">یادگیری را از منبع درست شروع کن</h2>
-          <p className="mt-3 max-w-xl text-sm leading-8 text-slate-200">
-            کتاب‌ها، جزوه‌ها، فایل‌های آموزشی و بانک سؤال کنکور و المپیاد؛ همه در یک کتابخانه، با امکان جست‌وجو و فیلتر بر اساس مسیر و رشته.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link href={buildModeHref("resources", filters)} className="rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-slate-900 transition hover:bg-blue-50">مرور کتاب‌ها و جزوه‌ها</Link>
-            <Link href={buildModeHref("questions", filters)} className="rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/15">رفتن به بانک سؤال</Link>
-          </div>
-        </div>
-      </section>
+    <div className="container resources-directory" dir="rtl">
+      <ResourcesHero />
 
       <nav aria-label="دسته‌بندی محتوای آموزشی" className="mb-5 grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-2">
         <Link
@@ -248,7 +236,7 @@ export default async function LearningResourcesPage({
         </Link>
       </nav>
 
-      <form method="get" action="/resources" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
+      <form id="resource-filters" method="get" action="/resources" className="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
         {mode !== "all" ? <input type="hidden" name="content" value={mode} /> : null}
         <label className="text-sm font-bold text-slate-700 sm:col-span-2 lg:col-span-3">
           جست‌وجو در منابع آموزشی
@@ -436,7 +424,7 @@ export default async function LearningResourcesPage({
 
   if (cmsPage) {
     return (
-      <CmsPageRenderer page={{ ...cmsPage, title: "منابع آموزشی" }}>
+      <CmsPageRenderer page={{ ...cmsPage, title: "منابع آموزشی" }} hideHeader>
         {breadcrumbs}
         {directory}
       </CmsPageRenderer>
@@ -445,14 +433,7 @@ export default async function LearningResourcesPage({
 
   return (
     <main id="main-content" className="content-section">
-      <div className="container content-narrow" dir="rtl">
-        {breadcrumbs}
-        <p className="eyebrow">CHEKAD · LEARNING LIBRARY</p>
-        <h1 className="section-heading">منابع آموزشی</h1>
-        <p className="mb-7 leading-8 text-slate-600">
-          کتابخانه یکپارچه چکاد برای دسترسی به کتاب‌ها، جزوه‌ها، فایل‌های آموزشی و پرسش‌های کنکور و المپیاد.
-        </p>
-      </div>
+      {breadcrumbs}
       {directory}
     </main>
   );
