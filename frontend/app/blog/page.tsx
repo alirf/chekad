@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { ArticleArchive, articleArchiveBreadcrumbs, fetchArticleArchive } from "../../components/article-archive";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { getCmsPage } from "../../lib/cms-pages";
@@ -42,20 +41,6 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
       appendContent={
         <div className="blog-page">
           <ArticleArchive searchParams={searchParams} />
-          <section className="blog-bottom-section">
-            <div className="container blog-bottom-panel">
-              <div>
-                <span>CHEKAD · KEEP LEARNING</span>
-                <h2>برای قدم بعدی مسیرت، همراهت هستیم.</h2>
-                <p>برای برنامه‌ریزی تحصیلی یا یادگیری عمیق‌تر یک مبحث، با خدمات آموزشی چکاد آشنا شو.</p>
-              </div>
-              <div className="blog-bottom-actions">
-                <Link href="/mentorship">مشاوره و منتورینگ <b aria-hidden="true">←</b></Link>
-                <Link href="/tutoring">کلاس خصوصی <b aria-hidden="true">←</b></Link>
-              </div>
-              <strong aria-hidden="true">C.</strong>
-            </div>
-          </section>
         </div>
       }
     >
@@ -77,18 +62,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
                   </a>
                 </div>
               </div>
-              <div className="blog-art">
-                <Image
-                  src="/images/blog-hero-editorial.webp"
-                  alt=""
-                  aria-hidden="true"
-                  width={625}
-                  height={383}
-                  priority
-                  fetchPriority="high"
-                  sizes="(max-width: 760px) 100vw, 50vw"
-                />
-              </div>
+              <div className="blog-art" aria-hidden="true" />
             </div>
           </div>
         </section>
