@@ -1,202 +1,223 @@
 import type { Metadata } from "next";
-import { getCmsPageMetadata } from "../../lib/cms-pages";
+import Image from "next/image";
 import Link from "next/link";
+import { getCmsPageMetadata } from "../../lib/cms-pages";
 import { CmsPageOverride } from "../../components/cms-page-override";
 import { PageBreadcrumbs } from "../../components/structured-data";
 import "./about.css";
 
 const fallbackMetadata: Metadata = {
-  title: "درباره چکاد | همراه مسیر المپیاد",
-  description: "با نگاه چکاد به یادگیری المپیادی و خدمات منتورینگ و کلاس خصوصی فیزیک و کامپیوتر آشنا شو.",
+  title: "درباره چکاد | همراه مسیر موفقیت در کنکور و المپیاد",
+  description: "با داستان، مأموریت، توانمندی‌ها و دستاوردهای چکاد در مسیر آموزش، مشاوره و آمادگی کنکور و المپیاد آشنا شو.",
 };
+
+const heroFeatures = [
+  { key: "outcome", title: "تمرکز بر نتیجه", icon: "target" },
+  { key: "team", title: "تیم متخصص", icon: "team" },
+  { key: "path", title: "مسیر شخصی‌سازی‌شده", icon: "shield" },
+  { key: "experience", title: "تجربه درخشان", icon: "cup" },
+] as const;
+
+const missionCards = [
+  {
+    title: "آموزش باکیفیت",
+    description: "تدریس تخصصی و رفع اشکال با بهترین معلمان و مدال‌آوران",
+    icon: "target",
+  },
+  {
+    title: "مشاوره هدفمند",
+    description: "برنامه‌ریزی شخصی، تحلیل عملکرد و همراهی تا رسیدن به هدف",
+    icon: "layers",
+  },
+  {
+    title: "منابع معتبر",
+    description: "مجموعه‌ای کامل از کتاب‌ها، جزوه‌ها و بانک سؤالات کنکور و المپیاد",
+    icon: "cup",
+  },
+] as const;
+
+const snapshotStats = [
+  { value: "+۴", label: "سال تجربه", icon: "calendar" },
+  { value: "+۳۰۰", label: "قبولی برتر کنکور", icon: "cap" },
+  { value: "+۴۰", label: "مدال‌آور المپیاد", icon: "cup" },
+  { value: "+۱,۲۰۰", label: "دانش‌آموز همراه", icon: "team" },
+] as const;
+
+function AboutIcon({ name }: { name: string }) {
+  switch (name) {
+    case "cup":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 4.5h8v2.3a4 4 0 0 0 3 4V11a5.5 5.5 0 0 1-5.5 5.5h-3A5.5 5.5 0 0 1 5 11v-.2a4 4 0 0 0 3-4V4.5Z" />
+          <path d="M8 6H5.5A2.5 2.5 0 0 0 3 8.5 4.5 4.5 0 0 0 7.5 13H8M16 6h2.5A2.5 2.5 0 0 1 21 8.5 4.5 4.5 0 0 1 16.5 13H16" />
+          <path d="M12 16.5V20M8.5 20h7" />
+        </svg>
+      );
+    case "shield":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3l7 2.6v5.9c0 4.3-2.8 8.2-7 9.8-4.2-1.6-7-5.5-7-9.8V5.6L12 3Z" />
+          <path d="m9 11.5 2 2 4-4" />
+        </svg>
+      );
+    case "team":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3.5 19v-1a4.5 4.5 0 0 1 4.5-4.5h2A4.5 4.5 0 0 1 14.5 18v1" />
+          <circle cx="17" cy="8.5" r="2.5" />
+          <path d="M15.5 18.5a4 4 0 0 1 5-3.8" />
+        </svg>
+      );
+    case "target":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="4.6" />
+          <circle cx="12" cy="12" r="1.5" />
+          <path d="M16.5 7.5 21 3M16 4h5v5" />
+        </svg>
+      );
+    case "layers":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m12 4 8 4-8 4-8-4 8-4Z" />
+          <path d="m4 12 8 4 8-4" />
+          <path d="m4 16 8 4 8-4" />
+        </svg>
+      );
+    case "cap":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m2.5 9.5 9.5-5 9.5 5-9.5 5-9.5-5Z" />
+          <path d="M6 12.5V17c2.7 2 9.3 2 12 0v-4.5" />
+          <path d="M21 10v5" />
+        </svg>
+      );
+    case "calendar":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="2.5" />
+          <path d="M8 3v4M16 3v4M3 10h18M8 14h3M8 17h6" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   return getCmsPageMetadata({ slug: "about", pathname: "/about", fallback: fallbackMetadata });
 }
 
-const principles = [
-  {
-    number: "۰۱",
-    symbol: "⌖",
-    title: "شناخت نیاز پیش از پیشنهاد",
-    description: "اول باید بدانیم دانش‌آموز در چه موضوعی به کمک نیاز دارد؛ بعد درباره مسیر و خدمت مناسب گفت‌وگو کنیم.",
-  },
-  {
-    number: "۰۲",
-    symbol: "↗",
-    title: "همراهی متناسب با شرایط",
-    description: "سطح، هدف و شرایط هر دانش‌آموز متفاوت است. برنامه و هماهنگی باید با همین تفاوت‌ها شکل بگیرد.",
-  },
-  {
-    number: "۰۳",
-    symbol: "◇",
-    title: "شفافیت در همکاری",
-    description: "جزئیات خدمت، زمان‌بندی و هزینه پیش از شروع اعلام می‌شود تا تصمیم‌گیری آگاهانه باشد.",
-  },
-];
-
-const stages = [
-  { number: "۱", title: "نیاز را روشن می‌کنیم", description: "موضوع، هدف و شرایط آموزشی دانش‌آموز را می‌شناسیم." },
-  { number: "۲", title: "مسیر مناسب را پیدا می‌کنیم", description: "مشخص می‌کنیم منتورینگ، کلاس خصوصی یا گفت‌وگوی بیشتر مناسب‌تر است." },
-  { number: "۳", title: "با توافق شروع می‌کنیم", description: "پس از هماهنگی درباره جزئیات و رضایت سرپرست، همکاری آغاز می‌شود." },
-];
-
-function AboutArtwork() {
-  return (
-    <div className="about-art" role="img" aria-label="تصویر مفهومی مسیر یادگیری و رسیدن به هدف">
-      <div className="about-art-orbit about-art-orbit-a" />
-      <div className="about-art-orbit about-art-orbit-b" />
-      <div className="about-art-grid" />
-      <div className="about-art-core"><b>چ</b><span>CHEKAD</span></div>
-      <div className="about-art-node about-art-node-physics"><b>∑</b><span>PHYSICS</span></div>
-      <div className="about-art-node about-art-node-code"><b>{"{ }"}</b><span>COMPUTER</span></div>
-      <div className="about-art-line about-art-line-one" />
-      <div className="about-art-line about-art-line-two" />
-      <i className="about-art-point about-art-point-a" />
-      <i className="about-art-point about-art-point-b" />
-      <i className="about-art-point about-art-point-c" />
-      <span className="about-art-caption">THINK · LEARN · PROGRESS</span>
-    </div>
-  );
-}
-
 export default function AboutPage() {
   return (
-    <CmsPageOverride pathname="/about" slug="about">
+    <CmsPageOverride slug="about">
+      <PageBreadcrumbs items={[{ name: "خانه", url: "/" }, { name: "درباره ما", url: "/about" }]} />
       <main id="main-content" className="about-page">
-        <section className="about-hero">
-          <div className="about-hero-pattern" aria-hidden="true" />
-          <div className="container">
-            <PageBreadcrumbs pathname="/about" items={[{ href: "/", label: "خانه" }, { label: "درباره چکاد" }]} />
-            <div className="about-hero-layout">
-              <div className="about-hero-copy">
-                <span className="about-kicker"><i /> درباره چکاد</span>
-                <h1>هر مسیر جدی،<br /><em>به همراهی درست نیاز دارد.</em></h1>
-                <p>
-                  چکاد برای دانش‌آموزانی شکل گرفته که مسیر المپیاد فیزیک یا کامپیوتر را جدی دنبال می‌کنند؛
-                  با تمرکز بر شناخت نیاز آموزشی، منتورینگ و کلاس خصوصی.
-                </p>
-                <div className="about-hero-actions">
-                  <Link href="/mentorship" className="about-button about-button-primary">آشنایی با منتورینگ <span>←</span></Link>
-                  <Link href="/tutoring" className="about-button about-button-ghost">کلاس خصوصی</Link>
-                </div>
-                <div className="about-hero-points">
-                  <span><i>✓</i> تمرکز بر فیزیک و کامپیوتر</span>
-                  <span><i>✓</i> توجه به نیاز هر دانش‌آموز</span>
-                </div>
+        <section className="about-hero-section">
+          <div className="container about-hero-layout">
+            <div className="about-hero-visual">
+              <div className="about-hero-image-wrap">
+                <Image
+                  src="/images/about-hero-mountain.webp"
+                  alt="کوهستان با پرچم چکاد بر فراز قله"
+                  width={462}
+                  height={390}
+                  priority
+                  className="about-hero-image"
+                />
               </div>
-              <AboutArtwork />
             </div>
-          </div>
-          <div className="about-hero-baseline">
-            <div className="container"><span>CHEKAD · ABOUT US</span><i /><span>PHYSICS</span><i /><span>COMPUTER SCIENCE</span><b>یادگیری هدفمند، همراهی روشن</b></div>
+
+            <div className="about-hero-copy">
+              <span className="about-breadcrumb-pill">خانه / درباره ما</span>
+              <h1>چکاد، همراه مسیر موفقیت<br />در <span>کنکور و المپیاد</span></h1>
+              <p>
+                ما در چکاد باور داریم که با آموزش هدفمند، مشاوره تخصصی و همراهی مستمر،
+                هر دانش‌آموز می‌تواند به قله‌های بزرگ‌تری در مسیر تحصیلی خود برسد.
+              </p>
+
+              <div className="about-hero-features">
+                {heroFeatures.map((item) => (
+                  <article className="about-hero-feature" key={item.key}>
+                    <AboutIcon name={item.icon} />
+                    <h2>{item.title}</h2>
+                  </article>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="about-belief-section">
-          <div className="container about-belief-layout">
-            <header className="about-section-heading">
-              <span className="about-eyebrow">OUR APPROACH</span>
-              <h2>المپیاد فقط جمع‌کردن منبع و ساعت مطالعه نیست.</h2>
-            </header>
-            <div className="about-belief-copy">
-              <p>در مسیر المپیاد، گاهی مسئله اصلی پیدا کردن منبع بعدی نیست؛ شاید لازم باشد یک مفهوم بهتر فهمیده شود، یک راه‌حل بررسی شود یا اولویت‌های مطالعه دوباره مرتب شوند.</p>
-              <p>نگاه چکاد از همین‌جا شروع می‌شود: ابتدا نیاز آموزشی را بشناسیم و سپس برای آن، شکل مناسبی از همراهی را پیشنهاد کنیم. نه یک نسخه ثابت برای همه، و نه وعده نتیجه‌ای که به عوامل زیادی وابسته است.</p>
+        <section className="about-story-section">
+          <div className="container about-story-layout">
+            <div className="about-story-visual">
+              <div className="about-story-image-frame">
+                <Image
+                  src="/images/about-story-student.webp"
+                  alt="دانش‌آموزی با کوله‌پشتی چکاد در برابر چشم‌انداز کوهستان"
+                  width={497}
+                  height={254}
+                  className="about-story-image"
+                />
+              </div>
+            </div>
+            <div className="about-story-copy">
+              <span className="about-section-kicker">داستان چکاد</span>
+              <h2>چرا چکاد شکل گرفت؟</h2>
+              <p>
+                چکاد از دل تجربه دانش‌آموزانی شکل گرفت که به دنبال یک مسیر حرفه‌ای،
+                منابع معتبر و همراهی واقعی برای موفقیت در کنکور و المپیاد بودند.
+                ما تصمیم گرفتیم بستری بسازیم که این نیاز را به بهترین شکل برطرف کند.
+              </p>
             </div>
           </div>
         </section>
 
-        <section className="about-services-section">
+        <section className="about-mission-section">
           <div className="container">
-            <header className="about-section-heading about-section-heading-center">
-              <span className="about-eyebrow">WHAT WE DO</span>
-              <h2>دو مسیر برای دو نیاز متفاوت.</h2>
-              <p>منتورینگ و کلاس خصوصی مکمل یکدیگرند، اما مسئله یکسانی را حل نمی‌کنند.</p>
+            <header className="about-centered-heading">
+              <span className="about-section-kicker">ماموریت ما</span>
+              <h2>کمک به رشد علمی و کشف توانایی‌های برتر</h2>
             </header>
-            <div className="about-service-grid">
-              <article className="about-service-card about-service-mentorship">
-                <div className="about-service-visual"><span>↗</span><i /><b>01</b></div>
-                <div className="about-service-copy">
-                  <span className="about-service-label">MENTORSHIP</span>
-                  <h3>منتورینگ و همراهی مسیر</h3>
-                  <p>برای هدف‌گذاری، برنامه‌ریزی، اولویت‌بندی و مرور منظم پیشرفت در مسیر المپیاد.</p>
-                  <Link href="/mentorship">جزئیات منتورینگ <b>←</b></Link>
-                </div>
-              </article>
-              <article className="about-service-card about-service-tutoring">
-                <div className="about-service-visual"><span>∑</span><i /><b>02</b></div>
-                <div className="about-service-copy">
-                  <span className="about-service-label">PRIVATE TUTORING</span>
-                  <h3>کلاس خصوصی و رفع اشکال</h3>
-                  <p>برای یادگیری عمیق‌تر یک مبحث، حل مسئله و گفت‌وگوی علمی با مدرس متناسب.</p>
-                  <Link href="/tutoring">جزئیات کلاس خصوصی <b>←</b></Link>
-                </div>
-              </article>
-            </div>
-          </div>
-        </section>
 
-        <section className="about-principles-section">
-          <div className="container">
-            <header className="about-section-heading">
-              <span className="about-eyebrow">OUR PRINCIPLES</span>
-              <h2>چند اصل ساده در شیوه کار ما.</h2>
-              <p>این اصول باید در تجربه واقعی همکاری دیده شوند، نه فقط در شعارها.</p>
-            </header>
-            <div className="about-principles-grid">
-              {principles.map((item) => (
-                <article className="about-principle-card" key={item.number}>
-                  <div className="about-principle-top"><span>{item.number}</span><b aria-hidden="true">{item.symbol}</b></div>
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
+            <div className="about-mission-grid">
+              {missionCards.map((card) => (
+                <article className="about-mission-card" key={card.title}>
+                  <div className="about-mission-icon"><AboutIcon name={card.icon} /></div>
+                  <div>
+                    <h3>{card.title}</h3>
+                    <p>{card.description}</p>
+                  </div>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="about-process-section">
-          <div className="container">
-            <header className="about-section-heading about-section-heading-light">
-              <span className="about-eyebrow">HOW WE START</span>
-              <h2>شروع همکاری باید روشن باشد.</h2>
-              <p>قبل از آغاز هر خدمت، مسیر و جزئیات را با دانش‌آموز و خانواده‌اش هماهنگ می‌کنیم.</p>
-            </header>
-            <div className="about-process-grid">
-              {stages.map((stage, index) => (
-                <article className="about-process-step" key={stage.number}>
-                  <div className="about-process-number">{stage.number}<span>{index < stages.length - 1 ? "· · ·" : "✓"}</span></div>
-                  <h3>{stage.title}</h3>
-                  <p>{stage.description}</p>
+        <section className="about-snapshot-section">
+          <div className="container about-snapshot-layout">
+            <div className="about-snapshot-copy">
+              <h2>چکاد در یک نگاه</h2>
+              <p>
+                مجموعه‌ای تخصصی در حوزه آمادگی کنکور و المپیاد، با تکیه بر تجربه،
+                تخصص و اعتماد دانش‌آموزان سراسر کشور.
+              </p>
+              <div className="about-snapshot-actions">
+                <Link href="/mentorship">مشاهده مشاوران <b>←</b></Link>
+                <Link href="/tutoring">مشاهده معلمان <b>←</b></Link>
+              </div>
+            </div>
+
+            <div className="about-stats-grid">
+              {snapshotStats.map((item) => (
+                <article className="about-stat-card" key={item.label}>
+                  <div className="about-stat-icon"><AboutIcon name={item.icon} /></div>
+                  <strong>{item.value}</strong>
+                  <span>{item.label}</span>
                 </article>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="about-commitment-section">
-          <div className="container">
-            <div className="about-commitment-panel">
-              <div className="about-commitment-copy">
-                <span className="about-eyebrow">A CLEAR COMMITMENT</span>
-                <h2>شفافیت، قبل از هر تصمیم.</h2>
-                <p>ثبت درخواست به‌تنهایی به معنی شروع همکاری یا پرداخت نیست. پیش از آغاز، درباره خدمت، زمان‌بندی و هزینه گفت‌وگو می‌کنیم. برای دانش‌آموزان زیر ۱۸ سال نیز اطلاع و رضایت ولی یا سرپرست لازم است.</p>
-                <div className="about-commitment-links">
-                  <Link href="/terms">قوانین استفاده <span>←</span></Link>
-                  <Link href="/privacy">حریم خصوصی <span>←</span></Link>
-                </div>
-              </div>
-              <div className="about-commitment-mark" aria-hidden="true"><b>چ</b><span>CHEKAD</span><i /></div>
-            </div>
-          </div>
-        </section>
-
-        <section className="about-final-section">
-          <div className="container about-final-panel">
-            <div><span>YOUR NEXT STEP</span><h2>ببین کدام مسیر برایت مناسب‌تر است.</h2><p>با خدمات چکاد آشنا شو یا درباره نیاز آموزشی‌ات با ما گفت‌وگو کن.</p></div>
-            <div className="about-final-actions">
-              <Link href="/mentorship">منتورینگ <b>←</b></Link>
-              <Link href="/tutoring">کلاس خصوصی <b>←</b></Link>
             </div>
           </div>
         </section>
