@@ -113,28 +113,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function AboutPage() {
   return (
     <CmsPageOverride pathname="/about" slug="about">
-      <PageBreadcrumbs
-        pathname="/about"
-        items={[{ href: "/", label: "خانه" }, { label: "درباره ما" }]}
-      />
       <main id="main-content" className="about-page">
         <section className="about-hero-section">
+          <PageBreadcrumbs
+            pathname="/about"
+            items={[{ href: "/", label: "خانه" }, { label: "درباره ما" }]}
+          />
           <div className="container about-hero-layout">
-            <div className="about-hero-visual">
-              <div className="about-hero-image-wrap">
-                <Image
-                  src="/images/about-hero-mountain.webp"
-                  alt="کوهستان با پرچم چکاد بر فراز قله"
-                  width={462}
-                  height={390}
-                  priority
-                  className="about-hero-image"
-                />
-              </div>
-            </div>
-
             <div className="about-hero-copy">
-              <span className="about-breadcrumb-pill">خانه / درباره ما</span>
               <h1>چکاد، همراه مسیر موفقیت<br />در <span>کنکور و المپیاد</span></h1>
               <p>
                 ما در چکاد باور داریم که با آموزش هدفمند، مشاوره تخصصی و همراهی مستمر،
