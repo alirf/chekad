@@ -222,11 +222,11 @@ export default async function LearningResourcesPage({
         ];
 
   const topCategories = [
-    { track: "konkur", field: "mathematics", label: "ریاضی", icon: "∑" },
-    { track: "konkur", field: "experimental_sciences", label: "تجربی", icon: "⚗" },
-    { track: "konkur", field: "humanities", label: "انسانی", icon: "文" },
-    { track: "olympiad", field: "physics", label: "المپیاد فیزیک", icon: "⚛" },
-    { track: "olympiad", field: "computer", label: "المپیاد کامپیوتر", icon: "⌘" },
+    { track: "konkur", field: "mathematics", label: "ریاضی", image: "/images/resources-track-mathematics.webp" },
+    { track: "konkur", field: "experimental_sciences", label: "تجربی", image: "/images/resources-track-experimental.webp" },
+    { track: "konkur", field: "humanities", label: "انسانی", image: "/images/resources-track-humanities.webp" },
+    { track: "olympiad", field: "physics", label: "المپیاد فیزیک", image: "/images/resources-track-physics.webp" },
+    { track: "olympiad", field: "computer", label: "المپیاد کامپیوتر", image: "/images/resources-track-computer.webp" },
   ];
 
   const totalCount =
@@ -262,9 +262,9 @@ export default async function LearningResourcesPage({
                   href={href}
                   aria-current={selected ? "page" : undefined}
                   className={`resources-track-option${selected ? " is-active" : ""}`}
+                  style={{ backgroundImage: `url("${category.image}")` }}
                 >
-                  <span className="resources-track-icon" aria-hidden="true">{category.icon}</span>
-                  <span>{category.label}</span>
+                  <span className="resources-track-label">{category.label}</span>
                 </Link>
               );
             })}
